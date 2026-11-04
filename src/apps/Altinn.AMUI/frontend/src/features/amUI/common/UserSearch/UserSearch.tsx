@@ -43,11 +43,16 @@ export interface UserSearchProps {
   restoreFocusFallbackId?: string;
   /** Keeps the search in the URL, so it is restored when navigating back to the list. */
   persistSearchInUrl?: boolean;
+  hideSystemUsers?: boolean;
 }
 
-const filterAvailableUserTypes = (items?: UserSearchNode[]) =>
-  items?.filter((item) => item.type === PartyType.Person || item.type === PartyType.Organization) ||
-  [];
+const filterAvailableUserTypes = (items?: UserSearchNode[], hideSystemUsers?: boolean) =>
+  items?.filter(
+    (item) =>
+      item.type === PartyType.Person ||
+      item.type === PartyType.Organization ||
+      (item.type === PartyType.SystemUser && !item.isDeleted && !hideSystemUsers),
+  ) || [];
 
 export const UserSearch: React.FC<UserSearchProps> = ({
   includeSelfAsChild,
@@ -72,16 +77,20 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   hasActiveAdditionalFilters = false,
   restoreFocusFallbackId,
   persistSearchInUrl = false,
+  hideSystemUsers = false,
 }) => {
   const { t } = useTranslation();
   const [urlQuery, setUrlQuery] = useUrlSearchParam(SEARCH_PARAM, persistSearchInUrl);
   const [query, setQuery] = useState(urlQuery);
   const { fromParty } = usePartyRepresentation();
-  const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
+  const directUsers = useMemo(
+    () => filterAvailableUserTypes(initialUsers, hideSystemUsers),
+    [initialUsers, hideSystemUsers],
+  );
 
   const indirectUsers = useMemo(
-    () => filterAvailableUserTypes(initialIndirectUsers),
-    [initialIndirectUsers],
+    () => filterAvailableUserTypes(initialIndirectUsers, hideSystemUsers),
+    [initialIndirectUsers, hideSystemUsers],
   );
 
   const debouncedQuery = useDebouncedValue(query, query ? 300 : 0);
