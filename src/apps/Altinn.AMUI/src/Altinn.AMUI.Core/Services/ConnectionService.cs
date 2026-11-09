@@ -1,6 +1,7 @@
-﻿using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.AccessManagement;
+using Altinn.AMUI.Core.Models.Common.Frontend;
 using Altinn.AMUI.Core.Models.Connections;
 using Altinn.AMUI.Core.Models.User;
 using Altinn.AMUI.Core.Models.User.Frontend;
@@ -16,18 +17,22 @@ namespace Altinn.AMUI.Core.Services
     {
         private readonly IConnectionClient _connectionClient;
         private readonly IRegisterClient _registerClient;
+        private readonly ISystemUserRightsResolver _systemUserRightsResolver;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionService"/> class.
         /// </summary>
         /// <param name="registerClient">handler for register client</param>
         /// <param name="connectionClient">handler for right holder client</param>
+        /// <param name="systemUserRightsResolver">resolves which system users have rights fixed by the vendor</param>
         public ConnectionService(
             IRegisterClient registerClient,
-            IConnectionClient connectionClient)
+            IConnectionClient connectionClient,
+            ISystemUserRightsResolver systemUserRightsResolver)
         {
             _registerClient = registerClient;
             _connectionClient = connectionClient;
+            _systemUserRightsResolver = systemUserRightsResolver;
         }
 
         /// <inheritdoc/>
@@ -87,14 +92,24 @@ namespace Altinn.AMUI.Core.Services
             bool includeAgentConnections = true,
             CancellationToken cancellationToken = default)
         {
-            List<Connection> connections = await _connectionClient.GetConnections(
-                party,
-                from,
-                to,
-                includeClientDelegations,
-                includeAgentConnections,
-                cancellationToken);
-            return connections?.Select(ConnectionFE.FromConnection).ToList();
+            try
+            {
+                List<Connection> connections = await _connectionClient.GetConnections(
+                    party,
+                    from,
+                    to,
+                    includeClientDelegations,
+                    includeAgentConnections,
+                    cancellationToken);
+                List<ConnectionFE> result = connections?.Select(ConnectionFE.FromConnection).ToList();
+                await _systemUserRightsResolver.ApplyVendorFixedRights(party, result.FlattenParties());
+                return result;
+            }
+            catch (Exception ex)
+            {
+                // _logger.LogError(ex, "Failed fetching rightholders for {PartyUuid}", party);
+                throw;
+            }
         }
 
         /// <inheritdoc/>

@@ -1,8 +1,9 @@
-﻿using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.AccessPackage;
 using Altinn.AMUI.Core.Models.AccessPackage.Frontend;
 using Altinn.AMUI.Core.Models.Common;
+using Altinn.AMUI.Core.Models.Common.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
 
 namespace Altinn.AMUI.Core.Services
@@ -12,16 +13,19 @@ namespace Altinn.AMUI.Core.Services
     {
         private readonly IAccessPackageClient _accessPackageClient;
         private readonly ResourceHelper _resourceHelper;
+        private readonly ISystemUserRightsResolver _systemUserRightsResolver;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AccessPackageService"/> class.
         /// </summary>
         /// <param name="accessPackageClient">The access package client.</param>
         /// <param name="resourceHelper">The resource helper, used to enrich package resources.</param>
-        public AccessPackageService(IAccessPackageClient accessPackageClient, ResourceHelper resourceHelper)
+        /// <param name="systemUserRightsResolver">Resolves which system users have rights fixed by the vendor.</param>
+        public AccessPackageService(IAccessPackageClient accessPackageClient, ResourceHelper resourceHelper, ISystemUserRightsResolver systemUserRightsResolver)
         {
             _accessPackageClient = accessPackageClient;
             _resourceHelper = resourceHelper;
+            _systemUserRightsResolver = systemUserRightsResolver;
         }
 
         /// <inheritdoc />
@@ -53,7 +57,8 @@ namespace Altinn.AMUI.Core.Services
         public async Task<Dictionary<Guid, List<PackagePermissionFE>>> GetDelegations(Guid party, Guid? to, Guid? from, string languageCode, CancellationToken cancellationToken = default)
         {
             PaginatedResult<PackagePermission> paginatedAccesses = await _accessPackageClient.GetAccessPackageAccesses(party, to, from, languageCode, cancellationToken);
-            IEnumerable<PackagePermissionFE> accesses = paginatedAccesses.Items.Select(PackagePermissionFE.FromPackagePermission);
+            List<PackagePermissionFE> accesses = paginatedAccesses.Items.Select(PackagePermissionFE.FromPackagePermission).ToList();
+            await _systemUserRightsResolver.ApplyVendorFixedRights(party, accesses.SelectMany(a => a.Permissions).FlattenParties());
 
             var sortedAccesses = new Dictionary<Guid, List<PackagePermissionFE>>();
             foreach (PackagePermissionFE access in accesses)
@@ -90,6 +95,7 @@ namespace Altinn.AMUI.Core.Services
                 var packagePermissions = paginatedAccesses.Items.FirstOrDefault(x => x.Package.Id == packageId);
                 AccessPackageFE packageFE = (await _resourceHelper.MapToAccessPackagesFE([package], cancellationToken)).Single();
                 packageFE.Permissions = PermissionFE.FromPermissions(packagePermissions?.Permissions);
+                await _systemUserRightsResolver.ApplyVendorFixedRights(party, packageFE.Permissions.FlattenParties());
                 return packageFE;
             }
         }
