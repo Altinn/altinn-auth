@@ -12,6 +12,7 @@ declare global {
       showRolesRemovedAlert: boolean;
       showAlertTopBanner: boolean;
       enableBankruptcyEstateAdministration: boolean;
+      showSystemUsersAsRightHolders: boolean;
     };
   }
 }
