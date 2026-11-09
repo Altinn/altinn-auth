@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DsSearch, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
 import { SEARCH_PARAM, useDebouncedValue, useUrlSearchParam } from '@/resources/hooks';
+import { PartyType } from '@/dataObjects/dtos/Party';
 
 import { useFilteredUsers } from '../UserList/useFilteredUsers';
 import { DelegationAction } from '../DelegationModal/EditModal';
@@ -45,6 +46,14 @@ export interface UserSearchProps {
   hideSystemUsers?: boolean;
 }
 
+const filterAvailableUserTypes = (items?: UserSearchNode[]) =>
+  items?.filter(
+    (item) =>
+      item.type === PartyType.Person ||
+      item.type === PartyType.Organization ||
+      (window.featureFlags.showSystemUsersAsRightHolders && item.type === PartyType.SystemUser),
+  ) || [];
+
 export const UserSearch: React.FC<UserSearchProps> = ({
   includeSelfAsChild,
   includeSelfAsChildOnIndirect = true,
@@ -74,9 +83,12 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   const [urlQuery, setUrlQuery] = useUrlSearchParam(SEARCH_PARAM, persistSearchInUrl);
   const [query, setQuery] = useState(urlQuery);
   const { fromParty } = usePartyRepresentation();
-  const directUsers = initialUsers;
+  const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
 
-  const indirectUsers = initialIndirectUsers;
+  const indirectUsers = useMemo(
+    () => filterAvailableUserTypes(initialIndirectUsers),
+    [initialIndirectUsers],
+  );
 
   const debouncedQuery = useDebouncedValue(query, query ? 300 : 0);
   const trimmedQuery = debouncedQuery.trim();
