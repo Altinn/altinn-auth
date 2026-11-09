@@ -18,7 +18,6 @@ import { StatusSection } from '../../StatusSection/StatusSection';
 import { TechnicalErrorParagraphs } from '../../TechnicalErrorParagraphs';
 import { ValidationErrorMessage } from '../../ValidationErrorMessage';
 import type { InheritedStatusMessageType } from '../../useInheritedStatus';
-import { DelegationAction } from '../EditModal';
 import { LastModifiedInfo } from '../LastModifiedInfo';
 import { focusFirstEnabledButton, useRestoreFocusAfterSettled } from '../../RestoreFocus';
 
@@ -29,8 +28,9 @@ export interface PartyInfoProps {
   accessPackage: AccessPackage;
   userHasAccess: boolean;
   inheritedStatus?: InheritedStatusMessageType[];
-  availableActions?: DelegationAction[];
+  /** Offers delegation when passed; omit it when the user can't delegate */
   onDelegate?: () => void;
+  /** Offers revocation when passed; omit it when the user can't revoke */
   onRevoke?: () => void;
   isLoading?: boolean;
   isSuccess?: boolean;
@@ -40,8 +40,6 @@ export interface PartyInfoProps {
   disabled?: boolean;
   error?: ActionError | null;
 }
-
-const defaultActions: DelegationAction[] = [];
 
 const getActionDescriptionKey = (userHasAccess: boolean, canRevoke: boolean) => {
   if (!userHasAccess) return 'party_info.delegate_confirmation';
@@ -53,7 +51,6 @@ export const PartyInfo = ({
   accessPackage,
   userHasAccess,
   inheritedStatus,
-  availableActions = defaultActions,
   onDelegate,
   onRevoke,
   isLoading = false,
@@ -76,9 +73,8 @@ export const PartyInfo = ({
   const userName = formatEntityDisplayName(party);
   const partyAvatarType = getAvatarType(party);
 
-  const canRevoke = userHasAccess && availableActions.includes(DelegationAction.REVOKE);
-  const canDelegate =
-    !userHasAccess && availableActions.includes(DelegationAction.DELEGATE) && !!onDelegate;
+  const canRevoke = userHasAccess && !!onRevoke;
+  const canDelegate = !userHasAccess && !!onDelegate;
 
   const partySubtitle =
     party.type === PartyType.Person
