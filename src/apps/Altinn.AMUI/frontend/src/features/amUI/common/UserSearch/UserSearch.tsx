@@ -83,7 +83,7 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
 
   const indirectUsers = useMemo(
-    () => filterAvailableUserTypes(initialIndirectUsers).filter((x) => !x.isVendorFixedRights),
+    () => filterAvailableUserTypes(initialIndirectUsers).filter((x) => !x.isRightsLocked),
     [initialIndirectUsers],
   );
 
