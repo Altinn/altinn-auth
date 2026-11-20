@@ -24,7 +24,7 @@ namespace Altinn.AMUI.Core.Services
         /// </summary>
         /// <param name="registerClient">handler for register client</param>
         /// <param name="connectionClient">handler for right holder client</param>
-        /// <param name="systemUserRightsResolver">resolves which system users have rights fixed by the vendor</param>
+        /// <param name="systemUserRightsResolver">resolves which system users have rights locked by the vendor</param>
         public ConnectionService(
             IRegisterClient registerClient,
             IConnectionClient connectionClient,
@@ -102,7 +102,7 @@ namespace Altinn.AMUI.Core.Services
                     includeAgentConnections,
                     cancellationToken);
                 List<ConnectionFE> result = connections?.Select(ConnectionFE.FromConnection).ToList();
-                await _systemUserRightsResolver.ApplyVendorFixedRights(party, result.FlattenParties());
+                await _systemUserRightsResolver.ApplyRightsLocks(party, result.FlattenParties());
                 return result;
             }
             catch (Exception ex)
