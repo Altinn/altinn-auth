@@ -47,6 +47,10 @@ public class ActivityLogControllerTest : IClassFixture<ApiFixture>
     private static readonly Guid Paula = TestEntities.PersonPaula.Id;
     private static readonly Guid Orsta = TestEntities.OrganizationOrsta.Id;
 
+    // A user acting for another party; the fixture's PDP permits everything, so the person
+    // access-manager rule decides what this user may read.
+    private static readonly Guid AccessManagerForPerson = Guid.Parse("0196b0f2-0000-7000-8000-000000000001");
+
     private static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
     public ActivityLogControllerTest(ApiFixture fixture)
@@ -395,6 +399,70 @@ public class ActivityLogControllerTest : IClassFixture<ApiFixture>
         var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogFilterValueDto>>(body, JsonOpts);
         Assert.NotNull(result);
         Assert.Contains(result.Items, v => v.Id == Paula);
+    }
+
+    /// <summary>
+    /// An access manager for a person may read the activity of the requests the person received
+    /// (direction=to), the opposite of the connections area, where it may read what the person gave.
+    /// </summary>
+    [Fact]
+    public async Task Request_AccessManagerForPerson_DirectionTo_ReturnsReceivedRequestEvents()
+    {
+        var client = CreateClient(AccessManagerForPerson, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Paula}&direction=to", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        Assert.NotNull(result);
+        Assert.Contains(result.Items, e => e.Type == ActivityLogType.Request && e.FromId == Verdiq);
+    }
+
+    /// <summary>
+    /// An access manager for a person may not read the activity of the requests the person sent,
+    /// nor its filter values, however the direction is spelled or repeated.
+    /// </summary>
+    [Theory]
+    [InlineData("?direction=from")]
+    [InlineData("?direction=1")]
+    [InlineData("?direction=from&direction=to")]
+    [InlineData("?direction=to&direction=from")]
+    [InlineData("/filter/to?direction=from")]
+    [InlineData("/filter/from?direction=from")]
+    public async Task Request_AccessManagerForPerson_SentDirection_Returns403(string pathAndQuery)
+    {
+        var client = CreateClient(AccessManagerForPerson, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}{pathAndQuery}&party={Paula}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Request_Self_PersonDirectionFrom_Returns200()
+    {
+        var client = CreateClient(Paula, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Paula}&direction=from", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Request_AccessManagerForOrganization_DirectionFrom_Returns200()
+    {
+        var client = CreateClient(AccessManagerForPerson, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Verdiq}&direction=from", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        Assert.NotNull(result);
+        Assert.Contains(result.Items, e => e.ToId == Paula);
     }
 
     /// <summary>
