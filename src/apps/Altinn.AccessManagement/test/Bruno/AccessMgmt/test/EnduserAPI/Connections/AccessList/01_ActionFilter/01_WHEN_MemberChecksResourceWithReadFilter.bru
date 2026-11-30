@@ -5,14 +5,14 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{al_party}}&resource={{al_resource}}
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{party}}&resource={{resource}}
   body: none
   auth: inherit
 }
 
 params:query {
-  party: {{al_party}}
-  resource: {{al_resource}}
+  party: {{party}}
+  resource: {{resource}}
 }
 
 docs {
@@ -31,8 +31,8 @@ script:pre-request {
   const { loginAsDagl, testdata } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
   const td = testdata();
 
-  bru.setVar("al_party", td.OrdentligUlasteligStruts.partyuuid);
-  bru.setVar("al_resource", td.resource);
+  bru.setVar("party", td.OrdentligUlasteligStruts.partyuuid);
+  bru.setVar("resource", td.resource);
 
   await loginAsDagl(td.OrdentligUlasteligStruts);
 }
