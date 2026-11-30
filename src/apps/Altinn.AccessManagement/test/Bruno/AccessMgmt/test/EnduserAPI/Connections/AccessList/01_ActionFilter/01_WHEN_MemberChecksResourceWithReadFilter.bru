@@ -1,0 +1,55 @@
+meta {
+  name: 01_WHEN_MemberChecksResourceWithReadFilter
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{al_party}}&resource={{al_resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{al_party}}
+  resource: {{al_resource}}
+}
+
+docs {
+  WHEN the daglig leder of an organization on the access list checks the resource whose
+  list connection has the action filter ["read"]. Read can be delegated; write is refused
+  with AccessListValidationFail. Before #5113 both were refused (#5084).
+}
+
+script:pre-request {
+  const { loginAsDagl, testdata } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
+  const td = testdata();
+
+  bru.setVar("al_party", td.OrdentligUlasteligStruts.partyuuid);
+  bru.setVar("al_resource", td.resource);
+
+  await loginAsDagl(td.OrdentligUlasteligStruts);
+}
+
+tests {
+  const { rightFor } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
+
+  test("THEN the delegation check returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN read can be delegated", function() {
+    const right = rightFor(res.getBody(), "read");
+    expect(right, "expected read in the delegation check").to.not.be.undefined;
+    expect(right.result).to.equal(true);
+    expect(right.reasonCodes).to.not.include("AccessListValidationFail");
+  });
+
+  test("THEN write is refused by the access list", function() {
+    const right = rightFor(res.getBody(), "write");
+    expect(right, "expected write in the delegation check").to.not.be.undefined;
+    expect(right.result).to.equal(false);
+    expect(right.reasonCodes).to.include("AccessListValidationFail");
+  });
+
+}

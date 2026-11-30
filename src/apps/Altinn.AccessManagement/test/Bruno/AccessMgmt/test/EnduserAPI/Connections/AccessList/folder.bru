@@ -1,0 +1,43 @@
+meta {
+  name: AccessList
+  seq: 13
+}
+
+auth {
+  mode: inherit
+}
+
+script:pre-request {
+  // The action filter fix (#5084, #5113) is not deployed to TT02 yet; remove this when it is.
+  if (bru.getEnvVar("tokenEnv") === "tt02") {
+    bru.runner.skipRequest();
+  }
+}
+
+docs {
+  # Enduser delegation check for resources limited by an access list
+
+  BDD scenarios for `GET /accessmanagement/api/v1/enduser/connections/resources/delegationcheck`
+  on resources with `accessListMode = Enabled`. Only organizations on one of the resource's
+  access lists can delegate it, and an access list's resource connection can limit that to
+  some actions with action filters.
+
+  Access Management reads `AccessListMode` from its local copy of the resource (#4860) and
+  asks the Resource Registry whether the party is on a list for the action.
+
+  ## Fixtures
+
+  Seed data comes from `testdata/accesslist-delegation/<env>.js`. The ttd access list
+  `authz-bruno` exists in AT22 and TT02 with one member organization (ORDENTLIG ULASTELIG
+  STRUTS LTD) and two resource connections: `devtest_gar_bruno_accesslist_actionfilter` with
+  the action filter `["read"]`, and `devtest_gar_bruno_accesslist` without a filter. SVENSK
+  GENIÆRKLERT TIGER AS is not on the list.
+
+  The scenarios only read: they change no delegation and no access list, so they need no
+  reset or cleanup, and other suites are not affected. The PDP caches access list
+  memberships for 10 minutes, so a change to the list shows up here after that.
+
+  ## Environments
+
+  Verified on AT22. Skipped on TT02 by the guard above until #5113 is deployed there.
+}
