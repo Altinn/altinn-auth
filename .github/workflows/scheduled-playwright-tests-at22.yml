@@ -1,0 +1,18 @@
+name: Scheduled Playwright Tests - AT22
+
+# AT22, AT23 and TT02 each have their own scheduled workflow at its own time on weekdays.
+# They share the ID-porten/MinID test environment, which rate-limits logins, so runs should not overlap.
+# Times are UTC; 06:30 Norwegian winter time (one hour later in summer), avoiding the maintenance window around 04:00.
+on:
+  schedule:
+    - cron: "30 5 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  e2e-tests:
+    name: e2e-tests
+    uses: ./.github/workflows/template-playwright.yml
+    secrets: inherit
+    with:
+      environment: AT22
+      project: e2e-tests
