@@ -29,7 +29,6 @@ script:pre-request {
 
   bru.setVar("party", td.delegator.partyUuid);
   bru.setVar("to", td.receiver.partyUuid);
-  bru.setVar("resource", td.resource.refId);
 
   await loginAs(td.delegator);
 }
@@ -48,8 +47,8 @@ tests {
     const resource = (res.getBody() || []).find(p => p.resource.refId === td.resource.refId).resource;
     // The resource is delegable and does not use access lists in the Resource Registry.
     // Access Management reads both from its local copy of the resource (#4860, #5048).
-    // accessListMode is serialized as a number here: 0 is Disabled, 1 is Enabled.
+    // accessListMode is returned by name, as the Resource Registry does (#5133).
     expect(resource.delegable).to.equal(true);
-    expect(resource.accessListMode).to.equal(0);
+    expect(resource.accessListMode).to.equal("Disabled");
   });
 }
