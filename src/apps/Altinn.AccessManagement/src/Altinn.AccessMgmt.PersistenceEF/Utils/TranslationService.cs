@@ -33,10 +33,9 @@ public class TranslationService : ITranslationService
 
     /// <summary>
     /// Constant translations per constants class, indexed by entity id and language code.
-    /// Built once per class (and per <see cref="ConstantLookup.IsProd"/> value, since that filters test-only constants)
-    /// instead of materialising every translation for every entity that is translated.
+    /// Built once per class instead of materialising every translation for every entity that is translated.
     /// </summary>
-    private static readonly ConcurrentDictionary<(Type ConstantsType, bool IsProd), Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>> ConstantTranslationIndex = new();
+    private static readonly ConcurrentDictionary<Type, Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>> ConstantTranslationIndex = new();
 
     public TranslationService(AppDbContext dbContext, IMemoryCache memoryCache, ILogger<TranslationService> logger)
     {
@@ -334,8 +333,7 @@ public class TranslationService : ITranslationService
     /// </summary>
     private Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>? GetConstantTranslationIndex(Type constantsType)
     {
-        var key = (constantsType, ConstantLookup.IsProd);
-        if (ConstantTranslationIndex.TryGetValue(key, out var cached))
+        if (ConstantTranslationIndex.TryGetValue(constantsType, out var cached))
         {
             return cached;
         }
@@ -365,7 +363,7 @@ public class TranslationService : ITranslationService
             fields[translation.FieldName] = translation.Value ?? string.Empty;
         }
 
-        return ConstantTranslationIndex.GetOrAdd(key, index);
+        return ConstantTranslationIndex.GetOrAdd(constantsType, index);
     }
 }
 
