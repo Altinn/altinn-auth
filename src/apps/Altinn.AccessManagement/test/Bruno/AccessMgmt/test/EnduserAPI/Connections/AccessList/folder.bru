@@ -7,13 +7,6 @@ auth {
   mode: inherit
 }
 
-script:pre-request {
-  // The action filter fix (#5084, #5113) is not deployed to TT02 yet; remove this when it is.
-  if (bru.getEnvVar("tokenEnv") === "tt02") {
-    bru.runner.skipRequest();
-  }
-}
-
 docs {
   # Enduser delegation check for resources limited by an access list
 
@@ -39,5 +32,6 @@ docs {
 
   ## Environments
 
-  Verified on AT22. Skipped on TT02 by the guard above until #5113 is deployed there.
+  Verified on AT22 and TT02. On TT02, step 01 of 01_ActionFilter is skipped until the
+  action filter fix (#5113) is deployed there; the other steps run.
 }
