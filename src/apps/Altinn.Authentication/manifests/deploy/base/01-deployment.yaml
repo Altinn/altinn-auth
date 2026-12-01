@@ -91,6 +91,8 @@ spec:
               mountPath: /tmp
             - name: altinn-appsettings
               mountPath: "/altinn-appsettings"
+            - name: accesstoken
+              mountPath: "/accesstoken"
 
       volumes:
         - name: tmp
@@ -99,3 +101,6 @@ spec:
         - name: altinn-appsettings
           secret:
             secretName: altinn-appsettings-secret
+        - name: accesstoken
+          secret:
+            secretName: accesstoken
