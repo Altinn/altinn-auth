@@ -41,7 +41,13 @@ public class PackagesController : ControllerBase
     /// <returns>Liste over søkeresultater.</returns>
     [Route("search")]
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<SearchObject<PackageDto>>>> Search([FromQuery] string? term, [FromQuery] List<string> resourceProviderCode = null, [FromQuery] bool searchInResources = false, [FromQuery] string? typeName = null, [FromQuery] bool simpleSearch = true, [FromQuery] bool strict = false)
+    public async Task<ActionResult<IEnumerable<SearchObject<PackageDto>>>> Search(
+        [FromQuery] string? term,
+        [FromQuery] List<string>? resourceProviderCode = null,
+        [FromQuery] bool searchInResources = false,
+        [FromQuery] string? typeName = null,
+        [FromQuery] bool simpleSearch = true,
+        [FromQuery] bool strict = false)
     {
         Guid? typeId = null;
         if (!string.IsNullOrEmpty(typeName))

@@ -4,7 +4,8 @@
         <UserSecretsId>Altinn.Authorization</UserSecretsId>
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
-        <LangVersion>latest</LangVersion>
+        <LangVersion>14.0</LangVersion>
+        <Nullable>enable</Nullable>
         <EnableStyleCop>true</EnableStyleCop>
         <BaseArtifactsPath Condition=" '$(BaseArtifactsPath)' == '' ">$(MSBuildThisFileDirectory)..\artifacts\</BaseArtifactsPath>
         <CopyArtifactsAfterTargets>Pack</CopyArtifactsAfterTargets>

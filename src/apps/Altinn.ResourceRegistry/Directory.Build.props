@@ -1,5 +1,6 @@
 ﻿<Project>
   <PropertyGroup>
+    <XUnitVersion>v2</XUnitVersion>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- <Nullable>enable</Nullable> -->
