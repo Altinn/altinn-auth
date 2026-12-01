@@ -231,7 +231,7 @@ public class IngestService : IIngestService
 
     private Dictionary<Type, List<IngestColumnDefinition>> TypedIngestColumnDefinitions { get; set; } = new Dictionary<Type, List<IngestColumnDefinition>>();
 
-    private List<IngestColumnDefinition> GetColumns<T>(IModel entityModel)
+    private List<IngestColumnDefinition>? GetColumns<T>(IModel entityModel)
     {
         var table = GetTableName<T>(entityModel);
 

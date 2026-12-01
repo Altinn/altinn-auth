@@ -115,7 +115,7 @@ public class AuditMiddleware : IMiddleware
         return TraceId(context);
     }
 
-    private static async Task<Entity> GetEntityFromConsumerClaim(AppDbContext db, HttpContext context, ConsentPartyUrn party)
+    private static async Task<Entity?> GetEntityFromConsumerClaim(AppDbContext db, HttpContext context, ConsentPartyUrn party)
     {
         if (party.IsOrganizationId(out var organizationIdentifier))
         {

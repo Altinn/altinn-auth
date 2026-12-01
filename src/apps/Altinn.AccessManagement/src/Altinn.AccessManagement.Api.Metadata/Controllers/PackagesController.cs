@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Extensions;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils.Models;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -129,6 +130,8 @@ public class PackagesController : ControllerBase
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
 
+        Debug.Assert(translated is not null);
+
         return Ok(translated.OrderBy(t => t.Name));
     }
 
@@ -185,6 +188,8 @@ public class PackagesController : ControllerBase
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
 
+        Debug.Assert(translated is not null);
+
         return Ok(translated.OrderBy(t => t.Name));
     }
 
@@ -240,6 +245,8 @@ public class PackagesController : ControllerBase
             translationService,
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
+
+        Debug.Assert(translated is not null);
 
         return Ok(translated.OrderBy(t => t.Name));
     }
@@ -320,6 +327,8 @@ public class PackagesController : ControllerBase
             translationService,
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
+
+        Debug.Assert(translated is not null);
 
         return Ok(translated.OrderBy(t => t.Name));
     }

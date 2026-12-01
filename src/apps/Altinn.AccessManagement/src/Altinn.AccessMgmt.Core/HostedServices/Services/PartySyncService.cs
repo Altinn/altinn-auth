@@ -236,7 +236,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         return entity;
     }
 
-    private Assignment MapAssignmentForPerson(Person person)
+    private Assignment? MapAssignmentForPerson(Person person)
     {
         if ((person.IsDeleted.HasValue && person.IsDeleted.Value) || (person.DateOfDeath.HasValue && person.DateOfDeath.Value > DateOnly.MinValue))
         {
@@ -252,7 +252,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         };
     }
 
-    private Assignment MapAssignmentForSelfIdentifiedUser(SelfIdentifiedUser user)
+    private Assignment? MapAssignmentForSelfIdentifiedUser(SelfIdentifiedUser user)
     {
         if (user.IsDeleted.HasValue && user.IsDeleted.Value)
         {
