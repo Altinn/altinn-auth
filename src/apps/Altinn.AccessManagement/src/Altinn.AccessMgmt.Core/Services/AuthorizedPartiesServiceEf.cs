@@ -42,7 +42,7 @@ public class AuthorizedPartiesServiceEf(
         _ => throw new ArgumentException(message: $"Unknown attribute type: {subjectAttribute.Type}", paramName: nameof(subjectAttribute))
     };
 
-    public async Task<List<AuthorizedParty>> GetAuthorizedPartiesByEntity(Entity subject, AuthorizedPartiesFilters filter, CancellationToken cancellationToken = default)
+    public async Task<List<AuthorizedParty>> GetAuthorizedPartiesByEntity(Entity? subject, AuthorizedPartiesFilters filter, CancellationToken cancellationToken = default)
     {
         if (subject == null)
         {

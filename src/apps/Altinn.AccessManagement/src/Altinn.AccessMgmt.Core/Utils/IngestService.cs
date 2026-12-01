@@ -231,14 +231,14 @@ public class IngestService : IIngestService
 
     private Dictionary<Type, List<IngestColumnDefinition>> TypedIngestColumnDefinitions { get; set; } = new Dictionary<Type, List<IngestColumnDefinition>>();
 
-    private List<IngestColumnDefinition>? GetColumns<T>(IModel entityModel)
+    private List<IngestColumnDefinition> GetColumns<T>(IModel entityModel)
     {
         var table = GetTableName<T>(entityModel);
 
         var entityTypes = entityModel.GetEntityTypes();
-        if (entityTypes is null || !entityTypes.Any())
+        if (!entityTypes.Any())
         {
-            return null;
+            throw new InvalidOperationException("The entity model contains no entity types.");
         }
 
         var et = entityTypes.FirstOrDefault(x => x.GetTableName() == table.TableName && x.GetSchema() == BaseConfiguration.BaseSchema);
@@ -246,7 +246,7 @@ public class IngestService : IIngestService
 
         if (et is null)
         {
-            return null;
+            throw new InvalidOperationException($"No entity mapping found for {table.SchemaName}.{table.TableName}.");
         }
 
         return et.GetProperties()

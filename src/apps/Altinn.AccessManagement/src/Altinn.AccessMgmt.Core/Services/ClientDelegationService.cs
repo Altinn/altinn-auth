@@ -317,9 +317,10 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
     }
 
     /// <inheritdoc/>
-    public async Task<Result<ValidationProblemInstance>> DeleteMyProvider(Guid partyUuid, Guid providerUuid, CancellationToken cancellationToken = default)
+    public async Task<Result> DeleteMyProvider(Guid partyUuid, Guid providerUuid, CancellationToken cancellationToken = default)
     {
-        return await RemoveAgent(providerUuid, partyUuid, true, cancellationToken);
+        var problem = await RemoveAgent(providerUuid, partyUuid, true, cancellationToken);
+        return problem is null ? Result.Success : problem;
     }
 
     /// <inheritdoc/>
@@ -1944,16 +1945,19 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     .AsTracking()
                     .FirstOrDefaultAsync(d => d.Id == delegation.DelegationId, cancellationToken);
 
-                await ClientRemovedNotification.Upsert(
-                    db,
-                    partyUuid,
-                    fromUuid,
-                    toUuid,
-                    appsettings?.Value?.Notifications?.AgentRemovedNotifyInSeconds ?? ClientRemovedNotification.DefaultNotifyInSeconds,
-                    cancellationToken
-                );
+                if (deleteDelegation is not null)
+                {
+                    await ClientRemovedNotification.Upsert(
+                        db,
+                        partyUuid,
+                        fromUuid,
+                        toUuid,
+                        appsettings?.Value?.Notifications?.AgentRemovedNotifyInSeconds ?? ClientRemovedNotification.DefaultNotifyInSeconds,
+                        cancellationToken
+                    );
 
-                db.Delegations.Remove(deleteDelegation);
+                    db.Delegations.Remove(deleteDelegation);
+                }
             }
         }
 
@@ -2237,7 +2241,7 @@ public interface IClientDelegationService
     /// <summary>
     /// Removes an agent assignment from the specified provider to the user.
     /// </summary>
-    Task<Result<ValidationProblemInstance>> DeleteMyProvider(
+    Task<Result> DeleteMyProvider(
         Guid partyUuid,
         Guid providerUuid,
         CancellationToken cancellationToken = default);

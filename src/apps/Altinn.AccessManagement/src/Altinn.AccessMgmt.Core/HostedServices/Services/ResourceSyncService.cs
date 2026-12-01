@@ -630,6 +630,7 @@ public partial class ResourceSyncService : IResourceSyncService
             await LoadResourceTypes(dbContext, cancellationToken);
         }
 
+        Debug.Assert(ResourceTypes is not null);
         var type = ResourceTypes.FirstOrDefault(t => t.Name.Equals(model.ResourceType, StringComparison.OrdinalIgnoreCase));
 
         if (type == null)
