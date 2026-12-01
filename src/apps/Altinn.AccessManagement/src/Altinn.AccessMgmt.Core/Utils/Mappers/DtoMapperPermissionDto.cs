@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Models;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.AccessMgmt.Core.Models;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
@@ -71,7 +72,8 @@ public partial class DtoMapper : IDtoMapper
     /// </summary>
     /// <param name="changeInfo">Who last changed the access and when, or <c>null</c>.</param>
     /// <param name="performers">Entities that made changes, by id. <c>null</c> leaves <c>LastModifiedBy</c> empty.</param>
-    public static AuditInfoDto ConvertAuditInfo(ConnectionQueryChangeInfo changeInfo, IReadOnlyDictionary<Guid, Entity> performers)
+    [return: NotNullIfNotNull(nameof(changeInfo))]
+    public static AuditInfoDto? ConvertAuditInfo(ConnectionQueryChangeInfo? changeInfo, IReadOnlyDictionary<Guid, Entity>? performers)
     {
         if (changeInfo is null)
         {
@@ -92,7 +94,8 @@ public partial class DtoMapper : IDtoMapper
     /// <see cref="AuditEntityDto"/> has no fields for identifiers such as organization or person numbers,
     /// party ids, user ids, usernames or dates of birth.
     /// </summary>
-    public static AuditEntityDto ConvertAuditEntity(Entity entity)
+    [return: NotNullIfNotNull(nameof(entity))]
+    public static AuditEntityDto? ConvertAuditEntity(Entity? entity)
     {
         if (entity is null)
         {
