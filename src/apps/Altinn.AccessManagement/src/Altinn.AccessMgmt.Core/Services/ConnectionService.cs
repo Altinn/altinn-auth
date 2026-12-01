@@ -899,7 +899,7 @@ public partial class ConnectionService(
     private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
         ConnectionWriteValidation.GetFromAndToEntitiesAsync(dbContext, fromId, toId, cancellationToken);
 
-    private static ValidationProblemInstance ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
+    private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
         ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
     private static ProblemInstance ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)
