@@ -58,7 +58,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string endpointUrl = $"systemregister";
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _httpClient.GetAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _httpClient.GetAsync(token, endpointUrl, cancellationToken, accessToken);
                 string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (response.IsSuccessStatusCode)
@@ -69,7 +69,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 _logger.LogError("AccessManagement.UI // SystemRegisterClient // GetSystems // Unexpected HttpStatusCode: {StatusCode}\n {responseBody}", response.StatusCode, responseContent);
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // SystemRegisterClient // GetSystems // Exception");
                 throw;
@@ -85,7 +85,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string endpointUrl = $"systemregister/{systemId}";
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _httpClient.GetAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _httpClient.GetAsync(token, endpointUrl, cancellationToken, accessToken);
                 string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (response.IsSuccessStatusCode)
@@ -96,7 +96,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 _logger.LogError("AccessManagement.UI // SystemRegisterClient // GetSystem // Unexpected HttpStatusCode: {StatusCode}\n {responseBody}", response.StatusCode, responseContent);
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // SystemRegisterClient // GetSystem // Exception");
                 throw;
