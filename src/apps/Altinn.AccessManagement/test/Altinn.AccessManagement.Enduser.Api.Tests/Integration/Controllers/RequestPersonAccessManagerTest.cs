@@ -69,10 +69,12 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
                 Package(ReceivedPendingId, received, PackageConstants.Agriculture.Id, RequestStatusV2.Pending),
                 Package(ReceivedToRejectV1Id, received, PackageConstants.Fishing.Id, RequestStatusV2.Pending),
                 Package(ReceivedToRejectV2Id, received, PackageConstants.Forestry.Id, RequestStatusV2.Pending),
-                // Approval delegates the package from the person, so it must be one a person can give.
-                Package(ReceivedToApproveV1Id, received, PackageConstants.InnbyggerPensjon.Id, RequestStatusV2.Pending),
-                Package(ReceivedToApproveV2Id, received, PackageConstants.InnbyggerUtdanning.Id, RequestStatusV2.Pending),
                 Package(OrganizationSentPendingId, organizationSent, PackageConstants.Agriculture.Id, RequestStatusV2.Pending));
+
+            // Approval delegates the package from the person, so it must be one a person can give.
+            db.RequestAssignmentPackages.AddRange(
+                Package(ReceivedToApproveV1Id, received, PackageConstants.InnbyggerPensjon.Id, RequestStatusV2.Pending),
+                Package(ReceivedToApproveV2Id, received, PackageConstants.InnbyggerUtdanning.Id, RequestStatusV2.Pending));
             db.SaveChanges();
         });
     }
@@ -104,6 +106,17 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// Asserts that the request got past authorization and was rejected by validation with the given
+    /// code, so a 401, 403 or 500 fails the test.
+    /// </summary>
+    private static async Task AssertValidationProblem(HttpResponseMessage response, string code)
+    {
+        var body = await response.Content.ReadAsStringAsync(Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"Expected BadRequest but got {response.StatusCode}. Body: {body}");
+        Assert.True(body.Contains(code, StringComparison.Ordinal), $"Expected problem code {code}. Body: {body}");
+    }
 
     #region Sent requests: denied to an access manager for a person
 
@@ -202,15 +215,14 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
     /// </summary>
     [Theory]
     [MemberData(nameof(Routes))]
-    public async Task AccessManagerForOrganization_CreatePackageRequest_IsNotForbidden(string route)
+    public async Task AccessManagerForOrganization_CreatePackageRequest_ReturnsValidationProblem(string route)
     {
         var response = await CreateClient(AccessManager).PostAsync(
             $"{route}/package?party={Organization}&to={OtherOrganization}&package={PackageConstants.Agriculture.Entity.Urn}",
             null,
             Ct);
 
-        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertValidationProblem(response, "AM.VLD-00041");
     }
 
     /// <summary>
@@ -267,21 +279,19 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
     /// validation, after authorization let it through.
     /// </summary>
     [Fact]
-    public async Task AccessManagerForPerson_ApproveReceived_V1_IsNotForbidden()
+    public async Task AccessManagerForPerson_ApproveReceived_V1_ReturnsValidationProblem()
     {
         var response = await CreateClient(AccessManager).PutAsync($"{RouteV1}/received/approve?party={Person}&id={ReceivedToApproveV1Id}", null, Ct);
 
-        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertValidationProblem(response, "AM.VLD-00026");
     }
 
     [Fact]
-    public async Task AccessManagerForPerson_ApproveReceived_V2_IsNotForbidden()
+    public async Task AccessManagerForPerson_ApproveReceived_V2_ReturnsValidationProblem()
     {
         var response = await CreateClient(AccessManager).PutAsync($"{RouteV2}/received/approve?party={Person}&id={ReceivedToApproveV2Id}", null, Ct);
 
-        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertValidationProblem(response, "AM.VLD-00026");
     }
 
     [Fact]
