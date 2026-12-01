@@ -7,7 +7,6 @@ using Altinn.AccessMgmt.Core.Utils.Models;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -46,19 +45,16 @@ public class PackagesSearchHttpTest
         service.Setup(s => s.FuzzySearch(It.IsAny<string>(), It.IsAny<List<string>>(), It.IsAny<bool>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(results);
 
-        using var server = new TestServer(new WebHostBuilder()
-            .ConfigureServices(services =>
-            {
-                services.AddSingleton(service.Object);
-                services.AddSingleton(Mock.Of<ITranslationService>());
-                services.AddControllers().AddApplicationPart(typeof(PackagesController).Assembly);
-            })
-            .Configure(app =>
-            {
-                app.UseRouting();
-                app.UseEndpoints(endpoints => endpoints.MapControllers());
-            }));
-        using var client = server.CreateClient();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddSingleton(service.Object);
+        builder.Services.AddSingleton(Mock.Of<ITranslationService>());
+        builder.Services.AddControllers().AddApplicationPart(typeof(PackagesController).Assembly);
+
+        await using var app = builder.Build();
+        app.MapControllers();
+        await app.StartAsync(TestContext.Current.CancellationToken);
+        using var client = app.GetTestClient();
 
         using var response = await client.GetAsync("/accessmanagement/api/v1/meta/info/accesspackages/search" + query, TestContext.Current.CancellationToken);
 
