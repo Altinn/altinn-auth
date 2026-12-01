@@ -440,6 +440,25 @@ public class ActivityLogControllerTest : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    /// <summary>
+    /// The bound model ignores a prefixed direction, so query.direction=from cannot turn an allowed
+    /// direction=to into the sent log: the response holds the received request.
+    /// </summary>
+    [Fact]
+    public async Task Request_AccessManagerForPerson_PrefixedDirectionFrom_IsIgnored()
+    {
+        var client = CreateClient(AccessManagerForPerson, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Paula}&direction=to&query.direction=from", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        Assert.NotNull(result);
+        Assert.Contains(result.Items, e => e.Type == ActivityLogType.Request && e.FromId == Verdiq);
+    }
+
     [Fact]
     public async Task Request_Self_PersonDirectionFrom_Returns200()
     {

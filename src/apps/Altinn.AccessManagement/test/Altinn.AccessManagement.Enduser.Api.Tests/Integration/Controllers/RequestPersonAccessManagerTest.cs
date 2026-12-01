@@ -8,7 +8,11 @@ using Altinn.AccessManagement.TestUtils.Fixtures;
 using Altinn.AccessMgmt.Core;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
+using Altinn.Authorization.ABAC.Xacml.JsonProfile;
 using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
+using Altinn.Common.PEP.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
@@ -42,6 +46,8 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
     private static readonly Guid ReceivedToRejectV1Id = Guid.Parse("0196b0f1-0000-7000-8000-000000000004");
     private static readonly Guid ReceivedToRejectV2Id = Guid.Parse("0196b0f1-0000-7000-8000-000000000005");
     private static readonly Guid OrganizationSentPendingId = Guid.Parse("0196b0f1-0000-7000-8000-000000000006");
+    private static readonly Guid ReceivedToApproveV1Id = Guid.Parse("0196b0f1-0000-7000-8000-000000000007");
+    private static readonly Guid ReceivedToApproveV2Id = Guid.Parse("0196b0f1-0000-7000-8000-000000000008");
 
     public RequestPersonAccessManagerTest(ApiFixture fixture)
     {
@@ -63,6 +69,9 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
                 Package(ReceivedPendingId, received, PackageConstants.Agriculture.Id, RequestStatusV2.Pending),
                 Package(ReceivedToRejectV1Id, received, PackageConstants.Fishing.Id, RequestStatusV2.Pending),
                 Package(ReceivedToRejectV2Id, received, PackageConstants.Forestry.Id, RequestStatusV2.Pending),
+                // Approval delegates the package from the person, so it must be one a person can give.
+                Package(ReceivedToApproveV1Id, received, PackageConstants.InnbyggerPensjon.Id, RequestStatusV2.Pending),
+                Package(ReceivedToApproveV2Id, received, PackageConstants.InnbyggerUtdanning.Id, RequestStatusV2.Pending),
                 Package(OrganizationSentPendingId, organizationSent, PackageConstants.Agriculture.Id, RequestStatusV2.Pending));
             db.SaveChanges();
         });
@@ -252,6 +261,29 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    /// <summary>
+    /// An access manager for a person may approve the requests the person received. The access
+    /// manager has no package to give for the person here, so the delegation is rejected by
+    /// validation, after authorization let it through.
+    /// </summary>
+    [Fact]
+    public async Task AccessManagerForPerson_ApproveReceived_V1_IsNotForbidden()
+    {
+        var response = await CreateClient(AccessManager).PutAsync($"{RouteV1}/received/approve?party={Person}&id={ReceivedToApproveV1Id}", null, Ct);
+
+        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AccessManagerForPerson_ApproveReceived_V2_IsNotForbidden()
+    {
+        var response = await CreateClient(AccessManager).PutAsync($"{RouteV2}/received/approve?party={Person}&id={ReceivedToApproveV2Id}", null, Ct);
+
+        Assert.NotEqual(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     [Fact]
     public async Task AccessManagerForPerson_RejectReceived_V1_Returns200()
     {
@@ -350,4 +382,76 @@ public class RequestPersonAccessManagerTest : IClassFixture<ApiFixture>
     }
 
     #endregion
+
+    #region Query parameters cannot bypass the rule
+
+    /// <summary>
+    /// The model binder takes the first party, the person, while the person rule cannot read a
+    /// repeated party and leaves the decision to the PDP policy, which denies it.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public async Task AccessManagerForPerson_GetSentWithRepeatedParty_Returns403(string route)
+    {
+        var response = await CreateClient(AccessManager).GetAsync($"{route}/sent?party={Person}&party={AccessManager}", Ct);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    #endregion
+
+    /// <summary>
+    /// The person rule only narrows access: an access manager for a person still needs a permit
+    /// from the PDP for the person's received requests.
+    /// </summary>
+    [IntegrationTest]
+    public class PdpDenies : IClassFixture<ApiFixture>
+    {
+        public PdpDenies(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            fixture.WithEnabledFeatureFlag(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage);
+            fixture.WithEnabledFeatureFlag(AccessMgmtFeatureFlags.EnableRequestAssignmentResource);
+            fixture.WithEnabledFeatureFlag(AccessMgmtFeatureFlags.EnableEnduserRequestV2Api);
+            fixture.ConfigureServices(services =>
+            {
+                services.RemoveAll<IPDP>();
+                services.AddSingleton<IPDP, DenyPdp>();
+            });
+        }
+
+        public ApiFixture Fixture { get; }
+
+        [Theory]
+        [MemberData(nameof(Routes), MemberType = typeof(RequestPersonAccessManagerTest))]
+        public async Task AccessManagerForPerson_GetReceived_Returns403(string route)
+        {
+            var client = Fixture.Server.CreateClient();
+            var token = TestTokenGenerator.CreateToken(new ClaimsIdentity("mock"), claims =>
+            {
+                claims.Add(new Claim(AltinnCoreClaimTypes.PartyUuid, AccessManager.ToString()));
+                claims.Add(new Claim("scope", $"{AuthzConstants.SCOPE_PORTAL_ENDUSER} {AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ}"));
+            });
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
+
+            var response = await client.GetAsync($"{route}/received?party={Person}", Ct);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        private sealed class DenyPdp : IPDP
+        {
+            public Task<XacmlJsonResponse> GetDecisionForRequest(XacmlJsonRequestRoot xacmlJsonRequest, CancellationToken cancellationToken)
+                => Task.FromResult(new XacmlJsonResponse { Response = [new XacmlJsonResult { Decision = "Deny" }] });
+
+            public Task<XacmlJsonResponse> GetDecisionForRequest(XacmlJsonRequestRoot xacmlJsonRequest)
+                => GetDecisionForRequest(xacmlJsonRequest, CancellationToken.None);
+
+            public Task<bool> GetDecisionForUnvalidateRequest(XacmlJsonRequestRoot xacmlJsonRequest, ClaimsPrincipal user, CancellationToken cancellationToken)
+                => Task.FromResult(false);
+
+            public Task<bool> GetDecisionForUnvalidateRequest(XacmlJsonRequestRoot xacmlJsonRequest, ClaimsPrincipal user)
+                => Task.FromResult(false);
+        }
+    }
 }
