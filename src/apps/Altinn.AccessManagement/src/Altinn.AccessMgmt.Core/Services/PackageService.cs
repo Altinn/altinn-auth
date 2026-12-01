@@ -113,7 +113,7 @@ public class PackageService : IPackageService
             }));
 
     public async Task<IEnumerable<SearchObject<PackageDto>>> SimpleSearch(
-        string term,
+        string? term,
         bool strict = false,
         List<string> resourceProviderCodes = null,
         bool searchInResources = false,
@@ -153,7 +153,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<SearchObject<PackageDto>>> FuzzySearch(string term, List<string> resourceProviderCodes = null, bool searchInResources = false, Guid? typeId = null, string languageCode = "nob", bool allowPartialTranslation = true, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<SearchObject<PackageDto>>> FuzzySearch(string? term, List<string> resourceProviderCodes = null, bool searchInResources = false, Guid? typeId = null, string languageCode = "nob", bool allowPartialTranslation = true, CancellationToken cancellationToken = default)
     {
         var data = await GetSearchData(resourceProviderCodes: resourceProviderCodes, typeId: typeId, languageCode: languageCode, allowPartialTranslation: allowPartialTranslation, cancellationToken: cancellationToken);
 
