@@ -120,14 +120,14 @@ namespace Altinn.AccessMgmt.Core.Services
         {
             var options = new ConnectionOptions(configureConnections);
 
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {
                 return problem;
             }
 
-            Assignment adminAssignment = null;
+            Assignment? adminAssignment = null;
             if (await TrySaveWithRetryOnConflict(
                 async () =>
                 {
@@ -401,7 +401,7 @@ namespace Altinn.AccessMgmt.Core.Services
         public async Task<ProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default)
         {
             var options = new ConnectionOptions(configureConnections);
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {

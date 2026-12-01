@@ -55,7 +55,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         var clients = clientAssignmentResult.Where(c => c.From.TypeId == EntityTypeConstants.Organization.Entity.Id);
 
         // Fetch assignment packages
-        QueryResponse<AssignmentPackage> assignmentPackageResult = null;
+        QueryResponse<AssignmentPackage>? assignmentPackageResult = null;
         if (roles.Contains(RoleConstants.Rightholder.Entity.Code))
         {
             var rettighetshaverClients = clients.Where(c => c.RoleId == roleResult.First(r => r.Code == RoleConstants.Rightholder.Entity.Code).Id);
@@ -90,7 +90,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
             }
 
             // Add client to dictionary if not already present
-            if (!clients.TryGetValue(assignment.FromId, out SystemuserClientDto client))
+            if (!clients.TryGetValue(assignment.FromId, out SystemuserClientDto? client))
             {
                 client = new SystemuserClientDto()
                 {
@@ -428,7 +428,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         }
 
         // Get AssignmentPackages
-        QueryResponse<AssignmentPackage> assignmentPackageResult = null;
+        QueryResponse<AssignmentPackage>? assignmentPackageResult = null;
         assignmentPackageResult = QueryWrapper.WrapQueryResponse(await db.AssignmentPackages.AsNoTracking().Where(t => t.AssignmentId == assignment.Id).ToListAsync(cancellationToken));
 
         foreach (var assignmentPackage in assignmentPackageResult)

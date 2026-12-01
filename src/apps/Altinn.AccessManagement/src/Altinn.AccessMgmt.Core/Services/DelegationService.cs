@@ -121,7 +121,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         // Find Client
         var client = await entityService.GetEntity(request.ClientId, cancellationToken) ?? throw new KeyNotFoundException($"Party not found '{request.ClientId}' for client");
 
-        Entity facilitator = null;
+        Entity? facilitator = null;
         if (request.Facilitator.HasValue)
         {
             // Find Facilitator
@@ -223,7 +223,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
 
     private async Task<bool> RevokeDelegationPackage(Guid delegationId, Guid packageId, AuditValues audit, bool onlyRemoveA2, CancellationToken cancellationToken = default)
     {
-        DelegationPackage delegationPackage = null;
+        DelegationPackage? delegationPackage = null;
 
         delegationPackage = await db.DelegationPackages
             .AsTracking()
@@ -271,7 +271,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         // Verify Delegation Packages
         Dictionary<string, List<PackageDto>> rolepacks = await VerifyDelegationPackages(request);
 
-        Assignment agentAssignment = null;
+        Assignment? agentAssignment = null;
         foreach (var rp in rolepacks)
         {
             // Find ClientPartyId Role
@@ -281,7 +281,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
             var clientAssignment = await assignmentService.GetAssignment(client.Id, facilitator.Id, clientRole.Id, cancellationToken) ?? throw new KeyNotFoundException($"Could not find client assignment '{client.Name}' - {clientRole.Code} - {facilitator.Name}");
             var clientPackages = await assignmentService.GetPackagesForAssignment(clientAssignment.Id);
 
-            Delegation delegation = null;
+            Delegation? delegation = null;
             foreach (var package in rp.Value)
             {
                 // TODO: Add "&& t.CanAssign" when data is ready
@@ -357,7 +357,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         // Verify Delegation Packages
         Dictionary<string, List<PackageDto>> rolepacks = await VerifyDelegationPackages(request);
 
-        Assignment agentAssignment = null;
+        Assignment? agentAssignment = null;
         foreach (var rp in rolepacks)
         {
             // Find ClientPartyId Role
@@ -367,7 +367,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
             var clientAssignment = await assignmentService.GetAssignment(client.Id, facilitator.Id, clientRole.Id, cancellationToken) ?? throw new KeyNotFoundException($"Could not find client assignment '{client.Name}' - {clientRole.Code} - {facilitator.Name}");
             var clientPackages = await assignmentService.GetPackagesForAssignment(clientAssignment.Id);
 
-            Delegation delegation = null;
+            Delegation? delegation = null;
             foreach (var package in rp.Value)
             {
                 // var filter = connectionPackageRepository.CreateFilterBuilder(); // not used?

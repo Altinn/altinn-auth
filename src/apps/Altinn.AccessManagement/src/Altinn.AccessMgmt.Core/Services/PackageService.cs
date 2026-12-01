@@ -200,14 +200,14 @@ public class PackageService : IPackageService
         bool filterResourceProviders = resourceProviderCodes != null && resourceProviderCodes.Any();
 
         string cacheKey = "packageSvcAreas";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<Area> areas))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<Area>? areas))
         {
             areas = await DbContext.Areas.AsNoTracking().ToListAsync(cancellationToken);
             _memoryCache.Set(cacheKey, areas, _cacheOptions);
         }
 
         cacheKey = "packageSvcPackages";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<Package> allPackages))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<Package>? allPackages))
         {
             allPackages = await DbContext.Packages.AsNoTracking().Include(t => t.EntityType).ToListAsync(cancellationToken);
             _memoryCache.Set(cacheKey, allPackages, _cacheOptions);
@@ -219,7 +219,7 @@ public class PackageService : IPackageService
         var result = new List<PackageDto>();
 
         cacheKey = "packageSvcPackageResources";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<PackageResource> allPackageResources))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<PackageResource>? allPackageResources))
         {
             allPackageResources = await DbContext.PackageResources.AsNoTracking()
                 .Include(t => t.Resource)
