@@ -41,7 +41,7 @@ public class ResourceService : IResourceService
         return await Db.Resources.AsNoTracking()
             .Include(t => t.Type)
             .Include(t => t.Provider)
-            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id.Value)
+            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id!.Value)
             .WhereIf(!string.IsNullOrEmpty(reference.ReferenceId), t => t.RefId == reference.ReferenceId)
             .SingleOrDefaultAsync(cancellationToken);
     }

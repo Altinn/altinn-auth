@@ -344,6 +344,7 @@ public class AuthorizedPartiesServiceEf(
                 allPartiesDict[party.Id] = subUnit;
 
                 // Either add to existing parent or create parent if not exists
+                Debug.Assert(party.ParentId.HasValue);
                 if (allPartiesDict.TryGetValue(party.ParentId.Value, out _))
                 {
                     allPartiesDict[party.ParentId.Value].Subunits.Add(subUnit);
@@ -378,6 +379,7 @@ public class AuthorizedPartiesServiceEf(
             if (!allPartiesDict.TryGetValue(subunit.Id, out AuthorizedParty _))
             {
                 var subunitAuthParty = BuildAuthorizedPartyFromEntity(subunit);
+                Debug.Assert(subunit.ParentId.HasValue);
                 if (allPartiesDict.TryGetValue(subunit.ParentId.Value, out _))
                 {
                     allPartiesDict[subunit.ParentId.Value].Subunits.Add(subunitAuthParty);

@@ -302,7 +302,7 @@ public class PackageService : IPackageService
         var package = await DbContext.Packages.AsNoTracking()
             .Include(t => t.Area)
             .Include(t => t.EntityType)
-            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id.Value)
+            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id!.Value)
             .WhereIf(!string.IsNullOrEmpty(reference.ReferenceId), t => t.Urn == reference.ReferenceId)
             .SingleAsync(cancellationToken);
 

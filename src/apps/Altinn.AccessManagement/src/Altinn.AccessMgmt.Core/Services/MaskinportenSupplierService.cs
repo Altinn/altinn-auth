@@ -167,7 +167,7 @@ public class MaskinportenSupplierService(
             .Include(a => a.Role)
             .Where(a => a.FromId == consumerId)
             .Where(a => a.RoleId == RoleConstants.Supplier.Id)
-            .WhereIf(supplierId.HasValue, a => a.ToId == supplierId.Value)
+            .WhereIf(supplierId.HasValue, a => a.ToId == supplierId!.Value)
             .ToListAsync(cancellationToken);
 
         var suppliers = assignments.Select(a => new ConnectionDto
@@ -201,7 +201,7 @@ public class MaskinportenSupplierService(
             .Include(a => a.Role)
             .Where(a => a.ToId == supplierId)
             .Where(a => a.RoleId == RoleConstants.Supplier.Id)
-            .WhereIf(consumerId.HasValue, a => a.FromId == consumerId.Value)
+            .WhereIf(consumerId.HasValue, a => a.FromId == consumerId!.Value)
             .ToListAsync(cancellationToken);
 
         var consumers = assignments.Select(a => new ConnectionDto
@@ -244,8 +244,8 @@ public class MaskinportenSupplierService(
             .Where(ar => ar.Assignment.FromId == consumerId)
             .Where(ar => ar.Assignment.RoleId == RoleConstants.Supplier.Id)
             .Where(ar => ar.Resource.Type.Name == MaskinportenSchemaTypeName)
-            .WhereIf(supplierId.HasValue, ar => ar.Assignment.ToId == supplierId.Value)
-            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId.Value)
+            .WhereIf(supplierId.HasValue, ar => ar.Assignment.ToId == supplierId!.Value)
+            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         // Group by resource
@@ -297,8 +297,8 @@ public class MaskinportenSupplierService(
             .Where(ar => ar.Assignment.ToId == supplierId)
             .Where(ar => ar.Assignment.RoleId == RoleConstants.Supplier.Id)
             .Where(ar => ar.Resource.Type.Name == MaskinportenSchemaTypeName)
-            .WhereIf(consumerId.HasValue, ar => ar.Assignment.FromId == consumerId.Value)
-            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId.Value)
+            .WhereIf(consumerId.HasValue, ar => ar.Assignment.FromId == consumerId!.Value)
+            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         // Group by resource
