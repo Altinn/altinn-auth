@@ -80,7 +80,7 @@ public partial class DtoMapper : IDtoMapper
     /// </summary>
     /// <param name="res">The connection records.</param>
     /// <param name="performers">Entities that made changes, by id. <c>null</c> leaves <c>LastModifiedBy</c> empty.</param>
-    public static List<PackagePermissionDto> ConvertPackages(IEnumerable<ConnectionQueryExtendedRecord> res, IReadOnlyDictionary<Guid, Entity> performers = null)
+    public static List<PackagePermissionDto> ConvertPackages(IEnumerable<ConnectionQueryExtendedRecord> res, IReadOnlyDictionary<Guid, Entity>? performers = null)
     {
         var records = res.ToList();
 
@@ -114,7 +114,7 @@ public partial class DtoMapper : IDtoMapper
     /// </summary>
     /// <param name="res">The connection records.</param>
     /// <param name="performers">Entities that made changes, by id. <c>null</c> leaves <c>LastModifiedBy</c> empty.</param>
-    public static List<ResourcePermissionDto> ConvertResources(IEnumerable<ConnectionQueryExtendedRecord> res, IReadOnlyDictionary<Guid, Entity> performers = null)
+    public static List<ResourcePermissionDto> ConvertResources(IEnumerable<ConnectionQueryExtendedRecord> res, IReadOnlyDictionary<Guid, Entity>? performers = null)
     {
         var records = res.ToList();
 

@@ -60,7 +60,7 @@ public partial class DtoMapper : IDtoMapper
     /// <param name="connection">The connection record.</param>
     /// <param name="changeInfo">Change info for exactly this combination of connection and package, resource or instance, or <c>null</c>.</param>
     /// <param name="performers">Entities that made changes, by id. <c>null</c> leaves <c>LastModifiedBy</c> empty.</param>
-    public static PermissionDto ConvertToPermission(ConnectionQueryExtendedRecord connection, ConnectionQueryChangeInfo changeInfo, IReadOnlyDictionary<Guid, Entity> performers)
+    public static PermissionDto ConvertToPermission(ConnectionQueryExtendedRecord connection, ConnectionQueryChangeInfo? changeInfo, IReadOnlyDictionary<Guid, Entity>? performers)
     {
         var permission = ConvertToPermission(connection);
         permission.AuditInfo = ConvertAuditInfo(changeInfo, performers);
