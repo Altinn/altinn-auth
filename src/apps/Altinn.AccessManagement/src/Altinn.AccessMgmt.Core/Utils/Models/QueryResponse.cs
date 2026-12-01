@@ -11,12 +11,12 @@ public class QueryResponse<T> : IEnumerable<T>
     /// <summary>
     /// Rows converted to objects
     /// </summary>
-    public IEnumerable<T> Data { get; set; }
+    public required IEnumerable<T> Data { get; set; }
 
     /// <summary>
     /// Page information
     /// </summary>
-    public QueryPageInfo Page { get; set; }
+    public required QueryPageInfo Page { get; set; }
 
     /// <inheritdoc />
     public IEnumerator<T> GetEnumerator() => Data.GetEnumerator();

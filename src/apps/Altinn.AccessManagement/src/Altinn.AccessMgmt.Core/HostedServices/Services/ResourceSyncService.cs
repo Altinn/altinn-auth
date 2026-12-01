@@ -548,7 +548,7 @@ public partial class ResourceSyncService : IResourceSyncService
         return string.Empty;
     }
 
-    public IEnumerable<ResourceType> ResourceTypes { get; set; }
+    public IEnumerable<ResourceType> ResourceTypes { get; set; } = [];
 
     private async Task<Resource> ConvertToResource(AppDbContext dbContext, ResourceModel model, CancellationToken cancellationToken)
     {
