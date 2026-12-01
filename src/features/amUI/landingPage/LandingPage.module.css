@@ -63,3 +63,7 @@
 .landingPageAlertSummary {
   font-weight: 500;
 }
+
+.phaseOutDialogButton {
+  margin-top: var(--ds-size-3);
+}

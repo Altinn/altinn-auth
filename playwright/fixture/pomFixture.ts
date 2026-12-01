@@ -24,6 +24,7 @@ const defaultLang = Language.NB;
 
 type Fixtures = {
   slowNetwork: void;
+  closePhaseOutDialog: void;
   accessibilityScan: void;
   // The app language for the run (default NB). Page objects take this and read
   // their text selectors from the matching localization dictionary.
@@ -71,6 +72,18 @@ const test = apiFixture.extend<Fixtures>({
           latency: 50,
         });
       }
+      await use();
+    },
+    { auto: true },
+  ],
+  // The Altinn 2 roles phase-out dialog on the landing page would block the tests
+  closePhaseOutDialog: [
+    async ({ page }, use) => {
+      await page.context().addInitScript(() => {
+        if (location.protocol.startsWith('http')) {
+          localStorage.setItem('altinn2RolesPhaseOutDialogClosed', 'true');
+        }
+      });
       await use();
     },
     { auto: true },
