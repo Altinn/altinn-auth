@@ -32,7 +32,7 @@ public class PackagesController : ControllerBase
     /// <summary>
     /// Søker etter access packages basert på et søkeord.
     /// </summary>
-    /// <param name="term">Søketerm.</param>
+    /// <param name="term">Valgfri søketerm. Uten søketerm returneres pakker som matcher de øvrige filtrene med score 0.</param>
     /// <param name="resourceProviderCode">Tjenesteeier OrgCode (DIGDIR, KRT, NAV, SKATT)</param>   
     /// <param name="searchInResources">Søk i ressurs verdier</param>
     /// <param name="typeName">Package for type (e.g. Organization, Person)</param>
@@ -41,7 +41,7 @@ public class PackagesController : ControllerBase
     /// <returns>Liste over søkeresultater.</returns>
     [Route("search")]
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<SearchObject<PackageDto>>>> Search([FromQuery] string term, [FromQuery] List<string> resourceProviderCode = null, [FromQuery] bool searchInResources = false, [FromQuery] string? typeName = null, [FromQuery] bool simpleSearch = true, [FromQuery] bool strict = false)
+    public async Task<ActionResult<IEnumerable<SearchObject<PackageDto>>>> Search([FromQuery] string? term, [FromQuery] List<string> resourceProviderCode = null, [FromQuery] bool searchInResources = false, [FromQuery] string? typeName = null, [FromQuery] bool simpleSearch = true, [FromQuery] bool strict = false)
     {
         Guid? typeId = null;
         if (!string.IsNullOrEmpty(typeName))
