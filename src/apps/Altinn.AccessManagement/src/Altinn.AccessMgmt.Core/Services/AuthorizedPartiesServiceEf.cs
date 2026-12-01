@@ -410,7 +410,7 @@ public class AuthorizedPartiesServiceEf(
             {
                 if (filters.IncludeRoles && connection.AssignmentId.HasValue && RoleConstants.TryGetById(connection.RoleId, out var role) && (role.Id != RoleConstants.Rightholder.Id && role.Id != RoleConstants.Agent.Id))
                 {
-                    if (filters.RoleFilter == null || filters.RoleFilter.ContainsKey(role.Entity.Code) || (role.Entity.LegacyCode != null && filters.RoleFilter.ContainsKey(role.Entity.LegacyCode)))
+                    if (filters.RoleFilter == null || filters.RoleFilter!.ContainsKey(role.Entity.Code) || (role.Entity.LegacyCode != null && filters.RoleFilter!.ContainsKey(role.Entity.LegacyCode)))
                     {
                         party.EnrichWithRole(role.Entity.Code);
 
@@ -475,7 +475,7 @@ public class AuthorizedPartiesServiceEf(
             // Roles: keep the connection if the role matches, but do not trim the role here.
             // Role filtering during enrichment is handled in EnrichWithPartiesWithAccessInfo.
             if (hasRoleFilter && connection.AssignmentId.HasValue && RoleConstants.TryGetById(connection.RoleId, out var role) &&
-                (filters.RoleFilter.ContainsKey(role.Entity.Code) || (role.Entity.LegacyCode != null && filters.RoleFilter.ContainsKey(role.Entity.LegacyCode))))
+                (filters.RoleFilter!.ContainsKey(role.Entity.Code) || (role.Entity.LegacyCode != null && filters.RoleFilter!.ContainsKey(role.Entity.LegacyCode))))
             {
                 matchesFilter = true;
             }
@@ -485,7 +485,7 @@ public class AuthorizedPartiesServiceEf(
             {
                 if (hasPackageFilter)
                 {
-                    connection.Packages = connection.Packages.Where(p => filters.PackageFilter.ContainsKey(p.Id)).ToList();
+                    connection.Packages = connection.Packages.Where(p => filters.PackageFilter!.ContainsKey(p.Id)).ToList();
                 }
                 else
                 {
@@ -503,7 +503,7 @@ public class AuthorizedPartiesServiceEf(
             {
                 if (hasResourceFilter)
                 {
-                    connection.Resources = connection.Resources.Where(r => filters.ResourceFilter.ContainsKey(r.RefId)).ToList();
+                    connection.Resources = connection.Resources.Where(r => filters.ResourceFilter!.ContainsKey(r.RefId)).ToList();
                 }
                 else
                 {
@@ -521,7 +521,7 @@ public class AuthorizedPartiesServiceEf(
             {
                 if (hasResourceFilter)
                 {
-                    connection.Instances = connection.Instances.Where(i => filters.ResourceFilter.ContainsKey(i.ResourceRefId)).ToList();
+                    connection.Instances = connection.Instances.Where(i => filters.ResourceFilter!.ContainsKey(i.ResourceRefId)).ToList();
                 }
                 else
                 {
@@ -559,7 +559,11 @@ public class AuthorizedPartiesServiceEf(
                 party.OrganizationNumber = entity.OrganizationIdentifier;
                 party.Type = AuthorizedPartyType.Organization;
 
-                EntityVariantConstants.TryGetById(entity.VariantId, out ConstantDefinition<EntityVariant>? variant);
+                if (!EntityVariantConstants.TryGetById(entity.VariantId, out ConstantDefinition<EntityVariant>? variant))
+                {
+                    throw new InvalidOperationException($"Unknown entity variant ID: {entity.VariantId}");
+                }
+
                 party.UnitType = variant.Entity.Name;
                 party.OnlyHierarchyElementWithNoAccess = onlyHierarchyElement;
 

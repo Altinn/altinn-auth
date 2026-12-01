@@ -68,7 +68,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
         {
             try
             {
-                if (page?.Content?.Data?.Count() == 0)
+                if (page.Content?.Data?.Count() == 0)
                 {
                     break;
                 }
@@ -79,6 +79,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
                     throw new InvalidOperationException("Stream page is not successful");
                 }
 
+                Debug.Assert(page.Content is not null);
                 _logger.LogInformation("Starting proccessing party page ({0}-{1})", page.Content.Stats.PageStart, page.Content.Stats.PageEnd);
 
                 var flushed = 0;
@@ -139,7 +140,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
 
                 flushed += await Flush();
 
-                if (string.IsNullOrEmpty(page?.Content?.Links?.Next))
+                if (string.IsNullOrEmpty(page.Content?.Links?.Next))
                 {
                     break;
                 }

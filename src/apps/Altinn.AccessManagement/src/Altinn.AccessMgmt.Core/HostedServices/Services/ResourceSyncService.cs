@@ -55,7 +55,7 @@ public partial class ResourceSyncService : IResourceSyncService
         }
 
         using var scope = _serviceProvider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetService<AppDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var dbProviders = await dbContext.Providers.ToListAsync(cancellationToken);
 
         using var activity = CoreTelemetry.ActivitySource.CreateActivity(nameof(ResourceSyncService), ActivityKind.Internal);
@@ -100,7 +100,7 @@ public partial class ResourceSyncService : IResourceSyncService
     {
         var options = new AuditValues(SystemEntityConstants.ResourceRegistryImportSystem);
         using var scope = _serviceProvider.CreateEFScope(options);
-        var dbContext = scope.ServiceProvider.GetService<AppDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         ResourceTypes = await dbContext.ResourceTypes.ToListAsync(cancellationToken);
         var leaseData = await lease.Get<ResourceRegistryLease>(cancellationToken);

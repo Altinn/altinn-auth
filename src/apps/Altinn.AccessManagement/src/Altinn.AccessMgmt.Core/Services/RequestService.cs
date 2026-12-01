@@ -254,6 +254,7 @@ public class RequestService(
             return problem;
         }
 
+        Debug.Assert(request.Resource is not null);
         var rightKeysProblem = await ValidateResourceRightKeys(request.Resource.ReferenceId, rightKeys, ct);
         if (rightKeysProblem is { })
         {

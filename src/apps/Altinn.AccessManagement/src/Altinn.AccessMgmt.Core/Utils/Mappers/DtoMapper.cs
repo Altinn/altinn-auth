@@ -104,13 +104,20 @@ public partial class DtoMapper
     {
         if (entity is { })
         {
-            EntityTypeConstants.TryGetById(entity.TypeId, out var type);
-            EntityVariantConstants.TryGetById(entity.VariantId, out var variant);
+            if (!EntityTypeConstants.TryGetById(entity.TypeId, out var type))
+            {
+                throw new InvalidOperationException($"Entity type with ID {entity.TypeId} not found.");
+            }
+
+            if (!EntityVariantConstants.TryGetById(entity.VariantId, out var variant))
+            {
+                throw new InvalidOperationException($"Entity variant with ID {entity.VariantId} not found.");
+            }
 
             return new CompactEntityDto()
             {
                 Id = entity.Id,
-                Name = entity?.Name,
+                Name = entity.Name,
                 Type = type.Entity.Name,
                 Variant = variant.Entity.Name,
                 Parent = isConvertingParent ? null : Convert(entity.Parent, true),

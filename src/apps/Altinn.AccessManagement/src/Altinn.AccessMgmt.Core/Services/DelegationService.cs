@@ -29,8 +29,10 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
     /// <inheritdoc/>
     public async Task<Delegation> CreateDelgation(Guid userId, Guid fromAssignmentId, Guid toAssignmentId, CancellationToken cancellationToken)
     {
-        var fromAssignment = await assignmentService.GetAssignment(fromAssignmentId, cancellationToken);
-        var toAssignment = await assignmentService.GetAssignment(toAssignmentId, cancellationToken);
+        var fromAssignment = await assignmentService.GetAssignment(fromAssignmentId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Assignment '{fromAssignmentId}' not found.");
+        var toAssignment = await assignmentService.GetAssignment(toAssignmentId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Assignment '{toAssignmentId}' not found.");
 
         // Sjekk om from og to deler en felles entitet
         if (fromAssignment.ToId != toAssignment.FromId)
@@ -72,14 +74,17 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         [X] Check i Pacakge is Delegable
         */
 
-        var package = await packageService.GetPackage(packageId);
+        var package = await packageService.GetPackage(packageId)
+            ?? throw new KeyNotFoundException($"Package '{packageId}' not found.");
         if (!package.IsDelegable)
         {
             return false;
         }
 
-        var delegation = await GetDelegation(delegationId, cancellationToken);
-        var fromAssignment = await assignmentService.GetAssignment(delegation.FromId, cancellationToken);
+        var delegation = await GetDelegation(delegationId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Delegation '{delegationId}' not found.");
+        var fromAssignment = await assignmentService.GetAssignment(delegation.FromId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Assignment '{delegation.FromId}' not found.");
         var assignmentPackages = await assignmentService.GetPackagesForAssignment(fromAssignment.Id, cancellationToken);
         var rolePackages = await roleService.GetRolePackages(fromAssignment.RoleId, variantId: null, includeResources: false, cancellationToken: cancellationToken);
 
@@ -558,7 +563,8 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         }
         else
         {
-            var roleProvider = await db.Providers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == role.ProviderId);
+            var roleProvider = await db.Providers.AsNoTracking().FirstOrDefaultAsync(t => t.Id == role.ProviderId)
+                ?? throw new InvalidOperationException($"Provider '{role.ProviderId}' not found for role '{role.Code}'.");
 
             // Get system from token
             if (roleProvider.Code != "sys-altinn3")

@@ -387,6 +387,11 @@ public class MaskinportenSupplierService(
 
         var resourceObj = resourceResult.Value;
 
+        if (auditAccessor.AuditValues is null)
+        {
+            throw new InvalidOperationException("Audit values are required for delegation checks.");
+        }
+
         // Perform delegation check
         var by = await GetEntity(auditAccessor.AuditValues.ChangedBy, cancellationToken);
         if (by.IsProblem)
