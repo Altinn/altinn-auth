@@ -51,21 +51,21 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<InstanceDelegation>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance)
+        public async Task<List<InstanceDelegation>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             string enrichedToken;
 
             try
             {
-                enrichedToken = await _authenticationClient.GetPidEnrichedToken();
+                enrichedToken = await _authenticationClient.GetPidEnrichedToken(cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogWarning(ex, "InstanceService // GetDelegatedInstances // Failed to fetch enriched token for dialogporten lookup");
                 throw new ApplicationException("Failed to enrich token for dialogporten lookup", ex);
             }
 
-            List<InstancePermission> instancePermissions = await _instanceClient.GetDelegatedInstances(languageCode, party, from, to, resource, instance);
+            List<InstancePermission> instancePermissions = await _instanceClient.GetDelegatedInstances(languageCode, party, from, to, resource, instance, cancellationToken);
 
             var validPermissions = instancePermissions
                 .Where(p => !string.IsNullOrEmpty(p.Resource?.RefId))
@@ -74,7 +74,8 @@ namespace Altinn.AccessManagement.UI.Core.Services
             // Many instances can share a resource, so each resource is looked up once. Resources that cannot be found are left out.
             Dictionary<string, ServiceResourceFE> resources = await _resourceService.GetResourcesFE(
                 validPermissions.Select(p => p.Resource.RefId),
-                languageCode);
+                languageCode,
+                cancellationToken);
 
             List<InstanceDelegation> delegations = validPermissions
                 .Where(p => resources.ContainsKey(p.Resource.RefId))
@@ -97,7 +98,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
 
                 try
                 {
-                    d.DialogLookup = await _dialogportClient.GetDialogLookupByInstanceRef(enrichedToken, languageCode, d.Instance.RefId);
+                    d.DialogLookup = await _dialogportClient.GetDialogLookupByInstanceRef(enrichedToken, languageCode, d.Instance.RefId, cancellationToken);
                 }
                 catch (HttpStatusException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
                 {
@@ -107,7 +108,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 {
                     d.DialogLookup = new DialogLookup { Status = DialogLookupStatus.Forbidden };
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogWarning(ex, "InstanceService // GetDelegatedInstances // Dialog lookup failed for instanceRef {InstanceRef}", d.Instance.RefId);
                 }
@@ -117,9 +118,9 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<RightCheck>> DelegationCheck(Guid party, string resource, string instance)
+        public async Task<List<RightCheck>> DelegationCheck(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
-            ResourceCheckDto delegationCheckResult = await _instanceClient.GetDelegationCheck(party, resource, instance);
+            ResourceCheckDto delegationCheckResult = await _instanceClient.GetDelegationCheck(party, resource, instance, cancellationToken);
             if (delegationCheckResult == null || delegationCheckResult.Rights == null)
             {
                 return new List<RightCheck>();
@@ -129,9 +130,9 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<InstanceRightsFE> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance)
+        public async Task<InstanceRightsFE> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
-            InstanceRights instanceRights = await _instanceClient.GetInstanceRights(languageCode, party, from, to, resource, instance);
+            InstanceRights instanceRights = await _instanceClient.GetInstanceRights(languageCode, party, from, to, resource, instance, cancellationToken);
             if (instanceRights == null)
             {
                 return null;
@@ -143,28 +144,28 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> Delegate(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input)
+        public async Task<HttpResponseMessage> Delegate(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
         {
-            return await _instanceClient.CreateInstanceRightsAccess(party, to, resource, instance, input);
+            return await _instanceClient.CreateInstanceRightsAccess(party, to, resource, instance, input, cancellationToken);
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateInstanceAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys)
+        public async Task<HttpResponseMessage> UpdateInstanceAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
-            return await _instanceClient.UpdateInstanceRightsAccess(party, to, resource, instance, actionKeys);
+            return await _instanceClient.UpdateInstanceRightsAccess(party, to, resource, instance, actionKeys, cancellationToken);
         }
 
         /// <inheritdoc />
-        public async Task<List<PartyFE>> GetInstanceUsers(Guid party, string resource, string instance)
+        public async Task<List<PartyFE>> GetInstanceUsers(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
-            List<SimplifiedParty> users = await _instanceClient.GetInstanceUsers(party, resource, instance);
+            List<SimplifiedParty> users = await _instanceClient.GetInstanceUsers(party, resource, instance, cancellationToken);
             return users?.Select(PartyFE.FromSimplifiedParty).ToList();
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance)
+        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
-            return await _instanceClient.RemoveInstance(party, from, to, resource, instance);
+            return await _instanceClient.RemoveInstance(party, from, to, resource, instance, cancellationToken);
         }
     }
 }

@@ -13,7 +13,8 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="authorizationToken">The enriched end user token.</param>
         /// <param name="languageCode">Language to use for localized fields.</param>
         /// <param name="instanceRef">The instance reference to resolve.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The dialog lookup response, or null if no dialog was found.</returns>
-        Task<DialogLookup> GetDialogLookupByInstanceRef(string authorizationToken, string languageCode, string instanceRef);
+        Task<DialogLookup> GetDialogLookupByInstanceRef(string authorizationToken, string languageCode, string instanceRef, CancellationToken cancellationToken = default);
     }
 }

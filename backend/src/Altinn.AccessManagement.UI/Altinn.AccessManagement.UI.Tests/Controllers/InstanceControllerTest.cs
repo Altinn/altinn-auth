@@ -218,7 +218,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var authenticationClientMock = new Mock<IAuthenticationClient>();
             authenticationClientMock
-                .Setup(client => client.GetPidEnrichedToken())
+                .Setup(client => client.GetPidEnrichedToken(It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new Exception("Failed to fetch enriched token"));
 
             var instanceClientMock = new Mock<IInstanceClient>(MockBehavior.Strict);
@@ -238,7 +238,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             Assert.Equal(HttpStatusCode.InternalServerError, httpResponse.StatusCode);
             instanceClientMock.Verify(
-                service => service.GetDelegatedInstances(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<string>()),
+                service => service.GetDelegatedInstances(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<Guid?>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
                 Times.Never);
         }
 
@@ -255,12 +255,12 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var authenticationClientMock = new Mock<IAuthenticationClient>();
             authenticationClientMock
-                .Setup(c => c.GetPidEnrichedToken())
+                .Setup(c => c.GetPidEnrichedToken(It.IsAny<CancellationToken>()))
                 .ReturnsAsync("enriched-token");
 
             var dialogportClientMock = new Mock<IDialogportClient>();
             dialogportClientMock
-                .Setup(c => c.GetDialogLookupByInstanceRef(It.IsAny<string>(), It.IsAny<string>(), instanceRef))
+                .Setup(c => c.GetDialogLookupByInstanceRef(It.IsAny<string>(), It.IsAny<string>(), instanceRef, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new Exception("Dialogporten unavailable"));
 
             var instanceService = new InstanceService(
@@ -300,12 +300,12 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var authenticationClientMock = new Mock<IAuthenticationClient>();
             authenticationClientMock
-                .Setup(c => c.GetPidEnrichedToken())
+                .Setup(c => c.GetPidEnrichedToken(It.IsAny<CancellationToken>()))
                 .ReturnsAsync("enriched-token");
 
             var dialogportClientMock = new Mock<IDialogportClient>();
             dialogportClientMock
-                .Setup(c => c.GetDialogLookupByInstanceRef(It.IsAny<string>(), It.IsAny<string>(), instanceRef))
+                .Setup(c => c.GetDialogLookupByInstanceRef(It.IsAny<string>(), It.IsAny<string>(), instanceRef, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new HttpStatusException(
                     dialogLookupStatusCode.ToString(),
                     dialogLookupStatusCode.ToString(),
@@ -347,12 +347,12 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var authenticationClientMock = new Mock<IAuthenticationClient>();
             authenticationClientMock
-                .Setup(c => c.GetPidEnrichedToken())
+                .Setup(c => c.GetPidEnrichedToken(It.IsAny<CancellationToken>()))
                 .ReturnsAsync("enriched-token");
 
             var instanceClientMock = new Mock<IInstanceClient>();
             instanceClientMock
-                .Setup(c => c.GetDelegatedInstances(It.IsAny<string>(), party, from, null, null, null))
+                .Setup(c => c.GetDelegatedInstances(It.IsAny<string>(), party, from, null, null, null, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(
                 [
                     new InstancePermission
@@ -595,7 +595,8 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
                         request.To != null &&
                         request.To.PersonIdentifier == "20838198385" &&
                         request.To.LastName == "Medaljong" &&
-                        request.DirectRightKeys.SequenceEqual(actionKeys))))
+                        request.DirectRightKeys.SequenceEqual(actionKeys)),
+                    It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK));
 
             HttpClient client = GetTestClient(instanceServiceMock.Object);
@@ -694,7 +695,8 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
                     instance,
                     It.Is<InstanceRightsDelegationDto>(request =>
                         request.To == null &&
-                        request.DirectRightKeys.SequenceEqual(actionKeys))))
+                        request.DirectRightKeys.SequenceEqual(actionKeys)),
+                    It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Forbidden));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
             HttpContent content = new StringContent(JsonSerializer.Serialize(input), Encoding.UTF8, "application/json");
@@ -725,7 +727,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var instanceServiceMock = new Mock<IInstanceService>();
             instanceServiceMock
-                .Setup(service => service.UpdateInstanceAccess(party, to, resource, instance, actionKeys))
+                .Setup(service => service.UpdateInstanceAccess(party, to, resource, instance, actionKeys, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Conflict));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
             HttpContent content = new StringContent(JsonSerializer.Serialize(actionKeys), Encoding.UTF8, "application/json");
@@ -753,7 +755,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var instanceServiceMock = new Mock<IInstanceService>();
             instanceServiceMock
-                .Setup(service => service.GetDelegatedInstances(It.IsAny<string>(), party, from, null, null, null))
+                .Setup(service => service.GetDelegatedInstances(It.IsAny<string>(), party, from, null, null, null, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new HttpStatusException("StatusError", "Test error", HttpStatusCode.BadGateway, ""));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
 
@@ -876,7 +878,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
             string instance = "urn:altinn:instance-id:51599233/df333e75-5896-4254-a69f-146736eaf668";
             var instanceServiceMock = new Mock<IInstanceService>();
             instanceServiceMock
-                .Setup(service => service.GetInstanceUsers(party, resource, instance))
+                .Setup(service => service.GetInstanceUsers(party, resource, instance, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new Exception("Unexpected failure"));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
 
@@ -900,7 +902,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var instanceServiceMock = new Mock<IInstanceService>();
             instanceServiceMock
-                .Setup(service => service.GetInstanceUsers(party, resource, instance))
+                .Setup(service => service.GetInstanceUsers(party, resource, instance, It.IsAny<CancellationToken>()))
                 .ThrowsAsync(new HttpStatusException("Forbidden", "Forbidden", HttpStatusCode.Forbidden, string.Empty, errorMessage));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
 
@@ -987,7 +989,7 @@ namespace Altinn.AccessManagement.UI.Tests.Controllers
 
             var instanceServiceMock = new Mock<IInstanceService>();
             instanceServiceMock
-                .Setup(service => service.RemoveInstance(party, from, to, resource, instance))
+                .Setup(service => service.RemoveInstance(party, from, to, resource, instance, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.Forbidden));
             HttpClient client = GetTestClient(instanceServiceMock.Object);
 

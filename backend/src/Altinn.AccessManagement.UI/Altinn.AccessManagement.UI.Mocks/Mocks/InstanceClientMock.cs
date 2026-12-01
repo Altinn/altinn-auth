@@ -32,7 +32,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance)
+        public Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
             ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
@@ -59,7 +59,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance)
+        public Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -85,7 +85,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input)
+        public async Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -93,7 +93,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance)
+        public Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -120,7 +120,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys)
+        public async Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -128,7 +128,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance)
+        public Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -137,7 +137,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance)
+        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 

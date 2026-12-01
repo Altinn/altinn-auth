@@ -39,14 +39,15 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <summary>
         /// Refreshes the AltinnStudioRuntime JwtToken when not in AltinnStudio mode.
         /// </summary>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Ok result with updated token.</returns>
         [Authorize]
         [HttpGet("accessmanagement/api/v1/authentication/refresh")]
-        public async Task<IActionResult> Refresh()
+        public async Task<IActionResult> Refresh(CancellationToken cancellationToken = default)
         {
             try
             {
-                string token = await _authenticationClient.RefreshToken();
+                string token = await _authenticationClient.RefreshToken(cancellationToken);
                 CookieOptions runtimeCookieSetting = new CookieOptions
                 {
                     Domain = _generalSettings.Hostname,
@@ -64,7 +65,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
                 return BadRequest();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Refresh failed to return updated token");
                 return StatusCode(500);

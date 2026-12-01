@@ -47,7 +47,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance)
+        public async Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             List<string> queryParameters = [$"party={party}"];
 
@@ -74,7 +74,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
             string endpointUrl = $"enduser/connections/resources/instances?{string.Join("&", queryParameters)}";
 
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
 
             PaginatedResult<InstancePermission> paginatedResult =
                 await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<InstancePermission>>(response, _logger, "InstanceClient // GetDelegatedInstances");
@@ -83,31 +83,31 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance)
+        public async Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
             string endpointUrl =
                 $"enduser/connections/resources/instances/delegationcheck?party={party}&resource={Uri.EscapeDataString(resource)}&instance={Uri.EscapeDataString(instance)}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<ResourceCheckDto>(response);
         }
 
         /// <inheritdoc />
-        public async Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance)
+        public async Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             string endpointUrl =
                 $"enduser/connections/resources/instances/rights?party={party}&from={from}&to={to}&resource={Uri.EscapeDataString(resource)}&instance={Uri.EscapeDataString(instance)}";
 
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<InstanceRights>(response, _logger, "InstanceClient // GetInstanceRights");
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input)
+        public async Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -117,7 +117,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string requestBody = JsonSerializer.Serialize(input);
                 StringContent content = new StringContent(requestBody, Encoding.UTF8, "application/json");
 
-                var response = await _client.PostAsync(token, endpointUrl, content);
+                var response = await _client.PostAsync(token, endpointUrl, content, cancellationToken);
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -127,7 +127,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 return response;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // InstanceClient // CreateInstanceRightsAccess // Exception");
                 throw;
@@ -135,7 +135,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys)
+        public async Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -147,7 +147,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string requestBody = JsonSerializer.Serialize(rightKeys);
                 StringContent content = new StringContent(requestBody, Encoding.UTF8, "application/json");
 
-                var response = await _client.PutAsync(token, endpointUrl, content);
+                var response = await _client.PutAsync(token, endpointUrl, content, cancellationToken: cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogError("InstanceClient // UpdateInstanceRightsAccess // Unexpected status {StatusCode}", (int)response.StatusCode);
@@ -155,7 +155,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 return response;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // InstanceClient // UpdateInstanceRightsAccess // Exception");
                 throw;
@@ -163,12 +163,12 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance)
+        public async Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/resources/instances/users?party={party}&resource={Uri.EscapeDataString(resource)}&instance={Uri.EscapeDataString(instance)}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
 
             PaginatedResult<SimplifiedParty> paginatedResult =
                 await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<SimplifiedParty>>(response, _logger, "InstanceClient // GetInstanceUsers");
@@ -177,7 +177,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance)
+        public async Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -185,7 +185,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                     $"enduser/connections/resources/instances?party={party}&from={from}&to={to}&resource={Uri.EscapeDataString(resource)}&instance={Uri.EscapeDataString(instance)}";
                 string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-                var response = await _client.DeleteAsync(token, endpointUrl);
+                var response = await _client.DeleteAsync(token, endpointUrl, cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
                     _logger.LogError("InstanceClient // RemoveInstance // Unexpected status {StatusCode}", (int)response.StatusCode);
@@ -193,7 +193,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 return response;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // InstanceClient // RemoveInstance // Exception");
                 throw;

@@ -48,11 +48,12 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">Optional resource identifier filter.</param>
         /// <param name="instance">Optional instance urn filter.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The delegated instances.</returns>
         [HttpGet]
         [Authorize]
         [Route("delegation/instances")]
-        public async Task<ActionResult<List<InstanceDelegation>>> GetDelegatedInstances([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance)
+        public async Task<ActionResult<List<InstanceDelegation>>> GetDelegatedInstances([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance, CancellationToken cancellationToken = default)
         {
             if (!from.HasValue && !to.HasValue)
             {
@@ -63,7 +64,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                List<InstanceDelegation> delegations = await _instanceService.GetDelegatedInstances(languageCode, party, from, to, resource, instance);
+                List<InstanceDelegation> delegations = await _instanceService.GetDelegatedInstances(languageCode, party, from, to, resource, instance, cancellationToken);
                 return Ok(delegations);
             }
             catch (HttpStatusException statusEx)
@@ -71,7 +72,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving instance delegations for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -84,15 +85,16 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="party">The party for which the delegation check is performed.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The rights that can be delegated on the instance.</returns>
         [HttpGet]
         [Authorize]
         [Route("delegationcheck")]
-        public async Task<ActionResult<List<RightCheck>>> GetDelegationCheck([FromQuery] Guid party, [FromQuery] string resource, [FromQuery] string instance)
+        public async Task<ActionResult<List<RightCheck>>> GetDelegationCheck([FromQuery] Guid party, [FromQuery] string resource, [FromQuery] string instance, CancellationToken cancellationToken = default)
         {
             try
             {
-                List<RightCheck> result = await _instanceService.DelegationCheck(party, resource, instance);
+                List<RightCheck> result = await _instanceService.DelegationCheck(party, resource, instance, cancellationToken);
                 return Ok(result);
             }
             catch (HttpStatusException statusEx)
@@ -100,7 +102,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving instance delegation check: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -115,13 +117,14 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
         /// <param name="input">The delegation input, including right keys and optional person details for new recipients.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPost]
         [Authorize]
         [Route("delegation/instances/rights")]
-        public async Task<ActionResult<string>> DelegateInstanceRights([FromQuery] Guid party, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] InstanceRightsDelegationDto input)
+        public async Task<ActionResult<string>> DelegateInstanceRights([FromQuery] Guid party, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
         {
             if (!to.HasValue && input?.To == null)
             {
@@ -135,10 +138,10 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                var response = await _instanceService.Delegate(party, to, resource, instance, input);
+                var response = await _instanceService.Delegate(party, to, resource, instance, input, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(await response.Content.ReadAsStringAsync());
+                    return Ok(await response.Content.ReadAsStringAsync(cancellationToken));
                 }
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
@@ -148,7 +151,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while adding instance rights for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -163,6 +166,7 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The delegated rights for the instance.</returns>
         [HttpGet]
         [Authorize]
@@ -172,13 +176,14 @@ namespace Altinn.AccessManagement.UI.Controllers
             [FromQuery] Guid from,
             [FromQuery] Guid to,
             [FromQuery] string resource,
-            [FromQuery] string instance)
+            [FromQuery] string instance,
+            CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
 
             try
             {
-                InstanceRightsFE delegations = await _instanceService.GetInstanceRights(languageCode, party, from, to, resource, instance);
+                InstanceRightsFE delegations = await _instanceService.GetInstanceRights(languageCode, party, from, to, resource, instance, cancellationToken);
                 return Ok(delegations);
             }
             catch (HttpStatusException ex)
@@ -186,7 +191,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = ex.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)ex.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving instance right delegations for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -201,25 +206,26 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
         /// <param name="actionKeys">The updated rights/actions for the delegation.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPut]
         [Authorize]
         [Route("delegation/instances/rights")]
-        public async Task<ActionResult<string>> EditInstanceAccess([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] List<string> actionKeys)
+        public async Task<ActionResult<string>> EditInstanceAccess([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _instanceService.UpdateInstanceAccess(party, to, resource, instance, actionKeys);
+                var response = await _instanceService.UpdateInstanceAccess(party, to, resource, instance, actionKeys, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(await response.Content.ReadAsStringAsync());
+                    return Ok(await response.Content.ReadAsStringAsync(cancellationToken));
                 }
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred during update of instance access: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -234,6 +240,7 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="party">The party UUID.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance URN.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>List of simplified parties representing users with access to the instance.</returns>
         [HttpGet]
         [Authorize]
@@ -241,7 +248,8 @@ namespace Altinn.AccessManagement.UI.Controllers
         public async Task<ActionResult<List<PartyFE>>> GetInstanceUsers(
             [FromQuery] Guid party,
             [FromQuery] string resource,
-            [FromQuery] string instance)
+            [FromQuery] string instance,
+            CancellationToken cancellationToken = default)
         {
             if (party == Guid.Empty || string.IsNullOrWhiteSpace(resource) || string.IsNullOrWhiteSpace(instance))
             {
@@ -250,7 +258,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                var users = await _instanceService.GetInstanceUsers(party, resource, instance);
+                var users = await _instanceService.GetInstanceUsers(party, resource, instance, cancellationToken);
                 return Ok(users);
             }
             catch (HttpStatusException statusEx)
@@ -258,7 +266,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "GetInstanceUsers failed unexpectedly");
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -273,17 +281,18 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
         [Authorize]
         [Route("delegation/instances")]
-        public async Task<ActionResult> RemoveInstance([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance)
+        public async Task<ActionResult> RemoveInstance([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _instanceService.RemoveInstance(party, from, to, resource, instance);
+                var response = await _instanceService.RemoveInstance(party, from, to, resource, instance, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
                     return Ok(response);
@@ -291,7 +300,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred during removal of instance delegation: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));

@@ -10,13 +10,13 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
     public class AuthenticationNullRefreshMock : IAuthenticationClient
     {
         /// <inheritdoc/>
-        public Task<string> RefreshToken()
+        public Task<string> RefreshToken(CancellationToken cancellationToken = default)
         {
             return Task.FromResult<string>(null);
         }
 
         /// <inheritdoc/>
-        public Task<string> GetPidEnrichedToken()
+        public Task<string> GetPidEnrichedToken(CancellationToken cancellationToken = default)
         {
             return Task.FromResult<string>(null);
         }

@@ -18,8 +18,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">Optional resource identifier filter.</param>
         /// <param name="instance">Optional instance urn filter.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A list of delegated instances.</returns>
-        Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance);
+        Task<List<InstancePermission>> GetDelegatedInstances(string languageCode, Guid party, Guid? from, Guid? to, string resource, string instance, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Gets the rights a user can delegate on a specific instance.
@@ -27,8 +28,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="party">The party for which the delegation check is performed.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The delegation check result.</returns>
-        Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance);
+        Task<ResourceCheckDto> GetDelegationCheck(Guid party, string resource, string instance, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Gets rights for a delegated instance.
@@ -39,8 +41,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The delegated instance rights.</returns>
-        Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance);
+        Task<InstanceRights> GetInstanceRights(string languageCode, Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Delegates rights on a specific instance.
@@ -50,8 +53,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
         /// <param name="input">The delegation input.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The backend response.</returns>
-        Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input);
+        Task<HttpResponseMessage> CreateInstanceRightsAccess(Guid party, Guid? to, string resource, string instance, InstanceRightsDelegationDto input, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates rights on a specific instance delegation.
@@ -61,8 +65,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
         /// <param name="actionKeys">The updated right keys.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The backend response.</returns>
-        Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys);
+        Task<HttpResponseMessage> UpdateInstanceRightsAccess(Guid party, Guid to, string resource, string instance, List<string> actionKeys, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Gets all users who have direct access to a specific instance.
@@ -70,8 +75,9 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="party">The party UUID.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance URN.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A list of simplified parties representing users with access to the instance.</returns>
-        Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance);
+        Task<List<SimplifiedParty>> GetInstanceUsers(Guid party, string resource, string instance, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Removes an instance delegation and all its rights.
@@ -81,7 +87,8 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <param name="to">The party the instance access was delegated to.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The backend response.</returns>
-        Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance);
+        Task<HttpResponseMessage> RemoveInstance(Guid party, Guid from, Guid to, string resource, string instance, CancellationToken cancellationToken = default);
     }
 }

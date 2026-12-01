@@ -36,7 +36,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<DialogLookup> GetDialogLookupByInstanceRef(string authorizationToken, string languageCode, string instanceRef)
+        public async Task<DialogLookup> GetDialogLookupByInstanceRef(string authorizationToken, string languageCode, string instanceRef, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(_platformSettings.ApiDialogportenEndpoint))
             {
@@ -44,7 +44,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
             }
 
             string endpointUrl = $"enduser/dialoglookup?instanceRef={Uri.EscapeDataString(instanceRef)}";
-            HttpResponseMessage response = await _httpClient.GetAsync(authorizationToken, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _httpClient.GetAsync(authorizationToken, endpointUrl, cancellationToken, languageCode: languageCode);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<DialogLookup>(
                 response,

@@ -42,18 +42,18 @@ public class AuthenticationClient : IAuthenticationClient
     }
 
     /// <inheritdoc />
-    public async Task<string> RefreshToken()
+    public async Task<string> RefreshToken(CancellationToken cancellationToken = default)
     {
-        return await RefreshTokenInternal();
+        return await RefreshTokenInternal(cancellationToken: cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<string> GetPidEnrichedToken()
+    public async Task<string> GetPidEnrichedToken(CancellationToken cancellationToken = default)
     {
-        return await RefreshTokenInternal(true);
+        return await RefreshTokenInternal(true, cancellationToken);
     }
 
-    private async Task<string> RefreshTokenInternal(bool enrichPid = false)
+    private async Task<string> RefreshTokenInternal(bool enrichPid = false, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -61,11 +61,11 @@ public class AuthenticationClient : IAuthenticationClient
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
             using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, endpointUrl);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-            HttpResponseMessage response = await _client.SendAsync(request);
+            HttpResponseMessage response = await _client.SendAsync(request, cancellationToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.OK)
             {
-                string refreshedToken = await response.Content.ReadAsStringAsync();
+                string refreshedToken = await response.Content.ReadAsStringAsync(cancellationToken);
                 refreshedToken = refreshedToken.Replace('"', ' ').Trim();
                 return refreshedToken;
             }
@@ -74,7 +74,7 @@ public class AuthenticationClient : IAuthenticationClient
                 _logger.LogError("Refreshing JwtToken failed with status code {statusCode}", response.StatusCode);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             _logger.LogError(ex, "AccessManagementUI // AuthenticationClient // RefreshTokenInternal // Exception");
             throw;
