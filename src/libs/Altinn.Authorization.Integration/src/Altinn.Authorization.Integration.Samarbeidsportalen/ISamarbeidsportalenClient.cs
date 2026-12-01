@@ -1,6 +1,4 @@
-﻿#nullable enable
-
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+﻿namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Client for the open (unauthenticated) metadata API in Samarbeidsportalen.

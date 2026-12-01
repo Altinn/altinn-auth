@@ -1,9 +1,7 @@
-﻿#nullable enable
-
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Implementation of <see cref="IScopePrefixValidator"/>, ported from Resource Registry.

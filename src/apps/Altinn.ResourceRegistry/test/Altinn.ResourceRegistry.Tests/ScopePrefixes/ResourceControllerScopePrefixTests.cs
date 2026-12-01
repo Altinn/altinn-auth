@@ -3,13 +3,13 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.ResourceRegistry.Controllers;
 using Altinn.ResourceRegistry.Core;
 using Altinn.ResourceRegistry.Core.Constants;
 using Altinn.ResourceRegistry.Core.Enums;
 using Altinn.ResourceRegistry.Core.Errors;
 using Altinn.ResourceRegistry.Core.Models;
-using Altinn.ResourceRegistry.Core.ScopePrefixes;
 using Altinn.ResourceRegistry.Core.Services;
 using Altinn.ResourceRegistry.TestUtils;
 using Altinn.ResourceRegistry.Tests.Mocks;
@@ -171,7 +171,7 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
 
         // why the fetch failed, logged by the validator
         Assert.Contains(_logs.Entries, e =>
-            e.Category == typeof(ScopePrefixValidator).FullName
+            e.Category == $"{typeof(IScopePrefixValidator).Namespace}.ScopePrefixValidator"
             && e.Level == LogLevel.Error
             && e.Exception is HttpRequestException);
 
@@ -182,6 +182,19 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
             && e.Level == LogLevel.Error
             && e.Exception is ScopePrefixDataUnavailableException { InnerException: HttpRequestException }
             && e.Message.Contains(resource));
+    }
+
+    [Fact]
+    public async Task NoOrganizationNumber_PrefixApiUnavailable_Returns400()
+    {
+        _prefixApi.Fail();
+
+        // TTD may leave out the organization number. Without one it owns no prefixes, so the list
+        // is not fetched, and the scopes are rejected even while the prefix API is down.
+        var response = await Send(HttpMethod.Post.Method, Token("digdir", Digdir, AdminScope), new CompetentAuthority { Orgcode = "ttd" }, "ttd:scope");
+
+        await AssertInvalidPrefix(response, "ttd:scope");
+        Assert.Equal(0, _prefixApi.CallCount);
     }
 
     [Theory]
@@ -217,7 +230,10 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
     private static string Token(string org, string orgNumber, string scope, string[]? prefixes = null)
         => PrincipalUtil.GetOrgToken(org, orgNumber, scope, prefixes);
 
-    private async Task<HttpResponseMessage> Send(string method, string token, string ownerOrgNumber, params string[] scopes)
+    private Task<HttpResponseMessage> Send(string method, string token, string ownerOrgNumber, params string[] scopes)
+        => Send(method, token, new CompetentAuthority { Organization = ownerOrgNumber, Orgcode = "skd" }, scopes);
+
+    private async Task<HttpResponseMessage> Send(string method, string token, CompetentAuthority owner, params string[] scopes)
     {
         string identifier = method == HttpMethod.Post.Method ? NewResource : ExistingResource;
         string requestUri = method == HttpMethod.Post.Method
@@ -235,7 +251,7 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
             Description = new Dictionary<string, string> { { "en", "English" }, { "nb", "Bokmal" }, { "nn", "Nynorsk" } },
             RightDescription = new Dictionary<string, string> { { "en", "English" }, { "nb", "Bokmal" }, { "nn", "Nynorsk" } },
             ContactPoints = [new ContactPoint { Category = "Support", ContactPage = "support.skd.no", Email = "support@skd.no", Telephone = "+4790012345" }],
-            HasCompetentAuthority = new CompetentAuthority { Organization = ownerOrgNumber, Orgcode = "skd" },
+            HasCompetentAuthority = owner,
             ResourceType = ResourceType.GenericAccessResource,
             ResourceReferences = scopes
                 .Select(scope => new ResourceReference

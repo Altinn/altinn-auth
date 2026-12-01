@@ -1,6 +1,6 @@
 ﻿#nullable enable
 
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
