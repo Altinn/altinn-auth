@@ -115,10 +115,10 @@ public class PackageService : IPackageService
     public async Task<IEnumerable<SearchObject<PackageDto>>> SimpleSearch(
         string? term,
         bool strict = false,
-        List<string> resourceProviderCodes = null,
+        List<string>? resourceProviderCodes = null,
         bool searchInResources = false,
         Guid? typeId = null,
-        TranslationOptions translation = null,
+        TranslationOptions? translation = null,
         CancellationToken cancellationToken = default)
     {
         translation ??= new TranslationOptions();
@@ -153,7 +153,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<SearchObject<PackageDto>>> FuzzySearch(string? term, List<string> resourceProviderCodes = null, bool searchInResources = false, Guid? typeId = null, string languageCode = "nob", bool allowPartialTranslation = true, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<SearchObject<PackageDto>>> FuzzySearch(string? term, List<string>? resourceProviderCodes = null, bool searchInResources = false, Guid? typeId = null, string languageCode = "nob", bool allowPartialTranslation = true, CancellationToken cancellationToken = default)
     {
         var data = await GetSearchData(resourceProviderCodes: resourceProviderCodes, typeId: typeId, languageCode: languageCode, allowPartialTranslation: allowPartialTranslation, cancellationToken: cancellationToken);
 
@@ -194,7 +194,7 @@ public class PackageService : IPackageService
         return results.OrderByDescending(t => t.Score).ToList();
     }
 
-    private async Task<List<PackageDto>> GetSearchData(List<string> resourceProviderCodes = null, Guid? typeId = null, string languageCode = "nbNO", bool allowPartialTranslation = false, CancellationToken cancellationToken = default)
+    private async Task<List<PackageDto>> GetSearchData(List<string>? resourceProviderCodes = null, Guid? typeId = null, string languageCode = "nbNO", bool allowPartialTranslation = false, CancellationToken cancellationToken = default)
     {
         bool filterResourceProviders = resourceProviderCodes != null && resourceProviderCodes.Any();
 

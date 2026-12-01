@@ -22,13 +22,13 @@ public interface IAssignmentService
     /// Deletes an assignment by the assignment id.
     /// </summary>
     /// <returns></returns>
-    Task<ProblemInstance> DeleteAssignment(Guid assignmentId, bool cascade = false, AuditValues audit = null, CancellationToken cancellationToken = default);
+    Task<ProblemInstance> DeleteAssignment(Guid assignmentId, bool cascade = false, AuditValues? audit = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets assignment and creates if not exits
     /// </summary>
     /// <returns></returns>
-    Task<Assignment> GetOrCreateAssignment(Guid fromId, Guid toId, Guid roleId, AuditValues audit = null, CancellationToken cancellationToken = default);
+    Task<Assignment> GetOrCreateAssignment(Guid fromId, Guid toId, Guid roleId, AuditValues? audit = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches assignment.
@@ -61,7 +61,7 @@ public interface IAssignmentService
     /// Clears assignments for a dead person.
     /// </summary>
     /// <returns></returns>
-    Task ClearAssignmentsInAfterLife(Guid deadPerson, AuditValues audit = null, CancellationToken cancellationToken = default);
+    Task ClearAssignmentsInAfterLife(Guid deadPerson, AuditValues audit, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes all assignments given to a system user that has been deleted.
@@ -70,5 +70,5 @@ public interface IAssignmentService
     /// <param name="audit">Audit values used when saving the change.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The number of assignments removed.</returns>
-    Task<int> ClearAssignmentsForDeletedSystemUser(Guid systemUserId, AuditValues audit = null, CancellationToken cancellationToken = default);
+    Task<int> ClearAssignmentsForDeletedSystemUser(Guid systemUserId, AuditValues audit, CancellationToken cancellationToken = default);
 }

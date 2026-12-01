@@ -55,7 +55,7 @@ public partial class ConnectionService(
     AppLifecycleFeatures lifecycleFeatures,
     IFeatureManager featureManager) : IConnectionService
 {
-    public async Task<Result<IEnumerable<ConnectionDto>>> Get(Guid party, Guid? fromId, Guid? toId, bool includeClientDelegations = true, bool includeAgentConnections = true, bool includeAccessPackages = false, bool includeResources = false, bool includeInstances = false, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<ConnectionDto>>> Get(Guid party, Guid? fromId, Guid? toId, bool includeClientDelegations = true, bool includeAgentConnections = true, bool includeAccessPackages = false, bool includeResources = false, bool includeInstances = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -102,7 +102,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -146,7 +146,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment> a2Assignments = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
     {
         // WARNING! The list of connected entities to check for active connections must be in sync with the connections that are actually deleted in the cascade delete in the database,
         // otherwise we might end up deleting data that was not evaluted for cascading delete. Idealy this would have been only one method but given the problem returned is difrent from
@@ -198,7 +198,7 @@ public partial class ConnectionService(
         return problem;
     }
 
-    public async Task<ValidationProblemInstance> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -264,7 +264,7 @@ public partial class ConnectionService(
 
     #region Resources
 
-    public async Task<Result<IEnumerable<ResourcePermissionDto>>> GetResources(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<ResourcePermissionDto>>> GetResources(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -309,7 +309,7 @@ public partial class ConnectionService(
         return DtoMapper.ConvertResources(resources, performers);
     }
 
-    public async Task<Result<IEnumerable<InstancePermissionDto>>> GetResourceInstances(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, string instanceId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<InstancePermissionDto>>> GetResourceInstances(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, string instanceId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -425,7 +425,7 @@ public partial class ConnectionService(
         return result;
     }
 
-    public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
@@ -452,7 +452,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -465,7 +465,7 @@ public partial class ConnectionService(
         return await RemoveResource(fromId, toId, resourceObj.Id, configureConnection, cancellationToken);
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -538,7 +538,7 @@ public partial class ConnectionService(
 
     #region Packages
 
-    public async Task<Result<IEnumerable<PackagePermissionDto>>> GetPackages(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<PackagePermissionDto>>> GetPackages(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -583,12 +583,12 @@ public partial class ConnectionService(
         return DtoMapper.ConvertPackages(connections, performers);
     }
 
-    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         return await AddPackage(fromId, toId, packageId, "packageId", configureConnection, cancellationToken);
     }
 
-    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
         {
@@ -598,7 +598,7 @@ public partial class ConnectionService(
         return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
         {
@@ -608,7 +608,7 @@ public partial class ConnectionService(
         return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -665,7 +665,7 @@ public partial class ConnectionService(
         return null;
     }
 
-    private async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, string queryParamName, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    private async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, string queryParamName, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -780,7 +780,7 @@ public partial class ConnectionService(
         });
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<Guid>? packageIds = null, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var assignablePackages = await dbContext.GetAssignableAccessPackages(
             party,
@@ -832,7 +832,7 @@ public partial class ConnectionService(
         return result;
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackageForResource(Guid party, Guid authenticatedUserUuid, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackageForResource(Guid party, Guid authenticatedUserUuid, IEnumerable<Guid>? packageIds = null, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var assignablePackages = await dbContext.GetAssignableAccessPackages(
             party,
@@ -873,7 +873,7 @@ public partial class ConnectionService(
         }).ToList();
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<string> packages, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<string> packages, IEnumerable<Guid> packageIds, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var packagesFound = packages.Select(p =>
         {
@@ -947,7 +947,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<IEnumerable<RolePermissionDto>>> GetRoles(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<RolePermissionDto>>> GetRoles(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions>? configureConnections, CancellationToken cancellationToken)
     {
         if (!fromId.HasValue && !toId.HasValue)
         {
@@ -1039,7 +1039,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<ResourceCheckDto>> ResourceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, Action<ConnectionOptions> configureConnection = null, string languageCode = "nb", bool ignoreDelegableFlag = false, bool allowMaskinportenSchema = false, CancellationToken cancellationToken = default)
+    public async Task<Result<ResourceCheckDto>> ResourceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, Action<ConnectionOptions>? configureConnection = null, string languageCode = "nb", bool ignoreDelegableFlag = false, bool allowMaskinportenSchema = false, CancellationToken cancellationToken = default)
     {
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
@@ -1111,7 +1111,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<InstanceCheckDto>> InstanceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, string instanceId, Action<ConnectionOptions> configureConnection = null, string languageCode = "nb", CancellationToken cancellationToken = default)
+    public async Task<Result<InstanceCheckDto>> InstanceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, string languageCode = "nb", CancellationToken cancellationToken = default)
     {
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
@@ -1337,7 +1337,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<bool>> AddResource(Entity from, Entity to, Resource resourceObj, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> AddResource(Entity from, Entity to, Resource resourceObj, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (resourceObj is null)
         {
@@ -1410,7 +1410,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<bool>> AddInstance(Entity from, Entity to, Resource resourceObj, string instanceId, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> AddInstance(Entity from, Entity to, Resource resourceObj, string instanceId, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
@@ -1458,7 +1458,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<Result<bool>> UpdateInstance(Entity from, Entity to, Resource resourceObj, string instanceId, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> UpdateInstance(Entity from, Entity to, Resource resourceObj, string instanceId, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, ConfigureConnections, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
@@ -1485,7 +1485,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -1628,7 +1628,7 @@ public partial class ConnectionService(
         return result;
     }
 
-    private void ProcessTheAccessToTheRightKeys(List<Models.Right> rights, IEnumerable<AccessPackageDto.AccessPackageDtoCheck> packages, IEnumerable<RoleDtoCheck> roles, List<ResourceRightDto> resources, List<InstanceRightDto> instances = null)
+    private void ProcessTheAccessToTheRightKeys(List<Models.Right> rights, IEnumerable<AccessPackageDto.AccessPackageDtoCheck> packages, IEnumerable<RoleDtoCheck> roles, List<ResourceRightDto> resources, List<InstanceRightDto>? instances = null)
     {
         foreach (var right in rights)
         {
@@ -1881,7 +1881,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1903,7 +1903,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1925,7 +1925,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1960,7 +1960,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1996,7 +1996,7 @@ public partial class ConnectionService
         Guid? fromId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2032,7 +2032,7 @@ public partial class ConnectionService
         Guid? toId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2063,7 +2063,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
            fromId: partyId,
@@ -2078,7 +2078,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
             fromId: fromId,
@@ -2093,7 +2093,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
            fromId: partyId,
@@ -2108,7 +2108,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
             fromId: fromId,
@@ -2579,7 +2579,7 @@ public partial class ConnectionService
         Guid fromId,
         Guid toId,
         string roleCode,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2766,7 +2766,7 @@ public partial class ConnectionService
 /// </summary>
 public sealed class ConnectionOptions
 {
-    internal ConnectionOptions(Action<ConnectionOptions> configureConnectionService)
+    internal ConnectionOptions(Action<ConnectionOptions>? configureConnectionService)
     {
         if (configureConnectionService is { })
         {
