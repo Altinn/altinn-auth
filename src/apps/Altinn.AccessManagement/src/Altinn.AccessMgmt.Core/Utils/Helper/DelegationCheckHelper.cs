@@ -262,8 +262,8 @@ namespace Altinn.AccessMgmt.Core.Utils.Helper
         /// <param name="resource">the resourceid to check</param>
         /// <param name="org">the org part of the resourceid if it is an app</param>
         /// <param name="app">the app part of the resourceid if it is an app</param>
-        /// <returns>true if app false if not</returns>
-        public static bool IsAppResource(string resource, out string org, out string app)
+        /// <returns>True for app-prefixed resources; outputs remain null unless all three parts are present.</returns>
+        public static bool IsAppResource(string resource, out string? org, out string? app)
         {
             org = null;
             app = null;
