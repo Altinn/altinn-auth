@@ -80,14 +80,11 @@ namespace Altinn.AccessMgmt.Core.Utils.Helper
             {
                 if (right.Value.Count > 0)
                 {
-                    Core.Models.Right current = new Core.Models.Right();
-                    current.Key = right.Key;
-                    current.AccessorUrns = right.Value;
-                    current.PackageAllowAccess = [];
-                    current.PackageDenyAccess = [];
-                    current.RoleAllowAccess = [];
-                    current.RoleDenyAccess = [];
-                    current.ResourceAllowAccess = [];
+                    Core.Models.Right current = new Core.Models.Right
+                    {
+                        Key = right.Key,
+                        AccessorUrns = right.Value
+                    };
 
                     result.Add(current);
                 }

@@ -307,7 +307,7 @@ public class InstanceAddedNotificationHandler(
         /// <summary>
         /// Gets or sets the resource associated with the instances.
         /// </summary>
-        public Resource Resource { get; set; }
+        public required Resource Resource { get; set; }
     }
 }
 

@@ -319,17 +319,17 @@ internal class IngestColumnDefinition
     /// <summary>
     /// Column name
     /// </summary>
-    internal string Name { get; set; }
+    internal required string Name { get; set; }
 
     /// <summary>
     /// Db data type
     /// </summary>
-    internal string DbTypeName { get; set; }
+    internal required string DbTypeName { get; set; }
 
     /// <summary>
     /// PropertyInfo
     /// </summary>
-    internal PropertyInfo Property { get; set; }
+    internal required PropertyInfo Property { get; set; }
 
     /// <summary>
     /// Is column part of the primary key

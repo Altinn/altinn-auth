@@ -438,12 +438,12 @@ public class SearchWord
     /// <summary>
     /// Gets or sets the original word content from the field.
     /// </summary>
-    public string Content { get; set; }
+    public required string Content { get; set; }
 
     /// <summary>
     /// Gets or sets the lowercase version of the word for case-insensitive matching.
     /// </summary>
-    public string LowercaseContent { get; set; }
+    public required string LowercaseContent { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether this word matched the search term.
@@ -464,12 +464,12 @@ public class SearchField
     /// <summary>
     /// Gets or sets the name of the field where the match occurred.
     /// </summary>
-    public string Field { get; set; }
+    public required string Field { get; set; }
 
     /// <summary>
     /// Gets or sets the original value of the field that was searched.
     /// </summary>
-    public string Value { get; set; }
+    public required string Value { get; set; }
 
     /// <summary>
     /// Gets or sets the relevance score of this specific field within the object.

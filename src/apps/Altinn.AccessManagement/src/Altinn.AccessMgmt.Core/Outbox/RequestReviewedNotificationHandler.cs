@@ -328,7 +328,7 @@ public class RequestReviewNotificationMessageResponse<T>
     /// <summary>
     /// Package or Resource
     /// </summary>
-    public T Ref { get; set; }
+    public required T Ref { get; set; }
 
     public bool IsApproved { get; set; }
 

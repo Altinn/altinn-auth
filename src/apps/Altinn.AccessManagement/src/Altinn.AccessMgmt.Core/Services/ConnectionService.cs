@@ -2789,44 +2789,44 @@ public sealed class ConnectionOptions
 
 internal class AssignmentResourceQueryResult
 {
-    internal Resource Resource { get; set; }
+    internal required Resource Resource { get; set; }
 
-    internal Entity From { get; set; }
+    internal required Entity From { get; set; }
 
-    internal Entity To { get; set; }
+    internal required Entity To { get; set; }
 
-    internal Entity Via { get; set; }
+    internal Entity? Via { get; set; }
 
-    internal Role ViaRole { get; set; }
+    internal Role? ViaRole { get; set; }
 
-    internal Role Role { get; set; }
+    internal required Role Role { get; set; }
 
-    internal string PolicyPath { get; set; }
+    internal string? PolicyPath { get; set; }
 
-    internal string PolicyVersion { get; set; }
+    internal string? PolicyVersion { get; set; }
 
     internal AccessReasonFlag Reason { get; set; }
 }
 
 internal class AssignmentInstanceQueryResult
 {
-    internal Resource Resource { get; set; }
+    internal required Resource Resource { get; set; }
 
-    internal Entity From { get; set; }
+    internal required Entity From { get; set; }
 
-    internal Entity To { get; set; }
+    internal required Entity To { get; set; }
 
-    internal Entity Via { get; set; }
+    internal Entity? Via { get; set; }
 
-    internal Role ViaRole { get; set; }
+    internal Role? ViaRole { get; set; }
 
-    internal Role Role { get; set; }
+    internal required Role Role { get; set; }
 
-    internal string InstanceId { get; set; }
+    internal required string InstanceId { get; set; }
 
-    internal string PolicyPath { get; set; }
+    internal string? PolicyPath { get; set; }
 
-    internal string PolicyVersion { get; set; }
+    internal string? PolicyVersion { get; set; }
 
     internal AccessReasonFlag Reason { get; set; }
 }
