@@ -42,10 +42,5 @@ namespace Altinn.AMUI.Core.Configuration
         /// Whether or not to show system users as users in Users, Poa overview and client administration lists.
         /// </summary>
         public const string ShowSystemUsersAsRightHolders = "AccessManagementUI.ShowSystemUsersAsRightHolders";
-
-        /// <summary>
-        /// Whether or not to enable bankruptcy estate administration features
-        /// </summary>
-        public const string EnableBankruptcyEstateAdministration = "AccessManagementUI.EnableBankruptcyEstateAdministration";
     }
 }
