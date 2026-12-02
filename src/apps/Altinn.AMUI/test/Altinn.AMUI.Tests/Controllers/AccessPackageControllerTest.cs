@@ -338,10 +338,11 @@ namespace Altinn.AMUI.Tests.Controllers
 
         /// <summary>
         ///    Test case: RevokeAccessPackageAccess revokes the access package of a user
-        ///    Expected: RevokeAccessPackageAccess returns ok on valid input
+        ///    Expected: RevokeAccessPackageAccess returns 204 with an empty body on valid input, so the
+        ///    downstream response (which carries the user's token) is never sent to the client
         /// </summary>
         [Fact]
-        public async Task RevokeAccessPackageAccess_returns_ok_on_valid_input()
+        public async Task RevokeAccessPackageAccess_returns_no_content_on_valid_input()
         {
             // Arrange
             string from = "cd35779b-b174-4ecc-bbef-ece13611be7f";
@@ -353,7 +354,8 @@ namespace Altinn.AMUI.Tests.Controllers
             HttpResponseMessage httpResponse = await _client.DeleteAsync($"accessmanagement/api/v1/accesspackage/delegations?party={party}&from={from}&to={to}&packageId={packageId}");
 
             // Assert
-            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, httpResponse.StatusCode);
+            Assert.Empty(await httpResponse.Content.ReadAsStringAsync());
         }
 
         /// <summary>

@@ -488,10 +488,11 @@ namespace Altinn.AMUI.Tests.Controllers
 
         /// <summary>
         ///    Test case: RevokeResourceAccess revokes the resource of a user
-        ///    Expected: RevokeResourceAccess returns ok on valid input
+        ///    Expected: RevokeResourceAccess returns 204 with an empty body on valid input, so the
+        ///    downstream response (which carries the user's token) is never sent to the client
         /// </summary>
         [Fact]
-        public async Task RevokeResourceAccess_returns_ok_on_valid_input()
+        public async Task RevokeResourceAccess_returns_no_content_on_valid_input()
         {
             // Arrange
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
@@ -503,7 +504,8 @@ namespace Altinn.AMUI.Tests.Controllers
             HttpResponseMessage httpResponse = await _client.DeleteAsync($"accessmanagement/api/v1/singleright/revoke?party={party}&from={from}&to={to}&resourceId={resourceId}");
 
             // Assert
-            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, httpResponse.StatusCode);
+            Assert.Empty(await httpResponse.Content.ReadAsStringAsync());
         }
 
         /// <summary>

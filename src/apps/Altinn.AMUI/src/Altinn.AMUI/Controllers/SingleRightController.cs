@@ -211,6 +211,7 @@ namespace Altinn.AMUI.Controllers
         /// <param name="to">The right holder that has been granted access to the resource.</param>
         /// <param name="resourceId">The identifier of the resource that has been granted access to</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
@@ -220,8 +221,8 @@ namespace Altinn.AMUI.Controllers
         {
             try
             {
-                var response = await _singleRightService.RevokeResourceAccess(party, from, to, resourceId, cancellationToken);
-                return Ok(response);
+                await _singleRightService.RevokeResourceAccess(party, from, to, resourceId, cancellationToken);
+                return NoContent();
             }
             catch (HttpStatusException statusEx)
             {

@@ -938,7 +938,8 @@ namespace Altinn.AMUI.Tests.Controllers
 
         /// <summary>
         /// Test case: Successfully remove an instance delegation.
-        /// Expected: Returns OK.
+        /// Expected: Returns 204 with an empty body, so the downstream response (which carries the
+        /// user's token) is never sent to the client.
         /// </summary>
         [Fact]
         public async Task RemoveInstance_Success()
@@ -952,7 +953,8 @@ namespace Altinn.AMUI.Tests.Controllers
             HttpResponseMessage httpResponse = await _client.DeleteAsync(
                 $"accessmanagement/api/v1/instances/delegation/instances?party={party}&from={from}&to={to}&resource={resource}&instance={Uri.EscapeDataString(instance)}");
 
-            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, httpResponse.StatusCode);
+            Assert.Empty(await httpResponse.Content.ReadAsStringAsync());
         }
 
         /// <summary>

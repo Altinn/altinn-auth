@@ -189,7 +189,7 @@ export const singleRightsApi = createApi({
       invalidatesTags: ['resources', 'delegationCheck', 'rights'],
     }),
     revokeResource: builder.mutation<
-      { isSuccessStatusCode: boolean },
+      void,
       { party: string; from: string; to: string; resourceId: string }
     >({
       query({ party, from, to, resourceId }) {

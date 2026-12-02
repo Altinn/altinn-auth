@@ -282,7 +282,7 @@ namespace Altinn.AMUI.Controllers
         /// <param name="resource">The resource identifier.</param>
         /// <param name="instance">The instance urn.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
-        /// <response code="200">OK</response>
+        /// <response code="204">No Content</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
@@ -295,7 +295,8 @@ namespace Altinn.AMUI.Controllers
                 var response = await _instanceService.RemoveInstance(party, from, to, resource, instance, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(response);
+                    // Never return the downstream response: serialized, it includes the user's token.
+                    return NoContent();
                 }
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
