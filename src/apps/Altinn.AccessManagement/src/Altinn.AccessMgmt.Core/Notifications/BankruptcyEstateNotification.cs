@@ -64,9 +64,15 @@ public static class BankruptcyEstateNotification
     /// The reference id of a message. It identifies the recipient and what the message is about, not the handler, so
     /// a message and its opposite share it.
     /// </summary>
+    /// <remarks>
+    /// A message about a single estate is keyed by the estate and the administrator only. The access is one assignment
+    /// whichever bostyrer it came through, and an administrator of two bostyrere for the same estate can get the grant
+    /// through one and the revoke through the other. <see cref="BankruptcyEstateNotificationMessage.PartyId"/> stays in
+    /// the payload for the e-mail.
+    /// </remarks>
     public static string RefId(BankruptcyEstateNotificationMessage message) =>
         message.EstateId is { } estateId
-            ? $"bankruptcy_estate_{estateId}_{message.PartyId}_{message.AdminId}"
+            ? $"bankruptcy_estate_access_{estateId}_{message.AdminId}"
             : $"bankruptcy_estate_{message.PartyId}_{message.AdminId}";
 
     private static async Task Schedule(

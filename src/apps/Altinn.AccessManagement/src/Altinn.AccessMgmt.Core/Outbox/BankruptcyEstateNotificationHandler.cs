@@ -94,8 +94,10 @@ public abstract class BankruptcyEstateNotificationHandler(
             return await Complete(message, response.ProblemDetails?.Title ?? "Missing contact information for recipient(s)", cancellationToken);
         }
 
+        // Log the outbox content (ids only), not the request: it holds the national identity number and the e-mail.
         var errorMessage = $@"Failed to send notification.
-                Payload: {JsonSerializer.Serialize(request)}
+                Payload: {JsonSerializer.Serialize(content)}
+                IdempotencyId: {idempotencyId}
                 CorrelationId: {Activity.Current?.TraceId}
                 Status Code: {response.StatusCode}
                 Problem Title: {response.ProblemDetails?.Title}

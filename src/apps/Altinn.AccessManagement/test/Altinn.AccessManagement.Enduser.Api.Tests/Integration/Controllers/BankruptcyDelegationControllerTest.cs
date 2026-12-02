@@ -177,7 +177,8 @@ public class BankruptcyDelegationControllerTest
 
     /// <summary>
     /// Counts the pending notifications of one kind to <paramref name="adminId"/>, about the bostyrer
-    /// <paramref name="partyId"/> and, for the notifications about a single estate, <paramref name="estateId"/>.
+    /// <paramref name="partyId"/> or, for the notifications about a single estate, about <paramref name="estateId"/>
+    /// whichever bostyrer it came through.
     /// </summary>
     private static async Task<int> PendingNotifications(ApiFixture fixture, string handler, Guid partyId, Guid adminId, Guid? estateId = null)
     {
@@ -954,6 +955,38 @@ public class BankruptcyDelegationControllerTest
                 Assert.False(access);
             });
             Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBodil, AssistantAstrid, EstateTwo));
+        }
+
+        /// <summary>
+        /// Aud is administrator for both Bodil and Bjarne. The import grants estate one through both, Bodil first, and
+        /// then revokes it through both, Bjarne first. Expects the revoke to cancel the pending varsel 2 even though
+        /// the two batches pick different bostyrere for Aud, so she is told about neither.
+        /// </summary>
+        [Fact]
+        public async Task RevokeEstateAccessFromAdministrators_ThroughOtherBostyrer_CancelsPendingAdded()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                db.Assignments.Add(new Assignment { FromId = LawyerBodil, ToId = AssistantAud, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                db.Assignments.Add(new Assignment { FromId = LawyerBjarne, ToId = AssistantAud, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            });
+
+            await Fixture.QueryDb(async db =>
+            {
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.GrantEstateAccessToAdministrators([(EstateOne, LawyerBodil), (EstateOne, LawyerBjarne)], TestContext.Current.CancellationToken);
+            });
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, AssistantAud, EstateOne));
+
+            await Fixture.QueryDb(async db =>
+            {
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.RevokeEstateAccessFromAdministrators([(EstateOne, LawyerBjarne), (EstateOne, LawyerBodil)], TestContext.Current.CancellationToken);
+            });
+
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, AssistantAud, EstateOne));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBjarne, AssistantAud, EstateOne));
         }
 
         /// <summary>
