@@ -20,7 +20,7 @@ public class ProviderService : IProviderService
     }
 
     /// <inheritdoc/>
-    public async ValueTask<Provider> GetProviderByOrganizationId(string organizationId, CancellationToken cancellationToken = default)
+    public async ValueTask<Provider?> GetProviderByOrganizationId(string organizationId, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(organizationId))
         {
@@ -31,7 +31,7 @@ public class ProviderService : IProviderService
     }
 
     /// <inheritdoc/>
-    public async ValueTask<Provider> GetProviderByCode(string providerCode, CancellationToken cancellationToken)
+    public async ValueTask<Provider?> GetProviderByCode(string providerCode, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(providerCode))
         {

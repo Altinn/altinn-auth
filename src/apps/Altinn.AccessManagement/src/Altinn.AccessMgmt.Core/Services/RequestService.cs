@@ -472,6 +472,8 @@ public class RequestService(
         ValidationProblemBuilder errors = default;
         errors.Add(ValidationErrors.EntityNotExists, "QUERY/organization");
         errors.TryBuild(out var notFound);
+
+        Debug.Assert(notFound is not null);
         return notFound;
     }
 

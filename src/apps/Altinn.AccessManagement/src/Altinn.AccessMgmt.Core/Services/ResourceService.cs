@@ -21,17 +21,17 @@ public class ResourceService : IResourceService
         AuditAccessor = auditAccessor;
     }
 
-    public async ValueTask<Resource> GetResource(Guid id, CancellationToken cancellationToken = default)
+    public async ValueTask<Resource?> GetResource(Guid id, CancellationToken cancellationToken = default)
     {
         return await Db.Resources.AsNoTracking().Include(t => t.Type).Include(t => t.Provider).SingleOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
 
-    public async ValueTask<Resource> GetResource(string refId, CancellationToken cancellationToken = default)
+    public async ValueTask<Resource?> GetResource(string refId, CancellationToken cancellationToken = default)
     {
         return await Db.Resources.AsNoTracking().Include(t => t.Type).Include(t => t.Provider).SingleOrDefaultAsync(r => r.RefId == refId, cancellationToken);
     }
 
-    public async ValueTask<Resource> GetResource(RequestReferenceDto reference, CancellationToken cancellationToken = default)
+    public async ValueTask<Resource?> GetResource(RequestReferenceDto reference, CancellationToken cancellationToken = default)
     {
         if (reference.Id == null && string.IsNullOrEmpty(reference.ReferenceId))
         {

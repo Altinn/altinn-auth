@@ -357,7 +357,7 @@ namespace Altinn.AccessMgmt.Core.Services
             return rights;
         }
 
-        private async Task<ValidationProblemInstance> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
+        private async Task<ValidationProblemInstance?> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
         {
             // Altinn 2 role assignments between the same parties are deliberately not passed in as connected references.
             // They only block a removal that cascades, and a revoke made by a service owner never cascades.
