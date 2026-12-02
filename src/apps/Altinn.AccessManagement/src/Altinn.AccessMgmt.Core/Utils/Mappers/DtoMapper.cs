@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
@@ -98,7 +99,8 @@ public partial class DtoMapper
         });
     }
 
-    public static CompactEntityDto Convert(Entity entity, bool isConvertingParent = false)
+    [return: NotNullIfNotNull(nameof(entity))]
+    public static CompactEntityDto? Convert(Entity? entity, bool isConvertingParent = false)
     {
         if (entity is { })
         {
@@ -128,7 +130,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactRoleDto ConvertCompactRole(Role role)
+    [return: NotNullIfNotNull(nameof(role))]
+    public static CompactRoleDto? ConvertCompactRole(Role? role)
     {
         if (role is { })
         {
@@ -145,7 +148,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactPackageDto ConvertCompactPackage(ConnectionQueryPackage package)
+    [return: NotNullIfNotNull(nameof(package))]
+    public static CompactPackageDto? ConvertCompactPackage(ConnectionQueryPackage? package)
     {
         if (package is { })
         {
@@ -160,7 +164,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactResourceDto ConvertCompactResource(Resource resource)
+    [return: NotNullIfNotNull(nameof(resource))]
+    public static CompactResourceDto? ConvertCompactResource(Resource? resource)
     {
         if (resource is { })
         {
@@ -174,7 +179,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactPackageDto ConvertCompactPackage(Package package)
+    [return: NotNullIfNotNull(nameof(package))]
+    public static CompactPackageDto? ConvertCompactPackage(Package? package)
     {
         if (package is { })
         {

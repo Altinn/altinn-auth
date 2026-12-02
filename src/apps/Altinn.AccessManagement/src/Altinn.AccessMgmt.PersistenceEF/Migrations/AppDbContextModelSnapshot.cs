@@ -489,7 +489,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignment", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -567,7 +567,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentinstance", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -618,7 +618,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -686,7 +686,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -2629,7 +2629,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegation", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -2691,7 +2691,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegationpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -2749,7 +2749,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegationresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3610,7 +3610,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignment", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3666,7 +3666,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignmentpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3734,7 +3734,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignmentresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", 1)
+                        .HasAnnotation("Altinn:ActivityLogVersion", 2)
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 

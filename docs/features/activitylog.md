@@ -22,7 +22,7 @@ The migration creates all of this up front, including monthly partitions 24 mont
 
 ### Activity type catalog
 
-37 event types (combinations of type/subtype/trigger/status) with name, description and a sentence template in Bokmål, Nynorsk and English, defined in code constants and seeded into a helper table (`dbo.activitytype`). The log keeps its four raw dimension columns; the catalog is a pure lookup layer — type definitions can change without touching a table with ~86 million rows.
+38 event types (combinations of type/subtype/trigger/status) with name, description and a sentence template in Bokmål, Nynorsk and English, defined in code constants and seeded into a helper table (`dbo.activitytype`). The log keeps its four raw dimension columns; the catalog is a pure lookup layer — type definitions can change without touching a table with ~86 million rows.
 
 ### History and rollout
 

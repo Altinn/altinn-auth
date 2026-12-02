@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
+        <Nullable>disable</Nullable>
         <IsAppProject>true</IsAppProject>
         <ContainerName>access-management</ContainerName>
     </PropertyGroup>

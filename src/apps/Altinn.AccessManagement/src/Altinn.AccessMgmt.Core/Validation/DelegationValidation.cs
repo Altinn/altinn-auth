@@ -14,7 +14,7 @@ public static class DelegationValidation
     /// </summary>
     /// <param name="delegations">List of delegations.</param>
     /// <param name="paramName">name of the query parameter.</param>
-    internal static RuleExpression HasDelegationsAssigned(IEnumerable<Delegation> delegations, string paramName = "cascade") => () =>
+    internal static RuleExpression HasDelegationsAssigned(IEnumerable<Delegation>? delegations, string paramName = "cascade") => () =>
     {
         if (delegations is { } && delegations.Any())
         {

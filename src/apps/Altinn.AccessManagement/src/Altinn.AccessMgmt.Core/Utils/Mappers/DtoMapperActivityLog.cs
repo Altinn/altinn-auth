@@ -19,7 +19,7 @@ public partial class DtoMapper : IDtoMapper
     /// <see cref="SystemEntityConstants"/> catalog, and <c>Text</c>, which fills the resolved
     /// catalog entry's sentence template in the requested language.
     /// </summary>
-    public static ActivityLogDto Convert(ActivityLog entry, string languageCode = null)
+    public static ActivityLogDto Convert(ActivityLog entry, string? languageCode = null)
     {
         var activityType = ActivityTypeConstants.Resolve(entry.Type, entry.Subtype, entry.Trigger, entry.Status);
         return new()
@@ -73,7 +73,7 @@ public partial class DtoMapper : IDtoMapper
     /// <summary>
     /// Maps an activity type catalog constant to its external contract.
     /// </summary>
-    public static ActivityTypeDto ToActivityTypeDto(ConstantDefinition<ActivityType> definition, string languageCode = null) => new()
+    public static ActivityTypeDto ToActivityTypeDto(ConstantDefinition<ActivityType> definition, string? languageCode = null) => new()
     {
         Id = definition.Id,
         Type = definition.Entity.Type,
@@ -89,7 +89,7 @@ public partial class DtoMapper : IDtoMapper
     /// that itself looks like a placeholder is never expanded. A missing name becomes a neutral
     /// word in the same language.
     /// </summary>
-    private static string RenderText(string template, ActivityLog entry, string languageCode)
+    private static string RenderText(string template, ActivityLog entry, string? languageCode)
     {
         var unknown = languageCode switch
         {
@@ -119,11 +119,11 @@ public partial class DtoMapper : IDtoMapper
     [GeneratedRegex(@"\{(\w+)\}")]
     private static partial Regex TextPlaceholder();
 
-    private static string ResolveSystemEntityName(Guid? sourceId)
+    private static string? ResolveSystemEntityName(Guid? sourceId)
         => sourceId.HasValue && SystemEntityConstants.TryGetById(sourceId.Value, out var definition)
             ? definition.Entity.Name
             : null;
 
-    private static JsonElement? ParseDetails(string details)
+    private static JsonElement? ParseDetails(string? details)
         => string.IsNullOrEmpty(details) ? null : JsonSerializer.Deserialize<JsonElement>(details);
 }

@@ -53,7 +53,7 @@ public class XacmlPolicyHelperTest
     [Fact]
     public void GetAltinnAppsPolicyPath_NullOrg_ThrowsArgumentException()
     {
-        Assert.Throws<ArgumentException>(() => XacmlPolicyHelper.GetAltinnAppsPolicyPath(null, "testapp"));
+        Assert.Throws<ArgumentException>(() => XacmlPolicyHelper.GetAltinnAppsPolicyPath(null!, "testapp"));
     }
 
     [Fact]

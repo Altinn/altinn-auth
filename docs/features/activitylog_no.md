@@ -22,7 +22,7 @@ Migreringen oppretter alt dette på forhånd, inkludert månedlige partisjoner 2
 
 ### Hendelsestypekatalogen
 
-37 hendelsestyper (kombinasjoner av type/subtype/hendelse/status) med navn, beskrivelse og en setningsmal på bokmål, nynorsk og engelsk, definert i kodekonstanter og seedet inn i en hjelpetabell (`dbo.activitytype`). Loggen beholder sine fire rå dimensjonskolonner; katalogen er et rent oppslagslag — typedefinisjoner kan endres uten å røre en tabell med ~86 millioner rader.
+38 hendelsestyper (kombinasjoner av type/subtype/hendelse/status) med navn, beskrivelse og en setningsmal på bokmål, nynorsk og engelsk, definert i kodekonstanter og seedet inn i en hjelpetabell (`dbo.activitytype`). Loggen beholder sine fire rå dimensjonskolonner; katalogen er et rent oppslagslag — typedefinisjoner kan endres uten å røre en tabell med ~86 millioner rader.
 
 ### Historikk og utrulling
 
