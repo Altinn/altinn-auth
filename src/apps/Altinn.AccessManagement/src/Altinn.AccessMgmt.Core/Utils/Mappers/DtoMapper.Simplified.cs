@@ -1,4 +1,5 @@
-﻿using Altinn.Authorization.Api.Contracts.AccessManagement;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
@@ -13,6 +14,7 @@ public partial class DtoMapper
     /// <param name="entity">The entity to convert</param>
     /// <returns>A simplified party DTO without PersonIdentifier/SSN, or null if entity is null</returns>
     /// <remarks>This method explicitly excludes PersonIdentifier to comply with data privacy requirements</remarks>
+    [return: NotNullIfNotNull(nameof(entity))]
     public static SimplifiedPartyDto? ToSimplifiedParty(CompactEntityDto? entity)
     {
         if (entity is null)
@@ -37,6 +39,7 @@ public partial class DtoMapper
     /// </summary>
     /// <param name="connection">The connection to convert</param>
     /// <returns>A simplified connection DTO, or null if connection is null</returns>
+    [return: NotNullIfNotNull(nameof(connection))]
     public static SimplifiedConnectionDto? ToSimplifiedConnection(ConnectionDto? connection)
     {
         if (connection is null)

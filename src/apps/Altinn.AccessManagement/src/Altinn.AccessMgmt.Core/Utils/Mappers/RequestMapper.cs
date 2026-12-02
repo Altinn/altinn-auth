@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Models;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.AccessMgmt.Core.Models;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
@@ -151,6 +152,8 @@ public partial class DtoMapper : IDtoMapper
     /// As <see cref="ConvertToIdentifiedParty"/>, but falls back to a bare id when the entity
     /// was not loaded.
     /// </summary>
+    [return: NotNullIfNotNull(nameof(entity))]
+    [return: NotNullIfNotNull(nameof(fallbackId))]
     public static PartyEntityDto? ConvertToIdentifiedPartyOrStub(Entity? entity, Guid? fallbackId)
     {
         if (entity is not null)
@@ -166,6 +169,8 @@ public partial class DtoMapper : IDtoMapper
     /// LastUpdatedBy, because the design in #3884 states that whoever sent a request must not
     /// learn which individual in the receiving organisation is its access manager.
     /// </summary>
+    [return: NotNullIfNotNull(nameof(entity))]
+    [return: NotNullIfNotNull(nameof(fallbackId))]
     public static PartyReferenceDto? ConvertToPartyReferenceOrStub(Entity? entity, Guid? fallbackId)
     {
         if (entity is not null)
