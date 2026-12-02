@@ -28,6 +28,7 @@ window.featureFlags = {
   enableActivityLog: false,
   showSettingsPageServiceAnnouncement: false,
   showRolesRemovedAlert: false,
+  showAlertTopBanner: false,
   enableBankruptcyEstateAdministration: false,
 };
 

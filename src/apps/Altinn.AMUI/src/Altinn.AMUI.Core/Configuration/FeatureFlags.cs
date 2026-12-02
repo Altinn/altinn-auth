@@ -29,6 +29,11 @@ namespace Altinn.AMUI.Core.Configuration
         public const string ShowRolesRemovedAlert = "AccessManagementUI.ShowRolesRemovedAlert";
 
         /// <summary>
+        /// Whether or not to show an alert banner at the top of the page
+        /// </summary>
+        public const string ShowAlertTopBanner = "AccessManagementUI.ShowAlertTopBanner";
+
+        /// <summary>
         /// Whether or not to enable bankruptcy estate administration features
         /// </summary>
         public const string EnableBankruptcyEstateAdministration = "AccessManagementUI.EnableBankruptcyEstateAdministration";

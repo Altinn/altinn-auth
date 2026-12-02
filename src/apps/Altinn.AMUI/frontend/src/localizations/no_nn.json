@@ -118,6 +118,10 @@
     "include_subunits_label": "Inkluder fullmakter i {{reportee}} sine undereiningar",
     "too_many_subunits_warning": "Denne verksemda har for mange undereiningar til å inkludere dei i nedlastinga. Dette er noko vi jobbar med å løyse, men for no må du laste ned kvar undereining for seg dersom du ønskjer denne informasjonen."
   },
+  "alert_top_banner": {
+    "heading": "I dag testar vi deaktivering av Altinn-rollene",
+    "content": "Det kan føre til at du manglar tilgang til meldingar, skjema eller tenester. Viss du manglar tilgang, må du be om nye fullmakter. <a>Les korleis du ber om fullmakt til tilgangspakkar eller enkelttenester</a>"
+  },
   "info_banner": {
     "info": "Altinn-rollene blir fasa ut no.",
     "link": "Sørg for at rette personar har fullmakt."

@@ -118,6 +118,10 @@
     "include_subunits_label": "Inkluder fullmakter i {{reportee}} sine underenheter",
     "too_many_subunits_warning": "Denne virksomheten har for mange underenheter til å inkludere dem i nedlastingen. Dette er noe vi jobber med å løse, men for nå må du laste ned hver underenhet for seg hvis du ønsker denne informasjonen."
   },
+  "alert_top_banner": {
+    "heading": "I dag tester vi deaktivering av Altinn-rollene",
+    "content": "Det kan føre til at du mangler tilgang til meldinger, skjema eller tjenester. Hvis du mangler tilgang, må du be om nye fullmakter. <a>Les hvordan du ber om fullmakt til tilgangspakker eller enkelttjenester</a>"
+  },
   "info_banner": {
     "info": "Altinn-rollene fases ut nå.",
     "link": "Sørg for at rette personer har fullmakt."

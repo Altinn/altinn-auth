@@ -10,6 +10,7 @@ declare global {
       enableActivityLog: boolean;
       showSettingsPageServiceAnnouncement: boolean;
       showRolesRemovedAlert: boolean;
+      showAlertTopBanner: boolean;
       enableBankruptcyEstateAdministration: boolean;
     };
   }

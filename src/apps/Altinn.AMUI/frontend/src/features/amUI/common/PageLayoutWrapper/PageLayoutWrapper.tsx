@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { useGetReporteeQuery } from '@/rtk/features/userInfoApi';
 import { getPartyColor } from '@/resources/utils/reporteeUtils';
 
+import { AlertTopBanner } from '../AlertTopBanner';
+
 import { useGlobalMenu } from './useGlobalMenu';
 import { useFooter } from './useFooter';
 import { useHeader } from './useHeader';
@@ -83,7 +85,10 @@ export const PageLayoutWrapper = ({
               : { onAccept: acceptAll, onReject: rejectAll }
           }
         >
-          <div>{children}</div>
+          <div>
+            <AlertTopBanner />
+            {children}
+          </div>
         </Layout>
         <Snackbar />
       </SnackbarProvider>
