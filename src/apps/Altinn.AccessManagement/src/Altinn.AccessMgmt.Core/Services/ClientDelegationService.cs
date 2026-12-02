@@ -575,8 +575,8 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         };
 
         var query = packageRows
-            .Select(x => new { x.From, x.Role, x.AssignmentPackage, x.RolePackage, x.RolePackageEntityVariantId, Resource = (Resource)null })
-            .Concat(resourceRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package)null, RolePackage = (Package)null, RolePackageEntityVariantId = (Guid?)null, x.Resource }))
+            .Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)x.AssignmentPackage, RolePackage = (Package?)x.RolePackage, x.RolePackageEntityVariantId, Resource = (Resource?)null })
+            .Concat(resourceRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)null, RolePackage = (Package?)null, RolePackageEntityVariantId = (Guid?)null, Resource = (Resource?)x.Resource }))
             .GroupBy(x => x.From.Id)
             .Where(g => roleClientIds is null || roleClientIds.Contains(g.Key))
             .Where(g => packageClientIds is null || packageClientIds.Contains(g.Key))
@@ -2237,7 +2237,7 @@ public interface IClientDelegationService
     /// <summary>
     /// Removes an agent assignment from the specified provider to the user.
     /// </summary>
-    Task<Result<ValidationProblemInstance?>> DeleteMyProvider(
+    Task<Result<ValidationProblemInstance>> DeleteMyProvider(
         Guid partyUuid,
         Guid providerUuid,
         CancellationToken cancellationToken = default);

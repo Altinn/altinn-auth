@@ -40,7 +40,7 @@ public interface IEntityService
     /// <param name="partyId">partyid</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByPartyId(string partyId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByPartyId(string partyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -48,7 +48,7 @@ public interface IEntityService
     /// <param name="partyId">partyid</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByPartyId(int partyId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByPartyId(int partyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -56,7 +56,7 @@ public interface IEntityService
     /// <param name="userId">userId</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUserId(string userId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUserId(string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -64,7 +64,7 @@ public interface IEntityService
     /// <param name="userId">userId</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUserId(int userId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUserId(int userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on Username
@@ -72,7 +72,7 @@ public interface IEntityService
     /// <param name="username">username</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUsername(string username, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUsername(string username, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get parent Entity based on parentId

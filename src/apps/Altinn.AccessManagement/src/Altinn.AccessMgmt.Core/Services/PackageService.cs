@@ -333,13 +333,13 @@ public class PackageService : IPackageService
         var areas = await DbContext.Areas.AsNoTracking().Include(t => t.Group).ToListAsync(cancellationToken);
         var packages = await DbContext.Packages.AsNoTracking().Include(t => t.Area).Include(t => t.Provider).Include(t => t.EntityType).ToListAsync(cancellationToken);
 
-        var result = groups.Select(DtoMapper.Convert).ToList();
+        var result = groups.Select(group => DtoMapper.Convert(group)).ToList();
         foreach (var grp in result)
         {
-            grp.Areas = areas.Where(t => t.GroupId == grp.Id).Select(DtoMapper.Convert).ToList();
+            grp.Areas = areas.Where(t => t.GroupId == grp.Id).Select(area => DtoMapper.Convert(area)).ToList();
             foreach (var area in grp.Areas)
             {
-                area.Packages = packages.Where(t => t.AreaId == area.Id).Select(DtoMapper.Convert).ToList();
+                area.Packages = packages.Where(t => t.AreaId == area.Id).Select(package => DtoMapper.Convert(package)).ToList();
             }
         }
 
@@ -349,7 +349,7 @@ public class PackageService : IPackageService
     /// <inheritdoc/>
     public async Task<IEnumerable<AreaGroupDto>> GetAreaGroups(CancellationToken cancellationToken = default)
     {
-        return (await DbContext.AreaGroups.AsNoTracking().Include(t => t.EntityType).ToListAsync(cancellationToken)).Select(DtoMapper.Convert);
+        return (await DbContext.AreaGroups.AsNoTracking().Include(t => t.EntityType).ToListAsync(cancellationToken)).Select(item => DtoMapper.Convert(item));
     }
 
     /// <inheritdoc/>
@@ -362,7 +362,7 @@ public class PackageService : IPackageService
     /// <inheritdoc/>
     public async Task<IEnumerable<AreaDto>> GetAreas(Guid groupId, CancellationToken cancellationToken = default)
     {
-        return (await DbContext.Areas.AsNoTracking().Where(t => t.GroupId == groupId).ToListAsync(cancellationToken)).Select(DtoMapper.Convert);
+        return (await DbContext.Areas.AsNoTracking().Where(t => t.GroupId == groupId).ToListAsync(cancellationToken)).Select(item => DtoMapper.Convert(item));
     }
 
     /// <inheritdoc/>
@@ -375,7 +375,7 @@ public class PackageService : IPackageService
     /// <inheritdoc/>
     public async Task<IEnumerable<ResourceDto>> GetPackageResources(Guid packageId, CancellationToken cancellationToken = default)
     {
-        return (await GetDbPackageResources(packageId, cancellationToken)).Select(DtoMapper.Convert);
+        return (await GetDbPackageResources(packageId, cancellationToken)).Select(item => DtoMapper.Convert(item));
     }
 
     private async Task<List<Resource>> GetDbPackageResources(Guid packageId, CancellationToken cancellationToken = default)

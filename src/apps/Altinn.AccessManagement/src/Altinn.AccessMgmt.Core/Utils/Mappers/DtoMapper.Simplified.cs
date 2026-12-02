@@ -50,7 +50,7 @@ public partial class DtoMapper
         return new SimplifiedConnectionDto
         {
             Party = ToSimplifiedParty(connection.Party),
-            Connections = connection.Connections?.Select(ToSimplifiedConnection).ToList() ?? []
+            Connections = connection.Connections?.Select(child => ToSimplifiedConnection(child)).ToList() ?? []
         };
     }
 
@@ -61,6 +61,6 @@ public partial class DtoMapper
     /// <returns>A collection of simplified connection DTOs</returns>
     public static IEnumerable<SimplifiedConnectionDto> ToSimplifiedConnections(IEnumerable<ConnectionDto>? connections)
     {
-        return connections?.Select(ToSimplifiedConnection) ?? Enumerable.Empty<SimplifiedConnectionDto>();
+        return connections?.Select(connection => ToSimplifiedConnection(connection)) ?? Enumerable.Empty<SimplifiedConnectionDto>();
     }
 }

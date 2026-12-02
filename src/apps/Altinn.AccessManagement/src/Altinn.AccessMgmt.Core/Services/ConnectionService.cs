@@ -883,7 +883,7 @@ public partial class ConnectionService(
             }
 
             return null;
-        }).Where(p => p is { });
+        }).WhereNotNull();
 
         var problem = ValidationComposer.Validate(PackageValidation.PackageUrnLookup(packagesFound, packages));
         if (problem is { })
@@ -896,10 +896,10 @@ public partial class ConnectionService(
 
     #endregion
 
-    private Task<(Entity From, Entity To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
+    private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
         ConnectionWriteValidation.GetFromAndToEntitiesAsync(dbContext, fromId, toId, cancellationToken);
 
-    private static ValidationProblemInstance ValidateWriteOpInput(Entity from, Entity to, ConnectionOptions options) =>
+    private static ValidationProblemInstance ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
         ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
     private static ProblemInstance ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)

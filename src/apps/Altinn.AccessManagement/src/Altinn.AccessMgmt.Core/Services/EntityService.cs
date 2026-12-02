@@ -102,7 +102,7 @@ public class EntityService : IEntityService
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByPartyId(string partyId, CancellationToken cancellationToken = default)
+    public async Task<Entity?> GetByPartyId(string partyId, CancellationToken cancellationToken = default)
     {
         return await GetByPartyId(int.Parse(partyId), cancellationToken);
     }
@@ -115,7 +115,7 @@ public class EntityService : IEntityService
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByUserId(string userId, CancellationToken cancellationToken = default)
+    public async Task<Entity?> GetByUserId(string userId, CancellationToken cancellationToken = default)
     {
         return await GetByUserId(int.Parse(userId), cancellationToken);
     }

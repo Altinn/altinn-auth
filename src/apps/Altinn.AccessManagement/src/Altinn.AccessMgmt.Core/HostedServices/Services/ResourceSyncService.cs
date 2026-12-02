@@ -29,7 +29,7 @@ public partial class ResourceSyncService : IResourceSyncService
     private readonly IAltinnResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
 
     /// <summary>
     /// Constructor

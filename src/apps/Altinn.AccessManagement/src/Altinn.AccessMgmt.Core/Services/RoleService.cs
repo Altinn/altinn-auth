@@ -32,7 +32,7 @@ public class RoleService : IRoleService
             return null;
         }
 
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc/>
@@ -44,7 +44,7 @@ public class RoleService : IRoleService
             return null;
         }
 
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc />
@@ -56,7 +56,7 @@ public class RoleService : IRoleService
             return null;
         }
 
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc />
@@ -68,7 +68,7 @@ public class RoleService : IRoleService
             return null;
         }
 
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc/>
