@@ -1,4 +1,5 @@
 using System.Globalization;
+using Altinn.AMUI.Core.Models.Connections;
 
 namespace Altinn.AMUI.Core.Helpers
 {
@@ -76,6 +77,35 @@ namespace Altinn.AMUI.Core.Helpers
             return IsDigitsOnly(personIdentifier)
                 ? IsValidSsn(personIdentifier)
                 : IsValidUsername(personIdentifier);
+        }
+
+        /// <summary>
+        /// Returns a copy of the person input with surrounding whitespace and quotes removed,
+        /// after checking that both fields are present and the person identifier has a valid format.
+        /// </summary>
+        /// <param name="personInput">The person input to clean.</param>
+        /// <returns>The cleaned person input.</returns>
+        /// <exception cref="ArgumentException">Thrown when a field is missing or the person identifier is invalid.</exception>
+        public static PersonInput CleanPersonInput(PersonInput personInput)
+        {
+            string personIdentifierCleaned = personInput?.PersonIdentifier?.Trim().Replace("\"", string.Empty);
+            string lastnameCleaned = personInput?.LastName?.Trim().Replace("\"", string.Empty);
+
+            if (string.IsNullOrWhiteSpace(personIdentifierCleaned) || string.IsNullOrWhiteSpace(lastnameCleaned))
+            {
+                throw new ArgumentException("PersonInput requires both personIdentifier and lastName.");
+            }
+
+            if (!IsValidPersonIdentifier(personIdentifierCleaned))
+            {
+                throw new ArgumentException("Invalid person identifier format");
+            }
+
+            return new PersonInput
+            {
+                PersonIdentifier = personIdentifierCleaned,
+                LastName = lastnameCleaned,
+            };
         }
     }
 }

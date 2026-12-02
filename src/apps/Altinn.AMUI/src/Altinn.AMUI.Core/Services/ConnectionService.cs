@@ -66,43 +66,16 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc/>
-        public async Task<Guid> AddReporteeRightHolderConnection(Guid partyUuid, Guid? rightholderPartyUuid, PersonInput personInput, CancellationToken cancellationToken = default)
+        public async Task<Guid> AddReporteeRightHolderConnection(Guid partyUuid, Guid rightholderPartyUuid, CancellationToken cancellationToken = default)
         {
-            if (personInput != null)
-            {
-                if (string.IsNullOrWhiteSpace(personInput.PersonIdentifier) || string.IsNullOrWhiteSpace(personInput.LastName))
-                {
-                    throw new ArgumentException("PersonInput requires both personIdentifier and lastName.");
-                }
-
-                string personIdentifierCleaned = personInput.PersonIdentifier.Trim().Replace("\"", string.Empty);
-                string lastnameCleaned = personInput.LastName.Trim().Replace("\"", string.Empty);
-
-                if (string.IsNullOrWhiteSpace(personIdentifierCleaned) || string.IsNullOrWhiteSpace(lastnameCleaned))
-                {
-                    throw new ArgumentException("PersonInput requires both personIdentifier and lastName.");
-                }
-
-                if (!PersonIdentifierUtils.IsValidPersonIdentifier(personIdentifierCleaned))
-                {
-                    throw new ArgumentException("Invalid person identifier format");
-                }
-
-                PersonInput cleanedInput = new PersonInput
-                {
-                    LastName = lastnameCleaned,
-                    PersonIdentifier = personIdentifierCleaned
-                };
-
-                return await _connectionClient.PostNewRightHolderConnection(partyUuid, null, cleanedInput, cancellationToken);
-            }
-
-            if (!rightholderPartyUuid.HasValue)
-            {
-                throw new ArgumentException("Either rightholderPartyUuid or personInput must be provided");
-            }
-
             return await _connectionClient.PostNewRightHolderConnection(partyUuid, rightholderPartyUuid, cancellationToken: cancellationToken);
+        }
+
+        /// <inheritdoc/>
+        public async Task<Guid> AddReporteePersonRightHolderConnection(Guid partyUuid, PersonInput personInput, CancellationToken cancellationToken = default)
+        {
+            PersonInput cleanedInput = PersonIdentifierUtils.CleanPersonInput(personInput);
+            return await _connectionClient.PostNewRightHolderConnection(partyUuid, null, cleanedInput, cancellationToken);
         }
 
         /// <inheritdoc/>

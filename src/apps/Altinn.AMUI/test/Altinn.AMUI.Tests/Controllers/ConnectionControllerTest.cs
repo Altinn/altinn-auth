@@ -295,7 +295,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 200 OK
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_ValidPersonInput_ReturnsOk()
+        public async Task AddReporteePersonRightHolder_ValidPersonInput_ReturnsOk()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -313,7 +313,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -325,7 +325,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 200 OK
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_ValidUsernamePersonInput_ReturnsOk()
+        public async Task AddReporteePersonRightHolder_ValidUsernamePersonInput_ReturnsOk()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -343,7 +343,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -355,7 +355,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 400 Bad Request
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_ShortUsername_ReturnsBadRequest()
+        public async Task AddReporteePersonRightHolder_ShortUsername_ReturnsBadRequest()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -373,7 +373,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -385,7 +385,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 404 Not Found
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_NonSsnPersonIdentifier_ReturnsNotFound()
+        public async Task AddReporteePersonRightHolder_NonSsnPersonIdentifier_ReturnsNotFound()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -403,7 +403,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -415,7 +415,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 400 Bad Request
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_InvalidSsnLength_ReturnsBadRequest()
+        public async Task AddReporteePersonRightHolder_InvalidSsnLength_ReturnsBadRequest()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -433,7 +433,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -445,7 +445,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 404 Not Found
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_UnknownUsername_ReturnsNotFound()
+        public async Task AddReporteePersonRightHolder_UnknownUsername_ReturnsNotFound()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -463,7 +463,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -475,7 +475,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns appropriate error status
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_InvalidPersonNameCombination_ReturnsNotFound()
+        public async Task AddReporteePersonRightHolder_InvalidPersonNameCombination_ReturnsNotFound()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -493,7 +493,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -507,7 +507,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 429 Too Many Requests
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_PersonInput_TooManyRequests()
+        public async Task AddReporteePersonRightHolder_PersonInput_TooManyRequests()
         {
             // Reset the counter to ensure this test starts fresh
             ResetFailedPersonLookupCounter();
@@ -533,7 +533,7 @@ namespace Altinn.AMUI.Tests.Controllers
             {
                 var newContent = new StringContent(jsonInput, Encoding.UTF8, "application/json");
                 httpResponse = await _client.PostAsync(
-                    $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                    $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                     newContent);
             }
 
@@ -546,7 +546,7 @@ namespace Altinn.AMUI.Tests.Controllers
         ///    Expected: Returns 400 Bad Request
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_MalformedJson_ReturnsBadRequest()
+        public async Task AddReporteePersonRightHolder_MalformedJson_ReturnsBadRequest()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -559,7 +559,7 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
@@ -567,11 +567,11 @@ namespace Altinn.AMUI.Tests.Controllers
         }
 
         /// <summary>
-        ///    Test case: AddReporteeRightHolder with neither rightholderPartyUuid nor PersonInput
+        ///    Test case: AddReporteeRightHolder without rightholderPartyUuid
         ///    Expected: Returns 400 Bad Request
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_NoInputProvided_ReturnsBadRequest()
+        public async Task AddReporteeRightHolder_MissingRightholderPartyUuid_ReturnsBadRequest()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -579,7 +579,7 @@ namespace Altinn.AMUI.Tests.Controllers
             var token = PrincipalUtil.GetToken(1234, 1234, 2);
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            // Act - no query parameter and no body
+            // Act - no query parameter
             HttpResponseMessage httpResponse = await _client.PostAsync(
                 $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
                 null);
@@ -587,7 +587,29 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
             string responseContent = await httpResponse.Content.ReadAsStringAsync();
-            Assert.Contains("Either rightholderPartyUuid or personInput must be provided", responseContent);
+            Assert.Contains("rightholderPartyUuid must be provided", responseContent);
+        }
+
+        /// <summary>
+        ///    Test case: AddReporteePersonRightHolder with an empty JSON body
+        ///    Expected: Returns 400 Bad Request
+        /// </summary>
+        [Fact]
+        public async Task AddReporteePersonRightHolder_MissingBody_ReturnsBadRequest()
+        {
+            // Arrange
+            var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
+
+            var token = PrincipalUtil.GetToken(1234, 1234, 2);
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsync(
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
+                new StringContent(string.Empty, Encoding.UTF8, "application/json"));
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
         }
 
         /// <summary>
@@ -611,15 +633,15 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
             string responseContent = await httpResponse.Content.ReadAsStringAsync();
-            Assert.Contains("Either rightholderPartyUuid or personInput must be provided", responseContent);
+            Assert.Contains("rightholderPartyUuid must be provided", responseContent);
         }
 
         /// <summary>
-        ///    Test case: AddReporteeRightHolder with PersonInput missing required fields
-        ///    Expected: Returns an error status (BadRequest or InternalServerError based on implementation)
+        ///    Test case: AddReporteePersonRightHolder with PersonInput missing required fields
+        ///    Expected: Returns 400 Bad Request
         /// </summary>
         [Fact]
-        public async Task AddReporteeRightHolder_PersonInputMissingFields_ReturnsBadRequest()
+        public async Task AddReporteePersonRightHolder_PersonInputMissingFields_ReturnsBadRequest()
         {
             // Arrange
             var reporteePartyUuid = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f"); // Valid reportee
@@ -635,13 +657,11 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Act
             HttpResponseMessage httpResponse = await _client.PostAsync(
-                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder",
+                $"accessmanagement/api/v1/connection/reportee/{reporteePartyUuid}/rightholder/person",
                 content);
 
             // Assert
-            // The implementation may catch this at different levels, accept both BadRequest and InternalServerError
-            Assert.True(httpResponse.StatusCode == HttpStatusCode.BadRequest ||
-                       httpResponse.StatusCode == HttpStatusCode.InternalServerError);
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { PartyEntity } from '@/dataObjects/dtos/Party';
+import type { AddRightHolderArgs } from '@/rtk/features/connectionApi';
 
 export type RecipientKind = 'person' | 'org';
 
@@ -37,9 +38,7 @@ export type Recipient =
  * connectionApi's addRightHolder takes either a person to look up or the uuid of a party that
  * already exists, which is exactly the split between the two recipient kinds.
  */
-export const toAddRightHolderArgs = (
-  recipient: Recipient,
-): { personInput?: { personIdentifier: string; lastName: string }; partyUuidToBeAdded?: string } =>
+export const toAddRightHolderArgs = (recipient: Recipient): AddRightHolderArgs =>
   recipient.kind === 'person'
     ? {
         personInput: {

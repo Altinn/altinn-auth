@@ -27,6 +27,11 @@ export type PersonInput = {
   lastName: string;
 };
 
+/** A right holder is added either as a person to look up, or as a party that already exists (typically an organization). */
+export type AddRightHolderArgs =
+  | { personInput: PersonInput; partyUuidToBeAdded?: never }
+  | { partyUuidToBeAdded: string; personInput?: never };
+
 const baseUrl = `${import.meta.env.BASE_URL}accessmanagement/api/v1/connection`;
 
 export const connectionApi = createApi({
@@ -34,15 +39,18 @@ export const connectionApi = createApi({
   baseQuery: createBaseQuery(baseUrl),
   tagTypes: ['Connections'],
   endpoints: (builder) => ({
-    addRightHolder: builder.mutation<
-      string,
-      { partyUuidToBeAdded?: string; personInput?: PersonInput }
-    >({
-      query: ({ partyUuidToBeAdded, personInput }) => ({
-        url: `reportee/${getCookie('AltinnPartyUuid')}/rightholder?rightholderPartyUuid=${partyUuidToBeAdded}`,
-        method: 'POST',
-        body: personInput ? JSON.stringify(personInput) : undefined,
-      }),
+    addRightHolder: builder.mutation<string, AddRightHolderArgs>({
+      query: (args) =>
+        'personInput' in args
+          ? {
+              url: `reportee/${getCookie('AltinnPartyUuid')}/rightholder/person`,
+              method: 'POST',
+              body: JSON.stringify(args.personInput),
+            }
+          : {
+              url: `reportee/${getCookie('AltinnPartyUuid')}/rightholder?rightholderPartyUuid=${args.partyUuidToBeAdded}`,
+              method: 'POST',
+            },
       transformErrorResponse: (response: {
         status: string | number;
       }): { status: string | number; data: string } => {

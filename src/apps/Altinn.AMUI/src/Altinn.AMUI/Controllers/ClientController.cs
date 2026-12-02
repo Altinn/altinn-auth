@@ -9,7 +9,6 @@ using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.AMUI.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Altinn.AMUI.Controllers
 {
@@ -17,6 +16,7 @@ namespace Altinn.AMUI.Controllers
     /// The <see cref="ClientController"/> provides API endpoints related to client delegations.
     /// </summary>
     [Route("accessmanagement/api/v1/clientdelegations")]
+    [ApiController]
     [AutoValidateAntiforgeryTokenIfAuthCookie]
     public class ClientController : ControllerBase
     {
@@ -49,11 +49,6 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] List<Guid> provider = null,
             CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<MyClientDelegationFE> clients = await _clientService.GetMyClients(LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), provider, cancellationToken);
@@ -84,11 +79,6 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] Guid provider,
             CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveMyClientProvider(provider, cancellationToken);
@@ -128,11 +118,6 @@ namespace Altinn.AMUI.Controllers
                 return BadRequest(PayloadRequiredMessage);
             }
 
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveMyClientAccessPackages(provider, from, payload, cancellationToken);
@@ -165,11 +150,6 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] List<string> roles = null,
             CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<ClientDelegationFE> clients = await _clientService.GetClients(party, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), roles, cancellationToken);
@@ -198,11 +178,6 @@ namespace Altinn.AMUI.Controllers
         [Route("agents")]
         public async Task<ActionResult<IEnumerable<AgentDelegationFE>>> GetAgents([FromQuery] Guid party, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<AgentDelegationFE> agents = await _clientService.GetAgents(party, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), cancellationToken);
@@ -232,11 +207,6 @@ namespace Altinn.AMUI.Controllers
         [Route("agents/accesspackages")]
         public async Task<ActionResult<IEnumerable<ClientDelegationFE>>> GetAgentAccessPackages([FromQuery] Guid party, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<ClientDelegationFE> clients = await _clientService.GetAgentAccessPackages(party, to, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), cancellationToken);
@@ -266,11 +236,6 @@ namespace Altinn.AMUI.Controllers
         [Route("clients/accesspackages")]
         public async Task<ActionResult<IEnumerable<AgentDelegationFE>>> GetClientAccessPackages([FromQuery] Guid party, [FromQuery] Guid from, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<AgentDelegationFE> agents = await _clientService.GetClientAccessPackages(party, from, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), cancellationToken);
@@ -310,11 +275,6 @@ namespace Altinn.AMUI.Controllers
             if (payload == null)
             {
                 return BadRequest(PayloadRequiredMessage);
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
             }
 
             try
@@ -358,11 +318,6 @@ namespace Altinn.AMUI.Controllers
                 return BadRequest(PayloadRequiredMessage);
             }
 
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveAgentAccessPackages(party, from, to, payload, cancellationToken);
@@ -393,11 +348,6 @@ namespace Altinn.AMUI.Controllers
         [Route("agents/resources")]
         public async Task<ActionResult<IEnumerable<ClientDelegationFE>>> GetAgentResources([FromQuery] Guid party, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<ClientDelegationFE> clients = await _clientService.GetAgentResources(party, to, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), cancellationToken);
@@ -428,11 +378,6 @@ namespace Altinn.AMUI.Controllers
         [Route("clients/resources")]
         public async Task<ActionResult<IEnumerable<AgentDelegationFE>>> GetClientResources([FromQuery] Guid party, [FromQuery] Guid from, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 IEnumerable<AgentDelegationFE> agents = await _clientService.GetClientResources(party, from, LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext), cancellationToken);
@@ -473,11 +418,6 @@ namespace Altinn.AMUI.Controllers
             if (payload == null)
             {
                 return BadRequest(PayloadRequiredMessage);
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
             }
 
             try
@@ -522,11 +462,6 @@ namespace Altinn.AMUI.Controllers
                 return BadRequest(PayloadRequiredMessage);
             }
 
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveAgentResources(party, from, to, payload, cancellationToken);
@@ -567,11 +502,6 @@ namespace Altinn.AMUI.Controllers
                 return BadRequest(PayloadRequiredMessage);
             }
 
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveMyClientResources(provider, from, payload, cancellationToken);
@@ -590,11 +520,10 @@ namespace Altinn.AMUI.Controllers
         }
 
         /// <summary>
-        /// Endpoint for adding a new agent for a party.
+        /// Endpoint for adding an existing party (typically an organization) as a new agent for a party.
         /// </summary>
         /// <param name="party">The uuid for the party.</param>
         /// <param name="to">The uuid for the agent party.</param>
-        /// <param name="personInput">The person to add as agent. Only used when <paramref name="to"/> is not provided.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Assignment details for the agent.</returns>
         /// <response code="400">Bad Request</response>
@@ -603,34 +532,39 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("agents")]
-        public async Task<ActionResult<AssignmentDto>> AddAgent([FromQuery] Guid party, [FromQuery] Guid? to, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PersonInput personInput = null, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<AssignmentDto>> AddAgent([FromQuery] Guid party, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
-            // The body is only used when no agent party is given (they are mutually exclusive)
-            if (to.HasValue && to != Guid.Empty)
+            if (to == Guid.Empty)
             {
-                personInput = null;
+                return BadRequest("to must be provided.");
             }
 
-            // Clear model state errors for to if personInput is provided (they are mutually exclusive)
-            if (personInput != null && ModelState.ContainsKey("to"))
-            {
-                ModelState.Remove("to");
-            }
+            return await AddAgent(() => _clientService.AddAgent(party, to, cancellationToken));
+        }
 
-            if ((to == null || to == Guid.Empty) && personInput == null)
-            {
-                return BadRequest("Either to or personInput must be provided.");
-            }
+        /// <summary>
+        /// Endpoint for adding a person, identified by person identifier (ssn or username) and last name, as a new agent for a party.
+        /// </summary>
+        /// <param name="party">The uuid for the party.</param>
+        /// <param name="personInput">The person identifier and last name of the person to add as agent.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Assignment details for the agent.</returns>
+        /// <response code="400">Bad Request</response>
+        /// <response code="429">TooManyRequests</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpPost]
+        [Authorize]
+        [Route("agents/person")]
+        public async Task<ActionResult<AssignmentDto>> AddPersonAgent([FromQuery] Guid party, [FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
+        {
+            return await AddAgent(() => _clientService.AddPersonAgent(party, personInput, cancellationToken));
+        }
 
-            // [FromBody] has already validated personInput
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
+        private async Task<ActionResult<AssignmentDto>> AddAgent(Func<Task<AssignmentDto>> addAgent)
+        {
             try
             {
-                AssignmentDto assignment = await _clientService.AddAgent(party, to, personInput, cancellationToken);
+                AssignmentDto assignment = await addAgent();
                 return Ok(assignment);
             }
             catch (ArgumentException ex)
@@ -665,11 +599,6 @@ namespace Altinn.AMUI.Controllers
         [Route("agents")]
         public async Task<IActionResult> RemoveAgent([FromQuery] Guid party, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _clientService.RemoveAgent(party, to, cancellationToken);

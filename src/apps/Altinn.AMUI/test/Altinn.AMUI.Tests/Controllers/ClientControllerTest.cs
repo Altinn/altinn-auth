@@ -795,7 +795,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// Test case: AddAgent returns an assignment when valid person input is provided.
         /// </summary>
         [Fact]
-        public async Task AddAgent_ValidPersonInput_ReturnsAssignment()
+        public async Task AddPersonAgent_ValidPersonInput_ReturnsAssignment()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             PersonInput personInput = new PersonInput
@@ -806,7 +806,7 @@ namespace Altinn.AMUI.Tests.Controllers
             SetAuthHeader();
 
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 JsonContent.Create(personInput));
 
             AssignmentDto assignment = await response.Content.ReadFromJsonAsync<AssignmentDto>();
@@ -821,7 +821,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// Test case: AddAgent returns bad request when SSN (digits only) has invalid length.
         /// </summary>
         [Fact]
-        public async Task AddAgent_InvalidSsnLength_ReturnsBadRequest()
+        public async Task AddPersonAgent_InvalidSsnLength_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             PersonInput personInput = new PersonInput
@@ -832,7 +832,7 @@ namespace Altinn.AMUI.Tests.Controllers
             SetAuthHeader();
 
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 JsonContent.Create(personInput));
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -842,7 +842,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// Test case: AddAgent returns bad request when username is shorter than 6 characters.
         /// </summary>
         [Fact]
-        public async Task AddAgent_ShortUsername_ReturnsBadRequest()
+        public async Task AddPersonAgent_ShortUsername_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             PersonInput personInput = new PersonInput
@@ -853,17 +853,17 @@ namespace Altinn.AMUI.Tests.Controllers
             SetAuthHeader();
 
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 JsonContent.Create(personInput));
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
 
         /// <summary>
-        /// Test case: AddAgent returns bad request when no to or person input is provided.
+        /// Test case: AddAgent returns bad request when to is not provided.
         /// </summary>
         [Fact]
-        public async Task AddAgent_MissingToAndBody_ReturnsBadRequest()
+        public async Task AddAgent_MissingTo_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             SetAuthHeader();
@@ -876,17 +876,33 @@ namespace Altinn.AMUI.Tests.Controllers
         }
 
         /// <summary>
+        /// Test case: AddPersonAgent returns bad request when the JSON body is empty.
+        /// </summary>
+        [Fact]
+        public async Task AddPersonAgent_MissingBody_ReturnsBadRequest()
+        {
+            Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.PostAsync(
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
+                new StringContent(string.Empty, Encoding.UTF8, "application/json"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        /// <summary>
         /// Test case: AddAgent returns bad request when person input cannot be deserialized.
         /// </summary>
         [Fact]
-        public async Task AddAgent_InvalidJson_ReturnsBadRequest()
+        public async Task AddPersonAgent_InvalidJson_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             SetAuthHeader();
 
             HttpContent content = new StringContent("{invalid json", Encoding.UTF8, "application/json");
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 content);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -896,7 +912,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// Test case: AddAgent returns bad request when person input is invalid.
         /// </summary>
         [Fact]
-        public async Task AddAgent_InvalidPersonInput_ReturnsBadRequest()
+        public async Task AddPersonAgent_InvalidPersonInput_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             SetAuthHeader();
@@ -904,7 +920,7 @@ namespace Altinn.AMUI.Tests.Controllers
             const string payload = "{\"personIdentifier\":\"123\"}";
             HttpContent content = new StringContent(payload, Encoding.UTF8, "application/json");
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 content);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -914,7 +930,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// Test case: AddAgent returns bad request when cleaned person input becomes empty.
         /// </summary>
         [Fact]
-        public async Task AddAgent_CleanedPersonInputBecomesEmpty_ReturnsBadRequest()
+        public async Task AddPersonAgent_CleanedPersonInputBecomesEmpty_ReturnsBadRequest()
         {
             Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
             PersonInput personInput = new PersonInput
@@ -925,7 +941,7 @@ namespace Altinn.AMUI.Tests.Controllers
             SetAuthHeader();
 
             HttpResponseMessage response = await _client.PostAsync(
-                $"accessmanagement/api/v1/clientdelegations/agents?party={party}",
+                $"accessmanagement/api/v1/clientdelegations/agents/person?party={party}",
                 JsonContent.Create(personInput));
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -985,8 +1001,8 @@ namespace Altinn.AMUI.Tests.Controllers
                 null);
 
             Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
-            string responseContent = await response.Content.ReadAsStringAsync();
-            Assert.True(string.IsNullOrWhiteSpace(responseContent));
+            ProblemDetails problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal((int)HttpStatusCode.TooManyRequests, problemDetails?.Status);
         }
 
         /// <summary>

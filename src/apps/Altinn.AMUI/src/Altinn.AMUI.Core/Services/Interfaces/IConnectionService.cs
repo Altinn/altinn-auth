@@ -29,14 +29,23 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<HttpResponseMessage> RevokeRightHolderConnection(Guid party, Guid? from, Guid? to, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Endpoint for adding a new party as a right holder to reportee party.
+        /// Adds an existing party (typically an organization) as a right holder to the reportee party.
         /// </summary>
         /// <param name="partyUuid">The uuid of the reportee party</param>
-        /// <param name="rightholderPartyUuid">The uuid of the party that will become a rightHolder (only provided when rightholder is an org)</param>
-        /// <param name="personInput">The last name and person identifier (ssn or username) identifying the person to become a rightholder (only provided when rightolder is a person)</param>
+        /// <param name="rightholderPartyUuid">The uuid of the party that will become a rightHolder</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The guid of the newly added rightholder</returns>
-        Task<Guid> AddReporteeRightHolderConnection(Guid partyUuid, Guid? rightholderPartyUuid, PersonInput personInput, CancellationToken cancellationToken = default);
+        Task<Guid> AddReporteeRightHolderConnection(Guid partyUuid, Guid rightholderPartyUuid, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Adds a person, identified by person identifier (ssn or username) and last name, as a right holder to the reportee party.
+        /// </summary>
+        /// <param name="partyUuid">The uuid of the reportee party</param>
+        /// <param name="personInput">The person identifier and last name of the person that will become a rightHolder</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The guid of the newly added rightholder</returns>
+        /// <exception cref="ArgumentException">Thrown when the person input is incomplete or the person identifier is invalid.</exception>
+        Task<Guid> AddReporteePersonRightHolderConnection(Guid partyUuid, PersonInput personInput, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Endpoint for getting all right holders for a given party, from a given party to a given party.

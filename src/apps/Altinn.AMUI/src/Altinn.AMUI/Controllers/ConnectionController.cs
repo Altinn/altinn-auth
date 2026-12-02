@@ -8,7 +8,6 @@ using Altinn.AMUI.Filters;
 using Altinn.AMUI.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Altinn.AMUI.Controllers
 {
@@ -16,6 +15,7 @@ namespace Altinn.AMUI.Controllers
     /// The <see cref="ConnectionController"/> provides the API endpoints related to persons.
     /// </summary>
     [Route("accessmanagement/api/v1/connection")]
+    [ApiController]
     [AutoValidateAntiforgeryTokenIfAuthCookie]
     public class ConnectionController : ControllerBase
     {
@@ -50,11 +50,6 @@ namespace Altinn.AMUI.Controllers
         [Route("reportee")]
         public async Task<ActionResult> RevokeRightHolder([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 await _connectionService.RevokeRightHolderConnection(party, from, to, cancellationToken);
@@ -88,11 +83,6 @@ namespace Altinn.AMUI.Controllers
         [Route("reportee/{partyUuid}/rightholder/validateperson")]
         public async Task<ActionResult<Guid>> ValidatePerson([FromBody] ValidatePersonInput validationInput, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             try
             {
                 Guid? partyUuid = await _connectionService.ValidatePerson(validationInput.PersonIdentifier, validationInput.LastName, cancellationToken);
@@ -125,11 +115,10 @@ namespace Altinn.AMUI.Controllers
         }
 
         /// <summary>
-        /// Endpoint for adding a new party as a right holder to reportee party. Note that a body of type PersonInput is expected when no rightholderPartyUuid is provided.
+        /// Endpoint for adding an existing party (typically an organization) as a right holder to reportee party.
         /// </summary>
         /// <param name="partyUuid">The uuid of the reportee party</param>
-        /// <param name="rightholderPartyUuid">The uuid of the party that will become a rightHolder (only provided when rightholder is an org)</param>
-        /// <param name="personInput">The person that will become a rightHolder. Only used when <paramref name="rightholderPartyUuid"/> is not provided.</param>
+        /// <param name="rightholderPartyUuid">The uuid of the party that will become a rightHolder</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The uuid of the added party</returns>
         /// <response code="400">Bad Request</response>
@@ -138,34 +127,39 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("reportee/{partyUuid}/rightholder")]
-        public async Task<ActionResult<Guid>> AddReporteeRightHolder([FromRoute] Guid partyUuid, [FromQuery] Guid? rightholderPartyUuid, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] PersonInput personInput = null, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<Guid>> AddReporteeRightHolder([FromRoute] Guid partyUuid, [FromQuery] Guid rightholderPartyUuid, CancellationToken cancellationToken = default)
         {
-            // The body is only used when no rightholderPartyUuid is given (they are mutually exclusive)
-            if (rightholderPartyUuid.HasValue && rightholderPartyUuid != Guid.Empty)
+            if (rightholderPartyUuid == Guid.Empty)
             {
-                personInput = null;
+                return BadRequest("rightholderPartyUuid must be provided.");
             }
 
-            // Clear model state errors for rightholderPartyUuid if personInput is provided (they are mutually exclusive)
-            if (personInput != null && ModelState.ContainsKey("rightholderPartyUuid"))
-            {
-                ModelState.Remove("rightholderPartyUuid");
-            }
+            return await AddReporteeRightHolder(() => _connectionService.AddReporteeRightHolderConnection(partyUuid, rightholderPartyUuid, cancellationToken), cancellationToken);
+        }
 
-            if ((rightholderPartyUuid == null || rightholderPartyUuid == Guid.Empty) && personInput == null)
-            {
-                return BadRequest("Either rightholderPartyUuid or personInput must be provided.");
-            }
+        /// <summary>
+        /// Endpoint for adding a person, identified by person identifier (ssn or username) and last name, as a right holder to reportee party.
+        /// </summary>
+        /// <param name="partyUuid">The uuid of the reportee party</param>
+        /// <param name="personInput">The person identifier and last name of the person that will become a rightHolder</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The uuid of the added party</returns>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        /// <response code="429">TooManyRequests</response>
+        [HttpPost]
+        [Authorize]
+        [Route("reportee/{partyUuid}/rightholder/person")]
+        public async Task<ActionResult<Guid>> AddReporteePersonRightHolder([FromRoute] Guid partyUuid, [FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
+        {
+            return await AddReporteeRightHolder(() => _connectionService.AddReporteePersonRightHolderConnection(partyUuid, personInput, cancellationToken), cancellationToken);
+        }
 
-            // Check for any remaining model state errors, including those [FromBody] found in personInput
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
+        private async Task<ActionResult<Guid>> AddReporteeRightHolder(Func<Task<Guid>> addRightHolder, CancellationToken cancellationToken)
+        {
             try
             {
-                var rightHolderUuid = await _connectionService.AddReporteeRightHolderConnection(partyUuid, rightholderPartyUuid, personInput, cancellationToken);
+                Guid rightHolderUuid = await addRightHolder();
                 return Ok(rightHolderUuid);
             }
             catch (ArgumentException ex)
@@ -215,11 +209,6 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] bool includeAgentConnections = true,
             CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             if (!from.HasValue && !to.HasValue)
             {
                 return BadRequest("Either 'from' or 'to' query parameter must be provided.");
@@ -259,11 +248,6 @@ namespace Altinn.AMUI.Controllers
         [Route("simplified")]
         public async Task<ActionResult<List<SimplifiedConnectionFE>>> GetSimplifiedConnections([FromQuery] Guid party, CancellationToken cancellationToken = default)
         {
-            if (!ModelState.IsValid)
-            {
-                return BadRequest(ModelState);
-            }
-
             if (party == Guid.Empty)
             {
                 return BadRequest("Query parameter 'party' must be a non-empty GUID.");

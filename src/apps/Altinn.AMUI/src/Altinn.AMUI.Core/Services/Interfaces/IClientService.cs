@@ -148,14 +148,23 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task RemoveMyClientResources(Guid provider, Guid from, ResourceDelegationBatchInputDto payload, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Adds a new agent for the specified party.
+        /// Adds an existing party (typically an organization) as a new agent for the specified party.
         /// </summary>
         /// <param name="party">The party uuid to query for.</param>
         /// <param name="to">The agent party uuid.</param>
-        /// <param name="personInput">Person input for lookup.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The created assignment.</returns>
-        Task<AssignmentDto> AddAgent(Guid party, Guid? to, PersonInput personInput = null, CancellationToken cancellationToken = default);
+        Task<AssignmentDto> AddAgent(Guid party, Guid to, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Adds a person, identified by person identifier (ssn or username) and last name, as a new agent for the specified party.
+        /// </summary>
+        /// <param name="party">The party uuid to query for.</param>
+        /// <param name="personInput">The person identifier and last name of the person to add.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The created assignment.</returns>
+        /// <exception cref="ArgumentException">Thrown when the person input is incomplete or the person identifier is invalid.</exception>
+        Task<AssignmentDto> AddPersonAgent(Guid party, PersonInput personInput, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Removes an agent for the specified party.

@@ -44,6 +44,10 @@ export interface AssignmentDto {
   toId: string;
 }
 
+/** An agent is added either as a person to look up, or as a party that already exists (typically an organization). */
+export type AddAgentArgs =
+  { personInput: PersonInput; to?: never } | { to: string; personInput?: never };
+
 export interface GetClientsArgs {
   roles?: string[];
   party?: string;
@@ -221,12 +225,18 @@ export const clientApi = createApi({
       }),
       invalidatesTags: ['myClients'],
     }),
-    addAgent: builder.mutation<AssignmentDto, { to?: string; personInput?: PersonInput }>({
-      query: ({ to, personInput }) => ({
-        url: `agents?party=${getCookie('AltinnPartyUuid')}${to ? `&to=${to}` : ''}`,
-        method: 'POST',
-        body: personInput ? JSON.stringify(personInput) : undefined,
-      }),
+    addAgent: builder.mutation<AssignmentDto, AddAgentArgs>({
+      query: (args) =>
+        args.personInput !== undefined
+          ? {
+              url: `agents/person?party=${getCookie('AltinnPartyUuid')}`,
+              method: 'POST',
+              body: JSON.stringify(args.personInput),
+            }
+          : {
+              url: `agents?party=${getCookie('AltinnPartyUuid')}&to=${args.to}`,
+              method: 'POST',
+            },
       invalidatesTags: ['agents'],
     }),
     removeAgent: builder.mutation<void, { to: string; party?: string }>({
