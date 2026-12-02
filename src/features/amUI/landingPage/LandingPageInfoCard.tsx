@@ -21,6 +21,8 @@ interface LandingPageInfoCardProps {
 
 export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageInfoCardProps) => {
   const { t } = useTranslation();
+  const textKey = isOrganization ? 'org' : 'priv';
+
   const phaseOutHeadingId = useId();
   const [isPhaseOutDialogClosed, setIsPhaseOutDialogClosed] = useState(
     () => localStorage.getItem(PHASE_OUT_DIALOG_CLOSED_KEY) !== null,
@@ -35,7 +37,7 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
     <>
       <div
         className='ds-card'
-        data-color='info'
+        data-color='warning'
         data-variant='tinted'
       >
         {isLoading ? (
@@ -47,15 +49,16 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
         ) : (
           <DsDetails>
             <DsDetails.Summary className={classes.landingPageAlertSummary}>
-              {isOrganization
-                ? t('landing_page.alert_heading')
-                : t('landing_page.alert_heading_priv')}
+              {t(`landing_page.alert_heading_${textKey}`)}
             </DsDetails.Summary>
             <DsDetails.Content>
               <div className={classes.landingPageAlert}>
-                <DsParagraph data-size='sm'>{t('landing_page.alert_body')}</DsParagraph>
-                <DsParagraph data-size='sm'>{t('landing_page.alert_body_p2')}</DsParagraph>
-                <DsParagraph data-size='sm'>{t('landing_page.alert_body_p3')}</DsParagraph>
+                <DsParagraph data-size='sm'>
+                  {t(`landing_page.alert_body_${textKey}_p1`)}
+                </DsParagraph>
+                <DsParagraph data-size='sm'>
+                  {t(`landing_page.alert_body_${textKey}_p2`)}
+                </DsParagraph>
                 <DsLink
                   href={t('landing_page.alert_link_href')}
                   target='_blank'
