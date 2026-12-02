@@ -21,7 +21,7 @@ public static class EntityValidation
     /// A validation rule that adds an error if any UUID is invalid or empty, 
     /// or if the party does not match either the 'from' or 'to' UUID.
     /// </returns>
-    public static RuleExpression ReadOp(string party, string from, string to) => () =>
+    public static RuleExpression ReadOp(string? party, string? from, string? to) => () =>
     {
         if (!Guid.TryParse(party, out var partyUuid))
         {
@@ -46,7 +46,7 @@ public static class EntityValidation
         };
     };
 
-    internal static RuleExpression EntityExists(Entity party, string paramName) => () =>
+    internal static RuleExpression EntityExists(Entity? party, string paramName) => () =>
     {
         if (party is { })
         {
@@ -56,12 +56,12 @@ public static class EntityValidation
         return (ref ValidationProblemBuilder errors) => errors.Add(ValidationErrors.EntityNotExists, $"QUERY/{paramName}");
     };
 
-    internal static RuleExpression FromExists(Entity party) => () =>
+    internal static RuleExpression FromExists(Entity? party) => () =>
     {
         return EntityExists(party, "from")();
     };
 
-    internal static RuleExpression ToExists(Entity party) => () =>
+    internal static RuleExpression ToExists(Entity? party) => () =>
     {
         return EntityExists(party, "to")();
     };

@@ -9,7 +9,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentInstanceValidation
 {
-    internal static RuleExpression HasAssignedInstances(IEnumerable<AssignmentInstance> instances, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedInstances(IEnumerable<AssignmentInstance>? instances, string paramName = "cascade") => () =>
     {
         if (instances is { } && instances.Any())
         {

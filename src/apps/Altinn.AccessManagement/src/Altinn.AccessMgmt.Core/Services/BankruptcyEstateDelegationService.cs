@@ -20,7 +20,7 @@ namespace Altinn.AccessMgmt.Core.Services
         private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
            ConnectionWriteValidation.GetFromAndToEntitiesAsync(db, fromId, toId, cancellationToken);
 
-        private static ValidationProblemInstance ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
+        private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
             ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
         private async Task<List<Entity>> GetBankruptcyEstatesInternal(Guid party, CancellationToken cancellationToken = default)

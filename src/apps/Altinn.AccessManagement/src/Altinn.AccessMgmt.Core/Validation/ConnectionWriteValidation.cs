@@ -42,7 +42,7 @@ internal static class ConnectionWriteValidation
     /// constraints) that their types are on the allow-list for write operations. Returns null on success,
     /// a populated <see cref="ValidationProblemInstance"/> otherwise.
     /// </summary>
-    public static ValidationProblemInstance ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options)
+    public static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options)
     {
         var problem = ValidationComposer.Validate(
             EntityValidation.FromExists(from),
