@@ -35,22 +35,24 @@ namespace Altinn.AccessManagement.UI.Controllers
         }
 
         /// <summary>
-        ///     Gets list of resource owners that has the resourceTypesProvided by <param name="relevantResourceTypes"></param>
+        ///     Gets list of resource owners that has the resource types provided by <paramref name="relevantResourceTypes"/>
         /// </summary>
+        /// <param name="relevantResourceTypes">The resource types to find resource owners for. All resource owners are returned when empty.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>List of resource owners in string format</returns>
         [HttpGet]
         [Authorize]
         [Route("resourceowners")]
-        public async Task<ActionResult<List<ResourceOwnerFE>>> GetResourceOwners([FromQuery] List<ResourceType> relevantResourceTypes)
+        public async Task<ActionResult<List<ResourceOwnerFE>>> GetResourceOwners([FromQuery] List<ResourceType> relevantResourceTypes, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             if (relevantResourceTypes?.Count > 0)
             {
-                return await _resourceService.GetResourceOwners(relevantResourceTypes, languageCode);
+                return await _resourceService.GetResourceOwners(relevantResourceTypes, languageCode, cancellationToken);
             }
             else
             {
-                return await _resourceService.GetAllResourceOwners(languageCode);
+                return await _resourceService.GetAllResourceOwners(languageCode, cancellationToken);
             }
         }
 
@@ -58,10 +60,11 @@ namespace Altinn.AccessManagement.UI.Controllers
         ///     Gets a single resource by id.
         /// </summary>
         /// <param name="resourceId">The resource id.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The resource if found.</returns>
         [HttpGet]
         [Authorize]
-        public async Task<ActionResult<ServiceResourceFE>> GetResource([FromQuery] string resourceId)
+        public async Task<ActionResult<ServiceResourceFE>> GetResource([FromQuery] string resourceId, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(resourceId))
             {
@@ -69,7 +72,7 @@ namespace Altinn.AccessManagement.UI.Controllers
             }
 
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
-            ServiceResourceFE resource = await _resourceService.GetResource(resourceId, languageCode);
+            ServiceResourceFE resource = await _resourceService.GetResource(resourceId, languageCode, cancellationToken);
 
             if (resource == null)
             {
@@ -82,16 +85,18 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <summary>
         ///     Search through all delegable service resources and returns matches
         /// </summary>
+        /// <param name="parameters">The search string, filters and page to return</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Paginated search results</returns>
         [HttpGet]
         [Authorize]
         [Route("search")]
-        public async Task<ActionResult<PaginatedList<ServiceResourceFE>>> PaginatedSearch([FromQuery] PaginatedSearchParams parameters)
+        public async Task<ActionResult<PaginatedList<ServiceResourceFE>>> PaginatedSearch([FromQuery] PaginatedSearchParams parameters, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                return await _resourceService.GetPaginatedSearchResults(languageCode, parameters);
+                return await _resourceService.GetPaginatedSearchResults(languageCode, parameters, cancellationToken: cancellationToken);
             }
             catch (HttpStatusException ex)
             {

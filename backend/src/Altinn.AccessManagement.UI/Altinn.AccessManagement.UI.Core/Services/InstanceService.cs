@@ -138,7 +138,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 return null;
             }
 
-            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
             ServiceResourceFE resourceFE = instanceRights.Resource == null ? null : ResourceUtils.MapToServiceResourceFE(instanceRights.Resource, orgs);
             return InstanceRightsFE.FromInstanceRights(instanceRights, resourceFE);
         }

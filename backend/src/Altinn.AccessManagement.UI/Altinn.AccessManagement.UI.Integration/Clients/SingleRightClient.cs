@@ -48,18 +48,18 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<ResourceCheckDto> GetDelegationCheck(Guid from, string resource)
+        public async Task<ResourceCheckDto> GetDelegationCheck(Guid from, string resource, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/resources/delegationcheck?party={from}&resource={resource}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<ResourceCheckDto>(response);
         }
 
         /// <inheritdoc />
-        public async Task<List<ResourcePermission>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to)
+        public async Task<List<ResourcePermission>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/resources?party={party}&from={from}";
             if (to.HasValue)
@@ -69,26 +69,26 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<List<ResourcePermission>>(response, _logger, "SingleRightClient // GetDelegatedResources");
         }
 
         /// <inheritdoc />
-        public async Task<ResourceRight> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource)
+        public async Task<ResourceRight> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/resources/rights?party={party}&to={to}&from={from}&resource={resource}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
-            var responseContent = await response.Content.ReadAsStringAsync();
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
+            var responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<ResourceRight>(response, _logger, "SingleRightClient // GetDelegatedResourceRights");
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> CreateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys)
+        public async Task<HttpResponseMessage> CreateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -99,11 +99,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string requestBody = JsonSerializer.Serialize(rightKeys, _serializerOptions);
                 StringContent content = new StringContent(requestBody, System.Text.Encoding.UTF8, "application/json");
 
-                var httpResponse = await _client.PostAsync(token, endpointUrl, content);
-                var responseContent = await httpResponse.Content.ReadAsStringAsync();
+                var httpResponse = await _client.PostAsync(token, endpointUrl, content, cancellationToken);
+                var responseContent = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
                 return httpResponse;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // SingleRightClient // CreateSingleRightsAccess // Exception");
                 throw;
@@ -111,7 +111,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys)
+        public async Task<HttpResponseMessage> UpdateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -121,10 +121,10 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 var rightKeys = new { directRightKeys = actionKeys };
                 string requestBody = JsonSerializer.Serialize(rightKeys, _serializerOptions);
                 StringContent content = new StringContent(requestBody, System.Text.Encoding.UTF8, "application/json");
-                var httpResponse = await _client.PutAsync(token, endpointUrl, content);
+                var httpResponse = await _client.PutAsync(token, endpointUrl, content, cancellationToken: cancellationToken);
                 return httpResponse;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // SingleRightClient // UpdateSingleRightsAccess // Exception");
                 throw;
@@ -132,12 +132,12 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RevokeResourceDelegation(Guid party, Guid from, Guid to, string resourceId)
+        public async Task<HttpResponseMessage> RevokeResourceDelegation(Guid party, Guid from, Guid to, string resourceId, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/resources?party={party}&to={to}&from={from}&resource={resourceId}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl);
+            HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {

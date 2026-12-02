@@ -78,14 +78,14 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<AccessPackageFE>> GetRolePackages(string roleCode, string variant, bool includeResources, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<AccessPackage> packages = await _roleClient.GetRolePackages(roleCode, variant, includeResources, languageCode, cancellationToken);
-            return await _resourceHelper.MapToAccessPackagesFE(packages);
+            return await _resourceHelper.MapToAccessPackagesFE(packages, cancellationToken);
         }
 
         /// <inheritdoc />
         public async Task<IEnumerable<ServiceResourceFE>> GetRoleResources(string roleCode, string variant, bool includePackageResources, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<ResourceAM> resources = await _roleClient.GetRoleResources(roleCode, variant, includePackageResources, languageCode, cancellationToken);
-            List<ServiceResourceFE> resourcesFE = await _resourceHelper.MapToServiceResourcesFE(resources);
+            List<ServiceResourceFE> resourcesFE = await _resourceHelper.MapToServiceResourcesFE(resources, cancellationToken);
             return resourcesFE
                 .Where(resource => resource.Identifier != null)
                 .DistinctBy(resource => resource.Identifier)

@@ -40,7 +40,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<Dictionary<string, OrgData>> GetOrgData()
+        public async Task<Dictionary<string, OrgData>> GetOrgData(CancellationToken cancellationToken = default)
         {
             var orgData = new Dictionary<string, OrgData>();
 
@@ -48,7 +48,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
 
             if (File.Exists(testDataPath))
             {
-                string content = await File.ReadAllTextAsync(testDataPath);
+                string content = await File.ReadAllTextAsync(testDataPath, cancellationToken);
                 var rawData = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, OrgData>>>(content, _options);
 
                 if (rawData != null && rawData.TryGetValue("orgs", out var innerOrgData) && innerOrgData != null)

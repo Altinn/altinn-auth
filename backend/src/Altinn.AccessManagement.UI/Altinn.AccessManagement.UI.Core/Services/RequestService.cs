@@ -48,7 +48,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             PaginatedResult<Request> response = await _requestClient.GetSentRequests(party, to, status, "resource", cancellationToken);
 
             // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode);
+            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -66,7 +66,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             PaginatedResult<Request> response = await _requestClient.GetReceivedRequests(party, from, status, "resource", cancellationToken);
 
             // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode);
+            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -75,7 +75,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             PaginatedResult<Request> response = await _requestClient.GetSentRequests(party, to, status, "package", cancellationToken);
 
             // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode);
+            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -84,7 +84,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             PaginatedResult<Request> response = await _requestClient.GetReceivedRequests(party, from, status, "package", cancellationToken);
 
             // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode);
+            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -100,10 +100,10 @@ namespace Altinn.AccessManagement.UI.Core.Services
             Request response = await _requestClient.GetDraftRequest(id, cancellationToken);
             if (response.Type == "package")
             {
-                return (await MapToEnrichedPackageRequestList(new[] { response }, languageCode)).First();
+                return (await MapToEnrichedPackageRequestList(new[] { response }, languageCode, cancellationToken)).First();
             }
 
-            return (await MapToEnrichedResourceRequestList(new[] { response }, languageCode)).First();
+            return (await MapToEnrichedResourceRequestList(new[] { response }, languageCode, cancellationToken)).First();
         }
 
         /// <inheritdoc />
@@ -187,13 +187,13 @@ namespace Altinn.AccessManagement.UI.Core.Services
             };
         }
 
-        private async Task<IEnumerable<EnrichedResourceRequest>> MapToEnrichedResourceRequestList(IEnumerable<Request> list, string languageCode)
+        private async Task<IEnumerable<EnrichedResourceRequest>> MapToEnrichedResourceRequestList(IEnumerable<Request> list, string languageCode, CancellationToken cancellationToken)
         {
             Dictionary<string, ServiceResourceFE> resourceDictionary = [];
             var uniqueResourceIds = list
                 .Select(x => x.Resource.ReferenceId)
                 .Distinct();
-            var resources = await _resourceHelper.EnrichResources(uniqueResourceIds, languageCode);
+            var resources = await _resourceHelper.EnrichResources(uniqueResourceIds, languageCode, cancellationToken);
             resourceDictionary = resources.ToDictionary(r => r.Identifier);
 
             return list.Select(x =>
@@ -220,7 +220,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             }).ToList();
         }
 
-        private async Task<IEnumerable<EnrichedPackageRequest>> MapToEnrichedPackageRequestList(IEnumerable<Request> list, string languageCode)
+        private async Task<IEnumerable<EnrichedPackageRequest>> MapToEnrichedPackageRequestList(IEnumerable<Request> list, string languageCode, CancellationToken cancellationToken)
         {
             List<AccessPackage> packages = [];
             var uniquePackageIds = list
@@ -238,7 +238,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 packages.Add(package);
             }
 
-            Dictionary<Guid, AccessPackageFE> packageDictionary = (await _resourceHelper.MapToAccessPackagesFE(packages))
+            Dictionary<Guid, AccessPackageFE> packageDictionary = (await _resourceHelper.MapToAccessPackagesFE(packages, cancellationToken))
                 .ToDictionary(package => Guid.Parse(package.Id));
 
             return list.Select(x =>

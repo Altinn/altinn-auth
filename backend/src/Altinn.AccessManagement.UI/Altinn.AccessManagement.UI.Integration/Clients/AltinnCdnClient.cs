@@ -30,11 +30,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
         /// <inheritdoc/>
-        public async Task<Dictionary<string, OrgData>> GetOrgData()
+        public async Task<Dictionary<string, OrgData>> GetOrgData(CancellationToken cancellationToken = default)
         {
-            var response = await _client.GetAsync($"{altinnCdnUrl}orgs/altinn-orgs.json", HttpCompletionOption.ResponseHeadersRead);
+            var response = await _client.GetAsync($"{altinnCdnUrl}orgs/altinn-orgs.json", HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             Dictionary<string, Dictionary<string, OrgData>> rawOrgData = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, OrgData>>>(responseContent, _jsonOptions);
 

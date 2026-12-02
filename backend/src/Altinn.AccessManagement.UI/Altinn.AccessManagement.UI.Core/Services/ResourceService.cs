@@ -83,7 +83,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             {
                 List<ServiceResource> resources = await GetFullResourceList(searchParams.IncludeExpired, cancellationToken);
                 List<ServiceResource> resourceList = resources.FindAll(r => IncludeInSearch(r, searchParams, resourceTypes));
-                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
                 List<ServiceResourceFE> resourcesFE = ResourceUtils.MapToServiceResourcesFE(languageCode, resourceList, orgs);
 
                 // Perform search/filtering and return matches
@@ -105,7 +105,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
 
                 return PaginationUtils.GetListPage(searchResults, searchParams.Page, searchParams.ResultsPerPage);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceAdministrationPoint // GetResources by resourcetype failed to fetch resources {ex}", ex);
                 throw;
@@ -140,16 +140,16 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<ServiceResourceFE>> GetResources(ResourceType resourceType, string languageCode)
+        public async Task<List<ServiceResourceFE>> GetResources(ResourceType resourceType, string languageCode, CancellationToken cancellationToken = default)
         {
             try
             {
-                List<ServiceResource> resources = await GetResources();
+                List<ServiceResource> resources = await GetResources(cancellationToken);
                 List<ServiceResource> resourceList = resources.FindAll(r => r.ResourceType == resourceType && r.Delegable && r.Visible);
-                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
                 return ResourceUtils.MapToServiceResourcesFE(languageCode, resourceList, orgs);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceService //GetResources by resourcetype failed to fetch resources {ex}", ex);
                 throw;
@@ -157,11 +157,11 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<ServiceResource>> GetResources(string scopes)
+        public async Task<List<ServiceResource>> GetResources(string scopes, CancellationToken cancellationToken = default)
         {
             List<ServiceResource> filteredResources = new List<ServiceResource>();
 
-            List<ServiceResource> resources = await GetResources();
+            List<ServiceResource> resources = await GetResources(cancellationToken);
 
             foreach (ServiceResource resource in resources)
             {
@@ -178,7 +178,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<ServiceResource>> GetResources(List<string> resourceIds)
+        public async Task<List<ServiceResource>> GetResources(List<string> resourceIds, CancellationToken cancellationToken = default)
         {
             List<ServiceResource> filteredResources = new List<ServiceResource>();
 
@@ -188,7 +188,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 {
                     ServiceResource resource = null;
 
-                    resource = await GetResource(id);
+                    resource = await GetResource(id, cancellationToken);
 
                     if (resource == null)
                     {
@@ -211,7 +211,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceService //GetResources by resource id failed to fetch resources {ex}", ex);
                 throw;
@@ -221,13 +221,13 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<ServiceResource> GetResource(string resourceRegistryId)
+        public async Task<ServiceResource> GetResource(string resourceRegistryId, CancellationToken cancellationToken = default)
         {
             string cacheKey = $"rrId:{resourceRegistryId}";
 
             if (!_memoryCache.TryGetValue(cacheKey, out ServiceResource resource))
             {
-                resource = await _resourceRegistryClient.GetResource(resourceRegistryId);
+                resource = await _resourceRegistryClient.GetResource(resourceRegistryId, cancellationToken: cancellationToken);
 
                 MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
                     .SetPriority(CacheItemPriority.High)
@@ -240,20 +240,20 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<ServiceResourceFE> GetResource(string resourceRegistryId, string languageCode)
+        public async Task<ServiceResourceFE> GetResource(string resourceRegistryId, string languageCode, CancellationToken cancellationToken = default)
         {
             try
             {
-                ServiceResource resource = await GetResource(resourceRegistryId);
+                ServiceResource resource = await GetResource(resourceRegistryId, cancellationToken);
                 if (resource == null)
                 {
                     return null;
                 }
 
-                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+                Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
                 return ResourceUtils.MapToServiceResourceFE(resource, languageCode, orgs);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceService //GetResource failed to fetch resource {ex}", ex);
                 throw;
@@ -270,7 +270,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 return result;
             }
 
-            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
 
             // Load resources one at a time to avoid starting all requests in parallel. Lookups are cached.
             foreach (string resourceId in uniqueIds)
@@ -290,7 +290,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                return await GetResource(resourceId);
+                return await GetResource(resourceId, cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -301,11 +301,11 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<ResourceOwnerFE>> GetResourceOwners(List<ResourceType> relevantResourceTypeList, string languageCode)
+        public async Task<List<ResourceOwnerFE>> GetResourceOwners(List<ResourceType> relevantResourceTypeList, string languageCode, CancellationToken cancellationToken = default)
         {
             try
             {
-                List<ServiceResource> resources = await GetResources();
+                List<ServiceResource> resources = await GetResources(cancellationToken);
 
                 string ResolveOrganisationName(Dictionary<string, string> translations)
                 {
@@ -347,7 +347,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
 
                 return resourceOwnerList;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceService // GetResourceOwners failed {ex}", ex);
                 throw;
@@ -355,7 +355,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<ResourceOwnerFE>> GetAllResourceOwners(string languageCode)
+        public async Task<List<ResourceOwnerFE>> GetAllResourceOwners(string languageCode, CancellationToken cancellationToken = default)
         {
             JsonSerializerOptions options = new JsonSerializerOptions
             {
@@ -364,9 +364,9 @@ namespace Altinn.AccessManagement.UI.Core.Services
             OrgList orgList = new OrgList();
             try
             {
-                orgList = await _resourceRegistryClient.GetAllResourceOwners();
+                orgList = await _resourceRegistryClient.GetAllResourceOwners(cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError("//ResourceService //GetAllResourceOwners failed, exception: {Ex}", ex);
             }
@@ -401,13 +401,13 @@ namespace Altinn.AccessManagement.UI.Core.Services
             }
         }
 
-        private async Task<List<ServiceResource>> GetResources()
+        private async Task<List<ServiceResource>> GetResources(CancellationToken cancellationToken)
         {
             string cacheKey = "resources:all";
 
             if (!_memoryCache.TryGetValue(cacheKey, out List<ServiceResource> resources))
             {
-                resources = await _resourceRegistryClient.GetResources();
+                resources = await _resourceRegistryClient.GetResources(cancellationToken);
 
                 MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
                     .SetPriority(CacheItemPriority.High)
@@ -426,7 +426,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             if (!_memoryCache.TryGetValue(cacheKey, out List<ServiceResource> resources))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                resources = await _resourceRegistryClient.GetResourceList(includeMigratedApps);
+                resources = await _resourceRegistryClient.GetResourceList(includeMigratedApps, cancellationToken);
 
                 MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
                     .SetPriority(CacheItemPriority.High)

@@ -43,7 +43,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
 
 
         /// <inheritdoc />
-        public Task<ResourceCheckDto> GetDelegationCheck(Guid from, string resource)
+        public Task<ResourceCheckDto> GetDelegationCheck(Guid from, string resource, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(from.ToString());
 
@@ -59,7 +59,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<List<ResourcePermission>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to)
+        public Task<List<ResourcePermission>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
             ThrowHttpStatusExceptionIfTriggerParty(from.ToString());
@@ -69,7 +69,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<ResourceRight> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource)
+        public Task<ResourceRight> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
             ThrowHttpStatusExceptionIfTriggerParty(from.ToString());
@@ -86,43 +86,33 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> CreateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys)
+        public Task<HttpResponseMessage> CreateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(from.ToString());
 
-            try
-            {
-                string dataPath = Path.Combine(dataFolder, "SingleRight", "CreateDelegation", $"{resourceId}.json");
-                string jsonResponse = await File.ReadAllTextAsync(dataPath);
-
-                return new HttpResponseMessage(HttpStatusCode.OK);
-            }
-            catch
+            if (!HasMockData("CreateDelegation", resourceId))
             {
                 throw new HttpStatusException("StatusError", "Unexpected mockResponse status from Access Management", HttpStatusCode.BadRequest, "");
             }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys)
+        public Task<HttpResponseMessage> UpdateSingleRightsAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(from.ToString());
 
-            try
-            {
-                string dataPath = Path.Combine(dataFolder, "SingleRight", "CreateDelegation", $"{resourceId}.json");
-                string jsonResponse = await File.ReadAllTextAsync(dataPath);
-
-                return new HttpResponseMessage(HttpStatusCode.OK);
-            }
-            catch
+            if (!HasMockData("CreateDelegation", resourceId))
             {
                 throw new HttpStatusException("StatusError", "Unexpected mockResponse status from Access Management", HttpStatusCode.BadRequest, "");
             }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RevokeResourceDelegation(Guid party, Guid from, Guid to, string resourceId)
+        public async Task<HttpResponseMessage> RevokeResourceDelegation(Guid party, Guid from, Guid to, string resourceId, CancellationToken cancellationToken = default)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -137,6 +127,16 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         // A helper for testing handling of exceptions in client
+        /// <summary>
+        /// Checks whether mock data exists for the resource. The file is looked up by name among the files in the
+        /// folder, so the resource id from the request never becomes part of a file path.
+        /// </summary>
+        private bool HasMockData(string folder, string resourceId)
+        {
+            string path = Path.Combine(dataFolder, "SingleRight", folder);
+            return Directory.EnumerateFiles(path, "*.json").Any(file => Path.GetFileNameWithoutExtension(file) == resourceId);
+        }
+
         private static void ThrowExceptionIfTriggerParty(string id)
         {
             if (id == "********" || id == "00000000-0000-0000-0000-000000000000")

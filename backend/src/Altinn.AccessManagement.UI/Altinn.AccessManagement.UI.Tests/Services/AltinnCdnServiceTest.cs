@@ -21,7 +21,7 @@ namespace Altinn.AccessManagement.UI.Tests.Services
                 ["cto"] = new OrgData { Logo = "https://altinncdn.no/orgs/cto/cto.png" },
             };
             Mock<IAltinnCdnClient> client = new();
-            client.Setup(c => c.GetOrgData()).ReturnsAsync(orgData);
+            client.Setup(c => c.GetOrgData(It.IsAny<CancellationToken>())).ReturnsAsync(orgData);
             AltinnCdnService service = new(client.Object, new MemoryCache(new MemoryCacheOptions()), NullLogger<AltinnCdnService>.Instance);
 
             // Act
@@ -33,7 +33,7 @@ namespace Altinn.AccessManagement.UI.Tests.Services
             Assert.Same(orgData, first);
             Assert.Same(orgData, second);
             Assert.Same(orgData, third);
-            client.Verify(c => c.GetOrgData(), Times.Once);
+            client.Verify(c => c.GetOrgData(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
@@ -41,7 +41,7 @@ namespace Altinn.AccessManagement.UI.Tests.Services
         {
             // Arrange
             Mock<IAltinnCdnClient> client = new();
-            client.Setup(c => c.GetOrgData()).ThrowsAsync(new HttpRequestException("CDN unavailable"));
+            client.Setup(c => c.GetOrgData(It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException("CDN unavailable"));
             AltinnCdnService service = new(client.Object, new MemoryCache(new MemoryCacheOptions()), NullLogger<AltinnCdnService>.Instance);
 
             // Act

@@ -57,7 +57,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<ServiceResource> GetResource(string resourceId, string versionId = null)
+        public async Task<ServiceResource> GetResource(string resourceId, string versionId = null, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -69,20 +69,20 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                     endpointUrl += $"?versionId={Uri.EscapeDataString(versionId)}";
                 }
 
-                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl);
+                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl, cancellationToken);
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
                     JsonSerializerOptions options = new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true,
                     };
-                    string content = await response.Content.ReadAsStringAsync();
+                    string content = await response.Content.ReadAsStringAsync(cancellationToken);
                     result = JsonSerializer.Deserialize<ServiceResource>(content, options);
                 }
 
                 return await Task.FromResult(result);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ResourceClient // GetResource // Exception");
                 throw;
@@ -90,7 +90,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<List<ServiceResource>> GetResources()
+        public async Task<List<ServiceResource>> GetResources(CancellationToken cancellationToken = default)
         {
             List<ServiceResource> resources = null;
 
@@ -99,18 +99,18 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 // It's not possible to filter on AltinnApp or Altinn2Service for this endpoint
                 string endpointUrl = "v1/resource/search";
 
-                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl);
+                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl, cancellationToken);
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
                     JsonSerializerOptions options = new JsonSerializerOptions
                     {
                         PropertyNameCaseInsensitive = true,
                     };
-                    string content = await response.Content.ReadAsStringAsync();
+                    string content = await response.Content.ReadAsStringAsync(cancellationToken);
                     resources = JsonSerializer.Deserialize<List<ServiceResource>>(content, options);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ResourceClient // SearchResources // Exception");
                 throw;
@@ -120,7 +120,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<OrgList> GetAllResourceOwners()
+        public async Task<OrgList> GetAllResourceOwners(CancellationToken cancellationToken = default)
         {
             string endpointUrl = "v1/resource/orgs";
             string cacheKey = "all_resource_owners";
@@ -128,7 +128,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
             {
                 try
                 {
-                    HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl);
+                    HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl, cancellationToken);
 
                     if (response.StatusCode == HttpStatusCode.OK)
                     {
@@ -136,7 +136,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                         {
                             PropertyNameCaseInsensitive = true,
                         };
-                        string content = await response.Content.ReadAsStringAsync();
+                        string content = await response.Content.ReadAsStringAsync(cancellationToken);
                         resourceOwners = JsonSerializer.Deserialize<OrgList>(content, options);
                         MemoryCacheEntryOptions cacheEntryOptions = new MemoryCacheEntryOptions()
                             .SetPriority(CacheItemPriority.High)
@@ -150,7 +150,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                         _logger.LogError("Getting service owners from resourceregistry/api/v1/resource/orgs failed with {StatusCode}", response.StatusCode);
                     }
                 }
-                catch (Exception e)
+                catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogError(e, "AccessManagement.UI // ResourceClient // SearchResources // Exception");
                     throw;
@@ -160,12 +160,8 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
             return resourceOwners;
         }
 
-        /// <summary>
-        ///     Gets all resources no matter if it's an AltinnApp or GenericAccessResource
-        /// </summary>
-        /// <param name="includeMigratedApps">Indicates whether to include migrated applications in the list</param>
-        /// <returns>List of all resources</returns>
-        public async Task<List<ServiceResource>> GetResourceList(bool includeMigratedApps = false)
+        /// <inheritdoc />
+        public async Task<List<ServiceResource>> GetResourceList(bool includeMigratedApps = false, CancellationToken cancellationToken = default)
         {
             JsonSerializerOptions options = new JsonSerializerOptions
             {
@@ -180,8 +176,8 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                     endpointUrl += "?includeMigratedApps=true";
                 }
 
-                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl);
-                string content = await response.Content.ReadAsStringAsync();
+                HttpResponseMessage response = await _httpClient.GetAsync(endpointUrl, cancellationToken);
+                string content = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
@@ -191,7 +187,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 HttpStatusException error = JsonSerializer.Deserialize<HttpStatusException>(content, options);
                 throw error;
             }
-            catch (Exception ex) when (ex is not HttpStatusException)
+            catch (Exception ex) when (ex is not HttpStatusException && (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested))
             {
                 _logger.LogError(ex, "AccessManagement.UI // ResourceRegistryClient // ResourceList // Exception");
                 throw;
@@ -199,11 +195,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<List<Right>> GetResourceRights(string resourceId, string languageCode = "nb")
+        public async Task<List<Right>> GetResourceRights(string resourceId, string languageCode = "nb", CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"v2/resource/{Uri.EscapeDataString(resourceId ?? string.Empty)}/policy/rights";
 
-            HttpResponseMessage response = await _httpClient.GetAsync(null, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _httpClient.GetAsync(null, endpointUrl, cancellationToken, languageCode: languageCode);
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<List<Right>>(response);
         }
     }

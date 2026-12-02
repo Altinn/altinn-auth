@@ -206,7 +206,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             CancellationToken cancellationToken)
         {
             // get access packages and rights
-            RegisteredSystemRightsFE enrichedRights = await _resourceHelper.MapRightsToFrontendObjects(rights, accessPackages, languageCode);
+            RegisteredSystemRightsFE enrichedRights = await _resourceHelper.MapRightsToFrontendObjects(rights, accessPackages, languageCode, cancellationToken);
 
             // map system user
             SystemUserFE systemUserFE = (await MapToSystemUsersFE([systemUser], cancellationToken))[0];

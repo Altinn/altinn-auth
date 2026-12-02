@@ -24,7 +24,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<ServiceResource> GetResource(string resourceId, string versionId = null)
+        public async Task<ServiceResource> GetResource(string resourceId, string versionId = null, CancellationToken cancellationToken = default)
         {
             string resourcesPath = GetResourcePath(resourceId);
             ServiceResource resource = File.Exists(resourcesPath)
@@ -35,7 +35,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<List<ServiceResource>> GetResources()
+        public Task<List<ServiceResource>> GetResources(CancellationToken cancellationToken = default)
         {
             string path = GetDataPathForResources();
 
@@ -45,13 +45,13 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<List<ServiceResource>> GetResourceList(bool includeMigratedApps = false)
+        public Task<List<ServiceResource>> GetResourceList(bool includeMigratedApps = false, CancellationToken cancellationToken = default)
         {
-            return GetResources();
+            return GetResources(cancellationToken);
         }
 
         /// <inheritdoc />
-        public Task<OrgList> GetAllResourceOwners()
+        public Task<OrgList> GetAllResourceOwners(CancellationToken cancellationToken = default)
         {
             string folder = Path.GetDirectoryName(new Uri(typeof(ResourceRegistryClientMock).Assembly.Location).LocalPath);
             if (!string.IsNullOrEmpty(folder))
@@ -64,7 +64,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
             return Task.FromResult<OrgList>(null);
         }
 
-        public Task<List<Right>> GetResourceRights(string resourceId, string languageCode = "nb")
+        public Task<List<Right>> GetResourceRights(string resourceId, string languageCode = "nb", CancellationToken cancellationToken = default)
         {
             if (resourceId == "internal-error-trigger")
             {

@@ -10,7 +10,8 @@ namespace Altinn.AccessManagement.UI.Core.ClientInterfaces
         /// <summary>
         /// Retrieves organization data from the CDN.
         /// </summary>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains a dictionary with organization data.</returns>
-        Task<Dictionary<string, OrgData>> GetOrgData();
+        Task<Dictionary<string, OrgData>> GetOrgData(CancellationToken cancellationToken = default);
     }
 }

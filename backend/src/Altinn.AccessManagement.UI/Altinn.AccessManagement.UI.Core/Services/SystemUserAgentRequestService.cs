@@ -45,7 +45,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
             }
 
             // GET resources & access packages
-            RegisteredSystemRightsFE enrichedRights = await _resourceHelper.MapRightsToFrontendObjects([], agentRequest.Value.AccessPackages, languageCode);
+            RegisteredSystemRightsFE enrichedRights = await _resourceHelper.MapRightsToFrontendObjects([], agentRequest.Value.AccessPackages, languageCode, cancellationToken);
 
             // GET system
             RegisteredSystem system = await _systemRegisterClient.GetSystem(agentRequest.Value.SystemId, cancellationToken);

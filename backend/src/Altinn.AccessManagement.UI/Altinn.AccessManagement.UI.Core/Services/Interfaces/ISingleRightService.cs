@@ -13,14 +13,16 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// </summary>
         /// <param name="from">The party from which the delegation would be on behalf of</param>
         /// <param name="resource">The id of the resource to be checked for delegation</param>
-        Task<List<RightCheck>> DelegationCheck(Guid from, string resource);
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task<List<RightCheck>> DelegationCheck(Guid from, string resource, CancellationToken cancellationToken = default);
 
         /// <summary>
         ///    Fetches all rights associated with a given resource, with meta data given on the language specified
         /// </summary>
         /// <param name="resource">The id of the resource to be checked for delegation</param>
         /// <param name="languageCode">Which language on which to receive the meta data</param>
-        Task<List<Models.SingleRight.Right>> GetResourceRightsMeta(string resource, string languageCode);
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task<List<Models.SingleRight.Right>> GetResourceRightsMeta(string resource, string languageCode, CancellationToken cancellationToken = default);
 
         /// <summary>
         ///    Delegates the specified rights on a specified resource to someone on behalf of a specified party
@@ -30,8 +32,9 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// <param name="to">The one that will receive access to the resource</param>
         /// <param name="resource">The id of the resource to be delegated</param>
         /// <param name="actionKeys">List of keys for the specific rights/actions that are to be delegated on the resource</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns> The Http response from backend </returns>
-        Task<HttpResponseMessage> Delegate(Guid party, Guid from, Guid to, string resource, List<string> actionKeys);
+        Task<HttpResponseMessage> Delegate(Guid party, Guid from, Guid to, string resource, List<string> actionKeys, CancellationToken cancellationToken = default);
 
         /// <summary>
         ///     Gets the resources (without actions) that have been granted from one party to another
@@ -42,8 +45,9 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// <param name="party">The acting party that is asking to see the resource delegations</param>
         /// <param name="from">The party from which the resources have been delegated</param>
         /// <param name="to">The party that has received the delegations</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns></returns>
-        Task<List<ResourceDelegation>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to);
+        Task<List<ResourceDelegation>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to, CancellationToken cancellationToken = default);
 
         /// <summary>
         ///     Gets the resources (without actions) that have been granted from one party to another
@@ -55,8 +59,9 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// <param name="from">The party from which the resources have been delegated</param>
         /// <param name="to">The party that has received the delegations</param>
         /// <param name="resource">The identifier of the resource that has been granted access to</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns></returns>
-        Task<ResourceRightFE> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource);
+        Task<ResourceRightFE> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Revokes all rights on a resource that has been granted from one party to another.
@@ -65,8 +70,9 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// <param name="from">The right owner on which behalf access to the resource has been granted.</param>
         /// <param name="to">The right holder that has been granted access to the resource.</param>
         /// <param name="resourceId">The identifier of the resource that has been granted access to</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A task that represents the asynchronous operation. The task result contains the HTTP response message.</returns>
-        Task<HttpResponseMessage> RevokeResourceAccess(Guid party, Guid from, Guid to, string resourceId);
+        Task<HttpResponseMessage> RevokeResourceAccess(Guid party, Guid from, Guid to, string resourceId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Makes requested changes to the rights on a resource that has been granted from one party to another.
@@ -76,7 +82,8 @@ namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
         /// <param name="from">The right owner on which behalf access to the resource has been granted.</param>
         /// <param name="resourceId">The identifier of the resource that has been granted access to</param>
         /// <param name="actionKeys">The updated list of actions that the toParty should hold on the resource</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The http response from backend</returns>
-        Task<HttpResponseMessage> UpdateResourceAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys);
+        Task<HttpResponseMessage> UpdateResourceAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default);
     }
 }

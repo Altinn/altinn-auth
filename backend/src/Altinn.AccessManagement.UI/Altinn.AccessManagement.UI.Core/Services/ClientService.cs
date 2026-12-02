@@ -38,7 +38,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<MyClientDelegationFE>> GetMyClients(string languageCode, List<Guid> provider = null, CancellationToken cancellationToken = default)
         {
             IEnumerable<MyClientDelegation> myClients = await _clientDelegationClient.GetMyClients(provider, cancellationToken);
-            await EnrichResources(myClients.SelectMany(myClient => myClient.Clients).SelectMany(delegation => delegation.Access), languageCode);
+            await EnrichResources(myClients.SelectMany(myClient => myClient.Clients).SelectMany(delegation => delegation.Access), languageCode, cancellationToken);
             return myClients.Select(MyClientDelegationFE.FromMyClientDelegation).ToList();
         }
 
@@ -58,7 +58,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<ClientDelegationFE>> GetClients(Guid party, string languageCode, List<string> roles = null, CancellationToken cancellationToken = default)
         {
             IEnumerable<ClientDelegation> clients = await _clientDelegationClient.GetClients(party, roles, cancellationToken);
-            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode);
+            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode, cancellationToken);
             return clients.Select(ClientDelegationFE.FromClientDelegation).ToList();
         }
 
@@ -66,7 +66,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<AgentDelegationFE>> GetAgents(Guid party, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<AgentDelegation> agents = await _clientDelegationClient.GetAgents(party, cancellationToken);
-            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode);
+            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode, cancellationToken);
             return agents.Select(AgentDelegationFE.FromAgentDelegation).ToList();
         }
 
@@ -74,7 +74,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<ClientDelegationFE>> GetAgentAccessPackages(Guid party, Guid to, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<ClientDelegation> clients = await _clientDelegationClient.GetAgentAccessPackages(party, to, cancellationToken);
-            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode);
+            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode, cancellationToken);
             return clients.Select(ClientDelegationFE.FromClientDelegation).ToList();
         }
 
@@ -82,7 +82,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<AgentDelegationFE>> GetClientAccessPackages(Guid party, Guid from, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<AgentDelegation> agents = await _clientDelegationClient.GetClientAccessPackages(party, from, cancellationToken);
-            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode);
+            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode, cancellationToken);
             return agents.Select(AgentDelegationFE.FromAgentDelegation).ToList();
         }
 
@@ -102,7 +102,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<ClientDelegationFE>> GetAgentResources(Guid party, Guid to, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<ClientDelegation> clients = await _clientDelegationClient.GetAgentResources(party, to, cancellationToken);
-            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode);
+            await EnrichResources(clients.SelectMany(delegation => delegation.Access), languageCode, cancellationToken);
             return clients.Select(ClientDelegationFE.FromClientDelegation).ToList();
         }
 
@@ -110,7 +110,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         public async Task<IEnumerable<AgentDelegationFE>> GetClientResources(Guid party, Guid from, string languageCode, CancellationToken cancellationToken = default)
         {
             IEnumerable<AgentDelegation> agents = await _clientDelegationClient.GetClientResources(party, from, cancellationToken);
-            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode);
+            await EnrichResources(agents.SelectMany(agent => agent.Access), languageCode, cancellationToken);
             return agents.Select(AgentDelegationFE.FromAgentDelegation).ToList();
         }
 
@@ -182,7 +182,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
         /// and lookups are cached across requests. A registry failure leaves the details unset
         /// rather than failing the whole listing.
         /// </summary>
-        private async Task EnrichResources(IEnumerable<ClientDelegation.RoleAccessPackages> access, string languageCode)
+        private async Task EnrichResources(IEnumerable<ClientDelegation.RoleAccessPackages> access, string languageCode, CancellationToken cancellationToken)
         {
             List<IGrouping<string, CompactResource>> resourcesByRefId = access
                 .Where(roleAccess => roleAccess?.Resources != null)
@@ -202,9 +202,9 @@ namespace Altinn.AccessManagement.UI.Core.Services
 
                 try
                 {
-                    details = await _resourceService.GetResource(sameResource.Key, languageCode);
+                    details = await _resourceService.GetResource(sameResource.Key, languageCode, cancellationToken);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     // One unresolvable resource must not cost the remaining ones their details.
                     _logger.LogError(ex, "ClientService.EnrichResources failed to look up resource {RefId} from the resource registry", sameResource.Key);

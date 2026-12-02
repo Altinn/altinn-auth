@@ -35,8 +35,9 @@ namespace Altinn.AccessManagement.UI.Core.Services
         /// Retrieves organization data from the Altinn CDN.
         /// Caches the result for a specified duration to improve performance.
         /// </summary>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A dictionary containing organization data, where the key is the organization code and the value is the <see cref="OrgData"/> object.</returns>
-        public async Task<Dictionary<string, OrgData>> GetOrgData()
+        public async Task<Dictionary<string, OrgData>> GetOrgData(CancellationToken cancellationToken = default)
         {
             try
             {
@@ -49,12 +50,12 @@ namespace Altinn.AccessManagement.UI.Core.Services
                     var cacheEntryOptions = new MemoryCacheEntryOptions()
                         .SetAbsoluteExpiration(cacheDuration);
 
-                    orgData = await _altinnCdnClient.GetOrgData();
+                    orgData = await _altinnCdnClient.GetOrgData(cancellationToken);
                     _cache.Set(CacheKey, orgData, cacheEntryOptions);
                     return orgData;
                 }
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(e, "Error retrieving organization data from Altinn CDN.");
                 return new Dictionary<string, OrgData>();

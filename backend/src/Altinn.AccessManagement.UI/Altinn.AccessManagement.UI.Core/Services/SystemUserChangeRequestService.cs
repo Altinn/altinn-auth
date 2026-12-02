@@ -45,8 +45,8 @@ namespace Altinn.AccessManagement.UI.Core.Services
             }
 
             // GET resources & access packages
-            RegisteredSystemRightsFE enrichedRequired = await _resourceHelper.MapRightsToFrontendObjects(changeRequest.Value.RequiredRights, changeRequest.Value.RequiredAccessPackages, languageCode);
-            RegisteredSystemRightsFE enrichedUnwanted = await _resourceHelper.MapRightsToFrontendObjects(changeRequest.Value.UnwantedRights, changeRequest.Value.UnwantedAccessPackages, languageCode);
+            RegisteredSystemRightsFE enrichedRequired = await _resourceHelper.MapRightsToFrontendObjects(changeRequest.Value.RequiredRights, changeRequest.Value.RequiredAccessPackages, languageCode, cancellationToken);
+            RegisteredSystemRightsFE enrichedUnwanted = await _resourceHelper.MapRightsToFrontendObjects(changeRequest.Value.UnwantedRights, changeRequest.Value.UnwantedAccessPackages, languageCode, cancellationToken);
 
             RegisteredSystem system = await _systemRegisterClient.GetSystem(changeRequest.Value.SystemId, cancellationToken);
             var orgNames = await _registerClient.GetPartyNames([system.SystemVendorOrgNumber], cancellationToken);

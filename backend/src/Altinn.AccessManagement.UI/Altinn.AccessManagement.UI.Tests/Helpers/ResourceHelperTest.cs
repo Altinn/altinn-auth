@@ -23,7 +23,7 @@ namespace Altinn.AccessManagement.UI.Tests.Helpers
 
         public ResourceHelperTest()
         {
-            _altinnCdnService.Setup(s => s.GetOrgData()).ReturnsAsync(Orgs);
+            _altinnCdnService.Setup(s => s.GetOrgData(It.IsAny<CancellationToken>())).ReturnsAsync(Orgs);
             _helper = new ResourceHelper(_resourceService.Object, Mock.Of<IAccessPackageClient>(), _altinnCdnService.Object);
         }
 
@@ -52,7 +52,7 @@ namespace Altinn.AccessManagement.UI.Tests.Helpers
             Assert.Equal("Skatteetaten", first.ResourceOwnerName);
             Assert.Equal("https://altinncdn.no/orgs/skd/skd.svg", first.ResourceOwnerLogoUrl);
             _resourceService.VerifyNoOtherCalls();
-            _altinnCdnService.Verify(s => s.GetOrgData(), Times.Once);
+            _altinnCdnService.Verify(s => s.GetOrgData(It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]

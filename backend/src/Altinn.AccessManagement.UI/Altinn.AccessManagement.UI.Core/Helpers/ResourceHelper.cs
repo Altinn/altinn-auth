@@ -39,10 +39,11 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
         /// </summary>
         /// <param name="resourceIds">List of resource ids to map</param>
         /// <param name="languageCode">Language code</param>
-        public async Task<List<ServiceResourceFE>> EnrichResources(IEnumerable<string> resourceIds, string languageCode)
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public async Task<List<ServiceResourceFE>> EnrichResources(IEnumerable<string> resourceIds, string languageCode, CancellationToken cancellationToken = default)
         {
             List<string> ids = resourceIds?.ToList() ?? [];
-            Dictionary<string, ServiceResourceFE> resources = await _resourceService.GetResourcesFE(ids, languageCode);
+            Dictionary<string, ServiceResourceFE> resources = await _resourceService.GetResourcesFE(ids, languageCode, cancellationToken);
             return ids.Where(resources.ContainsKey).Select(id => resources[id]).ToList();
         }
 
@@ -51,7 +52,8 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
         /// </summary>
         /// <param name="accessPackageIds">List of access package ids to map</param>
         /// <param name="languageCode">Language code</param>
-        public async Task<List<AccessPackageFE>> EnrichAccessPackages(IEnumerable<string> accessPackageIds, string languageCode)
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public async Task<List<AccessPackageFE>> EnrichAccessPackages(IEnumerable<string> accessPackageIds, string languageCode, CancellationToken cancellationToken = default)
         {
             if (!accessPackageIds.Any())
             {
@@ -64,7 +66,7 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
                 .Where(package => accessPackageIds.Contains(package.Urn))
                 .ToList();
 
-            return await MapToAccessPackagesFE(usedAccessPackages);
+            return await MapToAccessPackagesFE(usedAccessPackages, cancellationToken);
         }
 
         /// <summary>
@@ -72,10 +74,11 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
         /// Management provides, with only the owner logo looked up, since a package can hold hundreds of resources.
         /// </summary>
         /// <param name="accessPackages">The access packages to map</param>
-        public async Task<List<AccessPackageFE>> MapToAccessPackagesFE(IEnumerable<AccessPackage> accessPackages)
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public async Task<List<AccessPackageFE>> MapToAccessPackagesFE(IEnumerable<AccessPackage> accessPackages, CancellationToken cancellationToken = default)
         {
             List<AccessPackage> packages = accessPackages?.Where(package => package != null).ToList() ?? [];
-            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
 
             return packages
                 .Select(package => AccessPackageFE.FromAccessPackage(package, ResourceUtils.MapToServiceResourcesFE(package.Resources, orgs)))
@@ -87,9 +90,10 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
         /// with only the owner logo looked up.
         /// </summary>
         /// <param name="resources">Resources from Access Management</param>
-        public async Task<List<ServiceResourceFE>> MapToServiceResourcesFE(IEnumerable<ResourceAM> resources)
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public async Task<List<ServiceResourceFE>> MapToServiceResourcesFE(IEnumerable<ResourceAM> resources, CancellationToken cancellationToken = default)
         {
-            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
             return ResourceUtils.MapToServiceResourcesFE(resources, orgs);
         }
 
@@ -99,15 +103,16 @@ namespace Altinn.AccessManagement.UI.Core.Helpers
         /// <param name="rights">List of rights</param>
         /// <param name="accessPackages">List of access packages</param>
         /// <param name="languageCode">Language code</param>
-        public async Task<RegisteredSystemRightsFE> MapRightsToFrontendObjects(IEnumerable<Right> rights, IEnumerable<RegisteredSystemAccessPackage> accessPackages, string languageCode)
+        /// <param name="cancellationToken">Cancellation token.</param>
+        public async Task<RegisteredSystemRightsFE> MapRightsToFrontendObjects(IEnumerable<Right> rights, IEnumerable<RegisteredSystemAccessPackage> accessPackages, string languageCode, CancellationToken cancellationToken = default)
         {
             List<string> resourceIds = ResourceUtils.GetResourceIdsFromRights(rights);
             List<string> accessPackageIds = ResourceUtils.GetAccessPackageIdsFromRights(accessPackages);
 
             return new()
             {
-                Resources = await EnrichResources(resourceIds, languageCode),
-                AccessPackages = await EnrichAccessPackages(accessPackageIds, languageCode),
+                Resources = await EnrichResources(resourceIds, languageCode, cancellationToken),
+                AccessPackages = await EnrichAccessPackages(accessPackageIds, languageCode, cancellationToken),
             };
         }
     }

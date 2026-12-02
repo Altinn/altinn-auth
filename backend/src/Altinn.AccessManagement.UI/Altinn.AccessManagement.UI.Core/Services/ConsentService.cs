@@ -390,7 +390,7 @@ namespace Altinn.AccessManagement.UI.Core.Services
                 try
                 {
                     ConsentResourceAttribute consentResource = right.Resource.Find(x => x.Type == "urn:altinn:resource");
-                    ServiceResource resource = await _resourceRegistryClient.GetResource(consentResource.Value, consentResource.Version);
+                    ServiceResource resource = await _resourceRegistryClient.GetResource(consentResource.Value, consentResource.Version, cancellationToken);
 
                     // If one of the resources is one-time consent, the whole consent is one-time consent
                     isOneTimeConsent = isOneTimeConsent || resource.IsOneTimeConsent;

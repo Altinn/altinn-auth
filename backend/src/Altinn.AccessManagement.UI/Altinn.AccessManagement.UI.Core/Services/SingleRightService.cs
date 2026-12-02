@@ -33,36 +33,37 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<List<RightCheck>> DelegationCheck(Guid from, string resource)
+        public async Task<List<RightCheck>> DelegationCheck(Guid from, string resource, CancellationToken cancellationToken = default)
         {
-            ResourceCheckDto delegationCheckResult = await _singleRightClient.GetDelegationCheck(from, resource);
+            ResourceCheckDto delegationCheckResult = await _singleRightClient.GetDelegationCheck(from, resource, cancellationToken);
             List<RightCheck> actions = delegationCheckResult.Rights.ToList();
 
             return actions;
         }
 
         /// <inheritdoc />
-        public async Task<List<Models.SingleRight.Right>> GetResourceRightsMeta(string resource, string languageCode)
+        public async Task<List<Models.SingleRight.Right>> GetResourceRightsMeta(string resource, string languageCode, CancellationToken cancellationToken = default)
         {
-            return await _resourceRegistryClient.GetResourceRights(resource, languageCode);
+            return await _resourceRegistryClient.GetResourceRights(resource, languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> Delegate(Guid party, Guid from, Guid to, string resource, List<string> actionKeys)
+        public async Task<HttpResponseMessage> Delegate(Guid party, Guid from, Guid to, string resource, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
-            return await _singleRightClient.CreateSingleRightsAccess(party, to, from, resource, actionKeys);
+            return await _singleRightClient.CreateSingleRightsAccess(party, to, from, resource, actionKeys, cancellationToken);
         }
 
         /// <inheritdoc />
-        public async Task<List<ResourceDelegation>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to)
+        public async Task<List<ResourceDelegation>> GetDelegatedResources(string languageCode, Guid party, Guid from, Guid? to, CancellationToken cancellationToken = default)
         {
-            List<ResourcePermission> resourcePermissions = await _singleRightClient.GetDelegatedResources(languageCode, party, from, to);
+            List<ResourcePermission> resourcePermissions = await _singleRightClient.GetDelegatedResources(languageCode, party, from, to, cancellationToken);
 
             List<ResourceDelegation> delegationsFE = new List<ResourceDelegation>();
 
             Dictionary<string, ServiceResourceFE> resources = await _resourceService.GetResourcesFE(
                 resourcePermissions.Select(permission => permission.Resource?.RefId),
-                languageCode);
+                languageCode,
+                cancellationToken);
 
             foreach (var resourcePermission in resourcePermissions)
             {
@@ -78,29 +79,29 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<ResourceRightFE> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource)
+        public async Task<ResourceRightFE> GetDelegatedResourceRights(string languageCode, Guid party, Guid from, Guid to, string resource, CancellationToken cancellationToken = default)
         {
-            ResourceRight resourceRight = await _singleRightClient.GetDelegatedResourceRights(languageCode, party, from, to, resource);
+            ResourceRight resourceRight = await _singleRightClient.GetDelegatedResourceRights(languageCode, party, from, to, resource, cancellationToken);
             if (resourceRight == null)
             {
                 return null;
             }
 
-            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData();
+            Dictionary<string, OrgData> orgs = await _altinnCdnService.GetOrgData(cancellationToken);
             ServiceResourceFE resourceFE = resourceRight.Resource == null ? null : ResourceUtils.MapToServiceResourceFE(resourceRight.Resource, orgs);
             return ResourceRightFE.FromResourceRight(resourceRight, resourceFE);
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RevokeResourceAccess(Guid party, Guid from, Guid to, string resourceId)
+        public async Task<HttpResponseMessage> RevokeResourceAccess(Guid party, Guid from, Guid to, string resourceId, CancellationToken cancellationToken = default)
         {
-            return await _singleRightClient.RevokeResourceDelegation(party, from, to, resourceId);
+            return await _singleRightClient.RevokeResourceDelegation(party, from, to, resourceId, cancellationToken);
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> UpdateResourceAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys)
+        public async Task<HttpResponseMessage> UpdateResourceAccess(Guid party, Guid to, Guid from, string resourceId, List<string> actionKeys, CancellationToken cancellationToken = default)
         {
-            return await _singleRightClient.UpdateSingleRightsAccess(party, to, from, resourceId, actionKeys);
+            return await _singleRightClient.UpdateSingleRightsAccess(party, to, from, resourceId, actionKeys, cancellationToken);
         }
     }
 }

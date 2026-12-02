@@ -38,17 +38,18 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// </summary>
         /// <param name="from">The party from which the resource would be delegated</param>
         /// <param name="resource">The id of the resource on which to check right delegability</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpGet]
         [Authorize]
         [Route("delegationcheck")]
-        public async Task<ActionResult<List<RightCheck>>> GetDelegationCheck([FromQuery] Guid from, [FromQuery] string resource)
+        public async Task<ActionResult<List<RightCheck>>> GetDelegationCheck([FromQuery] Guid from, [FromQuery] string resource, CancellationToken cancellationToken = default)
         {
             try
             {
-                List<RightCheck> result = await _singleRightService.DelegationCheck(from, resource);
+                List<RightCheck> result = await _singleRightService.DelegationCheck(from, resource, cancellationToken);
                 return Ok(result);
             }
             catch (HttpStatusException statusEx)
@@ -56,7 +57,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving single rights for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -67,6 +68,7 @@ namespace Altinn.AccessManagement.UI.Controllers
         ///     Endpoint for retrieving metadata about the rights on a resource
         /// </summary>
         /// <param name="resource">The id of the resource for which to retrieve rights metadata</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
@@ -74,13 +76,13 @@ namespace Altinn.AccessManagement.UI.Controllers
         [HttpGet]
         [Authorize]
         [Route("rightsmeta")]
-        public async Task<ActionResult<List<Core.Models.SingleRight.Right>>> GetResourceRightsMeta([FromQuery] string resource)
+        public async Task<ActionResult<List<Core.Models.SingleRight.Right>>> GetResourceRightsMeta([FromQuery] string resource, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
 
             try
             {
-                List<Core.Models.SingleRight.Right> result = await _singleRightService.GetResourceRightsMeta(resource, languageCode);
+                List<Core.Models.SingleRight.Right> result = await _singleRightService.GetResourceRightsMeta(resource, languageCode, cancellationToken);
                 return Ok(result);
             }
             catch (HttpStatusException statusEx)
@@ -88,7 +90,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving single rights for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -103,20 +105,21 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="party">The party that is performing the delegation</param>
         /// <param name="resourceId">The id of the resource which will be delegated</param>
         /// <param name="actionKeys">The identifiers of the rights/actions that are to be delegated</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPost]
         [Authorize]
         [Route("delegate")]
-        public async Task<ActionResult<string>> DelegateResource([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string resourceId, [FromBody] List<string> actionKeys)
+        public async Task<ActionResult<string>> DelegateResource([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string resourceId, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _singleRightService.Delegate(party, from, to, resourceId, actionKeys);
+                var response = await _singleRightService.Delegate(party, from, to, resourceId, actionKeys, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(await response.Content.ReadAsStringAsync());
+                    return Ok(await response.Content.ReadAsStringAsync(cancellationToken));
                 }
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
@@ -126,7 +129,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while adding single rights for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -139,18 +142,19 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="party">The acting party that is asking to see the resource delegations</param>
         /// <param name="from">The party from which the resources have been delegated (the owner of the data)</param>
         /// <param name="to">The party that has received the delegations. If omitted, resources delegated to all recipients are returned</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpGet]
         [Authorize]
         [Route("delegation/resources")]
-        public async Task<ActionResult<List<ResourceDelegation>>> GetDelegatedResources([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid? to)
+        public async Task<ActionResult<List<ResourceDelegation>>> GetDelegatedResources([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid? to, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                List<ResourceDelegation> delegations = await _singleRightService.GetDelegatedResources(languageCode, party, from, to);
+                List<ResourceDelegation> delegations = await _singleRightService.GetDelegatedResources(languageCode, party, from, to, cancellationToken);
                 return Ok(delegations);
             }
             catch (HttpStatusException statusEx)
@@ -158,7 +162,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving resource delegations for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -172,18 +176,19 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="from">The party from which the resources have been delegated (the owner of the data)</param>
         /// <param name="to">The party that has received the delegations</param>
         /// <param name="resourceId">The id of the resource to fetch delegated rights for</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="200">OK</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpGet]
         [Authorize]
         [Route("delegation/resources/rights")]
-        public async Task<ActionResult<ResourceRightFE>> GetDelegatedResourceRights([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId)
+        public async Task<ActionResult<ResourceRightFE>> GetDelegatedResourceRights([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                ResourceRightFE delegations = await _singleRightService.GetDelegatedResourceRights(languageCode, party, from, to, resourceId);
+                ResourceRightFE delegations = await _singleRightService.GetDelegatedResourceRights(languageCode, party, from, to, resourceId, cancellationToken);
                 return Ok(delegations);
             }
             catch (HttpStatusException statusEx)
@@ -191,7 +196,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred while retrieving resource right delegations for right holder: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -205,16 +210,17 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="from">The right owner on which behalf access to the resource has been granted.</param>
         /// <param name="to">The right holder that has been granted access to the resource.</param>
         /// <param name="resourceId">The identifier of the resource that has been granted access to</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
         [Authorize]
         [Route("revoke")]
-        public async Task<ActionResult> RevokeResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId)
+        public async Task<ActionResult> RevokeResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _singleRightService.RevokeResourceAccess(party, from, to, resourceId);
+                var response = await _singleRightService.RevokeResourceAccess(party, from, to, resourceId, cancellationToken);
                 return Ok(response);
             }
             catch (HttpStatusException statusEx)
@@ -222,7 +228,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred during revoking of resource access:" + ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
@@ -237,19 +243,20 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="to">The right holder that has been granted access to the resource.</param>
         /// <param name="resourceId">The identifier of the resource that has been granted access to</param>
         /// <param name="actionKeys">The updated list of actions that the toParty should hold on the resource</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPut]
         [Authorize]
         [Route("update")]
-        public async Task<ActionResult<string>> EditResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, [FromBody] List<string> actionKeys)
+        public async Task<ActionResult<string>> EditResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _singleRightService.UpdateResourceAccess(party, to, from, resourceId, actionKeys);
+                var response = await _singleRightService.UpdateResourceAccess(party, to, from, resourceId, actionKeys, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(await response.Content.ReadAsStringAsync());
+                    return Ok(await response.Content.ReadAsStringAsync(cancellationToken));
                 }
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Error returned from backend"));
@@ -259,7 +266,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 string responseContent = statusEx.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Unexpected exception occurred during update of resource access:" + ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
