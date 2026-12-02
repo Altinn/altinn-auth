@@ -132,7 +132,7 @@ public class PackageService : IPackageService
 
         if (string.IsNullOrWhiteSpace(term))
         {
-            return data.Select(t => new SearchObject<PackageDto> { Object = t, Score = 0, Fields = [] });
+            return SortedByAreaAndName(data, translation.LanguageCode);
         }
 
         var tokens = term.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -159,7 +159,7 @@ public class PackageService : IPackageService
 
         if (string.IsNullOrEmpty(term))
         {
-            return data.Select(t => new SearchObject<PackageDto>() { Object = t, Score = 0, Fields = [] });
+            return SortedByAreaAndName(data, languageCode);
         }
 
         bool detailed = false;
@@ -192,6 +192,21 @@ public class PackageService : IPackageService
         }
 
         return results.OrderByDescending(t => t.Score).ToList();
+    }
+
+    /// <summary>
+    /// Wraps unscored packages as search results, sorted by translated area name and then package name,
+    /// so that packages in the same area come together and in alphabetical order for the given language.
+    /// </summary>
+    private static List<SearchObject<PackageDto>> SortedByAreaAndName(IEnumerable<PackageDto> packages, string languageCode)
+    {
+        var comparer = TranslatedNameComparer.ForLanguage(languageCode);
+
+        return packages
+            .OrderBy(p => p.Area?.Name, comparer)
+            .ThenBy(p => p.Name, comparer)
+            .Select(p => new SearchObject<PackageDto> { Object = p, Score = 0, Fields = [] })
+            .ToList();
     }
 
     private async Task<List<PackageDto>> GetSearchData(List<string> resourceProviderCodes = null, Guid? typeId = null, string languageCode = "nbNO", bool allowPartialTranslation = false, CancellationToken cancellationToken = default)
