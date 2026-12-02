@@ -121,7 +121,7 @@ export class LoginPage {
   }
 
   private accountOption(name: string): Locator {
-    return this.page.getByRole('button', { name });
+    return this.page.getByRole('listitem').getByRole('button', { name });
   }
 
   private async navigateToLoginPage() {

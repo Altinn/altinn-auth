@@ -84,7 +84,9 @@ export class AktorvalgHeader {
   }
 
   private deletedActorOption(actorName: string): Locator {
-    return this.VisibleActors.filter({ hasText: actorName })
+    return this.page
+      .getByRole('listitem')
+      .filter({ hasText: actorName })
       .filter({ has: this.deletedActorBadge })
       .first();
   }

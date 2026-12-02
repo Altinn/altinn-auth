@@ -98,7 +98,7 @@ export class ConsentPage {
     // uten tilgjengelig navn «Meny», så vi skoper til hovednavigasjonen og tar
     // knappen der.
     this.menuButton = page
-      .getByRole('navigation', { name: 'hovednavigasjon' })
+      .getByRole('navigation', { name: /^(Hovednavigasjon|Hovudnavigasjon|Main navigation)$/ })
       .getByRole('button', { name: /^(Menu|Meny)$/ });
     this.languagePicker = page.getByLabel('Språk/language');
     this.languageMenu = new LanguageMenu(page);
