@@ -1,0 +1,52 @@
+meta {
+  name: 12_CLEANUP_PersonRevokesConsent
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consents/:consentId/revoke
+  body: none
+  auth: inherit
+}
+
+params:path {
+  consentId: {{accessManagerRequestId}}
+}
+
+docs {
+  CLEANUP the consent is revoked by the person to close it.
+
+  POST /accessmanagement/api/v1/bff/consents/:consentId/revoke
+
+  Consents cannot be deleted. Revoking puts it in a final state. The events show that the
+  access manager's revoke in step 11 changed nothing: there is exactly one Revoked event,
+  performed by the person.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  test("CLEANUP the person revokes the consent, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody().consentRequestStatus).to.equal("Revoked");
+  });
+
+  test("THEN the consent was revoked by the person, not the access manager", function() {
+    const events = res.getBody().consentRequestEvents;
+    expect(events.map(e => e.eventType)).to.deep.equal(["Created", "Accepted", "Revoked"]);
+    // The revoke response may give performedBy as party uuid or as person identifier.
+    expect(events[2].performedBy).to.be.oneOf([
+      `urn:altinn:party:uuid:${td.consentingPerson.partyUuid}`,
+      `urn:altinn:person:identifier-no:${td.consentingPerson.pid}`,
+    ]);
+  });
+}

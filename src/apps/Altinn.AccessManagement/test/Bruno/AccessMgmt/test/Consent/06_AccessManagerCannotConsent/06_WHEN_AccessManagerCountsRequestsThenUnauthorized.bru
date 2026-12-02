@@ -1,0 +1,43 @@
+meta {
+  name: 06_WHEN_AccessManagerCountsRequestsThenUnauthorized
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consentrequests/count/:partyUuid?status=created
+  body: none
+  auth: inherit
+}
+
+params:query {
+  status: created
+}
+
+params:path {
+  partyUuid: {{partyUuid}}
+}
+
+docs {
+  WHEN the access manager counts the person's requests, the request is unauthorized.
+
+  GET /accessmanagement/api/v1/bff/consentrequests/count/:partyUuid?status=created
+
+  Guarded by altinn_access_management_consent alone. The access management package does
+  not give it, so the endpoint answers 401 (not 403), as for a person with no rights.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("partyUuid", td.consentingPerson.partyUuid);
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  test("WHEN the access manager counts the requests, the request returns 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

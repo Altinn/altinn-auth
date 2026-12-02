@@ -1,0 +1,53 @@
+meta {
+  name: 09_AND_PersonAcceptsRequest
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+  body: json
+  auth: inherit
+}
+
+params:path {
+  requestId: {{accessManagerRequestId}}
+}
+
+body:json {
+  {
+    "language": "nb"
+  }
+}
+
+docs {
+  AND the person accepts the request, so there is a consent for the access manager to
+  read and revoke.
+
+  POST /accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+
+  See scenario 01 step 08 for the endpoint. The only events are Created and Accepted,
+  which shows the access manager's attempt in step 08 changed nothing.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  test("AND the person accepts the request, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the request was accepted by the person, not the access manager", function() {
+    const events = res.getBody().consentRequestEvents;
+    expect(events.map(e => e.eventType)).to.deep.equal(["Created", "Accepted"]);
+    expect(events[1].performedBy).to.equal(`urn:altinn:party:uuid:${td.consentingPerson.partyUuid}`);
+  });
+}

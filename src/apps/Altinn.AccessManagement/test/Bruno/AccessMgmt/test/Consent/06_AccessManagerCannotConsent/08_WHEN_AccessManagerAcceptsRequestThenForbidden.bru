@@ -1,0 +1,44 @@
+meta {
+  name: 08_WHEN_AccessManagerAcceptsRequestThenForbidden
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+  body: json
+  auth: inherit
+}
+
+params:path {
+  requestId: {{accessManagerRequestId}}
+}
+
+body:json {
+  {
+    "language": "nb"
+  }
+}
+
+docs {
+  WHEN the access manager accepts the request, the request is forbidden.
+
+  POST /accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+
+  Answers 403 and the request stays in status Created (step 09 accepts it). The access
+  manager is refused both because it cannot delegate the requested right and because
+  altinn_access_management_consent does not admit the access management package.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  test("WHEN the access manager accepts the request, the request returns 403", function() {
+    expect(res.status).to.equal(403);
+  });
+}

@@ -1,0 +1,37 @@
+meta {
+  name: 10_WHEN_AccessManagerReadsConsentThenForbidden
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consents/:consentId/
+  body: none
+  auth: inherit
+}
+
+params:path {
+  consentId: {{accessManagerRequestId}}
+}
+
+docs {
+  WHEN the access manager reads the consent, the request is forbidden.
+
+  GET /accessmanagement/api/v1/bff/consents/:consentId/
+
+  Guarded by altinn_access_management_consent alone. The access management package does
+  not give it, so the endpoint answers 403 with no body.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  test("WHEN the access manager reads the consent, the request returns 403", function() {
+    expect(res.status).to.equal(403);
+  });
+}

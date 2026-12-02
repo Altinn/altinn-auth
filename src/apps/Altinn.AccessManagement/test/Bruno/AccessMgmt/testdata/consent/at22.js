@@ -8,6 +8,7 @@
 // relative to this file.
 const enduser = require("../enduser/at22.js");
 const klientDelegation = require("../klient-delegation/at22.js");
+const personDelegation = require("../person-accesspackage-delegation/at22.js");
 
 // testdata/enduser writes its persons with lowercase keys and uppercase party uuids. The API
 // returns party uuids in lowercase, so they are normalized here for the URN assertions.
@@ -60,4 +61,20 @@ module.exports = {
   // A person with no rights for the consenting person, used for the authorization negatives.
   // PARODISK BOKHANDEL, dagligleder of org1_delegates_tilgangspakke in testdata/enduser.
   otherPerson: person(enduser.org1_delegates_tilgangspakke.dagligleder),
+
+  // A person the consenting person makes rightholder and gives the access management
+  // package for private persons. No other suite pairs this person with the consenting
+  // person, so scenario 06 owns the connection between the two.
+  // AVTALE, privat_person_D in testdata/person-accesspackage-delegation.
+  accessManager: {
+    lastname: personDelegation.privat_person_D.lastname,
+    pid: personDelegation.privat_person_D.pid,
+    userId: personDelegation.privat_person_D.userid,
+    partyId: personDelegation.privat_person_D.partyid,
+    partyUuid: personDelegation.privat_person_D.partyuuid.toLowerCase(),
+  },
+
+  // Gives access management on behalf of a private person. It grants access to
+  // altinn_access_management, but not to altinn_access_management_consent.
+  accessManagementPackage: "urn:altinn:accesspackage:innbygger-tilgangsstyring-privatperson",
 };

@@ -1,0 +1,46 @@
+meta {
+  name: 03_AND_PersonGivesAccessManagerTheAccessManagementPackage
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{party}}&from={{party}}&to={{to}}&package={{package}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  package: {{package}}
+}
+
+docs {
+  AND the person gives the access manager the access management package for private
+  persons (innbygger-tilgangsstyring-privatperson) on the rightholder connection.
+
+  POST /accessmanagement/api/v1/enduser/connections/accesspackages?party={party}&from={party}&to={to}&package={package}
+
+  The person holds the package through the role PRIV and may delegate it. Expects 200 with
+  the assignment package.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("to", td.accessManager.partyUuid);
+  bru.setVar("package", td.accessManagementPackage);
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  test("AND the access management package is given, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody().id).to.be.a("string").that.is.not.empty;
+  });
+}
