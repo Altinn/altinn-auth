@@ -66,9 +66,10 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <summary>
         ///     Gets the app frontend view for Accessmanagement
         /// </summary>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>View result</returns>
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
         {
             // See comments in the configuration of Antiforgery in MvcConfiguration.cs.
             AntiforgeryTokenSet tokens = _antiforgery.GetAndStoreTokens(HttpContext);
@@ -79,7 +80,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                 SameSite = SameSiteMode.Strict
             });
 
-            if (await ShouldShowAppView())
+            if (await ShouldShowAppView(cancellationToken))
             {
                 ViewBag.featureFlags = await GetFeatureFlags();
                 return View();
@@ -116,7 +117,7 @@ namespace Altinn.AccessManagement.UI.Controllers
             return featureFlags;
         }
 
-        private async Task<string> SetLanguageCookie()
+        private async Task<string> SetLanguageCookie(CancellationToken cancellationToken)
         {
             string languageCode = "no_nb";
 
@@ -125,7 +126,7 @@ namespace Altinn.AccessManagement.UI.Controllers
             {
                 try
                 {
-                    var profile = await _userService.GetUserProfile(userId);
+                    var profile = await _userService.GetUserProfile(userId, cancellationToken);
                     string profileLanguage = profile?.ProfileSettingPreference?.Language;
                     if (!string.IsNullOrEmpty(profileLanguage))
                     {
@@ -136,7 +137,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                         }
                     }
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
                 {
                     _logger.LogWarning(ex, "Failed to read language preference from profile for userId {UserId}. Falling back to default.", userId);
                 }
@@ -153,7 +154,7 @@ namespace Altinn.AccessManagement.UI.Controllers
             return languageCode;
         }
 
-        private async Task CheckAndSetPartyRepresentationCookies()
+        private async Task CheckAndSetPartyRepresentationCookies(CancellationToken cancellationToken)
         {
             var httpContext = _httpContextAccessor.HttpContext;
 
@@ -167,7 +168,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
                 if (!string.IsNullOrEmpty(partyUuid) && Guid.TryParse(partyUuid, out Guid partyGuid))
                 {
-                    var actorList = await _userService.GetReporteeListForUser();
+                    var actorList = await _userService.GetReporteeListForUser(cancellationToken);
                     var reporteeParty = actorList?.FirstOrDefault(party => party.PartyUuid == partyGuid);
                     setPartyId = reporteeParty?.PartyId > 0 ? reporteeParty.PartyId.ToString() : AuthenticationHelper.GetUserPartyId(httpContext);
                 }
@@ -186,7 +187,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
                 if (!string.IsNullOrEmpty(partyId) && int.TryParse(partyId, out int partyIdInt))
                 {
-                    var actorList = await _userService.GetReporteeListForUser();
+                    var actorList = await _userService.GetReporteeListForUser(cancellationToken);
                     var reporteeParty = actorList?.FirstOrDefault(party => party.PartyId == partyIdInt);
                     setPartyUuid = reporteeParty?.PartyUuid ?? AuthenticationHelper.GetUserPartyUuid(httpContext);
                 }
@@ -201,13 +202,13 @@ namespace Altinn.AccessManagement.UI.Controllers
             return;
         }
 
-        private async Task<bool> ShouldShowAppView()
+        private async Task<bool> ShouldShowAppView(CancellationToken cancellationToken)
         {
             if (User.Identity.IsAuthenticated)
             {
-                string languageCode = await SetLanguageCookie();
+                string languageCode = await SetLanguageCookie(cancellationToken);
                 ViewBag.HtmlLang = ToHtmlLang(languageCode);
-                await CheckAndSetPartyRepresentationCookies();
+                await CheckAndSetPartyRepresentationCookies(cancellationToken);
                 return true;
             }
 

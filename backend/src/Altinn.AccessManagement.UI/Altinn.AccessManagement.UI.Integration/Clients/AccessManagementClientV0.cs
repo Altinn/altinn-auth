@@ -48,18 +48,18 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<AuthorizedParty> GetPartyFromReporteeListIfExists(Guid partyUuid)
+        public async Task<AuthorizedParty> GetPartyFromReporteeListIfExists(Guid partyUuid, CancellationToken cancellationToken = default)
         {
             try
             {
                 string endpointUrl = $"enduser/authorizedparties?partyFilter={partyUuid}&includeSubParties=true&includeInactiveParties=true";
                 string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
+                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
 
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
-                    string responseContent = await response.Content.ReadAsStringAsync();
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                     var result = JsonSerializer.Deserialize<PaginatedResult<AuthorizedParty>>(responseContent, _serializerOptions);
                     var returnedParty = result?.Items?.FirstOrDefault();
                     if (returnedParty != null && returnedParty.PartyUuid == partyUuid)
@@ -77,7 +77,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 _logger.LogError("GetPartyFromReporteeListIfExists from accessmanagement failed with {StatusCode}", response.StatusCode);
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // AccessManagementClientV0 // GetPartyFromReporteeListIfExists // Exception");
                 throw;
@@ -85,18 +85,18 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<List<AuthorizedParty>> GetReporteeListForUser()
+        public async Task<List<AuthorizedParty>> GetReporteeListForUser(CancellationToken cancellationToken = default)
         {
             try
             {
                 string endpointUrl = $"enduser/authorizedparties?includeSubParties=true&includeInactiveParties=true";
                 string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
+                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
 
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
-                    string responseContent = await response.Content.ReadAsStringAsync();
+                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                     var result = JsonSerializer.Deserialize<PaginatedResult<AuthorizedParty>>(responseContent, _serializerOptions);
                     return result?.Items?.ToList() ?? new List<AuthorizedParty>();
                 }
@@ -104,7 +104,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 _logger.LogError("GetReporteeListForUser from accessmanagement failed with {StatusCode}", response.StatusCode);
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // AccessManagementClientV0 // GetReporteeListForUser // Exception");
                 throw;

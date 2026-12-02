@@ -31,24 +31,24 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc/>
-        public async Task<UserProfileFE> GetUserProfile(int userId)
+        public async Task<UserProfileFE> GetUserProfile(int userId, CancellationToken cancellationToken = default)
         {
-            UserProfile userProfile = await _profileClient.GetUserProfile(userId);
+            UserProfile userProfile = await _profileClient.GetUserProfile(userId, cancellationToken);
             return userProfile == null ? null : new UserProfileFE(userProfile);
         }
 
         /// <inheritdoc/>
-        public async Task<ProfileSettingPreference> SetShowDeletedProfileSetting(bool shouldShowDeletedEntities)
+        public async Task<ProfileSettingPreference> SetShowDeletedProfileSetting(bool shouldShowDeletedEntities, CancellationToken cancellationToken = default)
         {
             ProfileSettingPreference change = new ProfileSettingPreference
             {
                 ShouldShowDeletedEntities = shouldShowDeletedEntities
             };
-            return await _profileClient.PatchCurrentUserProfileSetting(change);
+            return await _profileClient.PatchCurrentUserProfileSetting(change, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task SetLanguageProfileSetting(string languageCode)
+        public async Task SetLanguageProfileSetting(string languageCode, CancellationToken cancellationToken = default)
         {
             string backendLanguage = LanguageHelper.GetBackendStandardLanguage(languageCode);
             if (string.IsNullOrEmpty(backendLanguage))
@@ -57,40 +57,40 @@ namespace Altinn.AccessManagement.UI.Core.Services
             }
 
             ProfileSettingPreference change = new ProfileSettingPreference { Language = backendLanguage };
-            await _profileClient.PatchCurrentUserProfileSetting(change);
+            await _profileClient.PatchCurrentUserProfileSetting(change, cancellationToken);
         }
 
         /// <inheritdoc/>        
-        public async Task<AuthorizedPartyFE> GetPartyFromReporteeListIfExists(Guid partyUuid)
+        public async Task<AuthorizedPartyFE> GetPartyFromReporteeListIfExists(Guid partyUuid, CancellationToken cancellationToken = default)
         {
-            AuthorizedParty partyInfo = await _accessManagementClientV0.GetPartyFromReporteeListIfExists(partyUuid);
+            AuthorizedParty partyInfo = await _accessManagementClientV0.GetPartyFromReporteeListIfExists(partyUuid, cancellationToken);
             return AuthorizedPartyFE.FromAuthorizedParty(partyInfo);
         }
 
         /// <inheritdoc/>        
-        public async Task<List<AuthorizedParty>> GetReporteeListForUser()
+        public async Task<List<AuthorizedParty>> GetReporteeListForUser(CancellationToken cancellationToken = default)
         {
-            List<AuthorizedParty> parties = await _accessManagementClientV0.GetReporteeListForUser();
+            List<AuthorizedParty> parties = await _accessManagementClientV0.GetReporteeListForUser(cancellationToken);
             return parties;
         }
 
         /// <inheritdoc/>
-        public async Task<List<string>> GetFavoriteActorUuids()
+        public async Task<List<string>> GetFavoriteActorUuids(CancellationToken cancellationToken = default)
         {
-            ProfileGroup favoriteProfileGroup = await _profileClient.GetFavoriteProfileGroup();
+            ProfileGroup favoriteProfileGroup = await _profileClient.GetFavoriteProfileGroup(cancellationToken);
             return favoriteProfileGroup?.Parties;
         }
 
         /// <inheritdoc/>
-        public async Task AddPartyUuidToFavorites(Guid partyUuid)
+        public async Task AddPartyUuidToFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
-            await _profileClient.AddPartyUuidToFavorites(partyUuid);
+            await _profileClient.AddPartyUuidToFavorites(partyUuid, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task DeletePartyUuidFromFavorites(Guid partyUuid)
+        public async Task DeletePartyUuidFromFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
-            await _profileClient.DeletePartyUuidFromFavorites(partyUuid);
+            await _profileClient.DeletePartyUuidFromFavorites(partyUuid, cancellationToken);
         }
     }
 }

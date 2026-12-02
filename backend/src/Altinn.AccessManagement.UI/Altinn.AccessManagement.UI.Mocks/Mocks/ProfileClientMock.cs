@@ -35,7 +35,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<UserProfile> GetUserProfile(int userId)
+        public async Task<UserProfile> GetUserProfile(int userId, CancellationToken cancellationToken = default)
         {
             if (userId == 500)
             {
@@ -55,7 +55,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<UserProfile> GetUserProfile(Guid uuid)
+        public Task<UserProfile> GetUserProfile(Guid uuid, CancellationToken cancellationToken = default)
         {
             string path = GetDataPathForProfiles();
             if (File.Exists(path))
@@ -70,7 +70,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<ProfileSettingPreference> PatchCurrentUserProfileSetting(ProfileSettingPreference settingsChange)
+        public async Task<ProfileSettingPreference> PatchCurrentUserProfileSetting(ProfileSettingPreference settingsChange, CancellationToken cancellationToken = default)
         {
             // Check authentication context for special test scenarios
             var httpContext = _httpContextAccessor?.HttpContext;
@@ -132,7 +132,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<List<NotificationAddressResponse>> GetOrgNotificationAddresses(string orgNumber)
+        public async Task<List<NotificationAddressResponse>> GetOrgNotificationAddresses(string orgNumber, CancellationToken cancellationToken = default)
         {
             // Special string triggers backend style error for tests
             if (orgNumber == "000000000")
@@ -152,7 +152,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
             }
         }
 
-        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             // Special string triggers backend style error for tests
             if (orgNumber == "000000000")
@@ -177,7 +177,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
             return await Task.FromResult(response);
         }
 
-        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId)
+        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId, CancellationToken cancellationToken = default)
         {
             // Special string triggers backend style error for tests
             if (orgNumber == "000000000")
@@ -210,7 +210,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
             return await Task.FromResult(response);
         }
 
-        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             // Special string triggers backend style error for tests
             if (orgNumber == "000000000")
@@ -241,7 +241,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<ProfileGroup> GetFavoriteProfileGroup()
+        public async Task<ProfileGroup> GetFavoriteProfileGroup(CancellationToken cancellationToken = default)
         {
             // Check authentication context for special test scenarios
             var httpContext = _httpContextAccessor?.HttpContext;
@@ -286,7 +286,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task AddPartyUuidToFavorites(Guid partyUuid)
+        public async Task AddPartyUuidToFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
             if (partyUuid == Guid.Empty)
             {
@@ -297,7 +297,7 @@ namespace Altinn.AccessManagement.UI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task DeletePartyUuidFromFavorites(Guid partyUuid)
+        public async Task DeletePartyUuidFromFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
             if (partyUuid == Guid.Empty)
             {

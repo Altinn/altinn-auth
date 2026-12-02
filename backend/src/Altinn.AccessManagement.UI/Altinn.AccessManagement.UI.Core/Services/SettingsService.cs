@@ -22,27 +22,27 @@ namespace Altinn.AccessManagement.UI.Core.Services
         }
 
         /// <inheritdoc/>        
-        public async Task<List<NotificationAddressResponse>> GetOrganisationNotificationAddresses(string orgNumber)
+        public async Task<List<NotificationAddressResponse>> GetOrganisationNotificationAddresses(string orgNumber, CancellationToken cancellationToken = default)
         {
-            return await _profileClient.GetOrgNotificationAddresses(orgNumber);
+            return await _profileClient.GetOrgNotificationAddresses(orgNumber, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
-            return await _profileClient.PostNewOrganisationNotificationAddress(orgNumber, notificationAddress);
+            return await _profileClient.PostNewOrganisationNotificationAddress(orgNumber, notificationAddress, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId)
+        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId, CancellationToken cancellationToken = default)
         {
-            return await _profileClient.DeleteOrganisationNotificationAddress(orgNumber, notificationAddressId);
+            return await _profileClient.DeleteOrganisationNotificationAddress(orgNumber, notificationAddressId, cancellationToken);
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
-            return await _profileClient.UpdateOrganisationNotificationAddress(orgNumber, notificationAddressId, notificationAddress);
+            return await _profileClient.UpdateOrganisationNotificationAddress(orgNumber, notificationAddressId, notificationAddress, cancellationToken);
         }
     }
 }

@@ -59,10 +59,12 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <summary>
         /// Updates the Altinn persistent context cookie with the selected language.
         /// </summary>
+        /// <param name="request">The selected language</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost]
         [Authorize]
         [Route("language/selectedLanguage")]
-        public async Task<IActionResult> UpdateSelectedLanguage([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UpdateSelectedLanguageRequest request)
+        public async Task<IActionResult> UpdateSelectedLanguage([FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UpdateSelectedLanguageRequest request, CancellationToken cancellationToken = default)
         {
             if (request == null || string.IsNullOrWhiteSpace(request.LanguageCode))
             {
@@ -91,7 +93,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             Response.Headers.Append(HeaderNames.SetCookie, cookie.ToString());
 
-            await _userService.SetLanguageProfileSetting(request.LanguageCode);
+            await _userService.SetLanguageProfileSetting(request.LanguageCode, cancellationToken);
 
             return Ok();
         }
@@ -99,12 +101,14 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <summary>
         /// Endpoint for retrieving notification addresses for an organization
         /// </summary>
+        /// <param name="orgNumber">The organization number of the organization</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpGet]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses")]
-        public async Task<ActionResult<List<NotificationAddressResponse>>> GetOrganisationNotificationAddresses([FromRoute] string orgNumber)
+        public async Task<ActionResult<List<NotificationAddressResponse>>> GetOrganisationNotificationAddresses([FromRoute] string orgNumber, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -118,7 +122,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                List<NotificationAddressResponse> addresses = await _settingsService.GetOrganisationNotificationAddresses(orgNumber);
+                List<NotificationAddressResponse> addresses = await _settingsService.GetOrganisationNotificationAddresses(orgNumber, cancellationToken);
 
                 if (addresses == null)
                 {
@@ -129,7 +133,7 @@ namespace Altinn.AccessManagement.UI.Controllers
                     return addresses;
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "GetOrganisationNotificationAddresses failed to fetch organisation notification addresses");
                 return StatusCode(500);
@@ -141,12 +145,13 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// </summary>
         /// <param name="orgNumber">The organization number of the organization</param>
         /// <param name="notificationAddress">The notification address to be created</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPost]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses")]
-        public async Task<ActionResult<NotificationAddressResponse>> PostNewOrganisationNotificationAddress([FromRoute] string orgNumber, [FromBody] NotificationAddressModel notificationAddress)
+        public async Task<ActionResult<NotificationAddressResponse>> PostNewOrganisationNotificationAddress([FromRoute] string orgNumber, [FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -160,11 +165,11 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                Result<NotificationAddressResponse> result = await _settingsService.PostNewOrganisationNotificationAddress(orgNumber, notificationAddress);
+                Result<NotificationAddressResponse> result = await _settingsService.PostNewOrganisationNotificationAddress(orgNumber, notificationAddress, cancellationToken);
 
                 return result.IsProblem ? result.Problem.ToActionResult() : result.Value;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "PostNewOrganisationNotificationAddress failed to post new address");
                 return StatusCode(500);
@@ -176,12 +181,13 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// </summary>
         /// <param name="orgNumber">The organization number of the organization</param>
         /// <param name="notificationAddressId">The id of the notification address to be deleted</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses/{notificationAddressId}")]
-        public async Task<ActionResult<NotificationAddressResponse>> DeleteOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId)
+        public async Task<ActionResult<NotificationAddressResponse>> DeleteOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -195,11 +201,11 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                Result<NotificationAddressResponse> result = await _settingsService.DeleteOrganisationNotificationAddress(orgNumber, notificationAddressId);
+                Result<NotificationAddressResponse> result = await _settingsService.DeleteOrganisationNotificationAddress(orgNumber, notificationAddressId, cancellationToken);
 
                 return result.IsProblem ? result.Problem.ToActionResult() : result.Value;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "DeleteOrganisationNotificationAddress failed to delete address");
                 return StatusCode(500);
@@ -212,12 +218,13 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="orgNumber">The organization number of the organization</param>
         /// <param name="notificationAddressId">The id of the notification address to be changed</param>
         /// <param name="notificationAddress">The updated notification address</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPut]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses/{notificationAddressId}")]
-        public async Task<ActionResult<NotificationAddressResponse>> UpdateOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId, [FromBody] NotificationAddressModel notificationAddress)
+        public async Task<ActionResult<NotificationAddressResponse>> UpdateOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId, [FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -231,11 +238,11 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                Result<NotificationAddressResponse> result = await _settingsService.UpdateOrganisationNotificationAddress(orgNumber, notificationAddressId, notificationAddress);
+                Result<NotificationAddressResponse> result = await _settingsService.UpdateOrganisationNotificationAddress(orgNumber, notificationAddressId, notificationAddress, cancellationToken);
 
                 return result.IsProblem ? result.Problem.ToActionResult() : result.Value;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "UpdateOrganisationNotificationAddress failed to delete address");
                 return StatusCode(500);

@@ -49,6 +49,7 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// <param name="p">Legacy alias for <paramref name="partyUuid"/> (kept for backwards compatibility with Altinn 2 callers).</param>
         /// <param name="partyId">Numeric PartyId of the desired reportee. Used when <paramref name="partyUuid"/> is not provided.</param>
         /// <param name="goTo">Absolute URL to redirect to after setting cookies. Must point to an allow-listed domain.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         [HttpGet("changeandredirect")]
         [IgnoreAntiforgeryToken]
         [Authorize]
@@ -56,7 +57,8 @@ namespace Altinn.AccessManagement.UI.Controllers
             [FromQuery(Name = "partyUuid")] Guid? partyUuid,
             [FromQuery(Name = "P")] Guid? p,
             [FromQuery(Name = "partyId")] int? partyId,
-            [FromQuery(Name = "goTo")] string goTo)
+            [FromQuery(Name = "goTo")] string goTo,
+            CancellationToken cancellationToken = default)
         {
             Guid? targetUuid = partyUuid ?? p;
             string fallbackUrl = _generalSettings.FrontendBaseUrl ?? string.Empty;
@@ -64,7 +66,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
             try
             {
-                AuthorizedParty party = await ResolveAuthorizedParty(targetUuid, partyId);
+                AuthorizedParty party = await ResolveAuthorizedParty(targetUuid, partyId, cancellationToken);
 
                 if (party == null)
                 {
@@ -76,7 +78,7 @@ namespace Altinn.AccessManagement.UI.Controllers
 
                 return Redirect(redirectTarget);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "ChangeAndRedirect failed");
                 return Redirect(ErrorPagePath);
@@ -89,12 +91,14 @@ namespace Altinn.AccessManagement.UI.Controllers
         /// </summary>
         /// <param name="partyUuid">PartyUuid of the desired reportee.</param>
         /// <param name="partyId">Numeric PartyId of the desired reportee. Used when <paramref name="partyUuid"/> is not provided.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>200 OK on success, 400 Bad Request if no party is supplied, 403 Forbidden if the party is not on the user's reportee list.</returns>
         [HttpPost("change")]
         [Authorize]
         public async Task<IActionResult> Change(
             [FromQuery(Name = "partyUuid")] Guid? partyUuid,
-            [FromQuery(Name = "partyId")] int? partyId)
+            [FromQuery(Name = "partyId")] int? partyId,
+            CancellationToken cancellationToken = default)
         {
             bool hasUuid = partyUuid.HasValue && partyUuid.Value != Guid.Empty;
             bool hasId = partyId.HasValue && partyId.Value > 0;
@@ -106,9 +110,9 @@ namespace Altinn.AccessManagement.UI.Controllers
             AuthorizedParty party;
             try
             {
-                party = await ResolveAuthorizedParty(partyUuid, partyId);
+                party = await ResolveAuthorizedParty(partyUuid, partyId, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Change failed");
                 return StatusCode(500);
@@ -123,9 +127,9 @@ namespace Altinn.AccessManagement.UI.Controllers
             return Ok();
         }
 
-        private async Task<AuthorizedParty> ResolveAuthorizedParty(Guid? partyUuid, int? partyId)
+        private async Task<AuthorizedParty> ResolveAuthorizedParty(Guid? partyUuid, int? partyId, CancellationToken cancellationToken)
         {
-            List<AuthorizedParty> reporteeList = await _userService.GetReporteeListForUser();
+            List<AuthorizedParty> reporteeList = await _userService.GetReporteeListForUser(cancellationToken);
             if (partyUuid.HasValue && partyUuid.Value != Guid.Empty)
             {
                 foreach (AuthorizedParty party in reporteeList)

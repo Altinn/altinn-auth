@@ -54,15 +54,15 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<UserProfile> GetUserProfile(int userId)
+        public async Task<UserProfile> GetUserProfile(int userId, CancellationToken cancellationToken = default)
         {
             UserProfile userProfile = null;
             try
             {
                 string endpointUrl = $"users/{userId}";
-                userProfile = await GetUserProfileFromEndpoint(endpointUrl);
+                userProfile = await GetUserProfileFromEndpoint(endpointUrl, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // GetUserProfile // Exception");
                 throw;
@@ -72,15 +72,15 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<UserProfile> GetUserProfile(Guid uuid)
+        public async Task<UserProfile> GetUserProfile(Guid uuid, CancellationToken cancellationToken = default)
         {
             UserProfile userProfile = null;
             try
             {
                 string endpointUrl = $"users/byuuid/{uuid}";
-                userProfile = await GetUserProfileFromEndpoint(endpointUrl);
+                userProfile = await GetUserProfileFromEndpoint(endpointUrl, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // GetUserProfile // Exception");
                 throw;
@@ -90,7 +90,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<ProfileSettingPreference> PatchCurrentUserProfileSetting(ProfileSettingPreference settingsChange)
+        public async Task<ProfileSettingPreference> PatchCurrentUserProfileSetting(ProfileSettingPreference settingsChange, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -100,13 +100,13 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 StringContent requestBody = new StringContent(JsonSerializer.Serialize(settingsChange, _serializerOptions), Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await _client.PatchAsync(token, endpointUrl, requestBody, accessToken);
+                HttpResponseMessage response = await _client.PatchAsync(token, endpointUrl, requestBody, accessToken, cancellationToken);
 
-                var resString = await response.Content.ReadAsStringAsync();
+                var resString = await response.Content.ReadAsStringAsync(cancellationToken);
                 ProfileSettingPreference newSetting = await ClientUtils.DeserializeIfSuccessfullStatusCode<ProfileSettingPreference>(response);
                 return newSetting;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // PatchCurrentUserProfileSetting // Exception");
                 throw;
@@ -114,7 +114,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<List<NotificationAddressResponse>> GetOrgNotificationAddresses(string orgNumber)
+        public async Task<List<NotificationAddressResponse>> GetOrgNotificationAddresses(string orgNumber, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -122,7 +122,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, accessToken);
 
                 // Profile answers 404 for an organization that has no addresses registered
                 if (response.StatusCode == HttpStatusCode.NotFound)
@@ -130,11 +130,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                     return new List<NotificationAddressResponse>();
                 }
 
-                var resString = await response.Content.ReadAsStringAsync();
+                var resString = await response.Content.ReadAsStringAsync(cancellationToken);
                 OrganizationResponse orgNotifications = await ClientUtils.DeserializeIfSuccessfullStatusCode<OrganizationResponse>(response);
                 return orgNotifications?.NotificationAddresses;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // GetOrgNotificationAddresses // Exception");
                 throw;
@@ -142,7 +142,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> PostNewOrganisationNotificationAddress(string orgNumber, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -152,11 +152,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 StringContent requestBody = new StringContent(JsonSerializer.Serialize(notificationAddress, _serializerOptions), Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await _client.PostAsync(token, endpointUrl, requestBody, accessToken);
+                HttpResponseMessage response = await _client.PostAsync(token, endpointUrl, requestBody, cancellationToken, accessToken);
 
-                return await GetNotificationAddressResult(response, HttpMethod.Post);
+                return await GetNotificationAddressResult(response, HttpMethod.Post, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // PostNewOrganisationNotificationAddress // Exception");
                 throw;
@@ -164,7 +164,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId)
+        public async Task<Result<NotificationAddressResponse>> DeleteOrganisationNotificationAddress(string orgNumber, int notificationAddressId, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -172,11 +172,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, cancellationToken, accessToken);
 
-                return await GetNotificationAddressResult(response, HttpMethod.Delete);
+                return await GetNotificationAddressResult(response, HttpMethod.Delete, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // DeleteOrganisationNotificationAddress // Exception");
                 throw;
@@ -184,7 +184,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress)
+        public async Task<Result<NotificationAddressResponse>> UpdateOrganisationNotificationAddress(string orgNumber, int notificationAddressId, NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -194,11 +194,11 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
 
                 StringContent requestBody = new StringContent(JsonSerializer.Serialize(notificationAddress, _serializerOptions), Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await _client.PutAsync(token, endpointUrl, requestBody, accessToken);
+                HttpResponseMessage response = await _client.PutAsync(token, endpointUrl, requestBody, accessToken, cancellationToken);
 
-                return await GetNotificationAddressResult(response, HttpMethod.Put);
+                return await GetNotificationAddressResult(response, HttpMethod.Put, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // UpdateOrganisationNotificationAddress // Exception");
                 throw;
@@ -206,7 +206,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task<ProfileGroup> GetFavoriteProfileGroup()
+        public async Task<ProfileGroup> GetFavoriteProfileGroup(CancellationToken cancellationToken = default)
         {
             try
             {
@@ -214,13 +214,13 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, accessToken);
 
-                var resString = await response.Content.ReadAsStringAsync();
+                var resString = await response.Content.ReadAsStringAsync(cancellationToken);
                 ProfileGroup profileGroups = await ClientUtils.DeserializeIfSuccessfullStatusCode<ProfileGroup>(response);
                 return profileGroups;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // GetFavoriteProfileGroup // Exception");
                 throw;
@@ -228,7 +228,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task AddPartyUuidToFavorites(Guid partyUuid)
+        public async Task AddPartyUuidToFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -236,15 +236,15 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _client.PutAsync(token, endpointUrl, null, accessToken);
+                HttpResponseMessage response = await _client.PutAsync(token, endpointUrl, null, accessToken, cancellationToken);
 
-                var resString = await response.Content.ReadAsStringAsync();
+                var resString = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (!response.IsSuccessStatusCode)
                 {
                     throw new HttpStatusException("Unexpected response from Profile", response.ReasonPhrase, response.StatusCode, string.Empty);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // AddPartyUuidToFavorites // Exception");
                 throw;
@@ -252,7 +252,7 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
         }
 
         /// <inheritdoc/>
-        public async Task DeletePartyUuidFromFavorites(Guid partyUuid)
+        public async Task DeletePartyUuidFromFavorites(Guid partyUuid, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -260,23 +260,23 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
                 string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 var accessToken = await _accessTokenProvider.GetAccessToken();
 
-                HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, accessToken);
+                HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, cancellationToken, accessToken);
 
                 if (!response.IsSuccessStatusCode)
                 {
                     throw new HttpStatusException("Unexpected response from Profile", response.ReasonPhrase, response.StatusCode, string.Empty);
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // ProfileClient // DeletePartyUuidFromFavorites // Exception");
                 throw;
             }
         }
 
-        private async Task<Result<NotificationAddressResponse>> GetNotificationAddressResult(HttpResponseMessage response, HttpMethod method)
+        private async Task<Result<NotificationAddressResponse>> GetNotificationAddressResult(HttpResponseMessage response, HttpMethod method, CancellationToken cancellationToken)
         {
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
@@ -288,16 +288,16 @@ namespace Altinn.AccessManagement.UI.Integration.Clients
             return SettingsProblemMapper.MapToSettingsUiError(responseContent, response.StatusCode, method);
         }
 
-        private async Task<UserProfile> GetUserProfileFromEndpoint(string endpointUrl)
+        private async Task<UserProfile> GetUserProfileFromEndpoint(string endpointUrl, CancellationToken cancellationToken)
         {
             string token = AltinnCore.Authentication.Utils.JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
             var accessToken = await _accessTokenProvider.GetAccessToken();
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, accessToken);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, accessToken);
 
             if (response.StatusCode == System.Net.HttpStatusCode.OK)
             {
-                string responseContent = await response.Content.ReadAsStringAsync();
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true,
