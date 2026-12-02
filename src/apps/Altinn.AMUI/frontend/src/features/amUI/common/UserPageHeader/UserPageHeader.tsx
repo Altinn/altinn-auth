@@ -1,4 +1,4 @@
-import { DsParagraph, DsHeading, Avatar } from '@altinn/altinn-components';
+import { DsParagraph, DsHeading, Avatar, DsAlert } from '@altinn/altinn-components';
 import { t } from 'i18next';
 
 import {
@@ -106,6 +106,15 @@ export const UserPageHeader = ({
         </DsParagraph>
       )}
       {displayRoles && <div className={classes.userRoles}>{<UserRoles />}</div>}
+      {user?.isRightsLocked && (
+        <DsAlert
+          className={classes.rights}
+          data-color='info'
+          data-size='sm'
+        >
+          Leverandøreren styrer fullmaktene til denne brukeren. De kan ikke endres her.
+        </DsAlert>
+      )}
     </div>
   );
 };
