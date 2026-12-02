@@ -105,7 +105,7 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
     /// <inheritdoc />
     public async Task<List<ConnectionQueryExtendedRecord>> GetConnectionsFromOthers(
         Guid toId,
-        AuthorizedPartiesFilters filters = null,
+        AuthorizedPartiesFilters? filters = null,
         bool enrichEntities = false,
         CancellationToken ct = default)
     {
@@ -136,7 +136,7 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
     /// <inheritdoc />
     public async Task<List<ConnectionQueryExtendedRecord>> GetPipConnectionsFromOthers(
         Guid toId,
-        AuthorizedPartiesFilters filters = null,
+        AuthorizedPartiesFilters? filters = null,
         CancellationToken ct = default)
     {
         return await connectionQuery.GetConnectionsAsync(

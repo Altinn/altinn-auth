@@ -37,7 +37,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
     private readonly ILogger<RoleSyncService> _logger;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(RoleSyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(RoleSyncService));
 
     /// <inheritdoc />
     public async Task SyncRoles(ILease lease, bool isInit = false, CancellationToken cancellationToken = default)

@@ -18,7 +18,7 @@ public class EntityService : IEntityService
 
     private AppDbContext Db { get; }
 
-    public async ValueTask<Entity> GetEntity(Guid id, CancellationToken cancellationToken = default)
+    public async ValueTask<Entity?> GetEntity(Guid id, CancellationToken cancellationToken = default)
     {
         return await Db.Entities.AsNoTracking()
             .Include(t => t.Type)
@@ -33,7 +33,7 @@ public class EntityService : IEntityService
         return result > 0;
     }
 
-    public async ValueTask<Entity> GetOrCreateEntity(Guid id, string name, string refId, string type, string variant, CancellationToken cancellationToken = default)
+    public async ValueTask<Entity?> GetOrCreateEntity(Guid id, string name, string refId, string type, string variant, CancellationToken cancellationToken = default)
     {
         var et = await Db.EntityTypes
             .FirstOrDefaultAsync(t => t.Name == type);
@@ -73,14 +73,14 @@ public class EntityService : IEntityService
     }
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByOrgNo(string orgNo, CancellationToken cancellationToken = default) => await
+    public async Task<Entity?> GetByOrgNo(string orgNo, CancellationToken cancellationToken = default) => await
         Db.Entities
             .AsNoTracking()
             .Where(e => e.OrganizationIdentifier == orgNo)
             .FirstOrDefaultAsync(cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByOrgNoWithType(string orgNo, CancellationToken cancellationToken = default) => await
+    public async Task<Entity?> GetByOrgNoWithType(string orgNo, CancellationToken cancellationToken = default) => await
         Db.Entities
             .AsNoTracking()
             .Include(e => e.Type)
@@ -88,7 +88,7 @@ public class EntityService : IEntityService
             .FirstOrDefaultAsync(cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByPersNo(string persNo, CancellationToken cancellationToken = default) => await
+    public async Task<Entity?> GetByPersNo(string persNo, CancellationToken cancellationToken = default) => await
         Db.Entities
             .AsNoTracking()
             .Where(e => e.PersonIdentifier == persNo)
@@ -102,7 +102,7 @@ public class EntityService : IEntityService
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByPartyId(string partyId, CancellationToken cancellationToken = default)
+    public async Task<Entity?> GetByPartyId(string partyId, CancellationToken cancellationToken = default)
     {
         return await GetByPartyId(int.Parse(partyId), cancellationToken);
     }
@@ -115,7 +115,7 @@ public class EntityService : IEntityService
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc/>
-    public async Task<Entity> GetByUserId(string userId, CancellationToken cancellationToken = default)
+    public async Task<Entity?> GetByUserId(string userId, CancellationToken cancellationToken = default)
     {
         return await GetByUserId(int.Parse(userId), cancellationToken);
     }
@@ -144,7 +144,7 @@ public class EntityService : IEntityService
     }
 
     /// <inheritdoc/>
-    public async Task<Entity> GetParent(Guid parentId, CancellationToken cancellationToken = default)
+    public async Task<Entity?> GetParent(Guid parentId, CancellationToken cancellationToken = default)
     {
         return await GetEntity(parentId, cancellationToken);
     }

@@ -72,6 +72,10 @@
   <Folder Name="/apps/Altinn.ResourceRegistry/test/lib/">
     <Project Path="src/apps/Altinn.ResourceRegistry/test/Altinn.ResourceRegistry.TestUtils/Altinn.ResourceRegistry.TestUtils.csproj" />
   </Folder>
+  <Folder Name="/apps/RepoCtl.Daemon/" />
+  <Folder Name="/apps/RepoCtl.Daemon/src/">
+    <Project Path="src/apps/RepoCtl.Daemon/src/RepoCtl.Daemon/RepoCtl.Daemon.csproj" />
+  </Folder>
   <Folder Name="/pkgs/" />
   <Folder Name="/pkgs/Altinn.Authorization.ABAC/" />
   <Folder Name="/pkgs/Altinn.Authorization.ABAC/src/">
