@@ -50,6 +50,7 @@ export const AlertTopBanner = () => {
             i18nKey='alert_top_banner.content'
             components={{
               a: (
+                // eslint-disable-next-line jsx-a11y/anchor-has-content
                 <a
                   href={getHelpLink(languageCode)}
                   target='_blank'
