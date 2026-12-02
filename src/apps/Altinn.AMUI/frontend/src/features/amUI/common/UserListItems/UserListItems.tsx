@@ -106,6 +106,7 @@ export const UserListItems = ({
           return (
             <UserListItem
               key={item.id}
+              titleAs='span'
               {...item}
               collapsible={collapsible}
               expanded={expanded}

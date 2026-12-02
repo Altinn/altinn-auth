@@ -70,7 +70,9 @@ export const DeleteResourceButton = ({
     fromParty &&
     toParty && (
       <Button
-        aria-label={t('common.delete') + ' ' + resource.title}
+        aria-label={t('common.delete_poa_for', {
+          poa_object: resource.title,
+        })}
         variant='tertiary'
         data-size='sm'
         className={classes.deleteButton}
