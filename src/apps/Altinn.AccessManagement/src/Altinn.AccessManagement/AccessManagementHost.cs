@@ -121,6 +121,12 @@ internal static partial class AccessManagementHost
 
             options.AddOutboxHandler<InstanceAddedNotificationHandler>(InstanceAddedNotification.Handler);
             options.AddOutboxHandler<InstanceRemovedNotificationHandler>(InstanceRemovedNotification.Handler);
+
+            // Bankruptcy estate administrators
+            options.AddOutboxHandler<BankruptcyEstateAdministratorAddedNotificationHandler>(BankruptcyEstateNotification.AdministratorAddedHandler);
+            options.AddOutboxHandler<BankruptcyEstateAdministratorRemovedNotificationHandler>(BankruptcyEstateNotification.AdministratorRemovedHandler);
+            options.AddOutboxHandler<BankruptcyEstateAccessAddedNotificationHandler>(BankruptcyEstateNotification.EstateAccessAddedHandler);
+            options.AddOutboxHandler<BankruptcyEstateAccessRemovedNotificationHandler>(BankruptcyEstateNotification.EstateAccessRemovedHandler);
         });
 
         builder.Services.AddAccessMgmtCore(builder.Configuration, options =>

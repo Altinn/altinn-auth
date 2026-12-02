@@ -14,6 +14,7 @@ using Altinn.AccessManagement.TestUtils.Concurrency;
 using Altinn.AccessManagement.TestUtils.Data;
 using Altinn.AccessManagement.TestUtils.Fixtures;
 using Altinn.AccessManagement.TestUtils.Mocks;
+using Altinn.AccessMgmt.Core.Notifications;
 using Altinn.AccessMgmt.Core.Services;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.PersistenceEF.Audit;
@@ -21,6 +22,7 @@ using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
+using Altinn.AccessMgmt.PersistenceEF.Models.Base;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
 using Microsoft.EntityFrameworkCore;
@@ -171,6 +173,23 @@ public class BankruptcyDelegationControllerTest
     {
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == expected, $"Expected {expected} but got {response.StatusCode}. Response body: {body}");
+    }
+
+    /// <summary>
+    /// Counts the pending notifications of one kind to <paramref name="adminId"/>, about the bostyrer
+    /// <paramref name="partyId"/> and, for the notifications about a single estate, <paramref name="estateId"/>.
+    /// </summary>
+    private static async Task<int> PendingNotifications(ApiFixture fixture, string handler, Guid partyId, Guid adminId, Guid? estateId = null)
+    {
+        var refId = BankruptcyEstateNotification.RefId(new() { PartyId = partyId, AdminId = adminId, EstateId = estateId });
+        var count = 0;
+        await fixture.QueryDb(async db =>
+        {
+            count = await db.OutboxMessages.AsNoTracking()
+                .CountAsync(o => o.RefId == refId && o.Handler == handler && o.Status == OutboxStatus.Pending, TestContext.Current.CancellationToken);
+        });
+
+        return count;
     }
 
     #region GET accessmanagement/api/v1/enduser/bankruptcyestate/estates/any
@@ -373,6 +392,10 @@ public class BankruptcyDelegationControllerTest
             Assert.Equal(RoleConstants.BankruptcyEstateAdministrator.Id, result.RoleId);
 
             await AssertEstatePackages(AssistantAnne);
+
+            // Varsel 1 is scheduled once. The estate access that comes with it is not announced estate by estate.
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, AssistantAnne));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, AssistantAnne, EstateOne));
         }
 
         /// <summary>
@@ -423,6 +446,9 @@ public class BankruptcyDelegationControllerTest
             await AssertStatus(HttpStatusCode.OK, second);
 
             await AssertEstatePackages(AssistantAstrid);
+
+            // The second call creates nothing, so it schedules no second notification.
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, AssistantAstrid));
         }
 
         /// <summary>
@@ -443,6 +469,29 @@ public class BankruptcyDelegationControllerTest
             }
 
             await AssertEstatePackages(AssistantAsle);
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, AssistantAsle));
+        }
+
+        /// <summary>
+        /// Bodil revokes Eva, who was an administrator already, and adds her again before the notification about the
+        /// revoke has been sent. Expects the pending revoke notification to be removed and nothing scheduled, because
+        /// Eva ends up where she started.
+        /// </summary>
+        [Fact]
+        public async Task AddAdministrator_AfterRevokeNotYetNotified_SchedulesNothing()
+        {
+            var client = CreateClient(Fixture, LawyerBodil, AuthzConstants.SCOPE_ENDUSER_BANKRUPTCYDELEGATION_WRITE);
+
+            var revoke = await client.DeleteAsync($"{Route}/administrators?party={LawyerBodil}&user={ExistingAdmin}", TestContext.Current.CancellationToken);
+            await AssertStatus(HttpStatusCode.NoContent, revoke);
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, ExistingAdmin));
+
+            var add = await client.PostAsync($"{Route}/administrators?party={LawyerBodil}", PersonBody("19017700003", "Eksisterende"), TestContext.Current.CancellationToken);
+            await AssertStatus(HttpStatusCode.OK, add);
+
+            await AssertEstatePackages(ExistingAdmin);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, ExistingAdmin));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, ExistingAdmin));
         }
 
         /// <summary>
@@ -475,6 +524,7 @@ public class BankruptcyDelegationControllerTest
             var problem = await Deserialize<AltinnValidationProblemDetails>(response);
             Assert.Contains(problem.Errors, e => e.ErrorCode == ValidationErrors.InvalidExternalIdentifiers.ErrorCode);
             await AssertNoAdministratorRole(AssistantAud);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, AssistantAud));
         }
 
         /// <summary>
@@ -604,6 +654,7 @@ public class BankruptcyDelegationControllerTest
     {
         private static readonly (Guid Id, string Ssn, string Username, string LastName, int UserId)[] Persons =
         [
+            (ExistingAdmin, "19017700003", null, "Eksisterende", 20970003),
             (AssistantAnne, "19017700004", null, "Assistent", 20970004),
             (AssistantArne, "19017700005", null, "Assistent", 20970005),
             (AssistantAstrid, "19017700006", null, "Assistent", 20970006),
@@ -681,6 +732,10 @@ public class BankruptcyDelegationControllerTest
 
             await AssertStatus(HttpStatusCode.NoContent, response);
             await AssertAccessRemoved(AssistantAnne);
+
+            // Varsel 3 is scheduled once for the administrator relationship, not once per estate.
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, AssistantAnne));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBodil, AssistantAnne, EstateOne));
         }
 
         /// <summary>
@@ -700,6 +755,7 @@ public class BankruptcyDelegationControllerTest
             }
 
             await AssertAccessRemoved(AssistantAsle);
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, AssistantAsle));
         }
 
         /// <summary>
@@ -733,6 +789,7 @@ public class BankruptcyDelegationControllerTest
                     .AnyAsync(a => a.FromId == LawyerBodil && a.ToId == AssistantAstrid && a.RoleId == RoleConstants.Rightholder, TestContext.Current.CancellationToken);
                 Assert.True(rightholder);
             });
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, AssistantAstrid));
         }
 
         /// <summary>
@@ -835,6 +892,68 @@ public class BankruptcyDelegationControllerTest
             });
 
             await AssertEstatePackages(EstateOne, ExistingAdmin);
+
+            // Varsel 2 is scheduled when the access is created, and not again when the import runs twice.
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, ExistingAdmin, EstateOne));
+        }
+
+        /// <summary>
+        /// Arne becomes Bjarne's administrator, and already has a Rightholder assignment from estate one. When Bjarne
+        /// is registered as bostyrer on estate one, Arne gets the packages but no notification, since the import
+        /// created no new access.
+        /// </summary>
+        [Fact]
+        public async Task GrantEstateAccessToAdministrators_WithExistingAccess_SchedulesNothing()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                db.Assignments.Add(new Assignment { FromId = LawyerBjarne, ToId = AssistantArne, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                db.Assignments.Add(new Assignment { FromId = EstateOne, ToId = AssistantArne, RoleId = RoleConstants.Rightholder });
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.GrantEstateAccessToAdministrators([(EstateOne, LawyerBjarne)], TestContext.Current.CancellationToken);
+            });
+
+            await AssertEstatePackages(EstateOne, AssistantArne);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBjarne, AssistantArne, EstateOne));
+        }
+
+        /// <summary>
+        /// Astrid becomes Bodil's administrator, with access to estate two from before. The import removes Bodil as bostyrer
+        /// on estate two. Expects the access removed and varsel 3 about estate two scheduled once, also when the
+        /// import runs twice.
+        /// </summary>
+        [Fact]
+        public async Task RevokeEstateAccessFromAdministrators_ExistingAccess_SchedulesEstateAccessRemovedOnce()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                db.Assignments.Add(new Assignment { FromId = LawyerBodil, ToId = AssistantAstrid, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                var estateAssignment = new Assignment { FromId = EstateTwo, ToId = AssistantAstrid, RoleId = RoleConstants.Rightholder };
+                db.Assignments.Add(estateAssignment);
+                foreach (var package in EstatePackages)
+                {
+                    db.AssignmentPackages.Add(new AssignmentPackage { AssignmentId = estateAssignment.Id, PackageId = package });
+                }
+
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            });
+
+            await Fixture.QueryDb(async db =>
+            {
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.RevokeEstateAccessFromAdministrators([(EstateTwo, LawyerBodil)], TestContext.Current.CancellationToken);
+                await service.RevokeEstateAccessFromAdministrators([(EstateTwo, LawyerBodil)], TestContext.Current.CancellationToken);
+            });
+
+            await Fixture.QueryDb(async db =>
+            {
+                var access = await db.Assignments.AsNoTracking()
+                    .AnyAsync(a => a.FromId == EstateTwo && a.ToId == AssistantAstrid, TestContext.Current.CancellationToken);
+                Assert.False(access);
+            });
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBodil, AssistantAstrid, EstateTwo));
         }
 
         /// <summary>
@@ -864,6 +983,10 @@ public class BankruptcyDelegationControllerTest
                     .ToListAsync(TestContext.Current.CancellationToken);
                 Assert.Empty(estateAssignments);
             });
+
+            // The access was removed before Anne was told she had it, so she is told about neither.
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBjarne, AssistantAnne, EstateTwo));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBjarne, AssistantAnne, EstateTwo));
         }
 
         /// <summary>

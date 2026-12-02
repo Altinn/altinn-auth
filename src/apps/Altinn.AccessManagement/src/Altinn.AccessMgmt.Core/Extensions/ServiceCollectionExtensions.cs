@@ -107,6 +107,11 @@ public static class ServiceCollectionExtensions
         services.AddTransient<InstanceAddedNotificationHandler>();
         services.AddTransient<InstanceRemovedNotificationHandler>();
 
+        services.AddTransient<BankruptcyEstateAdministratorAddedNotificationHandler>();
+        services.AddTransient<BankruptcyEstateAdministratorRemovedNotificationHandler>();
+        services.AddTransient<BankruptcyEstateAccessAddedNotificationHandler>();
+        services.AddTransient<BankruptcyEstateAccessRemovedNotificationHandler>();
+
         services.AddSingleton<AuditMiddleware>();
 
         services.AddOptions<CoreAppsettings>()
