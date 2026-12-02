@@ -52,7 +52,7 @@ export const LANGUAGE_CODE: Record<Language, string> = {
 
 /**
  * The locale picker in the Altinn header / page menu. The three language
- * choices render as `menuitemradio` items labelled with their own
+ * choices render as buttons labelled with their own
  * (untranslated) language names. Shared across the header components that
  * expose a language switcher (ConsentPage, AktorvalgHeader).
  */
@@ -65,9 +65,9 @@ export class LanguageMenu {
   constructor(page: Page) {
     this.page = page;
 
-    this.bokmal = page.getByRole('menuitemradio', { name: 'Norsk (bokmål)' });
-    this.nynorsk = page.getByRole('menuitemradio', { name: 'Norsk (nynorsk)' });
-    this.english = page.getByRole('menuitemradio', { name: 'English' });
+    this.bokmal = page.getByRole('button', { name: 'Bokmål' });
+    this.nynorsk = page.getByRole('button', { name: 'Nynorsk' });
+    this.english = page.getByRole('button', { name: 'English' });
   }
 
   option(lang: Language): Locator {

@@ -152,8 +152,8 @@ export const useHeader = ({
     locale: {
       title: t('header.locale_title'),
       options: [
-        { label: 'Norsk (bokmål)', value: 'no_nb', checked: i18n.language === 'no_nb' },
-        { label: 'Norsk (nynorsk)', value: 'no_nn', checked: i18n.language === 'no_nn' },
+        { label: 'Bokmål', value: 'no_nb', checked: i18n.language === 'no_nb' },
+        { label: 'Nynorsk', value: 'no_nn', checked: i18n.language === 'no_nn' },
         { label: 'English', value: 'en', checked: i18n.language === 'en' },
       ],
       onSelect: onChangeLocale,

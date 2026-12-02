@@ -18,7 +18,7 @@
     "vitest:ci": "vitest --coverage"
   },
   "dependencies": {
-    "@altinn/altinn-components": "^0.79.0",
+    "@altinn/altinn-components": "^0.81.3",
     "@navikt/aksel-icons": "^8.11.1",
     "@reduxjs/toolkit": "^2.11.2",
     "classnames": "^2.5.1",

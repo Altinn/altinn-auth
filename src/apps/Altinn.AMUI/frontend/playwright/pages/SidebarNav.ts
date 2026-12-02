@@ -36,7 +36,7 @@ export class SidebarNav {
     this.page = page;
     const dict = LANGUAGE_DICTIONARIES[language];
 
-    this.nav = page.getByRole('navigation', { name: 'Sidebar' });
+    this.nav = page.getByRole('navigation', { name: /^(Sidemeny|Side menu)$/ });
 
     this.systemAccess = this.navLink(dict.sidebar.systemaccess);
     this.users = this.navLink(dict.sidebar.users);

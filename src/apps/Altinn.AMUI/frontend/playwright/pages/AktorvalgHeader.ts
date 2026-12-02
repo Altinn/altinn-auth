@@ -41,7 +41,7 @@ export class AktorvalgHeader {
     this.searchBar = this.page.getByRole('searchbox', { name: 'Søk' });
 
     // Menu / Navigation
-    this.menuNavigation = this.page.getByRole('navigation', { name: 'Menu' });
+    this.menuNavigation = this.page.getByRole('navigation', { name: /^(Menu|Meny)$/ });
     this.menuInbox = this.menuItem('Innboks');
     this.menuAccessManagement = this.menuItem('Tilgangsstyring');
     this.menuApps = this.menuItem('Alle skjema og tjenester');
@@ -54,8 +54,10 @@ export class AktorvalgHeader {
     this.aktorvalgSearch = this.page.getByRole('searchbox');
     this.showDeletedSwitch = this.page.getByRole('switch', { name: 'Vis slettede' });
     this.languageMenu = new LanguageMenu(page);
-    this.addFavoriteButtons = this.page.getByRole('button', { name: 'Legg til i favorittar' });
-    this.removeFavoriteButtons = this.page.getByRole('button', { name: 'Fjern frå favorittar' });
+    this.addFavoriteButtons = this.page.getByRole('button', { name: /Legg til i favoritt(er|ar)/ });
+    this.removeFavoriteButtons = this.page.getByRole('button', {
+      name: /Fjern fr[aå] favoritt(er|ar)/,
+    });
     this.closeMenuButton = this.page.locator('span', { hasText: 'Meny' });
     this.deletedActorBadge = this.page.getByText('Slettet');
 
@@ -64,9 +66,9 @@ export class AktorvalgHeader {
       .or(this.page.getByText('Org.nr', { exact: false }));
 
     this.VisibleActors = this.page
-      .getByRole('menuitem')
-      .filter({ has: actorDetails })
-      .filter({ hasNot: this.page.getByRole('menuitem') });
+      .getByRole('listitem')
+      .getByRole('button')
+      .filter({ has: actorDetails });
   }
 
   private menuItem(label: string): Locator {
