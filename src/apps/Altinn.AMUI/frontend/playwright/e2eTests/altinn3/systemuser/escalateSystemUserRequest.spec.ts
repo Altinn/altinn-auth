@@ -68,6 +68,12 @@ test.describe('Systembruker - Eskaler', () => {
     });
 
     const managerContext = await browser.newContext();
+    // closePhaseOutDialog-fixturen gjelder bare standardkonteksten
+    await managerContext.addInitScript(() => {
+      if (location.protocol.startsWith('http')) {
+        localStorage.setItem('altinn2RolesPhaseOutDialogClosed', 'true');
+      }
+    });
     const managerPage = await managerContext.newPage();
     const managerLogin = new LoginPage(managerPage, api, language);
     const managerSystemUserPage = new SystemUserPage(managerPage, language);
