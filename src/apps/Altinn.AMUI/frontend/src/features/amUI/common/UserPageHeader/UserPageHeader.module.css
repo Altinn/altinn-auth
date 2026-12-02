@@ -34,6 +34,9 @@
 .subheading {
   grid-area: subheading;
 }
+.rights {
+  grid-area: rights;
+}
 
 .headingContainer {
   display: grid;
@@ -42,7 +45,8 @@
   grid-template-areas:
     'avatar name'
     'avatar subheading'
-    'roles roles';
+    'roles roles'
+    'rights rights';
   align-items: center;
   column-gap: 1rem;
   row-gap: 0.23rem;
