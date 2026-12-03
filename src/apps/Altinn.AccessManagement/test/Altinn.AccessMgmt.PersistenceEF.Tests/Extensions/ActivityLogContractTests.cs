@@ -2,6 +2,7 @@
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Tests.Extensions;
@@ -19,13 +20,20 @@ public class ActivityLogContractTests
 {
     private static readonly Lazy<IModel> Model = new(() =>
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql("Host=localhost;Database=activitylog-contract-test")
-            .Options;
-
-        using var context = new AppDbContext(options);
+        using var context = CreateContext();
         return context.Model;
     });
+
+    // Never connects: the model, its snapshot and the differ are all in memory.
+    private static AppDbContext CreateContext()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql("Host=localhost;Database=activitylog-contract-test")
+            .UseTriggerMigrations()
+            .Options;
+
+        return new AppDbContext(options);
+    }
 
     private static readonly string[] TablesWithUpdateTriggers =
     [
@@ -125,6 +133,39 @@ public class ActivityLogContractTests
         var earlyReturnAt = function.IndexOf(earlyReturn, StringComparison.Ordinal);
         Assert.True(earlyReturnAt >= 0, $"The update function for {table} must filter out updates that are not logged.");
         Assert.True(earlyReturnAt < function.IndexOf("INSERT INTO dbo.activitylog", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Annotation_IsTheScriptVersionOfTheTable_AndReachesTheModelDiffer()
+    {
+        using var context = CreateContext();
+        var relationalModel = context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
+
+        foreach (var table in ActivityLogTriggerScripts.Tables)
+        {
+            var version = ActivityLogTriggerScripts.ScriptVersion("dbo", table);
+            Assert.Matches("^[0-9a-f]{16}$", version);
+
+            var entityType = Model.Value.GetEntityTypes().Single(t => t.GetTableName() == table && t.GetSchema() == "dbo");
+            Assert.Equal(version, entityType.GetActivityLogVersion());
+
+            // The differ compares tables, so the value must also be on the table. Without it,
+            // dotnet ef migrations add scaffolds nothing when a script changes.
+            var relationalTable = relationalModel.FindTable(table, "dbo");
+            Assert.NotNull(relationalTable);
+            Assert.Equal(version, relationalTable!.FindAnnotation(ActivityLogExtensions.AnnotationName)?.Value);
+        }
+    }
+
+    [Fact]
+    public void Model_HasNoPendingChanges()
+    {
+        using var context = CreateContext();
+
+        Assert.False(
+            context.Database.HasPendingModelChanges(),
+            "The model differs from the last migration. If a script in ActivityLogTriggerScripts was edited, " +
+            "run dotnet ef migrations add: it scaffolds the AlterTable that re-emits the scripts.");
     }
 
     [Fact]

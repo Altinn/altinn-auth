@@ -1,4 +1,6 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Utils;
+﻿using System.Security.Cryptography;
+using System.Text;
+using Altinn.AccessMgmt.PersistenceEF.Utils;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 
@@ -22,6 +24,11 @@ namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 /// before any of these triggers fire.</item>
 /// <item>Every function no-ops until <c>dbo.activitylog</c> exists, so replaying old migrations
 /// on a fresh database cannot fail on data operations that run before the activity log migration.</item>
+/// <item>The scripts are not versioned: every migration that touches a table emits the current
+/// text, including the original activity log migration, which runs before later columns exist when
+/// a fresh database is built. A column added after that migration must be read through
+/// <c>to_jsonb(OLD)</c>/<c>to_jsonb(NEW)</c>, never as <c>OLD.column</c>/<c>NEW.column</c>, so the
+/// function also works before the column exists and after a rollback past it.</item>
 /// </list>
 /// </remarks>
 public static class ActivityLogTriggerScripts
@@ -39,6 +46,20 @@ public static class ActivityLogTriggerScripts
         }
 
         return scripts;
+    }
+
+    /// <summary>
+    /// Identifies the current text of a table's trigger scripts. <see cref="ActivityLogExtensions.EnableActivityLog"/>
+    /// stores it on the entity, so any edit to the scripts changes the model and the next migration
+    /// re-emits them for that table.
+    /// </summary>
+    public static string ScriptVersion(string schema, string table)
+    {
+        // The scripts are raw string literals, so their line endings follow the checkout.
+        // Normalised here, or a Windows checkout and CI would disagree on the model.
+        var text = string.Join('\n', ForTable(schema, table)).ReplaceLineEndings("\n");
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
     }
 
     /// <summary>
