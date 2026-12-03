@@ -169,7 +169,7 @@ export class AccessManagementFrontPage {
     ).toBeVisible();
   }
 
-  /** The "Slett fullmakt for {{pakke}}" button on a user's detail page. */
+  /** The "Slett fullmakt for {{pakke/tjeneste}}" button on a user's detail page. */
   slettFullmaktKnapp(packageName: string): Locator {
     return this.page.getByRole('button', {
       name: withPoaObject(this.texts.common.delete_poa_for, packageName),
@@ -186,7 +186,7 @@ export class AccessManagementFrontPage {
   }
 
   async userCanDeleteEnkelttjeneste(resourceName: string) {
-    await expect(this.page.getByRole('button', { name: 'Slett ' + resourceName })).toBeVisible();
+    await expect(this.slettFullmaktKnapp(resourceName)).toBeVisible();
   }
 
   async expectUserToHaveEnkelttjeneste(tjenesteNavn: string) {
@@ -198,10 +198,7 @@ export class AccessManagementFrontPage {
   }
 
   async clickSlettEnkelttjeneste(resourceName: string) {
-    await this.page
-      .getByRole('button', { name: 'Slett ' + resourceName })
-      .first()
-      .click();
+    await this.slettFullmaktKnapp(resourceName).click();
   }
 
   async clickGiFullmaktForTilgangspakke(packageName: string) {
