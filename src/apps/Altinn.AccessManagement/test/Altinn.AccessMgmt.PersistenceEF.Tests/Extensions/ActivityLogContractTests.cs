@@ -92,6 +92,42 @@ public class ActivityLogContractTests
     }
 
     [Fact]
+    public void TriggerDefinitions_HaveNoConditionSoTheyNeverNeedReplacing()
+    {
+        // A trigger is created only if it does not exist, so a changed definition would never reach
+        // an existing database. Which updates are logged is decided by the function instead.
+        foreach (var table in ActivityLogTriggerScripts.Tables)
+        {
+            var triggers = ActivityLogTriggerScripts.ForTable("dbo", table)
+                .Where(s => !s.StartsWith("CREATE OR REPLACE FUNCTION", StringComparison.Ordinal))
+                .ToList();
+
+            Assert.NotEmpty(triggers);
+            Assert.All(triggers, trigger =>
+            {
+                Assert.DoesNotContain("WHEN", trigger, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("OLD.", trigger, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("NEW.", trigger, StringComparison.OrdinalIgnoreCase);
+            });
+        }
+    }
+
+    [Theory]
+    [InlineData("assignmentinstance", "IF OLD.assignmentid IS NOT DISTINCT FROM NEW.assignmentid THEN RETURN NULL; END IF;")]
+    [InlineData("requestassignmentpackage", "IF OLD.status IS NOT DISTINCT FROM NEW.status THEN RETURN NULL; END IF;")]
+    [InlineData("requestassignmentresource", "IF NOT v_status_changed AND to_jsonb(OLD)->'requestedrightkeys' IS NOT DISTINCT FROM to_jsonb(NEW)->'requestedrightkeys' THEN RETURN NULL; END IF;")]
+    public void UpdateFunctions_ReturnBeforeLoggingWhenNothingRelevantChanged(string table, string earlyReturn)
+    {
+        var function = Assert.Single(
+            ActivityLogTriggerScripts.ForTable("dbo", table),
+            s => s.StartsWith($"CREATE OR REPLACE FUNCTION dbo.activitylog_{table}_update_fn()", StringComparison.Ordinal));
+
+        var earlyReturnAt = function.IndexOf(earlyReturn, StringComparison.Ordinal);
+        Assert.True(earlyReturnAt >= 0, $"The update function for {table} must filter out updates that are not logged.");
+        Assert.True(earlyReturnAt < function.IndexOf("INSERT INTO dbo.activitylog", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ForTable_UnknownTableOrSchema_Throws()
     {
         Assert.Throws<InvalidOperationException>(() => ActivityLogTriggerScripts.ForTable("dbo", "entity"));

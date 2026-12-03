@@ -53,10 +53,14 @@ public static class ActivityLogTriggerScripts
     // history row for the parent and log NULL parties. Deferral moves the lookup past that
     // window; the session_audit_context temp table (ON COMMIT DROP) is still alive when
     // deferred triggers fire.
-    private static string CreateTrigger(string table, string op, string? when = null) => $"""
+    //
+    // A trigger is created only if it does not exist and is never replaced, so its definition must
+    // not change: it has no WHEN condition and names no columns. Which updates are logged is decided
+    // by the function, which is replaced every time the scripts are emitted.
+    private static string CreateTrigger(string table, string op) => $"""
         DO $$ BEGIN IF NOT EXISTS (SELECT * FROM pg_trigger t WHERE t.tgname ILIKE 'activitylog_{table}_{op}_trg' AND t.tgrelid = to_regclass('dbo.{table}')) THEN
         CREATE {(op == "delete" ? "CONSTRAINT " : string.Empty)}TRIGGER activitylog_{table}_{op}_trg AFTER {op.ToUpperInvariant()} ON dbo.{table}
-        {(op == "delete" ? "DEFERRABLE INITIALLY DEFERRED " : string.Empty)}FOR EACH ROW {(when is null ? string.Empty : when + " ")}EXECUTE FUNCTION dbo.activitylog_{table}_{op}_fn();
+        {(op == "delete" ? "DEFERRABLE INITIALLY DEFERRED " : string.Empty)}FOR EACH ROW EXECUTE FUNCTION dbo.activitylog_{table}_{op}_fn();
         END IF; END $$;
         """;
 
@@ -88,7 +92,7 @@ public static class ActivityLogTriggerScripts
             AssignmentInstanceInsertFn,
             CreateTrigger("assignmentinstance", "insert"),
             AssignmentInstanceUpdateFn,
-            CreateTrigger("assignmentinstance", "update", "WHEN (OLD.assignmentid IS DISTINCT FROM NEW.assignmentid)"),
+            CreateTrigger("assignmentinstance", "update"),
             AssignmentInstanceDeleteFn,
             CreateTrigger("assignmentinstance", "delete"),
         ],
@@ -125,7 +129,7 @@ public static class ActivityLogTriggerScripts
             RequestAssignmentPackageInsertFn,
             CreateTrigger("requestassignmentpackage", "insert"),
             RequestAssignmentPackageUpdateFn,
-            CreateTrigger("requestassignmentpackage", "update", "WHEN (OLD.status IS DISTINCT FROM NEW.status)"),
+            CreateTrigger("requestassignmentpackage", "update"),
             RequestAssignmentPackageDeleteFn,
             CreateTrigger("requestassignmentpackage", "delete"),
         ],
@@ -134,7 +138,7 @@ public static class ActivityLogTriggerScripts
             RequestAssignmentResourceInsertFn,
             CreateTrigger("requestassignmentresource", "insert"),
             RequestAssignmentResourceUpdateFn,
-            CreateTrigger("requestassignmentresource", "update", "WHEN (OLD.status IS DISTINCT FROM NEW.status OR to_jsonb(OLD)->'requestedrightkeys' IS DISTINCT FROM to_jsonb(NEW)->'requestedrightkeys')"),
+            CreateTrigger("requestassignmentresource", "update"),
             RequestAssignmentResourceDeleteFn,
             CreateTrigger("requestassignmentresource", "delete"),
         ],
@@ -345,6 +349,8 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
+        -- Only a move to another assignment is logged.
+        IF OLD.assignmentid IS NOT DISTINCT FROM NEW.assignmentid THEN RETURN NULL; END IF;
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -711,6 +717,8 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
+        -- Only a status change is logged.
+        IF OLD.status IS NOT DISTINCT FROM NEW.status THEN RETURN NULL; END IF;
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -807,13 +815,15 @@ public static class ActivityLogTriggerScripts
         v_to RECORD;
         v_status_changed boolean;
         BEGIN
-        IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         -- A status change is logged as Updated (2), as before; a change of only the requested
-        -- right keys is logged as RightsChanged (4) with both key lists in details. The keys are read
-        -- through to_jsonb(OLD/NEW), since PostgreSQL resolves every OLD/NEW field in the INSERT, even
-        -- in a CASE branch that is not taken, and requestedrightkeys does not exist on older schemas.
+        -- right keys is logged as RightsChanged (4) with both key lists in details. Nothing else is
+        -- logged. The keys are read through to_jsonb(OLD/NEW), since PostgreSQL resolves every
+        -- OLD/NEW field in a statement, even in a CASE branch that is not taken, and
+        -- requestedrightkeys does not exist on older schemas.
         -- Both key lists are always written: null keys mean the whole resource, so a JSON null is kept.
         v_status_changed := OLD.status IS DISTINCT FROM NEW.status;
+        IF NOT v_status_changed AND to_jsonb(OLD)->'requestedrightkeys' IS NOT DISTINCT FROM to_jsonb(NEW)->'requestedrightkeys' THEN RETURN NULL; END IF;
+        IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
         SELECT current_setting('app.change_operation_id', false) INTO v_operation;
