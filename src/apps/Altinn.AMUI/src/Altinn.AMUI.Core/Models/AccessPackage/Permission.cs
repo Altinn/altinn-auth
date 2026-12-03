@@ -37,6 +37,27 @@ public class Permission
     /// Reason for the permission
     /// </summary>
     public Reason Reason { get; set; }
+
+    /// <summary>
+    /// When the permission was last changed, and by whom
+    /// </summary>
+    public AuditInfo AuditInfo { get; set; }
+}
+
+/// <summary>
+/// When a permission was last changed, and by whom
+/// </summary>
+public class AuditInfo
+{
+    /// <summary>
+    /// When it was last changed
+    /// </summary>
+    public DateTimeOffset LastModified { get; set; }
+
+    /// <summary>
+    /// The party that made the last change
+    /// </summary>
+    public Entity LastModifiedBy { get; set; }
 }
 
 /// <summary>

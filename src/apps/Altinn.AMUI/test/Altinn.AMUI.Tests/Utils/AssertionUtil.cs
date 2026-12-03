@@ -383,6 +383,8 @@ namespace Altinn.AMUI.Tests.Utils
             AssertEqual(expected.Role, actual.Role);
             AssertEqual(expected.ViaRole, actual.ViaRole);
             AssertEqual(expected.Reason, actual.Reason);
+            Assert.Equal(expected.LastModified, actual.LastModified);
+            AssertEqual(expected.LastModifiedBy, actual.LastModifiedBy);
         }
 
         public static void AssertEqual(DelegationInstance expected, DelegationInstance actual)

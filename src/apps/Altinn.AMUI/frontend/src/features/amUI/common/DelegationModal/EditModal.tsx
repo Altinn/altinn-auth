@@ -21,6 +21,7 @@ export interface EditModalProps {
   ariaLabel: string;
   openWithError?: ActionError | null;
   onClose?: () => void;
+  'data-size'?: React.ComponentProps<typeof DsDialog>['data-size'];
   children?: React.ReactNode;
 }
 
@@ -28,7 +29,14 @@ export interface EditModalProps {
  * Dialog shell shared by all "edit access" modals. The caller decides what to show inside it,
  * e.g. <ResourceInfo />, <AccessPackageInfo />, <InstanceInfo />, <ScopeInfo /> or <RoleInfo />.
  */
-export const EditModal = ({ ref, ariaLabel, openWithError, onClose, children }: EditModalProps) => {
+export const EditModal = ({
+  ref,
+  ariaLabel,
+  openWithError,
+  onClose,
+  'data-size': dataSize,
+  children,
+}: EditModalProps) => {
   const { t } = useTranslation();
   const { setActionError, reset } = useDelegationModalContext();
   const ownDialogRef = useRef<HTMLDialogElement | null>(null);
@@ -51,6 +59,7 @@ export const EditModal = ({ ref, ariaLabel, openWithError, onClose, children }: 
     <DsDialog
       ref={setDialogRef}
       className={classes.modalDialog}
+      data-size={dataSize}
       closedby='any'
       onClose={(event) => {
         // To prevent the close event from bubbling up to the parent dialog when the user clicks the backdrop.

@@ -19,6 +19,7 @@ import { TechnicalErrorParagraphs } from '../../TechnicalErrorParagraphs';
 import { ValidationErrorMessage } from '../../ValidationErrorMessage';
 import type { InheritedStatusMessageType } from '../../useInheritedStatus';
 import { DelegationAction } from '../EditModal';
+import { LastModifiedInfo } from '../LastModifiedInfo';
 import { focusFirstEnabledButton, useRestoreFocusAfterSettled } from '../../RestoreFocus';
 
 import classes from './PartyInfo.module.css';
@@ -41,6 +42,11 @@ export interface PartyInfoProps {
 }
 
 const defaultActions: DelegationAction[] = [];
+
+const getActionDescriptionKey = (userHasAccess: boolean, canRevoke: boolean) => {
+  if (!userHasAccess) return 'party_info.delegate_confirmation';
+  return canRevoke ? 'party_info.revoke_confirmation' : 'party_info.access_description';
+};
 
 export const PartyInfo = ({
   party,
@@ -81,9 +87,7 @@ export const PartyInfo = ({
         ? `${t('common.org_nr')} ${formatOrgNr(party.organizationIdentifier)}`
         : undefined;
 
-  const actionDescriptionKey = userHasAccess
-    ? 'party_info.revoke_confirmation'
-    : 'party_info.delegate_confirmation';
+  const actionDescriptionKey = getActionDescriptionKey(userHasAccess, canRevoke);
 
   return (
     <div className={classes.container}>
@@ -187,6 +191,11 @@ export const PartyInfo = ({
               >
                 {t('common.give_poa')}
               </DsButton>
+            )}
+            {userHasAccess && (
+              <LastModifiedInfo
+                permissions={accessPackage.permissions?.filter((p) => p.to?.id === party.id)}
+              />
             )}
           </div>
         </>

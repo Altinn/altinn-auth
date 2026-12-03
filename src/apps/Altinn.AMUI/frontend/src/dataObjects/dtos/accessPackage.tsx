@@ -16,6 +16,8 @@ export interface Permissions {
   role: CompactRole | null;
   viaRole: CompactRole | null;
   reason: Reason;
+  lastModified?: string | null;
+  lastModifiedBy?: PartyEntity | null;
 }
 
 export interface CompactPackage {

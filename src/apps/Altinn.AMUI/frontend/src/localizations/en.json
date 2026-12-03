@@ -442,6 +442,8 @@
     "package_delegation_description": "Open an area to see which access packages it contains.",
     "name_will_receive": "<strong>{{name}}</strong> will receive:",
     "name_has_the_following": "<strong>{{name}}</strong> has the following:",
+    "last_modified_by": "Given by {{name}} ({{date}})",
+    "last_modified": "Given {{date}}",
     "name_requests_access_to": "<strong>{{name}}</strong> request:",
     "give_poa": "Give power of attorney",
     "success_message": "Power of attorney was successfully given to {{name}}",
@@ -1170,7 +1172,8 @@
   },
   "party_info": {
     "delegate_confirmation": "Do you want to grant <b>{{partyName}}</b> power of attorney for <b>{{packageName}}</b>? The user will get access to all services in the package.",
-    "revoke_confirmation": "Do you want to revoke <b>{{partyName}}</b>'s power of attorney for <b>{{packageName}}</b>? The user will lose access to all services in the package."
+    "revoke_confirmation": "Do you want to revoke <b>{{partyName}}</b>'s power of attorney for <b>{{packageName}}</b>? The user will lose access to all services in the package.",
+    "access_description": "The power of attorney gives <b>{{partyName}}</b> access to all services in <b>{{packageName}}</b>."
   },
   "package_poa_details_page": {
     "page_title": "Access package - Altinn",

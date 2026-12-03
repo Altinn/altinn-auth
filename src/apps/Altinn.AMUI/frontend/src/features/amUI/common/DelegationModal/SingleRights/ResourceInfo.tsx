@@ -22,6 +22,7 @@ import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRe
 import { getMissingAccessMessage } from '../missingAccessUtils';
 import { useRightsSection } from '../utils/useRightsSection';
 import { DelegationAction } from '../EditModal';
+import { LastModifiedInfo } from '../LastModifiedInfo';
 import { isExpiredResource } from '../../ResourceList/utils';
 import { focusFirstEnabledButton, useRestoreFocusAfterSettled } from '../../RestoreFocus';
 import { useCanRedelegateResource, useRevokeConfirmation } from '../../RevokeConfirmation';
@@ -146,10 +147,12 @@ export const ResourceInfo = ({
   const technicalErrorDetails =
     rightsMetaTechnicalErrorDetails ?? delegationCheckErrorDetails ?? actionErrorDetails;
 
+  const resourcePermissions =
+    resourceDelegations?.find((d) => d.resource.identifier === resource.identifier)?.permissions ||
+    [];
+
   const inheritedStatus = useInheritedStatusInfo({
-    permissions:
-      resourceDelegations?.find((d) => d.resource.identifier === resource.identifier)
-        ?.permissions || [],
+    permissions: resourcePermissions,
     toParty,
     fromParty,
     actingParty,
@@ -321,6 +324,7 @@ export const ResourceInfo = ({
                   {t('delegation_modal.request.delete_request')}
                 </DsButton>
               )}
+              {hasAccess && <LastModifiedInfo permissions={resourcePermissions} />}
             </div>
           </>
         )}

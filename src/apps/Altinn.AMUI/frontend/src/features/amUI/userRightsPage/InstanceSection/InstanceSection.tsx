@@ -98,6 +98,10 @@ const InstanceSectionContent = ({ isReportee = false }: { isReportee?: boolean }
             resource={selectedInstance.resource}
             instanceUrn={selectedInstance.instance.refId}
             dialogLookup={selectedInstance.dialogLookup}
+            permissions={
+              instances.find((i) => instanceRowId(i) === instanceRowId(selectedInstance))
+                ?.permissions
+            }
             availableActions={[
               ...(canGiveAccess ? [DelegationAction.DELEGATE] : []),
               DelegationAction.REVOKE,

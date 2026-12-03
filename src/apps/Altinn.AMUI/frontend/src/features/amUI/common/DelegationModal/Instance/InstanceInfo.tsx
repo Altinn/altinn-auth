@@ -13,6 +13,7 @@ import {
 } from '@/rtk/features/instanceApi';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 import type { PartyEntity } from '@/dataObjects/dtos/Party';
+import type { Permissions } from '@/dataObjects/dtos/accessPackage';
 
 import { createErrorDetails } from '../../TechnicalErrorParagraphs/TechnicalErrorParagraphs';
 import { StatusSection } from '../../StatusSection/StatusSection';
@@ -21,6 +22,7 @@ import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRe
 import { getMissingAccessMessage } from '../missingAccessUtils';
 import { useRightsSection } from '../utils/useRightsSection';
 import { DelegationAction } from '../EditModal';
+import { LastModifiedInfo } from '../LastModifiedInfo';
 import { RightsSection } from '../SingleRights/RightsSection';
 import { ResourceAlert } from '../SingleRights/ResourceAlert';
 import { ResourceInfoSkeleton } from '../SingleRights/ResourceInfoSkeleton';
@@ -36,6 +38,7 @@ export interface InstanceInfoProps {
   dialogLookup?: DialogLookup;
   toParty?: Pick<PartyEntity, 'id' | 'name' | 'type'>;
   availableActions?: DelegationAction[];
+  permissions?: Permissions[];
   onSuccess?: () => void;
 }
 
@@ -45,6 +48,7 @@ export const InstanceInfo = ({
   dialogLookup,
   toParty: toPartyProp,
   availableActions,
+  permissions,
   onSuccess,
 }: InstanceInfoProps) => {
   const { t } = useTranslation();
@@ -280,6 +284,7 @@ export const InstanceInfo = ({
                   {t('common.delete_poa')}
                 </DsButton>
               )}
+              {hasAccess && <LastModifiedInfo permissions={permissions} />}
             </div>
           </>
         )}

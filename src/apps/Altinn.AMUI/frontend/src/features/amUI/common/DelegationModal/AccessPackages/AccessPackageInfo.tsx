@@ -11,6 +11,7 @@ import type { ActionError } from '@/resources/hooks/useActionError';
 import { useAccessPackageDelegationCheck } from '../../DelegationCheck/AccessPackageDelegationCheckContext';
 import { useDelegationModalContext } from '../DelegationModalContext';
 import { DelegationAction } from '../EditModal';
+import { LastModifiedInfo } from '../LastModifiedInfo';
 import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRepresentationContext';
 import { LoadingAnimation } from '../../LoadingAnimation/LoadingAnimation';
 import type { ExtendedAccessPackage } from '../../AccessPackageList/useAreaPackageList';
@@ -218,6 +219,7 @@ export const AccessPackageInfo = ({ accessPackage, availableActions = [] }: Pack
                   {t('common.request_poa')}
                 </DsButton>
               ))}
+            {userHasPackage && <LastModifiedInfo permissions={delegationAccess.permissions} />}
           </div>
         </>
       )}

@@ -269,6 +269,7 @@ export const InstanceDetailPageContent = () => {
         <EditModal
           ref={modalRef}
           ariaLabel={t('delegation_modal.aria_label.instance')}
+          data-size='sm'
           openWithError={actionError}
           onClose={() => {
             // Restore focus synchronously to the row that opened the modal before clearing state.
@@ -285,6 +286,9 @@ export const InstanceDetailPageContent = () => {
             instanceUrn={instanceUrn}
             toParty={selectedUser}
             availableActions={selectedUserAvailableActions}
+            permissions={instanceDelegations
+              .flatMap((d) => d.permissions)
+              .filter((p) => p.to?.id === selectedUser?.id)}
             onSuccess={
               selectedUserMode === 'delegate' ? () => modalRef.current?.close() : undefined
             }

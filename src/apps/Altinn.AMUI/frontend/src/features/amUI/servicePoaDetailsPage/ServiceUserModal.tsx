@@ -47,6 +47,7 @@ export const ServiceUserModal = ({
     <DsDialog
       ref={ref}
       className={classes.modalDialog}
+      data-size='sm'
       closedby='any'
       onClose={(event) => {
         // To prevent the close event from bubbling up to the parent dialog when the user clicks the backdrop.

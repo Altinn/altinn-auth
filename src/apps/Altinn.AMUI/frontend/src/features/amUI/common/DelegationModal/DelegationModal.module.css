@@ -7,3 +7,7 @@
 .triggerButton {
   width: fit-content;
 }
+
+.lastModified {
+  color: var(--ds-color-neutral-text-subtle);
+}

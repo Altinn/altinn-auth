@@ -435,6 +435,8 @@
     "package_delegation_description": "Åpne et område for å se hvilke tilgangspakker det inneholder.",
     "name_will_receive": "<strong>{{name}}</strong> vil få:",
     "name_has_the_following": "<strong>{{name}}</strong> har:",
+    "last_modified_by": "Gitt av {{name}} ({{date}})",
+    "last_modified": "Gitt {{date}}",
     "name_requests_access_to": "<strong>{{name}}</strong> ber om:",
     "give_poa": "Gi fullmakt",
     "success_message": "Fullmakt gitt til {{name}}",
@@ -1162,7 +1164,8 @@
   },
   "party_info": {
     "delegate_confirmation": "Ønsker du å gi <b>{{partyName}}</b> fullmakt til <b>{{packageName}}</b>? Brukeren vil få tilgang til alle tjenestene i pakken.",
-    "revoke_confirmation": "Ønsker du å slette fullmakten til <b>{{partyName}}</b> for <b>{{packageName}}</b>? Brukeren vil miste tilgang til alle tjenestene i pakken."
+    "revoke_confirmation": "Ønsker du å slette fullmakten til <b>{{partyName}}</b> for <b>{{packageName}}</b>? Brukeren vil miste tilgang til alle tjenestene i pakken.",
+    "access_description": "Fullmakten gir <b>{{partyName}}</b> tilgang til alle tjenestene i <b>{{packageName}}</b>."
   },
   "package_poa_details_page": {
     "page_title": "Tilgangspakke - Altinn",

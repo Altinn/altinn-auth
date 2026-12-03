@@ -57,7 +57,16 @@
             "code": "rettighetshaver",
             "children": null
           },
-          "viaRole": null
+          "viaRole": null,
+          "auditInfo": {
+            "lastModified": "2026-04-01T10:15:00+00:00",
+            "lastModifiedBy": {
+              "id": "4c3b4909-eb17-45d5-bde1-256e065e196a",
+              "name": "Siri Slemdal",
+              "type": "Person",
+              "variant": "Person"
+            }
+          }
         }
       ]
     },
