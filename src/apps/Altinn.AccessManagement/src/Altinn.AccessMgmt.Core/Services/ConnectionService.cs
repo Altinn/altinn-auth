@@ -596,7 +596,7 @@ public partial class ConnectionService(
             return await AddPackage(fromId, toId, package.Id, "package", configureConnection, cancellationToken);
         }
 
-        package = null; // TryGetByUrn returned false, so we shouldn't use it's return value
+        package = null; // TryGetByUrn returned false, so we shouldn't use its return value
         var problem = ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
         Debug.Assert(problem is not null); // PackageExists produces error since package is null
         return problem;
