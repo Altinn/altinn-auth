@@ -26,7 +26,7 @@ public static class BankruptcyEstateNotificationTexts
     /// Maps a language code from the user's profile (<c>nb</c>, <c>nn</c> or <c>en</c>) to a
     /// <see cref="NotificationLanguage"/>. Anything else, including a missing profile, gives bokmål.
     /// </summary>
-    public static NotificationLanguage FromLanguageCode(string languageCode) =>
+    public static NotificationLanguage FromLanguageCode(string? languageCode) =>
         languageCode?.Trim().ToLowerInvariant() switch
         {
             "nn" => NotificationLanguage.Nynorsk,
@@ -83,7 +83,7 @@ public static class BankruptcyEstateNotificationTexts
     /// <summary>
     /// Varsel 2: the bostyrer has a new estate in the ER import, and the recipient has been given access to it.
     /// </summary>
-    public static (string Subject, string Body) EstateAccessAdded(NotificationLanguage language, string bostyrer, string orgNumber, string estateName)
+    public static (string Subject, string Body) EstateAccessAdded(NotificationLanguage language, string bostyrer, string? orgNumber, string estateName)
     {
         var name = Encode(bostyrer);
         var estate = $"{Encode(orgNumber)} - {Encode(estateName)}";
@@ -158,7 +158,7 @@ public static class BankruptcyEstateNotificationTexts
     /// Varsel 3, from the ER import: the bostyrer is no longer bostyrer for an estate, so the recipient has lost
     /// access to it.
     /// </summary>
-    public static (string Subject, string Body) EstateAccessRemoved(NotificationLanguage language, string bostyrer, string orgNumber, string estateName)
+    public static (string Subject, string Body) EstateAccessRemoved(NotificationLanguage language, string bostyrer, string? orgNumber, string estateName)
     {
         var name = Encode(bostyrer);
         var estate = $"{Encode(orgNumber)} - {Encode(estateName)}";
@@ -216,7 +216,7 @@ public static class BankruptcyEstateNotificationTexts
     /// Escapes the characters that have a meaning in HTML. Unlike <c>WebUtility.HtmlEncode</c> it keeps letters such
     /// as æ, ø and å as they are.
     /// </summary>
-    private static string Encode(string value) =>
+    private static string Encode(string? value) =>
         (value ?? string.Empty)
             .Replace("&", "&amp;")
             .Replace("<", "&lt;")

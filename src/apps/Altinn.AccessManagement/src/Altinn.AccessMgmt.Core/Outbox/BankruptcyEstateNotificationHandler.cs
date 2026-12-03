@@ -117,12 +117,18 @@ public abstract class BankruptcyEstateNotificationHandler(
     /// <param name="party">The estate administrator party (bostyrer).</param>
     /// <param name="estate">The estate, for the notifications about a single estate; otherwise null.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    protected abstract Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity estate, CancellationToken cancellationToken);
+    protected abstract Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity? estate, CancellationToken cancellationToken);
 
     /// <summary>
     /// The database context, for the subclasses that read more than the entities.
     /// </summary>
     protected AppDbContext Db => db;
+
+    /// <summary>
+    /// The estate of a notification about a single estate, which always carries one.
+    /// </summary>
+    protected static Entity RequireEstate(Entity? estate) =>
+        estate ?? throw new InvalidOperationException("The notification is about an estate, but the message has no estate.");
 
     /// <summary>
     /// The language in the recipient's profile, or bokmål if the profile cannot be read.
@@ -159,7 +165,7 @@ public class BankruptcyEstateAdministratorAddedNotificationHandler(
     protected override string HandlerName => BankruptcyEstateNotification.AdministratorAddedHandler;
 
     /// <inheritdoc />
-    protected override async Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity estate, CancellationToken cancellationToken)
+    protected override async Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity? estate, CancellationToken cancellationToken)
     {
         var count = await BankruptcyEstateDelegationService.ActiveBankruptcyEstateIds(Db, party.Id).CountAsync(cancellationToken);
         return BankruptcyEstateNotificationTexts.AdministratorAdded(language, party.Name, count);
@@ -179,7 +185,7 @@ public class BankruptcyEstateAdministratorRemovedNotificationHandler(
     protected override string HandlerName => BankruptcyEstateNotification.AdministratorRemovedHandler;
 
     /// <inheritdoc />
-    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity estate, CancellationToken cancellationToken) =>
+    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity? estate, CancellationToken cancellationToken) =>
         Task.FromResult(BankruptcyEstateNotificationTexts.AdministratorRemoved(language, party.Name));
 }
 
@@ -196,8 +202,8 @@ public class BankruptcyEstateAccessAddedNotificationHandler(
     protected override string HandlerName => BankruptcyEstateNotification.EstateAccessAddedHandler;
 
     /// <inheritdoc />
-    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity estate, CancellationToken cancellationToken) =>
-        Task.FromResult(BankruptcyEstateNotificationTexts.EstateAccessAdded(language, party.Name, estate.OrganizationIdentifier, estate.Name));
+    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity? estate, CancellationToken cancellationToken) =>
+        Task.FromResult(BankruptcyEstateNotificationTexts.EstateAccessAdded(language, party.Name, RequireEstate(estate).OrganizationIdentifier, RequireEstate(estate).Name));
 }
 
 /// <summary>
@@ -213,6 +219,6 @@ public class BankruptcyEstateAccessRemovedNotificationHandler(
     protected override string HandlerName => BankruptcyEstateNotification.EstateAccessRemovedHandler;
 
     /// <inheritdoc />
-    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity estate, CancellationToken cancellationToken) =>
-        Task.FromResult(BankruptcyEstateNotificationTexts.EstateAccessRemoved(language, party.Name, estate.OrganizationIdentifier, estate.Name));
+    protected override Task<(string Subject, string Body)> CreateText(NotificationLanguage language, Entity party, Entity? estate, CancellationToken cancellationToken) =>
+        Task.FromResult(BankruptcyEstateNotificationTexts.EstateAccessRemoved(language, party.Name, RequireEstate(estate).OrganizationIdentifier, RequireEstate(estate).Name));
 }
