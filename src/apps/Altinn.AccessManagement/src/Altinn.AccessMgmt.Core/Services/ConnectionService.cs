@@ -113,6 +113,9 @@ public partial class ConnectionService(
             return problem;
         }
 
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
+
         var existingAssignment = await dbContext.Assignments
             .AsNoTracking()
             .Where(e => e.FromId == from.Id)
@@ -679,6 +682,9 @@ public partial class ConnectionService(
             return problem;
         }
 
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
+
         var connection = await Get(fromId, fromId, toId, configureConnections: configureConnection, cancellationToken: cancellationToken);
         if (!connection.IsSuccess)
         {
@@ -786,6 +792,11 @@ public partial class ConnectionService(
 
     public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<Guid>? packageIds = null, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
+        if (auditAccessor.AuditValues is null)
+        {
+            throw new InvalidOperationException("Audit values are required for delegation checks.");
+        }
+
         var assignablePackages = await dbContext.GetAssignableAccessPackages(
             party,
             auditAccessor.AuditValues.ChangedBy,
@@ -999,7 +1010,15 @@ public partial class ConnectionService(
     /// <inheritdoc/>
     public async Task<Result<IEnumerable<RoleDtoCheck>>> RoleDelegationCheck(Guid party, Guid? toId = null, bool toIsMainAdminForFrom = false, CancellationToken cancellationToken = default)
     {
-        toId = toId ?? auditAccessor.AuditValues.ChangedBy;
+        if (toId is null)
+        {
+            if (auditAccessor.AuditValues is null)
+            {
+                throw new InvalidOperationException("Audit values are required for delegation checks.");
+            }
+
+            toId = auditAccessor.AuditValues.ChangedBy;
+        }
 
         var results = await dbContext.GetRolesForResourceDelegationCheck(
             fromId: party,
@@ -1849,6 +1868,9 @@ public partial class ConnectionService(
             return problem;
         }
 
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
+
         // If from and to are different entities, this is a connection between an old SI and a new SI_EMAIL for self-registration, which is allowed.
         // If from and to are the same entity, this is a self-registration of a role to the user itself, which is also allowed for the new sub variants EDU and EMAIL.
         // Any other scenario is not valid for self-registration, so we check accordingly.
@@ -2619,6 +2641,9 @@ public partial class ConnectionService
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         // Validate roleId if proveder is not Altinn 2 then the assignmnet is not alowed to be removed
         var role = await dbContext.Roles
