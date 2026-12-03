@@ -47,12 +47,12 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<AccessPackage> GetAccessPackageById(string languageCode, Guid packageId)
+        public async Task<AccessPackage> GetAccessPackageById(string languageCode, Guid packageId, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"meta/info/accesspackages/package/{packageId}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
@@ -60,12 +60,12 @@ namespace Altinn.AMUI.Integration.Clients
             }
             else if (response.StatusCode == HttpStatusCode.OK)
             {
-                string responseContent = await response.Content.ReadAsStringAsync();
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 return JsonSerializer.Deserialize<AccessPackage>(responseContent, _serializerOptions);
             }
             else
             {
-                string responseContent = await response.Content.ReadAsStringAsync();
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
 
                 throw new HttpStatusException(
                     "StatusError",
@@ -76,7 +76,7 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<SearchObject<AccessPackage>>> GetAccessPackageSearchMatches(string languageCode, string searchString, string typeName, IEnumerable<string> resourceProviderCodes = null)
+        public async Task<IEnumerable<SearchObject<AccessPackage>>> GetAccessPackageSearchMatches(string languageCode, string searchString, string typeName, IEnumerable<string> resourceProviderCodes = null, CancellationToken cancellationToken = default)
         {
             string safeSearchTerm = Uri.EscapeDataString(searchString ?? string.Empty);
             string endpointUrl = $"meta/info/accesspackages/search/?term={safeSearchTerm}&searchInResources=true";
@@ -93,7 +93,7 @@ namespace Altinn.AMUI.Integration.Clients
 
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
 
             if (response.StatusCode == HttpStatusCode.NoContent)
             {
@@ -101,12 +101,12 @@ namespace Altinn.AMUI.Integration.Clients
             }
             else if (response.StatusCode == HttpStatusCode.OK)
             {
-                string responseContent = await response.Content.ReadAsStringAsync();
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 return JsonSerializer.Deserialize<IEnumerable<SearchObject<AccessPackage>>>(responseContent, _serializerOptions);
             }
             else
             {
-                string responseContent = await response.Content.ReadAsStringAsync();
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
                 throw new HttpStatusException(
                     "StatusError",
                     responseContent,
@@ -116,31 +116,31 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<PaginatedResult<PackagePermission>> GetAccessPackageAccesses(Guid party, Guid? to, Guid? from, string languageCode)
+        public async Task<PaginatedResult<PackagePermission>> GetAccessPackageAccesses(Guid party, Guid? to, Guid? from, string languageCode, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/accesspackages?party={party}&to={to}&from={from}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
-            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, languageCode: languageCode);
+            HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
 
             return await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<PackagePermission>>(response);
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> CreateAccessPackageDelegation(Guid party, Guid to, Guid from, string packageId)
+        public async Task<HttpResponseMessage> CreateAccessPackageDelegation(Guid party, Guid to, Guid from, string packageId, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/accesspackages?party={party}&to={to}&from={from}&packageId={packageId}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-            var httpResponse = await _client.PostAsync(token, endpointUrl, null);
+            var httpResponse = await _client.PostAsync(token, endpointUrl, null, cancellationToken);
             return httpResponse;
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RevokeAccessPackage(Guid from, Guid to, Guid party, string packageId)
+        public async Task<HttpResponseMessage> RevokeAccessPackage(Guid from, Guid to, Guid party, string packageId, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/connections/accesspackages?party={party}&to={to}&from={from}&packageId={packageId}";
             string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
-            HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl);
+            HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, cancellationToken);
 
             if (response.IsSuccessStatusCode)
             {
@@ -152,17 +152,17 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<PaginatedResult<DelegationCheck>> AccessPackageDelegationCheck(Guid party)
+        public async Task<PaginatedResult<DelegationCheck>> AccessPackageDelegationCheck(Guid party, CancellationToken cancellationToken = default)
         {
             try
             {
                 string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
                 string endpointUrl = $"enduser/connections/accesspackages/delegationcheck?party={party}";
-                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl);
-                var resString = await response.Content.ReadAsStringAsync();
+                HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, cancellationToken);
+                var resString = await response.Content.ReadAsStringAsync(cancellationToken);
                 return await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<DelegationCheck>>(response);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "AccessManagement.UI // AccessPackageClient // AccessPackageDelegationCheck // Exception");
                 throw;

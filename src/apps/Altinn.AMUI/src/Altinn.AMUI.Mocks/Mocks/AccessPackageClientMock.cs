@@ -36,7 +36,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<IEnumerable<SearchObject<AccessPackage>>> GetAccessPackageSearchMatches(string languageCode, string searchString, string typeName, IEnumerable<string> resourceProviderCodes = null)
+        public Task<IEnumerable<SearchObject<AccessPackage>>> GetAccessPackageSearchMatches(string languageCode, string searchString, string typeName, IEnumerable<string> resourceProviderCodes = null, CancellationToken cancellationToken = default)
         {
 
             IEnumerable<SearchObject<AccessPackage>> searchResults = Util.GetMockData<IEnumerable<SearchObject<AccessPackage>>>($"{dataFolder}/AccessPackage/packages.json");
@@ -50,7 +50,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<PaginatedResult<PackagePermission>> GetAccessPackageAccesses(Guid party, Guid? to, Guid? from, string languageCode)
+        public async Task<PaginatedResult<PackagePermission>> GetAccessPackageAccesses(Guid party, Guid? to, Guid? from, string languageCode, CancellationToken cancellationToken = default)
         {
             Util.ThrowExceptionIfTriggerParty(from.ToString());
 
@@ -66,7 +66,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<HttpResponseMessage> CreateAccessPackageDelegation(Guid party, Guid to, Guid from, string packageId)
+        public Task<HttpResponseMessage> CreateAccessPackageDelegation(Guid party, Guid to, Guid from, string packageId, CancellationToken cancellationToken = default)
         {
             Util.ThrowExceptionIfTriggerParty(party.ToString());
 
@@ -148,7 +148,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<HttpResponseMessage> RevokeAccessPackage(Guid from, Guid to, Guid party, string packageId)
+        public async Task<HttpResponseMessage> RevokeAccessPackage(Guid from, Guid to, Guid party, string packageId, CancellationToken cancellationToken = default)
         {
             string dataPath = Path.Combine(dataFolder, "AccessPackage", "RevokeDelegation");
 
@@ -161,7 +161,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<PaginatedResult<DelegationCheck>> AccessPackageDelegationCheck(Guid party)
+        public async Task<PaginatedResult<DelegationCheck>> AccessPackageDelegationCheck(Guid party, CancellationToken cancellationToken = default)
         {
             // Special GUID triggers backend style error for tests
             if (party == Guid.Parse("00000000-0000-0000-0000-00000000DEAD"))
@@ -183,7 +183,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public Task<AccessPackage> GetAccessPackageById(string languageCode, Guid packageId)
+        public Task<AccessPackage> GetAccessPackageById(string languageCode, Guid packageId, CancellationToken cancellationToken = default)
         {
             // Trigger internal server error
             if (packageId.Equals(new Guid("d98ac728-d127-4a4c-96e1-738f856e5332")))

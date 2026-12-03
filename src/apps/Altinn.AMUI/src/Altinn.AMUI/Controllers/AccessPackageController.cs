@@ -39,16 +39,17 @@ namespace Altinn.AMUI.Controllers
         /// <param name="searchString">SearchString (mapped to term).</param>
         /// <param name="typeName">Package type name (e.g. organisasjon, person).</param>
         /// <param name="resourceProviderCode">Service owner org codes. Only packages with resources from these service owners are returned.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>All search results, sorted into areas</returns>
         [HttpGet]
         [Authorize]
         [Route("search")]
-        public async Task<ActionResult<List<AccessAreaFE>>> Search([FromQuery] string searchString, [FromQuery] string typeName = null, [FromQuery] List<string> resourceProviderCode = null)
+        public async Task<ActionResult<List<AccessAreaFE>>> Search([FromQuery] string searchString, [FromQuery] string typeName = null, [FromQuery] List<string> resourceProviderCode = null, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                return await _accessPackageService.GetSearch(languageCode, searchString, typeName, resourceProviderCode);
+                return await _accessPackageService.GetSearch(languageCode, searchString, typeName, resourceProviderCode, cancellationToken);
             }
             catch (HttpStatusException ex)
             {
@@ -65,11 +66,15 @@ namespace Altinn.AMUI.Controllers
         /// <summary>
         ///     Get all access package accesses granted to or from someone (one or more of the two must be specified)
         /// </summary>
+        /// <param name="party">The uuid of the party that is asking for the accesses</param>
+        /// <param name="from">The uuid of the party the accesses have been granted from</param>
+        /// <param name="to">The uuid of the party the accesses have been granted to</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A dictionary of lists (sorted by access area-id) containing all access package delegations that the right holder has on behalf of the specified right owner</returns>
         [HttpGet]
         [Authorize]
         [Route("delegations/")]
-        public async Task<ActionResult<Dictionary<Guid, List<PackagePermissionFE>>>> GetDelegations([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to)
+        public async Task<ActionResult<Dictionary<Guid, List<PackagePermissionFE>>>> GetDelegations([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -84,7 +89,7 @@ namespace Altinn.AMUI.Controllers
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                return await _accessPackageService.GetDelegations(party, to, from, languageCode);
+                return await _accessPackageService.GetDelegations(party, to, from, languageCode, cancellationToken);
             }
             catch (HttpStatusException ex)
             {
@@ -96,7 +101,7 @@ namespace Altinn.AMUI.Controllers
                 string responseContent = ex.Message;
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)ex.StatusCode, "Unexpected HttpStatus response", detail: responseContent));
             }
-            catch
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, 500, "Unexpected exception occurred during fetching of access package delegations"));
             }
@@ -105,11 +110,16 @@ namespace Altinn.AMUI.Controllers
         /// <summary>
         ///     Get a single access package and its permissions
         /// </summary>
+        /// <param name="party">The uuid of the party that is asking for the accesses</param>
+        /// <param name="from">The uuid of the party the accesses have been granted from</param>
+        /// <param name="to">The uuid of the party the accesses have been granted to</param>
+        /// <param name="packageId">The id of the access package</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The package and its permissions</returns>
         [HttpGet]
         [Authorize]
         [Route("permission/{packageId}")]
-        public async Task<ActionResult<AccessPackageFE>> GetSinglePackagePermission([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, [FromRoute] Guid packageId)
+        public async Task<ActionResult<AccessPackageFE>> GetSinglePackagePermission([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, [FromRoute] Guid packageId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -124,7 +134,7 @@ namespace Altinn.AMUI.Controllers
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
             try
             {
-                var result = await _accessPackageService.GetSinglePackagePermission(party, to, from, packageId, languageCode);
+                var result = await _accessPackageService.GetSinglePackagePermission(party, to, from, packageId, languageCode, cancellationToken);
                 if (result == null)
                 {
                     return NotFound();
@@ -151,12 +161,13 @@ namespace Altinn.AMUI.Controllers
         /// <param name="to">The id of the right holder that will receive the access</param>
         /// <param name="from">The id of the party that the rightholder will be granted access on behalf of</param>
         /// <param name="packageId">The id of the package to be delegated</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpPost]
         [Authorize]
         [Route("delegations")]
-        public async Task<ActionResult> CreateAccessPackageDelegation([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] Guid from, [FromQuery] string packageId)
+        public async Task<ActionResult> CreateAccessPackageDelegation([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] Guid from, [FromQuery] string packageId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -165,13 +176,13 @@ namespace Altinn.AMUI.Controllers
 
             try
             {
-                HttpResponseMessage response = await _accessPackageService.CreateDelegation(party, to, from, packageId);
+                HttpResponseMessage response = await _accessPackageService.CreateDelegation(party, to, from, packageId, cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {
-                    return Ok(await response.Content.ReadAsStringAsync());
+                    return Ok(await response.Content.ReadAsStringAsync(cancellationToken));
                 }
 
-                var content = await response.Content.ReadFromJsonAsync<AltinnProblemDetails>();
+                var content = await response.Content.ReadFromJsonAsync<AltinnProblemDetails>(cancellationToken);
 
                 if (content?.Extensions is { } extensions &&
                     extensions.TryGetValue("validationErrors", out var validationErrorsObj) &&
@@ -193,7 +204,7 @@ namespace Altinn.AMUI.Controllers
 
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)response.StatusCode, "Unexpected exception occurred during access package delegation"));
             }
-            catch
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, 500, "Unexpected exception occurred during access package delegation"));
             }
@@ -218,13 +229,14 @@ namespace Altinn.AMUI.Controllers
         /// <param name="to">The right holder that has been granted access to the resource. Provided on urn format</param>
         /// <param name="party">The party that is performing the action (must be equal to either to or from)</param>
         /// <param name="packageId">The identifier of the access package that is to be revoked</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <response code="204">No Content</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
         [Authorize]
         [Route("delegations")]
-        public async Task<ActionResult> RevokeAccessPackageAccess([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string packageId)
+        public async Task<ActionResult> RevokeAccessPackageAccess([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string packageId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid || (party != to && party != from))
             {
@@ -239,7 +251,7 @@ namespace Altinn.AMUI.Controllers
             try
             {
                 // Never return the downstream response: serialized, it includes the user's token.
-                await _accessPackageService.RevokeAccessPackage(from, to, party, packageId);
+                await _accessPackageService.RevokeAccessPackage(from, to, party, packageId, cancellationToken);
                 return NoContent();
             }
             catch (HttpStatusException ex)
@@ -257,11 +269,13 @@ namespace Altinn.AMUI.Controllers
         /// <summary>
         ///     Check if packages can be delegated on behalf of a party
         /// </summary>
+        /// <param name="party">The uuid of the party to check delegation on behalf of</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Delegation capability for all packages</returns>
         [HttpGet]
         [Authorize]
         [Route("delegationcheck")]
-        public async Task<ActionResult<List<DelegationCheck>>> DelegationCheck([FromQuery] Guid party)
+        public async Task<ActionResult<List<DelegationCheck>>> DelegationCheck([FromQuery] Guid party, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -270,7 +284,7 @@ namespace Altinn.AMUI.Controllers
 
             try
             {
-                return await _accessPackageService.DelegationCheck(party);
+                return await _accessPackageService.DelegationCheck(party, cancellationToken);
             }
             catch (HttpStatusException ex)
             {

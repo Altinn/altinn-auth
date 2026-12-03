@@ -229,7 +229,7 @@ namespace Altinn.AMUI.Core.Services
 
             foreach (var packageId in uniquePackageIds)
             {
-                var package = await _accessPackageClient.GetAccessPackageById(languageCode, packageId);
+                var package = await _accessPackageClient.GetAccessPackageById(languageCode, packageId, cancellationToken);
                 if (package == null)
                 {
                     throw new ResourceNotFoundException($"Access package not found for ID: {packageId}");

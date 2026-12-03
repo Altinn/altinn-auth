@@ -60,7 +60,7 @@ namespace Altinn.AMUI.Core.Helpers
                 return [];
             }
 
-            var accessPackageSearchMatches = await _accessPackageClient.GetAccessPackageSearchMatches(languageCode, string.Empty, null);
+            var accessPackageSearchMatches = await _accessPackageClient.GetAccessPackageSearchMatches(languageCode, string.Empty, null, cancellationToken: cancellationToken);
             List<AccessPackage> usedAccessPackages = accessPackageSearchMatches
                 .Select(x => x.Object)
                 .Where(package => accessPackageIds.Contains(package.Urn))
