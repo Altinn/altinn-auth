@@ -50,6 +50,7 @@ namespace Altinn.AMUI.Controllers
         /// <param name="includeSubunits">Whether to include delegations from the reportee's subunits (default false).</param>
         /// <param name="types">Optional comma-separated list of types to include (roles,accesspackages,singlerights,instances). Default all.</param>
         /// <param name="languageCode">Optional language code for resolved names. Falls back to the selected-language cookie, then bokmål.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A zip file, or an error status.</returns>
         [HttpGet]
         [Authorize]
@@ -58,7 +59,8 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] Guid partyUuid,
             [FromQuery] bool includeSubunits = false,
             [FromQuery] string types = null,
-            [FromQuery] string languageCode = null)
+            [FromQuery] string languageCode = null,
+            CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -97,7 +99,7 @@ namespace Altinn.AMUI.Controllers
                     ? LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext)
                     : languageCode;
 
-                DelegationExportResult result = await _delegationExportService.ExportReporteeDelegations(partyUuid, includeSubunits, typeSet, language);
+                DelegationExportResult result = await _delegationExportService.ExportReporteeDelegations(partyUuid, includeSubunits, typeSet, language, cancellationToken);
 
                 switch (result.Status)
                 {
@@ -115,7 +117,7 @@ namespace Altinn.AMUI.Controllers
                 _logger.LogError(ex, "Unexpected HTTP status from backend when exporting delegated rights for party {PartyUuid}", partyUuid);
                 return StatusCode((int)ex.StatusCode, $"Unexpected httpStatus returned from backend ({ex.Title})");
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Error exporting delegated rights for party {PartyUuid}", partyUuid);
                 return StatusCode(StatusCodes.Status500InternalServerError, "An error occurred while building the export.");

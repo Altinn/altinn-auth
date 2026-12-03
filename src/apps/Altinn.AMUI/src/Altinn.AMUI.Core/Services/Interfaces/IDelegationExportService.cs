@@ -17,7 +17,8 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <param name="includeSubunits">Whether to include delegations given from the reportee's underenheter.</param>
         /// <param name="types">The set of right types to include (roles, accesspackages, singlerights, instances). Null/empty = all.</param>
         /// <param name="languageCode">Language code for resolved names (defaults to "nb").</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A <see cref="DelegationExportResult"/> with the zip content or a failure status.</returns>
-        Task<DelegationExportResult> ExportReporteeDelegations(Guid partyUuid, bool includeSubunits, ISet<string> types, string languageCode);
+        Task<DelegationExportResult> ExportReporteeDelegations(Guid partyUuid, bool includeSubunits, ISet<string> types, string languageCode, CancellationToken cancellationToken = default);
     }
 }

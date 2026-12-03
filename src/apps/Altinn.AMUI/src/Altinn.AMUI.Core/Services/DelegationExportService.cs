@@ -46,12 +46,12 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<DelegationExportResult> ExportReporteeDelegations(Guid partyUuid, bool includeSubunits, ISet<string> types, string languageCode)
+        public async Task<DelegationExportResult> ExportReporteeDelegations(Guid partyUuid, bool includeSubunits, ISet<string> types, string languageCode, CancellationToken cancellationToken = default)
         {
             string language = string.IsNullOrWhiteSpace(languageCode) ? DefaultLanguage : languageCode;
             bool IncludeType(string type) => types == null || types.Count == 0 || types.Contains(type);
 
-            AuthorizedParty reportee = await ResolveReportee(partyUuid);
+            AuthorizedParty reportee = await ResolveReportee(partyUuid, cancellationToken);
             if (reportee == null)
             {
                 return DelegationExportResult.Fail(DelegationExportStatus.PartyNotFound);
@@ -75,7 +75,7 @@ namespace Altinn.AMUI.Core.Services
                 try
                 {
                     string filename = language == "en" ? "roles.csv" : "roller.csv";
-                    List<RoleExportRow> rows = await BuildRoleRows(givers, language);
+                    List<RoleExportRow> rows = await BuildRoleRows(givers, language, cancellationToken);
                     files[filename] = DelegationExportCsvBuilder.WriteCsv(rows, new RoleExportRowMap(language));
                 }
                 catch (HttpStatusException ex)
@@ -88,7 +88,7 @@ namespace Altinn.AMUI.Core.Services
             {
                 try
                 {
-                    List<AccessPackageExportRow> rows = await BuildAccessPackageRows(givers, language);
+                    List<AccessPackageExportRow> rows = await BuildAccessPackageRows(givers, language, cancellationToken);
                     string filename = language == "en" ? "access_packages.csv" : language == "nn" ? "tilgangspakkar.csv" : "tilgangspakker.csv";
                     files[filename] = DelegationExportCsvBuilder.WriteCsv(rows, new AccessPackageExportRowMap(language));
                 }
@@ -102,7 +102,7 @@ namespace Altinn.AMUI.Core.Services
             {
                 try
                 {
-                    List<SingleRightExportRow> rows = await BuildSingleRightRows(givers, language);
+                    List<SingleRightExportRow> rows = await BuildSingleRightRows(givers, language, cancellationToken);
                     string filename = language == "en" ? "single_rights.csv" : language == "nn" ? "enkelttenester.csv" : "enkelttjenester.csv";
                     files[filename] = DelegationExportCsvBuilder.WriteCsv(rows, new SingleRightExportRowMap(language));
                 }
@@ -116,7 +116,7 @@ namespace Altinn.AMUI.Core.Services
             {
                 try
                 {
-                    List<InstanceRightExportRow> rows = await BuildInstanceRows(givers, language);
+                    List<InstanceRightExportRow> rows = await BuildInstanceRows(givers, language, cancellationToken);
                     string filename = language == "en" ? "instance_rights.csv" : language == "nn" ? "enkelttenester-instans.csv" : "enkelttjenester-instans.csv";
                     files[filename] = DelegationExportCsvBuilder.WriteCsv(rows, new InstanceRightExportRowMap(language));
                 }
@@ -131,9 +131,9 @@ namespace Altinn.AMUI.Core.Services
             return DelegationExportResult.Success(zip, fileName);
         }
 
-        private async Task<AuthorizedParty> ResolveReportee(Guid partyUuid)
+        private async Task<AuthorizedParty> ResolveReportee(Guid partyUuid, CancellationToken cancellationToken)
         {
-            List<AuthorizedParty> reporteeList = await _userService.GetReporteeListForUser();
+            List<AuthorizedParty> reporteeList = await _userService.GetReporteeListForUser(cancellationToken);
             foreach (AuthorizedParty party in reporteeList ?? new List<AuthorizedParty>())
             {
                 if (party.PartyUuid == partyUuid)
@@ -156,14 +156,14 @@ namespace Altinn.AMUI.Core.Services
             return null;
         }
 
-        private async Task<List<RoleExportRow>> BuildRoleRows(List<AuthorizedParty> givers, string language)
+        private async Task<List<RoleExportRow>> BuildRoleRows(List<AuthorizedParty> givers, string language, CancellationToken cancellationToken)
         {
             var rows = new List<RoleExportRow>();
-            Dictionary<Guid, string> roleNameLookup = await BuildRoleNameLookup(language);
+            Dictionary<Guid, string> roleNameLookup = await BuildRoleNameLookup(language, cancellationToken);
 
             foreach (AuthorizedParty giver in givers)
             {
-                List<RolePermissionFE> permissions = await _roleService.GetRolePermissions(giver.PartyUuid, giver.PartyUuid, null, language);
+                List<RolePermissionFE> permissions = await _roleService.GetRolePermissions(giver.PartyUuid, giver.PartyUuid, null, language, cancellationToken);
                 foreach (RolePermissionFE rolePermission in permissions ?? new List<RolePermissionFE>())
                 {
                     foreach (PermissionFE permission in DirectPermissions(rolePermission.Permissions))
@@ -189,10 +189,10 @@ namespace Altinn.AMUI.Core.Services
             return rows;
         }
 
-        private async Task<Dictionary<Guid, string>> BuildRoleNameLookup(string language)
+        private async Task<Dictionary<Guid, string>> BuildRoleNameLookup(string language, CancellationToken cancellationToken)
         {
             var map = new Dictionary<Guid, string>();
-            var allRoles = await _roleService.GetAllRoles(language);
+            var allRoles = await _roleService.GetAllRoles(language, cancellationToken);
             foreach (var role in allRoles ?? Enumerable.Empty<Altinn.AMUI.Core.Models.Common.Role>())
             {
                 map[role.Id] = role.Name;
@@ -201,15 +201,15 @@ namespace Altinn.AMUI.Core.Services
             return map;
         }
 
-        private async Task<List<AccessPackageExportRow>> BuildAccessPackageRows(List<AuthorizedParty> givers, string language)
+        private async Task<List<AccessPackageExportRow>> BuildAccessPackageRows(List<AuthorizedParty> givers, string language, CancellationToken cancellationToken)
         {
             var rows = new List<AccessPackageExportRow>();
-            Dictionary<Guid, string> packageNames = await BuildPackageNameLookup(language);
+            Dictionary<Guid, string> packageNames = await BuildPackageNameLookup(language, cancellationToken);
 
             foreach (AuthorizedParty giver in givers)
             {
                 Dictionary<Guid, List<PackagePermissionFE>> delegations =
-                    await _accessPackageService.GetDelegations(giver.PartyUuid, null, giver.PartyUuid, language);
+                    await _accessPackageService.GetDelegations(giver.PartyUuid, null, giver.PartyUuid, language, cancellationToken);
 
                 foreach (List<PackagePermissionFE> packagePermissions in (delegations ?? new Dictionary<Guid, List<PackagePermissionFE>>()).Values)
                 {
@@ -239,14 +239,14 @@ namespace Altinn.AMUI.Core.Services
             return rows;
         }
 
-        private async Task<List<InstanceRightExportRow>> BuildInstanceRows(List<AuthorizedParty> givers, string language)
+        private async Task<List<InstanceRightExportRow>> BuildInstanceRows(List<AuthorizedParty> givers, string language, CancellationToken cancellationToken)
         {
             var rows = new List<InstanceRightExportRow>();
 
             foreach (AuthorizedParty giver in givers)
             {
                 List<InstanceDelegation> delegations =
-                    await _instanceService.GetDelegatedInstances(language, giver.PartyUuid, giver.PartyUuid, null, null, null);
+                    await _instanceService.GetDelegatedInstances(language, giver.PartyUuid, giver.PartyUuid, null, null, null, cancellationToken);
 
                 foreach (InstanceDelegation delegation in delegations ?? new List<InstanceDelegation>())
                 {
@@ -273,14 +273,14 @@ namespace Altinn.AMUI.Core.Services
         // Single-rights RESOURCE delegations (without actions/operations) are listed for all
         // recipients at once; the recipient is read from each permission's "to" party. Since the
         // export does not include operations, no per-recipient ".../rights" lookup is needed.
-        private async Task<List<SingleRightExportRow>> BuildSingleRightRows(List<AuthorizedParty> givers, string language)
+        private async Task<List<SingleRightExportRow>> BuildSingleRightRows(List<AuthorizedParty> givers, string language, CancellationToken cancellationToken)
         {
             var rows = new List<SingleRightExportRow>();
 
             foreach (AuthorizedParty giver in givers)
             {
                 List<ResourceDelegation> delegations =
-                    await _singleRightService.GetDelegatedResources(language, giver.PartyUuid, giver.PartyUuid, null);
+                    await _singleRightService.GetDelegatedResources(language, giver.PartyUuid, giver.PartyUuid, null, cancellationToken);
 
                 foreach (ResourceDelegation delegation in delegations ?? new List<ResourceDelegation>())
                 {
@@ -303,10 +303,10 @@ namespace Altinn.AMUI.Core.Services
             return rows;
         }
 
-        private async Task<Dictionary<Guid, string>> BuildPackageNameLookup(string language)
+        private async Task<Dictionary<Guid, string>> BuildPackageNameLookup(string language, CancellationToken cancellationToken)
         {
             var map = new Dictionary<Guid, string>();
-            List<AccessAreaFE> areas = await _accessPackageService.GetSearch(language, string.Empty, null);
+            List<AccessAreaFE> areas = await _accessPackageService.GetSearch(language, string.Empty, null, cancellationToken: cancellationToken);
             foreach (AccessAreaFE area in areas ?? new List<AccessAreaFE>())
             {
                 foreach (AccessPackageFE package in area.AccessPackages ?? new List<AccessPackageFE>())
