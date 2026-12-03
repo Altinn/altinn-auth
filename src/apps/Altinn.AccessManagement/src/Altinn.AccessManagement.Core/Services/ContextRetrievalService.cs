@@ -88,13 +88,6 @@ public class ContextRetrievalService : IContextRetrievalService
     }
 
     /// <inheritdoc/>
-    public async Task<Party> GetPartyAsync(int partyId, CancellationToken cancellationToken = default)
-    {
-        List<Party> result = await GetPartiesAsync(partyId.SingleToList(), cancellationToken: cancellationToken);
-        return result.FirstOrDefault();
-    }
-
-    /// <inheritdoc/>
     public async Task<List<Party>> GetPartiesAsync(List<int> partyIds, bool includeSubunits = false, CancellationToken cancellationToken = default)
     {
         List<Party> parties = new List<Party>();
@@ -214,28 +207,6 @@ public class ContextRetrievalService : IContextRetrievalService
         }
 
         return parties;
-    }
-
-    /// <inheritdoc/>
-    public async Task<Party> GetPartyForOrganization(string organizationNumber, CancellationToken cancellationToken = default)
-    {
-        string cacheKey = $"orgNo:{organizationNumber}";
-
-        if (!_memoryCache.TryGetValue(cacheKey, out Party party))
-        {
-            party = await _partiesClient.LookupPartyBySSNOrOrgNo(new PartyLookup { OrgNo = organizationNumber }, cancellationToken);
-
-            if (party != null)
-            {
-                var cacheEntryOptions = new MemoryCacheEntryOptions()
-               .SetPriority(CacheItemPriority.High)
-               .SetAbsoluteExpiration(new TimeSpan(0, _cacheConfig.PartyCacheTimeout, 0));
-
-                _memoryCache.Set(cacheKey, party, cacheEntryOptions);
-            }
-        }
-
-        return party;
     }
 
     /// <inheritdoc/>

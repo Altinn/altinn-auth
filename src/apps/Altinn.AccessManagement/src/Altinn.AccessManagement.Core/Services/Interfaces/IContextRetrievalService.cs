@@ -34,14 +34,6 @@ public interface IContextRetrievalService
     Task<List<Role>> GetRolesForDelegation(int coveredByUserId, int offeredByPartyId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets a single party by its party id
-    /// </summary>
-    /// <param name="partyId">The party id</param>
-    /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
-    /// <returns>Party</returns>
-    Task<Party> GetPartyAsync(int partyId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets a list of parties by their party ids
     /// </summary>
     /// <param name="partyIds">List of partyIds to lookup</param>
@@ -93,14 +85,6 @@ public interface IContextRetrievalService
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
     Task<List<DefaultRight>> GetDefaultRightsForRegisteredSystem(string productId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Gets the party of an organization
-    /// </summary>
-    /// <param name="organizationNumber">The organization number to lookup party</param>
-    /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
-    /// <returns>Party</returns>
-    Task<Party> GetPartyForOrganization(string organizationNumber, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets the party of a person
