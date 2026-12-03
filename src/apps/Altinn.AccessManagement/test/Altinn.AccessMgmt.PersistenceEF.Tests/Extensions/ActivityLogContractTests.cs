@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Contexts;
+﻿using System.Text.RegularExpressions;
+using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Microsoft.EntityFrameworkCore;
@@ -160,12 +161,52 @@ public class ActivityLogContractTests
     [Fact]
     public void Model_HasNoPendingChanges()
     {
+        const string Message =
+            "The model differs from the last migration. If a script in ActivityLogTriggerScripts was edited, " +
+            "run dotnet ef migrations add: it scaffolds the AlterTable that re-emits the scripts.";
+
         using var context = CreateContext();
 
-        Assert.False(
-            context.Database.HasPendingModelChanges(),
-            "The model differs from the last migration. If a script in ActivityLogTriggerScripts was edited, " +
-            "run dotnet ef migrations add: it scaffolds the AlterTable that re-emits the scripts.");
+        Assert.False(context.Database.HasPendingModelChanges(), Message);
+    }
+
+    [Fact]
+    public void Scripts_NameOnlyColumnsThatExistedWhenTheActivityLogWasInstalled()
+    {
+        // The scripts are not versioned: on a fresh database the ActivityLog migration emits the
+        // current text, before any later column exists, and a rollback past a column leaves the
+        // current function behind. OLD.column / NEW.column fails there the moment the statement
+        // runs, so a later column must be read through to_jsonb(OLD) / to_jsonb(NEW).
+        var installedModel = new Altinn.AccessMgmt.PersistenceEF.Migrations.ActivityLog().TargetModel;
+
+        foreach (var table in ActivityLogTriggerScripts.Tables)
+        {
+            var entityType = installedModel.GetEntityTypes().Single(t => t.GetTableName() == table && t.GetSchema() == "dbo");
+            var installedColumns = entityType.GetProperties()
+                .Select(p => p.GetColumnName())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var sql = string.Join("\n", ActivityLogTriggerScripts.ForTable("dbo", table));
+            var referenced = Regex.Matches(sql, @"\b(?:OLD|NEW)\.([A-Za-z_][A-Za-z0-9_]*)", RegexOptions.IgnoreCase)
+                .Select(m => m.Groups[1].Value)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            Assert.NotEmpty(referenced);
+            Assert.All(referenced, column =>
+            {
+                var message =
+                    $"The scripts for {table} name the column '{column}' as OLD.{column} or NEW.{column}, but it was added after " +
+                    $"the activity log. Read it as to_jsonb(OLD)->'{column}' / to_jsonb(NEW)->'{column}'.";
+
+                Assert.True(installedColumns.Contains(column), message);
+            });
+        }
+
+        // The check has something to catch: this column is used by the scripts and came later.
+        var requestResource = installedModel.GetEntityTypes().Single(t => t.GetTableName() == "requestassignmentresource" && t.GetSchema() == "dbo");
+        Assert.DoesNotContain("requestedrightkeys", requestResource.GetProperties().Select(p => p.GetColumnName()));
+        Assert.Contains("to_jsonb(NEW)->'requestedrightkeys'", string.Join("\n", ActivityLogTriggerScripts.ForTable("dbo", "requestassignmentresource")));
     }
 
     [Fact]
