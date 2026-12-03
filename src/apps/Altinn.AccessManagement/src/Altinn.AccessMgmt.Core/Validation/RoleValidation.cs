@@ -9,7 +9,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class RoleValidation
 {
-    internal static RuleExpression RoleExists(Role party, string paramName) => () =>
+    internal static RuleExpression RoleExists(Role? party, string paramName) => () =>
     {
         if (party is { })
         {

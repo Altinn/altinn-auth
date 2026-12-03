@@ -56,7 +56,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
     }
 
     /// <inheritdoc/>
-    public async Task<Delegation> GetDelegation(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Delegation?> GetDelegation(Guid id, CancellationToken cancellationToken = default)
     {
         return await db.Delegations.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
@@ -323,7 +323,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
     }
 
     /// <inheritdoc/>
-    public async Task<ProblemInstance> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken)
+    public async Task<ProblemInstance?> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken)
     {
         ValidationProblemBuilder errors = default;
 
@@ -457,7 +457,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         return rolepacks;
     }
 
-    private async Task<DelegationPackage> GetOrCreateDelegationPackage(Guid delegationId, Guid packageId, Guid? assignmentPackageId, Guid? rolePackageId, AuditValues audit = null, CancellationToken cancellationToken = default)
+    private async Task<DelegationPackage?> GetOrCreateDelegationPackage(Guid delegationId, Guid packageId, Guid? assignmentPackageId, Guid? rolePackageId, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
         var delegationPackage = await db.DelegationPackages
         .AsNoTracking()
@@ -502,7 +502,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         }
     }
 
-    private async Task<Delegation> GetOrCreateDelegation(Assignment from, Assignment to, Entity facilitator, AuditValues audit = null, CancellationToken cancellationToken = default)
+    private async Task<Delegation?> GetOrCreateDelegation(Assignment from, Assignment to, Entity facilitator, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
         var delegation = await db.Delegations
         .AsNoTracking()
@@ -544,7 +544,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         }
     }
 
-    private async Task<Assignment> GetOrCreateAssignment(Entity from, Entity to, Role role, AuditValues audit = null, CancellationToken cancellationToken = default)
+    private async Task<Assignment> GetOrCreateAssignment(Entity from, Entity to, Role role, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
         var clientAssignment = await assignmentService.GetAssignment(from.Id, to.Id, role.Id);
 
