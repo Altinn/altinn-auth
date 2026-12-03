@@ -1,7 +1,0 @@
-{
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
-  },
-  "eslint.workingDirectories": ["src/apps/Altinn.AMUI/frontend"],
-  "dotnet.defaultSolution": "src/apps/Altinn.AMUI/Altinn.AMUI.slnx"
-}

@@ -5,7 +5,7 @@
       "name": "C#: Altinn.AMUI[LocalDev_5000] Debug",
       "type": "dotnet",
       "request": "launch",
-      "projectPath": "${workspaceFolder}/src/apps/Altinn.AMUI/src/Altinn.AMUI/Altinn.AMUI.csproj",
+      "projectPath": "${workspaceFolder}/src/Altinn.AMUI/Altinn.AMUI.csproj",
       "preLaunchTask": "build"
     },
     {
@@ -13,7 +13,7 @@
       "request": "launch",
       "name": "Launch Chrome against localhost",
       "url": "http://localhost:8080",
-      "webRoot": "${workspaceFolder}/src/apps/Altinn.AMUI/frontend"
+      "webRoot": "${workspaceFolder}/frontend"
     }
   ]
 }

@@ -1,3 +1,10 @@
+# Stops altinn-auth's .editorconfig from applying until this vertical moves to the shared settings.
+root = true
+
+# altinn-auth checks files out with LF (.gitattributes). Without this, dotnet format on Windows wants CRLF.
+[*]
+end_of_line = lf
+
 # Code files
 [*.{cs,vb}]
 

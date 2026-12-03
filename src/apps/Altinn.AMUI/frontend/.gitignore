@@ -7,10 +7,11 @@
 !.yarn/sdks
 !.yarn/versions
 
-/node_modules/
+# Not rooted, so playwright/node_modules is ignored too
+node_modules/
 
 # Vite build output
-/dist/
+dist/
 
 # Playwright report files
 playwright/playwright-report

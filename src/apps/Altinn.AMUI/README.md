@@ -366,6 +366,8 @@ on pull requests, so set up your IDE to fix these on save.
 
 ### Visual Studio Code
 
+Open the folder `src/apps/Altinn.AMUI` in VS Code, not the repository root. The shared settings, tasks and launch configurations are in `.vscode/` in this folder, and VS Code only reads them from the folder you open.
+
 VS Code will prompt you to install the recommended extensions on first open (see `.vscode/extensions.json`). Configure your IDE to run `eslint --fix` on save (prettier will also reformat your code when doing this).
 
 ### WebStorm and IntelliJ IDEA
@@ -393,7 +395,7 @@ You can define stories for components by adding a file with the *.stories.tsx ex
 yarn storybook
 ```
 
-This project uses [MSW (Mock Service Worker)](https://mswjs.io/) to mock API requests in Storybook. The mock handlers are defined in [`.mock/handlers.ts`](src/apps/Altinn.AMUI/frontend/.mock/handlers.ts) and the worker is set up in [`.mock/browser.ts`](src/apps/Altinn.AMUI/frontend/.mock/browser.ts).
+This project uses [MSW (Mock Service Worker)](https://mswjs.io/) to mock API requests in Storybook. The mock handlers are defined in [`.mock/handlers.ts`](frontend/.mock/handlers.ts) and the worker is set up in [`.mock/browser.ts`](frontend/.mock/browser.ts).
 
 ### Documentation: 
 *  For more information on writing stories, see the [Storybook Docs](https://storybook.js.org/docs/react/get-started/introduction).
