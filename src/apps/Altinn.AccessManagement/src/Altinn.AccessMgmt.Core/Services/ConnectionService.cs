@@ -146,7 +146,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
     {
         // WARNING! The list of connected entities to check for active connections must be in sync with the connections that are actually deleted in the cascade delete in the database,
         // otherwise we might end up deleting data that was not evaluted for cascading delete. Idealy this would have been only one method but given the problem returned is difrent from
@@ -198,7 +198,7 @@ public partial class ConnectionService(
         return problem;
     }
 
-    public async Task<ValidationProblemInstance> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -368,7 +368,7 @@ public partial class ConnectionService(
     /// Used in both directions; <see cref="DtoMapper.ConvertAuditEntity"/> keeps personal identifiers out of the response.
     /// Returns <c>null</c> without walking the connections when change info is turned off, and makes no query when no change is recorded.
     /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, Entity>> GetPerformers(IEnumerable<ConnectionQueryExtendedRecord> connections, bool includeChangeInfo, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, Entity>?> GetPerformers(IEnumerable<ConnectionQueryExtendedRecord> connections, bool includeChangeInfo, CancellationToken cancellationToken)
     {
         if (!includeChangeInfo)
         {
@@ -452,7 +452,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -465,7 +465,7 @@ public partial class ConnectionService(
         return await RemoveResource(fromId, toId, resourceObj.Id, configureConnection, cancellationToken);
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -524,7 +524,7 @@ public partial class ConnectionService(
         return null;
     }
 
-    private async Task<ValidationProblemInstance> ValidateResourceNotHeldViaClientDelegation(Guid fromId, Guid toId, Guid resourceId, CancellationToken cancellationToken)
+    private async Task<ValidationProblemInstance?> ValidateResourceNotHeldViaClientDelegation(Guid fromId, Guid toId, Guid resourceId, CancellationToken cancellationToken)
     {
         var hasClientDelegatedResource = await dbContext.DelegationResources
             .AsNoTracking()
@@ -598,7 +598,7 @@ public partial class ConnectionService(
         return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
         {
@@ -608,7 +608,7 @@ public partial class ConnectionService(
         return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -902,7 +902,7 @@ public partial class ConnectionService(
     private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
         ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
-    private static ProblemInstance ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)
+    private static ProblemInstance? ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)
     {
         if (from is { })
         {
@@ -1485,7 +1485,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -2063,7 +2063,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto?> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
            fromId: partyId,
@@ -2078,7 +2078,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto?> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
             fromId: fromId,
@@ -2093,7 +2093,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto?> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
            fromId: partyId,
@@ -2108,7 +2108,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto?> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
             fromId: fromId,

@@ -267,7 +267,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackageByUrnValue(string urnValue, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackageByUrnValue(string urnValue, CancellationToken cancellationToken = default)
     {
         if (!urnValue.StartsWith("urn:") && !urnValue.StartsWith(':'))
         {
@@ -275,7 +275,7 @@ public class PackageService : IPackageService
         }
 
         var packages = await DbContext.Packages.AsNoTracking().Where(t => t.Urn.ToLower().EndsWith(urnValue.ToLower())).Include(t => t.Area).Include(t => t.EntityType).ToListAsync(cancellationToken);
-        if (packages == null || packages.Count() != 1)
+        if (packages.Count != 1)
         {
             return null;
         }
@@ -288,7 +288,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackage(Guid id, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackage(Guid id, CancellationToken cancellationToken = default)
     {
         var package = await DbContext.Packages.AsNoTracking().Include(t => t.Area).Include(t => t.EntityType).SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
 
@@ -303,7 +303,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackage(RequestReferenceDto reference, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackage(RequestReferenceDto reference, CancellationToken cancellationToken = default)
     {
         if (reference.Id == null && string.IsNullOrEmpty(reference.ReferenceId))
         {
@@ -316,11 +316,6 @@ public class PackageService : IPackageService
             .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id.Value)
             .WhereIf(!string.IsNullOrEmpty(reference.ReferenceId), t => t.Urn == reference.ReferenceId)
             .SingleAsync(cancellationToken);
-
-        if (package == null)
-        {
-            return null;
-        }
 
         var resources = await GetDbPackageResources(package.Id, cancellationToken);
 
@@ -368,7 +363,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<AreaGroupDto> GetAreaGroup(Guid id, CancellationToken cancellationToken = default)
+    public async Task<AreaGroupDto?> GetAreaGroup(Guid id, CancellationToken cancellationToken = default)
     {
         var group = await DbContext.AreaGroups.AsNoTracking().Include(t => t.EntityType).SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
         return group == null ? null : DtoMapper.Convert(group);
@@ -381,7 +376,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<AreaDto> GetArea(Guid id, CancellationToken cancellationToken = default)
+    public async Task<AreaDto?> GetArea(Guid id, CancellationToken cancellationToken = default)
     {
         var area = await DbContext.Areas.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
         return area == null ? null : DtoMapper.Convert(area);

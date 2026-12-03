@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Extensions;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Utils.Models;
@@ -108,6 +109,8 @@ public class PackagesController : ControllerBase
             languageCode,
             this.AllowPartialTranslation());
 
+        Debug.Assert(translated is not null);
+
         return Ok(SortHierarchyByName(translated, languageCode));
     }
 
@@ -159,6 +162,8 @@ public class PackagesController : ControllerBase
             translationService,
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
+
+        Debug.Assert(translated is not null);
 
         return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
@@ -216,6 +221,8 @@ public class PackagesController : ControllerBase
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
 
+        Debug.Assert(translated is not null);
+
         return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
 
@@ -271,6 +278,8 @@ public class PackagesController : ControllerBase
             translationService,
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
+
+        Debug.Assert(translated is not null);
 
         return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
@@ -351,6 +360,8 @@ public class PackagesController : ControllerBase
             translationService,
             this.GetLanguageCode(),
             this.AllowPartialTranslation());
+
+        Debug.Assert(translated is not null);
 
         return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }

@@ -39,7 +39,7 @@ public interface IConnectionService
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks for connected references for a specific assignment.
@@ -48,7 +48,7 @@ public interface IConnectionService
     /// <param name="a2Assignments">Optional list of a2 role assignments to check for connected references.</param>
     /// <param name="cancellationToken">A token used to monitor for cancellation requests.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a validation problem instance.</returns>
-    Task<ValidationProblemInstance> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Retrieves the roles associated with a given entity.
@@ -97,7 +97,7 @@ public interface IConnectionService
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes a resource (by resource id) from assignment based on a specific role between two entities.
@@ -112,7 +112,7 @@ public interface IConnectionService
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get connection packages
@@ -159,7 +159,7 @@ public interface IConnectionService
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, string package, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string package, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes a package (by package name or code) from assignment based on a specific role between two entities.
@@ -174,7 +174,7 @@ public interface IConnectionService
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Checks if an authpenticated user is an access manager and has the necessary permissions to delegate a specific access package.
@@ -292,22 +292,22 @@ public interface IConnectionService
     /// <summary>
     /// Get list of resourcerules with a list of parties that have this permission
     /// </summary>
-    Task<ResourceRightDto> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ResourceRightDto?> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get list of resourcerules with a list of parties that have this permission
     /// </summary>
-    Task<ResourceRightDto> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ResourceRightDto?> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get list of instance rights with a list of parties that have this permission
     /// </summary>
-    Task<InstanceRightDto> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<InstanceRightDto?> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get list of instance rights with a list of parties you have this permission at
     /// </summary>
-    Task<InstanceRightDto> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<InstanceRightDto?> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all connections to an agent of the given service provider (viaId)
@@ -403,7 +403,7 @@ public interface IConnectionService
     /// </item>
     /// </list>
     /// </returns>
-    Task<ValidationProblemInstance> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes the specified role assignment between two parties identified by <paramref name="fromId"/> and <paramref name="toId"/>.
