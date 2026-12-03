@@ -376,7 +376,7 @@ public class AuthorizedPartiesServiceEf(
         foreach (var subunit in subunits)
         {
             // Need to check whether subunit already exists (may have been added through a direct subunit access). If exists, just continue.
-            if (!allPartiesDict.TryGetValue(subunit.Id, out AuthorizedParty _))
+            if (!allPartiesDict.TryGetValue(subunit.Id, out _))
             {
                 var subunitAuthParty = BuildAuthorizedPartyFromEntity(subunit);
                 Debug.Assert(subunit.ParentId.HasValue);
@@ -436,7 +436,7 @@ public class AuthorizedPartiesServiceEf(
                     foreach (var instance in connection.Instances)
                     {
                         var instanceId = instance.InstanceId;
-                        if (DelegationCheckHelper.IsAppResource(instance.ResourceRefId, out string _, out string _) && instanceId.StartsWith(AltinnXacmlConstants.MatchAttributeIdentifiers.InstanceAttribute, StringComparison.OrdinalIgnoreCase))
+                        if (DelegationCheckHelper.IsAppResource(instance.ResourceRefId, out _, out _) && instanceId.StartsWith(AltinnXacmlConstants.MatchAttributeIdentifiers.InstanceAttribute, StringComparison.OrdinalIgnoreCase))
                         {
                             // Remove prefix from instanceId to remain backwards compatible. 
                             var partyAndInstanceId = instanceId.Substring(AltinnXacmlConstants.MatchAttributeIdentifiers.InstanceAttribute.Length + 1);

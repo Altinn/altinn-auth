@@ -253,8 +253,8 @@ public class IngestService : IIngestService
             .Where(n => (!n.Name.StartsWith("audit_", StringComparison.OrdinalIgnoreCase)) || n.Name.Equals("audit_validfrom", StringComparison.OrdinalIgnoreCase))
             .Select(p => new IngestColumnDefinition()
             {
-                Name = p.GetColumnName(storeObject),
-                Property = p.PropertyInfo,
+                Name = p.GetColumnName(storeObject) ?? throw new InvalidOperationException($"Property '{p.Name}' has no column mapping for {table.SchemaName}.{table.TableName}."),
+                Property = p.PropertyInfo ?? throw new InvalidOperationException($"Property '{p.Name}' on {table.SchemaName}.{table.TableName} has no CLR property and cannot be ingested."),
                 DbTypeName = p.GetColumnType(),
                 IsFK = p.IsForeignKey(),
                 IsPK = p.IsPrimaryKey()
