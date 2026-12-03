@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
@@ -29,6 +30,8 @@ namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 /// a fresh database is built. A column added after that migration must be read through
 /// <c>to_jsonb(OLD)</c>/<c>to_jsonb(NEW)</c>, never as <c>OLD.column</c>/<c>NEW.column</c>, so the
 /// function also works before the column exists and after a rollback past it.</item>
+/// <item>An update function logs only when one of the columns given to <c>LogWhenChanged</c> has
+/// changed. The triggers themselves have no condition.</item>
 /// </list>
 /// </remarks>
 public static class ActivityLogTriggerScripts
@@ -85,6 +88,40 @@ public static class ActivityLogTriggerScripts
         END IF; END $$;
         """;
 
+    // Stands in an update function for the statement LogWhenChanged generates.
+    internal const string ChangeGuardPlaceholder = "%RETURN_UNLESS_CHANGED%";
+
+    /// <summary>
+    /// Completes an update function so that it logs only when at least one of the given properties
+    /// has changed, and returns before doing anything else when none has.
+    /// </summary>
+    /// <remarks>
+    /// Pass the properties with <c>nameof</c>; the column is the property name in lower case, as
+    /// <c>UseLowerCaseNamingConvention</c> names it. The comparison reads the row through
+    /// <c>to_jsonb</c>, so a column added after the activity log can be listed like any other. What
+    /// is written for each kind of change is still decided by the function body.
+    /// </remarks>
+    private static string LogWhenChanged(string function, params string[] properties)
+    {
+        if (properties.Length == 0 || !function.Contains(ChangeGuardPlaceholder, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"LogWhenChanged needs at least one property and a function that contains {ChangeGuardPlaceholder}.");
+        }
+
+        var unchanged = properties
+            .Select(property => property.ToLowerInvariant())
+            .Select(column => $"v_old->'{column}' IS NOT DISTINCT FROM v_new->'{column}'");
+
+        // The row is converted once, in a block of its own: converting it for every column costs
+        // about three times as much with two columns.
+        var guard =
+            "DECLARE v_old jsonb := to_jsonb(OLD); v_new jsonb := to_jsonb(NEW); " +
+            $"BEGIN IF {string.Join(" AND ", unchanged)} THEN RETURN NULL; END IF; END;";
+
+        return function.Replace(ChangeGuardPlaceholder, guard, StringComparison.Ordinal);
+    }
+
     private static readonly Dictionary<string, IReadOnlyList<string>> Scripts = new(StringComparer.Ordinal)
     {
         ["assignment"] =
@@ -112,7 +149,7 @@ public static class ActivityLogTriggerScripts
         [
             AssignmentInstanceInsertFn,
             CreateTrigger("assignmentinstance", "insert"),
-            AssignmentInstanceUpdateFn,
+            LogWhenChanged(AssignmentInstanceUpdateFn, nameof(AssignmentInstance.AssignmentId)),
             CreateTrigger("assignmentinstance", "update"),
             AssignmentInstanceDeleteFn,
             CreateTrigger("assignmentinstance", "delete"),
@@ -149,7 +186,7 @@ public static class ActivityLogTriggerScripts
         [
             RequestAssignmentPackageInsertFn,
             CreateTrigger("requestassignmentpackage", "insert"),
-            RequestAssignmentPackageUpdateFn,
+            LogWhenChanged(RequestAssignmentPackageUpdateFn, nameof(RequestAssignmentPackage.Status)),
             CreateTrigger("requestassignmentpackage", "update"),
             RequestAssignmentPackageDeleteFn,
             CreateTrigger("requestassignmentpackage", "delete"),
@@ -158,7 +195,10 @@ public static class ActivityLogTriggerScripts
         [
             RequestAssignmentResourceInsertFn,
             CreateTrigger("requestassignmentresource", "insert"),
-            RequestAssignmentResourceUpdateFn,
+            LogWhenChanged(
+                RequestAssignmentResourceUpdateFn,
+                nameof(RequestAssignmentResource.Status),
+                nameof(RequestAssignmentResource.RequestedRightKeys)),
             CreateTrigger("requestassignmentresource", "update"),
             RequestAssignmentResourceDeleteFn,
             CreateTrigger("requestassignmentresource", "delete"),
@@ -370,8 +410,7 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
-        -- Only a move to another assignment is logged.
-        IF OLD.assignmentid IS NOT DISTINCT FROM NEW.assignmentid THEN RETURN NULL; END IF;
+        %RETURN_UNLESS_CHANGED%
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -738,8 +777,7 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
-        -- Only a status change is logged.
-        IF OLD.status IS NOT DISTINCT FROM NEW.status THEN RETURN NULL; END IF;
+        %RETURN_UNLESS_CHANGED%
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -836,14 +874,14 @@ public static class ActivityLogTriggerScripts
         v_to RECORD;
         v_status_changed boolean;
         BEGIN
+        %RETURN_UNLESS_CHANGED%
         -- A status change is logged as Updated (2), as before; a change of only the requested
-        -- right keys is logged as RightsChanged (4) with both key lists in details. Nothing else is
-        -- logged. The keys are read through to_jsonb(OLD/NEW), since PostgreSQL resolves every
+        -- right keys is logged as RightsChanged (4) with both key lists in details.
+        -- The keys are read through to_jsonb(OLD/NEW), since PostgreSQL resolves every
         -- OLD/NEW field in a statement, even in a CASE branch that is not taken, and
         -- requestedrightkeys does not exist on older schemas.
         -- Both key lists are always written: null keys mean the whole resource, so a JSON null is kept.
         v_status_changed := OLD.status IS DISTINCT FROM NEW.status;
-        IF NOT v_status_changed AND to_jsonb(OLD)->'requestedrightkeys' IS NOT DISTINCT FROM to_jsonb(NEW)->'requestedrightkeys' THEN RETURN NULL; END IF;
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;

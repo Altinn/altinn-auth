@@ -26,8 +26,9 @@ public static class ActivityLogExtensions
     /// migration leaves the model with pending changes, which fails <c>MigrateAsync</c> and the
     /// contract tests.</item>
     /// <item>Functions are replaced on every emit. Triggers are created only if they do not exist,
-    /// and never need replacing: they have no <c>WHEN</c> condition and name no columns. Filter in
-    /// the function instead.</item>
+    /// and never need replacing: they have no <c>WHEN</c> condition and name no columns. Which
+    /// updates are logged is set where the update function is registered, as the properties given to
+    /// <c>LogWhenChanged</c>: add or remove a property there to change it.</item>
     /// <item>The scripts are not versioned, so <c>Down</c> emits the current text too, and the original
     /// activity log migration emits it before later columns exist. Read a column added after that
     /// migration through <c>to_jsonb(OLD)</c>/<c>to_jsonb(NEW)</c>; the contract tests reject a direct

@@ -31,13 +31,13 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
             migrationBuilder.AlterTable(
                 name: "requestassignmentresource",
                 schema: "dbo")
-                .Annotation("Altinn:ActivityLogVersion", "6df02cb1ccb22342")
+                .Annotation("Altinn:ActivityLogVersion", "48728873f48bbf50")
                 .OldAnnotation("Altinn:ActivityLogVersion", 2);
 
             migrationBuilder.AlterTable(
                 name: "requestassignmentpackage",
                 schema: "dbo")
-                .Annotation("Altinn:ActivityLogVersion", "7d665ce0d4740de9")
+                .Annotation("Altinn:ActivityLogVersion", "10c526522c26dbd6")
                 .OldAnnotation("Altinn:ActivityLogVersion", 2);
 
             migrationBuilder.AlterTable(
@@ -79,7 +79,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
             migrationBuilder.AlterTable(
                 name: "assignmentinstance",
                 schema: "dbo")
-                .Annotation("Altinn:ActivityLogVersion", "84f9c528efda68dc")
+                .Annotation("Altinn:ActivityLogVersion", "0ec988feb21e4fbd")
                 .OldAnnotation("Altinn:ActivityLogVersion", 2);
 
             migrationBuilder.AlterTable(
@@ -98,13 +98,13 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                 name: "requestassignmentresource",
                 schema: "dbo")
                 .Annotation("Altinn:ActivityLogVersion", 2)
-                .OldAnnotation("Altinn:ActivityLogVersion", "6df02cb1ccb22342");
+                .OldAnnotation("Altinn:ActivityLogVersion", "48728873f48bbf50");
 
             migrationBuilder.AlterTable(
                 name: "requestassignmentpackage",
                 schema: "dbo")
                 .Annotation("Altinn:ActivityLogVersion", 2)
-                .OldAnnotation("Altinn:ActivityLogVersion", "7d665ce0d4740de9");
+                .OldAnnotation("Altinn:ActivityLogVersion", "10c526522c26dbd6");
 
             migrationBuilder.AlterTable(
                 name: "requestassignment",
@@ -146,7 +146,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                 name: "assignmentinstance",
                 schema: "dbo")
                 .Annotation("Altinn:ActivityLogVersion", 2)
-                .OldAnnotation("Altinn:ActivityLogVersion", "84f9c528efda68dc");
+                .OldAnnotation("Altinn:ActivityLogVersion", "0ec988feb21e4fbd");
 
             migrationBuilder.AlterTable(
                 name: "assignment",
