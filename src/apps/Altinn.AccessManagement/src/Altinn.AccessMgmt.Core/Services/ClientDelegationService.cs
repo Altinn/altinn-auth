@@ -554,7 +554,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         // mode the client sets fall out of them directly. In all mode the client also has to cover
         // every value of each filter, counting role packages and directly delegated packages as one
         // set across all of its assignments.
-        HashSet<Guid> packageClientIds = packageFilter.Count switch
+        HashSet<Guid>? packageClientIds = packageFilter.Count switch
         {
             0 => null,
             _ when filterMatch == FilterMatch.Any => packageRows.Select(x => x.From.Id).ToHashSet(),
@@ -564,7 +564,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                 .Select(g => g.Key)
                 .ToHashSet()
         };
-        HashSet<Guid> resourceClientIds = resourceFilter.Count switch
+        HashSet<Guid>? resourceClientIds = resourceFilter.Count switch
         {
             0 => null,
             _ when filterMatch == FilterMatch.Any => resourceRows.Select(x => x.From.Id).ToHashSet(),

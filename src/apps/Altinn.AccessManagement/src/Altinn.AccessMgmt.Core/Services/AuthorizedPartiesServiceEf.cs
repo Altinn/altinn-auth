@@ -360,7 +360,7 @@ public class AuthorizedPartiesServiceEf(
             {
                 // Either person or top-level organization.
                 // Still need to check whether already exists (may have been added as parent (with onlyHierarchyElement = true) through a subunit access). If exists, reset onlyHierarchyElement to false.
-                if (allPartiesDict.TryGetValue(party.Id, out AuthorizedParty existingParty))
+                if (allPartiesDict.TryGetValue(party.Id, out AuthorizedParty? existingParty))
                 {
                     existingParty.OnlyHierarchyElementWithNoAccess = false;
                 }
@@ -406,7 +406,7 @@ public class AuthorizedPartiesServiceEf(
 
         foreach (var connection in connections)
         {
-            if (parties.TryGetValue(connection.FromId, out AuthorizedParty party))
+            if (parties.TryGetValue(connection.FromId, out AuthorizedParty? party))
             {
                 if (filters.IncludeRoles && connection.AssignmentId.HasValue && RoleConstants.TryGetById(connection.RoleId, out var role) && (role.Id != RoleConstants.Rightholder.Id && role.Id != RoleConstants.Agent.Id))
                 {
@@ -559,7 +559,7 @@ public class AuthorizedPartiesServiceEf(
                 party.OrganizationNumber = entity.OrganizationIdentifier;
                 party.Type = AuthorizedPartyType.Organization;
 
-                EntityVariantConstants.TryGetById(entity.VariantId, out ConstantDefinition<EntityVariant> variant);
+                EntityVariantConstants.TryGetById(entity.VariantId, out ConstantDefinition<EntityVariant>? variant);
                 party.UnitType = variant.Entity.Name;
                 party.OnlyHierarchyElementWithNoAccess = onlyHierarchyElement;
 

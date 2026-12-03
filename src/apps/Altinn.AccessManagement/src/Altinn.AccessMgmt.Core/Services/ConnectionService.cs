@@ -153,11 +153,11 @@ public partial class ConnectionService(
         // otherwise we might end up deleting data that was not evaluted for cascading delete. Idealy this would have been only one method but given the problem returned is difrent from
         // that used in AssignmentService we need to duplicate the checks here, as it is already published and would be a breaking change.
         // Changes here must also be done in AssignmentService.CheckCascadingAssignmentRevoke(Guid assignmentId, CancellationToken cancellationToken).
-        IEnumerable<AssignmentPackage> assignedPackages = null;
-        IEnumerable<AssignmentResource> resources = null;
-        IEnumerable<AssignmentInstance> instances = null;
-        IEnumerable<PersistenceEF.Models.Delegation> delegationsFrom = null;
-        IEnumerable<PersistenceEF.Models.Delegation> delegationsTo = null;
+        IEnumerable<AssignmentPackage>? assignedPackages = null;
+        IEnumerable<AssignmentResource>? resources = null;
+        IEnumerable<AssignmentInstance>? instances = null;
+        IEnumerable<PersistenceEF.Models.Delegation>? delegationsFrom = null;
+        IEnumerable<PersistenceEF.Models.Delegation>? delegationsTo = null;
 
         if (assignment is { })
         {
@@ -1050,7 +1050,7 @@ public partial class ConnectionService(
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
 
-        ResourceDto resourceDto;
+        ResourceDto? resourceDto;
         XacmlPolicy policy;
         bool isMaskinPortenSchemaResource = false;
 
@@ -1115,6 +1115,7 @@ public partial class ConnectionService(
         IEnumerable<RightCheckDto> checkRights = await MapFromInternalToExternalRights(rights, resource, accessListMode, fromParty, rightKeys, isResourceDelegable, isMaskinPortenSchema, cancellationToken);
 
         resourceDto = await resourceDto.TranslateDeepAsync(translationService, languageCode, true);
+        Debug.Assert(resourceDto is not null);
 
         // build reult with reason based on roles, packages, resource rights and users delegable
         ResourceCheckDto resourceCheckDto = new ResourceCheckDto
@@ -1132,7 +1133,7 @@ public partial class ConnectionService(
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
 
-        ResourceDto resourceDto;
+        ResourceDto? resourceDto;
         XacmlPolicy policy;
         bool isMaskinPortenSchema = false;
 
@@ -1186,6 +1187,7 @@ public partial class ConnectionService(
         IEnumerable<RightCheckDto> checkRights = await MapFromInternalToExternalRights(rights, resource, accessListMode, fromParty, rightKeys, isResourceDelegable, isMaskinPortenSchema, cancellationToken);
 
         resourceDto = await resourceDto.TranslateDeepAsync(translationService, languageCode, true);
+        Debug.Assert(resourceDto is not null);
 
         // build result with resource, instance and rights
         InstanceCheckDto instanceCheckDto = new InstanceCheckDto
@@ -1224,7 +1226,7 @@ public partial class ConnectionService(
 
     private async Task<RightCheckDto> MapFromInternalToExternalRight(Models.Right right, string resource, ResourceAccessListMode accessListMode, MinimalParty fromParty, List<RightDto> rightKeys, bool isResourceDelegable, bool isMaskinPortenSchema, CancellationToken cancellationToken)
     {
-        RightDto rightKey = rightKeys.FirstOrDefault(r => r.Key == right.Key);
+        RightDto? rightKey = rightKeys.FirstOrDefault(r => r.Key == right.Key);
         if (rightKey is null)
         {
             rightKey = new RightDto
@@ -1662,8 +1664,8 @@ public partial class ConnectionService(
         {
             foreach (var accessorUrn in right.AccessorUrns)
             {
-                AccessPackageDto.AccessPackageDtoCheck package = packages.FirstOrDefault(p => p.Package.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
-                RoleDtoCheck role = roles.FirstOrDefault(r => r.Role.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
+                AccessPackageDto.AccessPackageDtoCheck? package = packages.FirstOrDefault(p => p.Package.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
+                RoleDtoCheck? role = roles.FirstOrDefault(r => r.Role.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
                 if (role == null && package == null)
                 {
                     role = roles.FirstOrDefault(r => accessorUrn.Equals(r.Role.LegacyUrn, StringComparison.InvariantCultureIgnoreCase));
@@ -1744,7 +1746,7 @@ public partial class ConnectionService(
 
     private async Task<ResourceDto> FetchResource(string resource, CancellationToken cancellationToken)
     {
-        Resource resourceObj = await dbContext.Resources
+        Resource? resourceObj = await dbContext.Resources
             .AsNoTracking()
             .Include(r => r.Type)
             .Include(r => r.Provider)
@@ -1761,14 +1763,14 @@ public partial class ConnectionService(
 
     private async Task<XacmlPolicy> GetPolicy(string resource, CancellationToken cancellationToken = default)
     {
-        XacmlPolicy policy = null;
+        XacmlPolicy? policy = null;
 
         if (string.IsNullOrEmpty(resource))
         {
             throw new ValidationException($"Resource cannot be null or empty");
         }
 
-        bool isApp = DelegationCheckHelper.IsAppResource(resource, out string org, out string app);
+        bool isApp = DelegationCheckHelper.IsAppResource(resource, out string? org, out string? app);
 
         if (isApp)
         {
@@ -2336,7 +2338,7 @@ public partial class ConnectionService
                 Rights = new List<RightPermission>()
             };
 
-            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string org, out string app);
+            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
             var resourcePolicy = isApp ?
                 await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
                 await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
@@ -2513,7 +2515,7 @@ public partial class ConnectionService
                 Rights = new List<RightPermission>()
             };
 
-            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string org, out string app);
+            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
             var resourcePolicy = isApp ?
                 await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
                 await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);

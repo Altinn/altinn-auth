@@ -91,7 +91,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
                         _ => throw new InvalidDataException($"Unkown Party type {item.Type}"),
                     };
 
-                    Assignment assignment = item switch
+                    Assignment? assignment = item switch
                     {
                         Person person => MapAssignmentForPerson(person),
                         SelfIdentifiedUser selfIdentifiedUser => MapAssignmentForSelfIdentifiedUser(selfIdentifiedUser),

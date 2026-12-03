@@ -363,7 +363,7 @@ public class RequestService(
             return null;
         }
 
-        var policy = DelegationCheckHelper.IsAppResource(resource, out string org, out string app)
+        var policy = DelegationCheckHelper.IsAppResource(resource, out string? org, out string? app)
             ? await policyRetrievalPoint.GetPolicyAsync(org, app, ct)
             : await policyRetrievalPoint.GetPolicyAsync(resource, ct);
 
