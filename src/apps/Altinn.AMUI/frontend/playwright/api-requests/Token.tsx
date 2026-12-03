@@ -49,20 +49,6 @@ export class Token {
     );
   }
 
-  public async getPersonalCleanupAltinnToken(person: {
-    PID?: string;
-    UserId?: string;
-    PartyId?: string;
-    PartyUUID?: string;
-  }): Promise<string> {
-    return this.personalToken({
-      pid: person.PID ?? '',
-      userid: person.UserId ?? '',
-      partyid: person.PartyId ?? '',
-      partyUuid: person.PartyUUID ?? '',
-    });
-  }
-
   /**
    * Tar imot en PID og returnerer en personal token
    * @returns personal token

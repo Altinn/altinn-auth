@@ -1,31 +1,24 @@
+import type { ApiClient } from 'playwright/api-requests';
 import { test } from 'playwright/fixture/pomFixture';
-import { DelegationApiUtil } from 'playwright/util/delegationApiUtil';
-import { withTimeout } from 'playwright/util/asyncUtils';
 
 test.describe('Delegate access pacakge from Org-A(Avgiver) to Org-B(Rettighetshaver) ', () => {
-  test.beforeEach(async ({}, testInfo) => {
-    const title = testInfo.title || 'unknown-test';
+  const avgiver = {
+    pid: '04856996188',
+    org: '310619086',
+    orgName: 'SUBJEKTIV ELASTISK TIGER AS',
+  };
+  const rettighetshaver = { org: '213091492' };
+
+  const removeRettighetshaver = async (api: ApiClient) => {
     try {
-      await DelegationApiUtil.cleanupAllDelegations(title);
+      await api.connections.deleteConnection(avgiver.pid, avgiver.org, [rettighetshaver.org]);
     } catch {
       /* ignore if nothing to clean */
     }
-  });
+  };
 
-  test.afterEach(async ({}, testInfo) => {
-    const title = testInfo.title || 'unknown-test';
-
-    try {
-      await withTimeout(
-        DelegationApiUtil.cleanupAllDelegations(title),
-        15_000, // cleanup budget
-        `cleanupAllDelegations(${title})`,
-      );
-    } catch (err) {
-      // Don't fail tests if cleanup is flaky or slow
-      console.warn(`[afterEach] Cleanup failed or timed out for: ${title}`, err);
-    }
-  });
+  test.beforeEach(async ({ api }) => removeRettighetshaver(api));
+  test.afterEach(async ({ api }) => removeRettighetshaver(api));
 
   test('Org-A delegates access package to Org-B', async ({
     delegation,
@@ -36,8 +29,8 @@ test.describe('Delegate access pacakge from Org-A(Avgiver) to Org-B(Rettighetsha
     await test.step('Log in', async () => {
       // LoginToAccessManagement pins the app language (before login, via the
       // settings API) so selectors match regardless of the user's profile.
-      await login.LoginToAccessManagement('04856996188');
-      await aktorvalgHeader.selectActorFromHeaderMenu('SUBJEKTIV ELASTISK TIGER AS');
+      await login.LoginToAccessManagement(avgiver.pid);
+      await aktorvalgHeader.selectActorFromHeaderMenu(avgiver.orgName);
       await accessManagementFrontPage.goToUsers();
     });
 
@@ -48,7 +41,7 @@ test.describe('Delegate access pacakge from Org-A(Avgiver) to Org-B(Rettighetsha
 
     // Step 4: Add organization
     await test.step('Add organization', async () => {
-      await delegation.addOrganization('213091492');
+      await delegation.addOrganization(rettighetshaver.org);
     });
 
     // Step 5: Grant access to multiple packages
@@ -81,52 +74,5 @@ test.describe('Delegate access pacakge from Org-A(Avgiver) to Org-B(Rettighetsha
     await test.step('log out', async () => {
       await delegation.logoutFromBrukerflate();
     });
-  });
-
-  // Doesnt test anything? Skipping for now.
-  test.skip('Org-C revokes all delegated rights from Org-D', async ({
-    page,
-    login,
-    aktorvalgHeader,
-  }) => {
-    await test.step('log in', async () => {
-      await login.LoginToAccessManagement('04856996188');
-      await aktorvalgHeader.selectActorFromHeaderMenu('SUBJEKTIV ELASTISK TIGER AS');
-    });
-
-    await test.step('delegate stuff via api', async () => {
-      await DelegationApiUtil.addOrgToDelegate('Org-C', 'Org-D');
-      await DelegationApiUtil.delegateAccessPackage('Org-C', 'Org-D', [
-        'urn:altinn:accesspackage:byggesoknad',
-        'urn:altinn:accesspackage:godkjenning-av-personell',
-        'urn:altinn:accesspackage:veitransport',
-      ]);
-      await page.reload();
-      await page.waitForLoadState('domcontentloaded');
-    });
-
-    // // Step 2: Open delegation flow
-    // await test.step('velg aktør Skyfri Oksydert Katt Klemme', async () => {
-    //   // await delegation.chooseOrg('Skyfri Oksydert Katt Klemme');
-    //   await aktorvalgHeader.goToSelectActor('SUBJEKTIV ELASTISK TIGER AS');
-    //   await aktorvalgHeader.selectActor('Skyfri Oksydert Katt Klemme');
-    // });
-
-    // //Step3 : Delete delegated pacakge directly from area list
-    // await test.step('deleger pakker direkte fra area-lista', async () => {
-    //   await delegation.deleteDelegatedPackage('Transport og lagring', 'Veitransport');
-    //   await delegation.deleteDelegatedPackage('Oppvekst og utdanning', 'Godkjenning av personell');
-    // });
-
-    // //Delete package by opening the package first
-    // await test.step('slett pakke', async () => {
-    //   await delegation.deletePackageInside('Bygg, anlegg og eiendom', 'Byggesøknad');
-    // });
-
-    // //Delete user from rettighetshaver list
-    // await test.step('slett brukeren fra rettighetshaverlista', async () => {
-    //   await delegation.deleteDelegatedUser();
-    //   await delegation.logoutFromBrukerflate();
-    // });
   });
 });
