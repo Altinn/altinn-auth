@@ -184,14 +184,18 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
             && e.Message.Contains(resource));
     }
 
-    [Fact]
-    public async Task NoOrganizationNumber_PrefixApiUnavailable_Returns400()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")] // trimmed to "" by the controller
+    public async Task NoOrganizationNumber_PrefixApiUnavailable_Returns400(string? organizationNumber)
     {
         _prefixApi.Fail();
 
         // TTD may leave out the organization number. Without one it owns no prefixes, so the list
         // is not fetched, and the scopes are rejected even while the prefix API is down.
-        var response = await Send(HttpMethod.Post.Method, Token("digdir", Digdir, AdminScope), new CompetentAuthority { Orgcode = "ttd" }, "ttd:scope");
+        var owner = new CompetentAuthority { Organization = organizationNumber, Orgcode = "ttd" };
+        var response = await Send(HttpMethod.Post.Method, Token("digdir", Digdir, AdminScope), owner, "ttd:scope");
 
         await AssertInvalidPrefix(response, "ttd:scope");
         Assert.Equal(0, _prefixApi.CallCount);

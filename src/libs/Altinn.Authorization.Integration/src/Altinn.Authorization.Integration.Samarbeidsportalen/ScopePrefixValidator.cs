@@ -41,8 +41,9 @@ internal sealed partial class ScopePrefixValidator
     /// <inheritdoc/>
     public async ValueTask<IReadOnlyList<string>> GetUnownedScopes(string? organizationNumber, IEnumerable<string> scopes, CancellationToken cancellationToken = default)
     {
-        // No organization owns no prefixes, so the list isn't needed. This also avoids failing when it is unavailable.
-        if (organizationNumber is null)
+        // A missing or blank organization number owns no prefixes, so the list isn't needed.
+        // This also avoids failing when it is unavailable.
+        if (string.IsNullOrWhiteSpace(organizationNumber))
         {
             return scopes.ToList();
         }
