@@ -22,12 +22,6 @@ docs {
 }
 
 script:pre-request {
-  // The action filter fix (#5084, #5113) is not deployed to TT02 yet; remove this when it is.
-  if (bru.getEnvVar("tokenEnv") === "tt02") {
-    bru.runner.skipRequest();
-    return;
-  }
-
   const { loginAsDagl, testdata } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
   const td = testdata();
 
