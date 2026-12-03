@@ -43,7 +43,6 @@ export interface UserSearchProps {
   restoreFocusFallbackId?: string;
   /** Keeps the search in the URL, so it is restored when navigating back to the list. */
   persistSearchInUrl?: boolean;
-  hideSystemUsers?: boolean;
 }
 
 const filterAvailableUserTypes = (items?: UserSearchNode[]) =>
@@ -77,7 +76,6 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   hasActiveAdditionalFilters = false,
   restoreFocusFallbackId,
   persistSearchInUrl = false,
-  hideSystemUsers = false,
 }) => {
   const { t } = useTranslation();
   const [urlQuery, setUrlQuery] = useUrlSearchParam(SEARCH_PARAM, persistSearchInUrl);
