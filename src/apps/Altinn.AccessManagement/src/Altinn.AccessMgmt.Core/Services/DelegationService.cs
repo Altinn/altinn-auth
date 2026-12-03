@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Errors;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -316,6 +317,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
                 }
             }
 
+            Debug.Assert(delegation is not null);
             result.Add(delegation);
         }
 
@@ -409,6 +411,7 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
                 }
             }
 
+            Debug.Assert(delegation is not null);
             result.Add(delegation);
         }
 

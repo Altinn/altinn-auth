@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Extensions;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Utils.Models;
@@ -212,6 +213,7 @@ public class PackageService : IPackageService
             _memoryCache.Set(cacheKey, allPackages, _cacheOptions);
         }
 
+        Debug.Assert(allPackages is not null);
         var packages = allPackages.Where(p => typeId.HasValue && typeId.Value != Guid.Empty ? p.EntityTypeId == typeId.Value : true);
 
         var result = new List<PackageDto>();
@@ -227,11 +229,13 @@ public class PackageService : IPackageService
             _memoryCache.Set(cacheKey, allPackageResources, _cacheOptions);
         }
 
+        Debug.Assert(allPackageResources is not null);
         var packageResources = allPackageResources
-            .Where(pr => filterResourceProviders ? resourceProviderCodes.Any(code => pr.Resource?.Provider?.Code?.Contains(code, StringComparison.OrdinalIgnoreCase) == true) : true)
+            .Where(pr => filterResourceProviders ? resourceProviderCodes!.Any(code => pr.Resource?.Provider?.Code?.Contains(code, StringComparison.OrdinalIgnoreCase) == true) : true)
             .ToList();
         var resourcesByPackage = packageResources.ToLookup(t => t.PackageId);
 
+        Debug.Assert(areas is not null);
         foreach (var package in packages)
         {
             // Skip package if the package does not have a valid filtered resource

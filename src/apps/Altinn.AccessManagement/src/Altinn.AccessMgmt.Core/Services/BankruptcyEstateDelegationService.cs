@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Errors;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Validation;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -152,6 +153,7 @@ namespace Altinn.AccessMgmt.Core.Services
                 return conflict;
             }
 
+            Debug.Assert(adminAssignment is not null);
             return DtoMapper.Convert(adminAssignment);
         }
 

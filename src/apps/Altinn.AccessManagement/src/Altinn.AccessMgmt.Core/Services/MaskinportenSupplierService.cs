@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Errors;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Services.Interfaces;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
@@ -562,9 +563,11 @@ public class MaskinportenSupplierService(
         // Validate that the resource is a MaskinportenSchema
         if (!resource.Type.Name.Equals(MaskinportenSchemaTypeName, StringComparison.InvariantCultureIgnoreCase))
         {
-            return ValidationComposer.Validate(
+            var problem = ValidationComposer.Validate(
                 ResourceValidation.ResourceTypeIs(resource, MaskinportenSchemaTypeName)
             );
+            Debug.Assert(problem is not null);
+            return problem;
         }
 
         return resource;

@@ -217,7 +217,7 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
             .Include(pr => pr.Resource)
                 .ThenInclude(res => res.Provider)
             .WhereIf(providerCode != null, pr => pr.Resource.Provider.Code == providerCode)
-            .WhereIf(resourceIds != null, pr => resourceIds.Contains(pr.Resource.RefId))
+            .WhereIf(resourceIds != null, pr => resourceIds!.Contains(pr.Resource.RefId))
             .ToListAsync(ct);
     }
 
@@ -226,8 +226,8 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
         return await db.RolePackages
             .AsNoTracking()
             .Include(rp => rp.Role)
-            .WhereIf(roleIds != null, rp => roleIds.Contains(rp.RoleId))
-            .WhereIf(packageIds != null, rp => packageIds.Contains(rp.PackageId))
+            .WhereIf(roleIds != null, rp => roleIds!.Contains(rp.RoleId))
+            .WhereIf(packageIds != null, rp => packageIds!.Contains(rp.PackageId))
             .Where(t => t.HasAccess == true)
             .ToListAsync(ct);
     }

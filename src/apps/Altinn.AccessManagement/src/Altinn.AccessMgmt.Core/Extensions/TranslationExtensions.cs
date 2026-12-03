@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Utils;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.PersistenceEF.Utils;
 
 namespace Altinn.AccessMgmt.Core.Extensions;
 
@@ -100,6 +101,7 @@ public static class TranslationExtensions
             return default;
         }
 
+        Debug.Assert(source is not null);
         var dto = mapper(source);
         return await translationService.TranslateAsync(dto, languageCode, allowPartial);
     }

@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Models;
@@ -146,7 +147,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance?> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> CheckAssignmentForConnectedReferences(Assignment? assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
     {
         // WARNING! The list of connected entities to check for active connections must be in sync with the connections that are actually deleted in the cascade delete in the database,
         // otherwise we might end up deleting data that was not evaluted for cascading delete. Idealy this would have been only one method but given the problem returned is difrent from
@@ -387,7 +388,7 @@ public partial class ConnectionService(
             .ToDictionaryAsync(e => e.Id, cancellationToken);
     }
 
-    private static List<InstancePermissionDto> MapConnectionsToInstancePermissions(IEnumerable<ConnectionQueryExtendedRecord> connections, IReadOnlyDictionary<Guid, Entity> performers)
+    private static List<InstancePermissionDto> MapConnectionsToInstancePermissions(IEnumerable<ConnectionQueryExtendedRecord> connections, IReadOnlyDictionary<Guid, Entity>? performers)
     {
         var result = new List<InstancePermissionDto>();
 
@@ -427,7 +428,7 @@ public partial class ConnectionService(
 
     public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, configureConnection, cancellationToken: cancellationToken);
+        var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj.RefId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -595,7 +596,10 @@ public partial class ConnectionService(
             return await AddPackage(fromId, toId, package.Id, "package", configureConnection, cancellationToken);
         }
 
-        return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
+        package = null; // TryGetByUrn returned false, so we shouldn't use its return value
+        var problem = ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
+        Debug.Assert(problem is not null); // PackageExists produces error since package is null
+        return problem;
     }
 
     public async Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
@@ -1013,8 +1017,10 @@ public partial class ConnectionService(
             TranslationConstants.DefaultLanguageCode,
             true);
 
+        Debug.Assert(translated is not null || results.Count == 0);
         return results.GroupBy(p => p.Role.Id).Select(group =>
         {
+            Debug.Assert(translated is not null);
             var firstRole = group.First();
             return new RoleDtoCheck
             {
@@ -1093,6 +1099,16 @@ public partial class ConnectionService(
         // Fetch resource rights
         var resources = await GetResourceRights(party, authenticatedUserUuid, resourceDto.Id, null, includeClientDelegations: false, cancellationToken);
 
+        if (packages.IsProblem)
+        {
+            return packages.Problem;
+        }
+
+        if (roles.IsProblem)
+        {
+            return roles.Problem;
+        }
+
         ProcessTheAccessToTheRightKeys(rights, packages.Value, roles.Value, resources);
 
         // Map to result
@@ -1153,6 +1169,16 @@ public partial class ConnectionService(
         var roles = await RoleDelegationCheck(party, authenticatedUserUuid, isMainAdminForFrom, cancellationToken);
         var resources = await GetResourceRights(party, authenticatedUserUuid, resourceDto.Id, null, includeClientDelegations: false, cancellationToken);
         var instances = await GetInstanceRights(party, authenticatedUserUuid, resourceDto.Id, instanceId, RoleConstants.Rightholder, cancellationToken);
+
+        if (packages.IsProblem)
+        {
+            return packages.Problem;
+        }
+
+        if (roles.IsProblem)
+        {
+            return roles.Problem;
+        }
 
         ProcessTheAccessToTheRightKeys(rights, packages.Value, roles.Value, resources, instances);
 
@@ -1412,7 +1438,8 @@ public partial class ConnectionService(
     /// <inheritdoc />
     public async Task<Result<bool>> AddInstance(Entity from, Entity to, Resource resourceObj, string instanceId, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, configureConnection, cancellationToken: cancellationToken);
+        Debug.Assert(resourceObj is not null);
+        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj.RefId, instanceId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -1460,7 +1487,8 @@ public partial class ConnectionService(
 
     public async Task<Result<bool>> UpdateInstance(Entity from, Entity to, Resource resourceObj, string instanceId, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, ConfigureConnections, cancellationToken: cancellationToken);
+        Debug.Assert(resourceObj is not null);
+        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj.RefId, instanceId, ConfigureConnections, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -1759,7 +1787,7 @@ public partial class ConnectionService(
         return policy;
     }
 
-    private static ValidationProblemBuilder CheckFromAndToIsNotNull(Entity from, Entity to)
+    private static ValidationProblemBuilder CheckFromAndToIsNotNull(Entity? from, Entity? to)
     {
         ValidationProblemBuilder errorBuilder = default;
         if (from is null)
