@@ -1919,8 +1919,8 @@ public partial class ConnectionService
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
             .Where(t => t.FromId == partyId)
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.RoleId == roleId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.RoleId == roleId!.Value)
             .ToListAsync(cancellationToken);
 
         return ExtractRelationDtoToOthers(result, includeSubConnections: false);
@@ -1941,8 +1941,8 @@ public partial class ConnectionService
             .Where(t => t.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId.Value)
-            .WhereIf(roleId.HasValue, t => t.RoleId == roleId.Value)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
+            .WhereIf(roleId.HasValue, t => t.RoleId == roleId!.Value)
             .ToListAsync(cancellationToken);
 
         return ExtractRelationDtoFromOthers(result, includeSubConnections: false);
@@ -1967,8 +1967,8 @@ public partial class ConnectionService
             .Where(c => c.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, c => c.FromId == fromId.Value)
-            .WhereIf(packageId.HasValue, c => c.PackageId == packageId.Value)
+            .WhereIf(fromId.HasValue, c => c.FromId == fromId!.Value)
+            .WhereIf(packageId.HasValue, c => c.PackageId == packageId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2002,8 +2002,8 @@ public partial class ConnectionService
             .Where(t => t.FromId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2037,9 +2037,9 @@ public partial class ConnectionService
             .Where(t => t.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2073,9 +2073,9 @@ public partial class ConnectionService
             .Where(t => t.FromId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2161,10 +2161,10 @@ public partial class ConnectionService
 
         // Direct
         var direct = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2180,8 +2180,8 @@ public partial class ConnectionService
 
         // Hierarchy (Parent/Child)
         var childResult = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Join(
                 dbContext.Entities.AsNoTracking(),
                 ar => ar.Assignment.FromId,
@@ -2197,8 +2197,8 @@ public partial class ConnectionService
                     PolicyPath = ar.PolicyPath,
                     PolicyVersion = ar.PolicyVersion
                 })
-            .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+            .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2214,8 +2214,8 @@ public partial class ConnectionService
 
         // KeyRole
         var keyRoleResult = dbContext.AssignmentResources.AsNoTracking()
-           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
            .Join(
                dbContext.Assignments.AsNoTracking().Where(t => t.Role.IsKeyRole),
                ar => ar.Assignment.ToId,
@@ -2231,8 +2231,8 @@ public partial class ConnectionService
                    PolicyPath = ar.PolicyPath,
                    PolicyVersion = ar.PolicyVersion
                })
-           .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-           .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+           .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+           .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
            .Select(t => new AssignmentResourceQueryResult()
            {
                Resource = t.Resource,
@@ -2248,8 +2248,8 @@ public partial class ConnectionService
 
         // KeyRole + Heirarchy
         var keyRoleSubUnit = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Join(
                 dbContext.Entities.AsNoTracking(),
                 ar => ar.Assignment.FromId,
@@ -2272,8 +2272,8 @@ public partial class ConnectionService
                     PolicyVersion = x.ar.PolicyVersion
                 }
             )
-            .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+            .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2302,9 +2302,9 @@ public partial class ConnectionService
         if (includeClientDelegations)
         {
             var clientDelegation = await dbContext.DelegationResources.AsNoTracking()
-                .WhereIf(fromId.HasValue, t => t.Delegation.From.FromId == fromId.Value)
-                .WhereIf(toId.HasValue, t => t.Delegation.To.ToId == toId.Value)
-                .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+                .WhereIf(fromId.HasValue, t => t.Delegation.From.FromId == fromId!.Value)
+                .WhereIf(toId.HasValue, t => t.Delegation.To.ToId == toId!.Value)
+                .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
                 .Select(t => new AssignmentResourceQueryResult()
                 {
                     Resource = t.Resource,
@@ -2420,10 +2420,10 @@ public partial class ConnectionService
             .Include(t => t.Assignment)
             .ThenInclude(t => t.Role)
             .Include(t => t.Resource)
-            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .WhereIf(!string.IsNullOrEmpty(instanceId), t => t.InstanceId == instanceId);
 
         // Direct
@@ -2451,8 +2451,8 @@ public partial class ConnectionService
             .Include(t => t.Assignment)
             .ThenInclude(t => t.Role)
             .Include(t => t.Resource)
-           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
            .WhereIf(!string.IsNullOrEmpty(instanceId), t => t.InstanceId == instanceId)
            .Join(
                dbContext.Assignments.AsNoTracking()
@@ -2474,8 +2474,8 @@ public partial class ConnectionService
                    PolicyPath = ai.PolicyPath,
                    PolicyVersion = ai.PolicyVersion
                })
-           .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-           .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+           .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+           .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
            .Select(t => new AssignmentInstanceQueryResult()
            {
                Resource = t.Resource,
@@ -2595,7 +2595,7 @@ public partial class ConnectionService
             .Include(t => t.ViaRole)
             .Where(t => t.ToId == toId)
             .Where(t => t.ViaId == viaId)
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
             .ToListAsync(cancellationToken);
 
         return GetConnectionsAsSystemUserClientConnectionDto(result);
@@ -2728,7 +2728,7 @@ public partial class ConnectionService
     {
         return res.DistinctBy(t => t.DelegationId).Select(connection => new SystemUserClientConnectionDto()
         {
-            Id = connection.DelegationId.Value,
+            Id = connection.DelegationId ?? throw new InvalidOperationException("A client connection must have a delegation ID."),
             Delegation = connection.DelegationId.HasValue ? new SystemUserClientConnectionDto.ClientDelegation()
             {
                 Id = connection.DelegationId.Value,

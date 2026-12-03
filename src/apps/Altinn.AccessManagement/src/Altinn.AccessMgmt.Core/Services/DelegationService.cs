@@ -248,7 +248,8 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
     public async Task<IEnumerable<CreateDelegationResponseDto>> ImportClientDelegation(ImportClientDelegationRequestDto request, AuditValues audit, CancellationToken cancellationToken)
     {
         // Find Facilitator
-        var facilitator = await entityService.GetEntity(request.Facilitator.Value, cancellationToken) ?? throw new KeyNotFoundException($"Party not found '{request.Facilitator.Value}' for facilitator");
+        var facilitatorId = request.Facilitator ?? throw new ArgumentException("A facilitator is required to import client delegations.", nameof(request));
+        var facilitator = await entityService.GetEntity(facilitatorId, cancellationToken) ?? throw new KeyNotFoundException($"Party not found '{facilitatorId}' for facilitator");
 
         // Find Client
         var client = await entityService.GetEntity(request.ClientId, cancellationToken) ?? throw new KeyNotFoundException($"Party not found '{request.ClientId}' for client");
@@ -465,8 +466,8 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         var delegationPackage = await db.DelegationPackages
         .AsNoTracking()
         .Where(t => t.DelegationId == delegationId && t.PackageId == packageId)
-        .WhereIf(assignmentPackageId.HasValue, t => t.AssignmentPackageId == assignmentPackageId.Value)
-        .WhereIf(rolePackageId.HasValue, t => t.RolePackageId == rolePackageId.Value)
+        .WhereIf(assignmentPackageId.HasValue, t => t.AssignmentPackageId == assignmentPackageId!.Value)
+        .WhereIf(rolePackageId.HasValue, t => t.RolePackageId == rolePackageId!.Value)
         .FirstOrDefaultAsync(cancellationToken);
 
         if (delegationPackage == null)
@@ -495,8 +496,8 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
             return await db.DelegationPackages
             .AsNoTracking()
             .Where(t => t.DelegationId == delegationId && t.PackageId == packageId)
-            .WhereIf(assignmentPackageId.HasValue, t => t.AssignmentPackageId == assignmentPackageId.Value)
-            .WhereIf(rolePackageId.HasValue, t => t.RolePackageId == rolePackageId.Value)
+            .WhereIf(assignmentPackageId.HasValue, t => t.AssignmentPackageId == assignmentPackageId!.Value)
+            .WhereIf(rolePackageId.HasValue, t => t.RolePackageId == rolePackageId!.Value)
             .FirstOrDefaultAsync(cancellationToken);
         }
         else
