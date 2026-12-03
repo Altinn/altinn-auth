@@ -1,10 +1,7 @@
-﻿#nullable enable
-
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Altinn.Authorization.Integration.Platform.Extensions;
+namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Registers the Samarbeidsportalen client and the Maskinporten scope prefix validator.
@@ -13,8 +10,7 @@ public static class SamarbeidsportalenServiceCollectionExtensions
 {
     /// <summary>
     /// Adds <see cref="ISamarbeidsportalenClient"/> and <see cref="IScopePrefixValidator"/>.
-    /// Independent of <see cref="ServiceCollectionExtensions.AddAltinnPlatformIntegration"/>,
-    /// since the Samarbeidsportalen API needs no platform access token.
+    /// Needs no platform access token, since the Samarbeidsportalen API is open.
     /// </summary>
     /// <param name="services">The service collection to configure.</param>
     /// <param name="configureOptions">A delegate to configure <see cref="SamarbeidsportalenOptions"/>.</param>

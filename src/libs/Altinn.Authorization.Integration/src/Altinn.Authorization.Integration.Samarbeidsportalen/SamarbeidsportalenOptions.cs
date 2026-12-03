@@ -1,6 +1,4 @@
-﻿#nullable enable
-
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+﻿namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Settings for the open metadata API in Samarbeidsportalen (Digdir), used to look up which

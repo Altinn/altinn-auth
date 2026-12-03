@@ -18,6 +18,7 @@
   </Folder>
   <Folder Name="/deps/Integration/">
     <Project Path="../../libs/Altinn.Authorization.Integration/src/Altinn.Authorization.Integration.Platform/Altinn.Authorization.Integration.Platform.csproj" />
+    <Project Path="../../libs/Altinn.Authorization.Integration/src/Altinn.Authorization.Integration.Samarbeidsportalen/Altinn.Authorization.Integration.Samarbeidsportalen.csproj" />
   </Folder>
   <Folder Name="/deps/Testing/">
     <Project Path="../../libs/Altinn.Authorization.Testing/src/Altinn.Authorization.Testing/Altinn.Authorization.Testing.csproj" />

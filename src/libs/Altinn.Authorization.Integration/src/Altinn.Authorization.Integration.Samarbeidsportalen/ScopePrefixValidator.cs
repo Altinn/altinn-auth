@@ -1,9 +1,7 @@
-﻿#nullable enable
-
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Implementation of <see cref="IScopePrefixValidator"/>, ported from Resource Registry.
@@ -43,8 +41,9 @@ internal sealed partial class ScopePrefixValidator
     /// <inheritdoc/>
     public async ValueTask<IReadOnlyList<string>> GetUnownedScopes(string? organizationNumber, IEnumerable<string> scopes, CancellationToken cancellationToken = default)
     {
-        // No organization owns no prefixes, so the list isn't needed. This also avoids failing when it is unavailable.
-        if (organizationNumber is null)
+        // A missing or blank organization number owns no prefixes, so the list isn't needed.
+        // This also avoids failing when it is unavailable.
+        if (string.IsNullOrWhiteSpace(organizationNumber))
         {
             return scopes.ToList();
         }

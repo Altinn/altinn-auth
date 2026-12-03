@@ -1,9 +1,7 @@
-﻿#nullable enable
-
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using Microsoft.Extensions.Options;
 
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Implementation of <see cref="ISamarbeidsportalenClient"/>. The API needs no authentication, so

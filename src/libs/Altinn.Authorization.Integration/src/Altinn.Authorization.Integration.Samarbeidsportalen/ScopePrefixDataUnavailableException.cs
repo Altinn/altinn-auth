@@ -1,6 +1,4 @@
-﻿#nullable enable
-
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+﻿namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Thrown when scope prefixes cannot be checked because the prefix list could not be fetched

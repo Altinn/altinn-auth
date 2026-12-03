@@ -1,6 +1,4 @@
-﻿#nullable enable
-
-namespace Altinn.ResourceRegistry.Core.ScopePrefixes;
+﻿namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// Checks Maskinporten scopes against the prefixes an organization owns, using the prefix list
@@ -13,7 +11,7 @@ public interface IScopePrefixValidator
     /// A scope is covered by a prefix when it starts with the prefix followed by <c>:</c>.
     /// Inactive prefixes count as owned, and an organization missing from the list owns no prefixes.
     /// </summary>
-    /// <param name="organizationNumber">Organization number of the resource owner (<c>HasCompetentAuthority.Organization</c>)</param>
+    /// <param name="organizationNumber">Organization number to check ownership for</param>
     /// <param name="scopes">The Maskinporten scopes to check</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns>The scopes the organization does not own, or an empty list if it owns all of them</returns>

@@ -1,6 +1,4 @@
-﻿#nullable enable
-
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+﻿namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// An immutable snapshot of the prefixes each organization owns.

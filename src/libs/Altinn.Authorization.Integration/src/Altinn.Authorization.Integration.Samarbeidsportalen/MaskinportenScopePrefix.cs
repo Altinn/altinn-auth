@@ -1,8 +1,6 @@
-﻿#nullable enable
+﻿using System.Text.Json.Serialization;
 
-using System.Text.Json.Serialization;
-
-namespace Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+namespace Altinn.Authorization.Integration.Samarbeidsportalen;
 
 /// <summary>
 /// A Maskinporten scope prefix and the organization that owns it, as returned by

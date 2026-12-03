@@ -1,6 +1,6 @@
 ﻿#nullable enable
 
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
@@ -74,6 +74,8 @@ public class ScopePrefixValidatorTest
     [Theory]
     [InlineData("000000000")]
     [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
     public async Task UnknownOrganization_OwnsNoPrefixes(string? organizationNumber)
     {
         var result = await _target.GetUnownedScopes(organizationNumber, ["altinn:test", "skd:test"], TestContext.Current.CancellationToken);
@@ -81,12 +83,15 @@ public class ScopePrefixValidatorTest
         Assert.Equal(["altinn:test", "skd:test"], result);
     }
 
-    [Fact]
-    public async Task NoOrganization_OwnsNoPrefixes_WithoutFetchingList()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task NoOrganization_OwnsNoPrefixes_WithoutFetchingList(string? organizationNumber)
     {
         _client.Fail();
 
-        var result = await _target.GetUnownedScopes(null, ["altinn:test", "skd:test"], TestContext.Current.CancellationToken);
+        var result = await _target.GetUnownedScopes(organizationNumber, ["altinn:test", "skd:test"], TestContext.Current.CancellationToken);
 
         Assert.Equal(["altinn:test", "skd:test"], result);
         Assert.Equal(0, _client.CallCount);
