@@ -29,7 +29,7 @@ public partial class ResourceSyncService : IResourceSyncService
     private readonly IAltinnResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
 
     /// <summary>
     /// Constructor
@@ -548,9 +548,9 @@ public partial class ResourceSyncService : IResourceSyncService
         return string.Empty;
     }
 
-    public IEnumerable<ResourceType> ResourceTypes { get; set; }
+    public IEnumerable<ResourceType> ResourceTypes { get; set; } = [];
 
-    private async Task<Resource> ConvertToResource(AppDbContext dbContext, ResourceModel model, CancellationToken cancellationToken)
+    private async Task<Resource?> ConvertToResource(AppDbContext dbContext, ResourceModel model, CancellationToken cancellationToken)
     {
         var provider = await dbContext.Providers
         .AsNoTracking()

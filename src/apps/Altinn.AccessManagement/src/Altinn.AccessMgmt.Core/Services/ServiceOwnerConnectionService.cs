@@ -20,7 +20,7 @@ namespace Altinn.AccessMgmt.Core.Services
         ISingleRightsService singleRightsService) : IServiceOwnerConnectionService
     {
         /// <inheritdoc />
-        public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+        public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
         {
             if (fromId == toId)
             {
@@ -145,7 +145,7 @@ namespace Altinn.AccessMgmt.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+        public async Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
         {
             if (resource is null)
             {
@@ -357,7 +357,7 @@ namespace Altinn.AccessMgmt.Core.Services
             return rights;
         }
 
-        private async Task<ValidationProblemInstance> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
+        private async Task<ValidationProblemInstance?> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
         {
             // Altinn 2 role assignments between the same parties are deliberately not passed in as connected references.
             // They only block a removal that cascades, and a revoke made by a service owner never cascades.

@@ -64,7 +64,7 @@ public class MaskinportenSupplierService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default)
     {
         var (validation, _) = await GetAndValidateOrganizations(consumerId, supplierId, cancellationToken);
         if (validation.IsProblem)
@@ -445,7 +445,7 @@ public class MaskinportenSupplierService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> RemoveResource(
+    public async Task<ValidationProblemInstance?> RemoveResource(
         Guid consumerId,
         Guid supplierId,
         string resource,
@@ -570,7 +570,7 @@ public class MaskinportenSupplierService(
         return resource;
     }
 
-    private async Task<(Result<bool> Validation, (Entity Consumer, Entity Supplier) Organizations)> GetAndValidateOrganizations(
+    private async Task<(Result<bool> Validation, (Entity? Consumer, Entity? Supplier) Organizations)> GetAndValidateOrganizations(
         Guid consumerId,
         Guid supplierId,
         CancellationToken cancellationToken)

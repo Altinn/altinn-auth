@@ -22,7 +22,7 @@ public static class TranslationExtensions
         string languageCode,
         bool allowPartial = true)
     {
-        if (object.Equals(dto, default(TDto)))
+        if (EqualityComparer<TDto>.Default.Equals(dto, default))
         {
             return dto;
         }
@@ -39,15 +39,15 @@ public static class TranslationExtensions
     /// <param name="languageCode">The target language code</param>
     /// <param name="allowPartial">Whether to allow partial translation</param>
     /// <returns>The translated collection</returns>
-    public static async ValueTask<IEnumerable<TDto>> TranslateAsync<TDto>(
-        this IEnumerable<TDto> dtos,
+    public static async ValueTask<IEnumerable<TDto>?> TranslateAsync<TDto>(
+        this IEnumerable<TDto>? dtos,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
     {
-        if (object.Equals(dtos, default(IEnumerable<TDto>)))
+        if (dtos is null)
         {
-            return dtos;
+            return null;
         }
 
         return await translationService.TranslateCollectionAsync(dtos, languageCode, allowPartial);
@@ -69,7 +69,7 @@ public static class TranslationExtensions
         bool allowPartial = true)
     {
         var dto = await dtoTask;
-        if (object.Equals(dto, default(TDto)))
+        if (EqualityComparer<TDto>.Default.Equals(dto, default))
         {
             return dto;
         }
@@ -88,14 +88,14 @@ public static class TranslationExtensions
     /// <param name="languageCode">The target language code</param>
     /// <param name="allowPartial">Whether to allow partial translation</param>
     /// <returns>The mapped and translated DTO</returns>
-    public static async ValueTask<TDto> MapAndTranslateAsync<TSource, TDto>(
-        this TSource source,
+    public static async ValueTask<TDto?> MapAndTranslateAsync<TSource, TDto>(
+        this TSource? source,
         Func<TSource, TDto> mapper,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
     {
-        if (object.Equals(source, default(TSource)))
+        if (EqualityComparer<TSource>.Default.Equals(source, default))
         {
             return default;
         }
@@ -122,7 +122,7 @@ public static class TranslationExtensions
         string languageCode,
         bool allowPartial = true)
     {
-        if (object.Equals(sources, default(IEnumerable<TSource>)))
+        if (sources is null)
         {
             return Enumerable.Empty<TDto>();
         }
