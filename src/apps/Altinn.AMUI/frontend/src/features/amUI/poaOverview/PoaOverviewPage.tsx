@@ -7,6 +7,7 @@ import { getCookie } from '@/resources/Cookie/CookieMethods';
 import { useGetIsAdminQuery, useGetReporteeQuery } from '@/rtk/features/userInfoApi';
 import { PageWrapper } from '@/components';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { ORG_PARAM, SEARCH_PARAM } from '@/resources/hooks';
 
 import { PageLayoutWrapper } from '../common/PageLayoutWrapper';
 import { PartyRepresentationProvider } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -18,6 +19,9 @@ import { AccessPackagePermissions } from './AccessPackagePermissions';
 import { GuardianshipPermissions } from './GuardianshipPermissions';
 import { InstancePermissions } from './InstancePermissions';
 import { SingleRightsPermissions } from './SingleRightsPermissions';
+
+// Search and service owner filter live in the URL, so the back link from a details page restores them.
+const poaOverviewUrlParams = [SEARCH_PARAM, ORG_PARAM] as const;
 
 export const PoaOverviewPage = () => {
   const { t } = useTranslation();
@@ -56,6 +60,7 @@ export const PoaOverviewPage = () => {
               instancesPanel={<InstancePermissions />}
               roleAssignmentsPanel={null}
               guardianshipsPanel={<GuardianshipPermissions />}
+              urlParams={poaOverviewUrlParams}
             />
           </PartyRepresentationProvider>
         )}

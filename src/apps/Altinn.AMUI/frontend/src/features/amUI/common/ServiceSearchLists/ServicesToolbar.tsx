@@ -12,6 +12,8 @@ interface ServicesToolbarProps {
   /** Limits the service owner filter to owners of these resource types. */
   resourceTypes?: ResourceType[];
   searchPlaceholder?: string;
+  /** Value the search field starts with. */
+  initialSearch?: string;
 }
 
 /**
@@ -28,8 +30,9 @@ export const ServicesToolbar = ({
   setFilterState,
   resourceTypes,
   searchPlaceholder,
+  initialSearch = '',
 }: ServicesToolbarProps) => {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const debouncedSearch = useDebouncedValue(search, search ? 300 : 0);
   const { data: ROdata } = useGetResourceOwnersQuery(resourceTypes);
 

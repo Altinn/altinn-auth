@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { DsSearch, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
 import { PartyType } from '@/dataObjects/dtos/Party';
-import { useDebouncedValue } from '@/resources/hooks';
+import { SEARCH_PARAM, useDebouncedValue, useUrlSearchParam } from '@/resources/hooks';
 
 import { useFilteredUsers } from '../UserList/useFilteredUsers';
 import { DelegationAction } from '../DelegationModal/EditModal';
@@ -41,6 +41,8 @@ export interface UserSearchProps {
   // here when an acted-on row is gone. The parent owns the value so it stays unique within its
   // RestoreFocusProvider zone; UserSearch decides which element carries it.
   restoreFocusFallbackId?: string;
+  /** Keeps the search in the URL, so it is restored when navigating back to the list. */
+  persistSearchInUrl?: boolean;
 }
 
 const filterAvailableUserTypes = (items?: UserSearchNode[]) =>
@@ -69,9 +71,11 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   additionalFilters,
   hasActiveAdditionalFilters = false,
   restoreFocusFallbackId,
+  persistSearchInUrl = false,
 }) => {
   const { t } = useTranslation();
-  const [query, setQuery] = useState('');
+  const [urlQuery, setUrlQuery] = useUrlSearchParam(SEARCH_PARAM, persistSearchInUrl);
+  const [query, setQuery] = useState(urlQuery);
   const { fromParty } = usePartyRepresentation();
   const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
 
@@ -80,7 +84,12 @@ export const UserSearch: React.FC<UserSearchProps> = ({
     [initialIndirectUsers],
   );
 
-  const trimmedQuery = useDebouncedValue(query, query ? 300 : 0).trim();
+  const debouncedQuery = useDebouncedValue(query, query ? 300 : 0);
+  const trimmedQuery = debouncedQuery.trim();
+
+  useEffect(() => {
+    setUrlQuery(trimmedQuery);
+  }, [trimmedQuery, setUrlQuery]);
   const isQuery = trimmedQuery !== '' || hasActiveAdditionalFilters;
   const hasFiltersOnly = hasActiveAdditionalFilters && trimmedQuery === '';
 

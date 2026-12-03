@@ -18,6 +18,7 @@ import {
 import { useGetIsClientAdminQuery } from '@/rtk/features/userInfoApi';
 import { amUIPath } from '@/routes/paths';
 import { useSnackbarOnIdle } from '@/resources/hooks/useSnackbarOnIdle';
+import { useBackUrl } from '@/resources/hooks';
 
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -97,6 +98,7 @@ export const ClientDetails = () => {
   const unassignedSectionId = useId();
   // One zone for every section, so an agent that moves between them is still found by its id.
   const restoreFocus = useRestoreFocus();
+  const backUrl = useBackUrl(`/${amUIPath.ClientAdministration}#clients`);
   const [expandedIds, setExpandedIds] = useState<string[]>([]);
   const toggleExpanded = (id: string) =>
     setExpandedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -186,7 +188,6 @@ export const ClientDetails = () => {
     );
   }
 
-  const backUrl = `/${amUIPath.ClientAdministration}#clients`;
   const actingPartyName =
     actingParty?.name && actingParty.type ? formatEntityDisplayName(actingParty) : '';
   const onUserAdded = () =>

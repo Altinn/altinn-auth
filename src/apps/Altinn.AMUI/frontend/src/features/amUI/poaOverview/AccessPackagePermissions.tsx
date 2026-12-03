@@ -1,7 +1,14 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { DsParagraph } from '@altinn/altinn-components';
+
+import {
+  ORG_PARAM,
+  SEARCH_PARAM,
+  useUrlSearchParam,
+  useUrlSearchParamList,
+  useWithReturnTo,
+} from '@/resources/hooks';
 
 import { AccessPackageList } from '../common/AccessPackageList/AccessPackageList';
 import { PackageSearchToolbar } from '../common/PackageSearchToolbar/PackageSearchToolbar';
@@ -12,8 +19,9 @@ import classes from './AccessPackagePermissions.module.css';
 export const AccessPackagePermissions = () => {
   const { t } = useTranslation();
 
-  const [searchString, setSearchString] = useState('');
-  const [serviceOwners, setServiceOwners] = useState<string[]>([]);
+  const [searchString, setSearchString] = useUrlSearchParam(SEARCH_PARAM);
+  const [serviceOwners, setServiceOwners] = useUrlSearchParamList(ORG_PARAM);
+  const withReturnTo = useWithReturnTo();
 
   return (
     <>
@@ -46,7 +54,7 @@ export const AccessPackagePermissions = () => {
           const { packageId, ...rest } = props;
           return (
             <Link
-              to={`/poa-overview/access-package/${packageId}?parentTab=packages`}
+              to={withReturnTo(`/poa-overview/access-package/${packageId}?parentTab=packages`)}
               {...rest}
             />
           );

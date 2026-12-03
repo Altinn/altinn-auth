@@ -14,6 +14,12 @@ type SelectRoleFilterProps = {
   setRoleFilter: (values: string[]) => void;
 };
 const ROLE_FILTER_KEY = 'roles';
+export const CLIENT_ROLE_FILTER_VALUES: readonly string[] = [
+  'revisor',
+  'regnskapsforer',
+  'forretningsforer',
+  'rettighetshaver',
+];
 
 export const SelectRoleFilter = ({ roleFilter, setRoleFilter }: SelectRoleFilterProps) => {
   const { t } = useTranslation();

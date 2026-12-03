@@ -10,6 +10,12 @@ import {
 import { useSearchMaskinportenScopesPagesInfiniteQuery } from '@/rtk/features/maskinportenApi';
 import { ResourceType } from '@/rtk/features/resourceApi';
 import {
+  ORG_PARAM,
+  SEARCH_PARAM,
+  useUrlSearchParam,
+  useUrlSearchParamList,
+} from '@/resources/hooks';
+import {
   ResourceList,
   type ResourceListProps,
 } from '@/features/amUI/common/ResourceList/ResourceList';
@@ -66,6 +72,11 @@ interface ServiceSearchListsProps {
    * title, description, owner, identifier or keywords.
    */
   matchesSearch?: (resource: ServiceResource, normalizedSearch: string) => boolean;
+  /**
+   * Keeps the search and service owner filter in the URL (`search`, `org`), so they are restored
+   * when navigating back to the list.
+   */
+  persistSearchInUrl?: boolean;
 }
 
 /**
@@ -85,6 +96,7 @@ export const ServiceSearchLists = ({
   searchSource = 'resources',
   searchPlaceholder,
   matchesSearch = matchesAnySearchWord,
+  persistSearchInUrl = false,
 }: ServiceSearchListsProps) => {
   const { t } = useTranslation();
   const assignedSectionId = useId();
@@ -97,21 +109,29 @@ export const ServiceSearchLists = ({
 
   // Only the debounced search value lives here. The raw, per-keystroke value is owned by
   // ServicesToolbar so that typing does not re-render the service lists below.
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [filterState, setFilterState] = useState<string[]>([]);
+  const [debouncedSearch, setDebouncedSearch] = useUrlSearchParam(SEARCH_PARAM, persistSearchInUrl);
+  const [filterState, setFilterState] = useUrlSearchParamList(ORG_PARAM, persistSearchInUrl);
+  // Only seeds the toolbar's field: it owns the raw value from then on.
+  const [initialSearch] = useState(debouncedSearch);
   // How many non-delegated results the "other services" list should try to display. Grows by
   // one page per "show more" click, reset to one page whenever the search changes below.
   const [targetResultCount, setTargetResultCount] = useState(searchResultsPerPage);
 
-  const handleSearchChange = useCallback((search: string) => {
-    setDebouncedSearch(search);
-    setTargetResultCount(searchResultsPerPage);
-  }, []);
+  const handleSearchChange = useCallback(
+    (search: string) => {
+      setDebouncedSearch(search);
+      setTargetResultCount(searchResultsPerPage);
+    },
+    [setDebouncedSearch],
+  );
 
-  const handleFilterChange = useCallback((filters: string[]) => {
-    setFilterState(filters);
-    setTargetResultCount(searchResultsPerPage);
-  }, []);
+  const handleFilterChange = useCallback(
+    (filters: string[]) => {
+      setFilterState(filters);
+      setTargetResultCount(searchResultsPerPage);
+    },
+    [setFilterState],
+  );
 
   const hasSearch = debouncedSearch !== '' || filterState.length > 0;
   const showListHeadings = hasSearch || !hideListHeadingsUntilSearch;
@@ -233,6 +253,7 @@ export const ServiceSearchLists = ({
               searchSource === 'maskinportenScopes' ? [ResourceType.MaskinportenSchema] : undefined
             }
             searchPlaceholder={searchPlaceholder}
+            initialSearch={initialSearch}
           />
           {toolbarAction}
         </div>

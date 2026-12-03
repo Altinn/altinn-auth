@@ -2,19 +2,25 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
+import { SEARCH_PARAM, useUrlSearchParam, useWithReturnTo } from '@/resources/hooks';
+
 import { AccessPackageList } from '../common/AccessPackageList/AccessPackageList';
 import { DebouncedSearchField } from '../common/DebouncedSearchField/DebouncedSearchField';
 
 export const GuardianshipPermissions = () => {
   const { t } = useTranslation();
 
-  const [debouncedSearchString, setDebouncedSearchString] = useState<string>('');
+  const [debouncedSearchString, setDebouncedSearchString] = useUrlSearchParam(SEARCH_PARAM);
+  // Only seeds the field: passing the live value would reset it under the user while typing.
+  const [initialSearch] = useState(debouncedSearchString);
+  const withReturnTo = useWithReturnTo();
 
   return (
     <>
       <DebouncedSearchField
         placeholder={t('guardianships.search_label')}
         setDebouncedSearchString={setDebouncedSearchString}
+        initialValue={initialSearch}
       />
 
       <AccessPackageList
@@ -30,7 +36,7 @@ export const GuardianshipPermissions = () => {
           const { packageId, ...rest } = props;
           return (
             <Link
-              to={`/poa-overview/access-package/${packageId}?parentTab=guardianships`}
+              to={withReturnTo(`/poa-overview/access-package/${packageId}?parentTab=guardianships`)}
               {...rest}
             />
           );

@@ -6,7 +6,7 @@ import { FilesIcon, PersonGroupIcon } from '@navikt/aksel-icons';
 import { useGetPackagePermissionDetailsQuery } from '@/rtk/features/accessPackageApi';
 import { amUIPath } from '@/routes/paths/amUIPath';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
-import { useTabState } from '@/resources/hooks';
+import { useBackUrl, useTabState } from '@/resources/hooks';
 
 import { AmTabs } from '../common/AmTabs/AmTabs';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -56,7 +56,7 @@ export const PackagePoaDetails = () => {
     defaultTab: 'users',
   });
   const parentTab = searchParams.get('parentTab') ?? 'packages';
-  const poaOverviewUrl = `/${amUIPath.PoaOverview}#${parentTab}`;
+  const poaOverviewUrl = useBackUrl(`/${amUIPath.PoaOverview}#${parentTab}`);
 
   const cannotDelegateHere = !!(accessPackage && accessPackage.isAssignable === false);
   const showUndelegatedWarning = !!(accessPackage && isCriticalAndUndelegated(accessPackage));

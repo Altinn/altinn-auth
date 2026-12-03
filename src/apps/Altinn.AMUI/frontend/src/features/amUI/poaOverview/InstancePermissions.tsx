@@ -4,6 +4,7 @@ import { DsAlert, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
 import { type InstanceDelegation, useGetInstancesQuery } from '@/rtk/features/instanceApi';
+import { useWithReturnTo } from '@/resources/hooks';
 
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
 import { InstanceList } from '../common/InstanceList/InstanceList';
@@ -11,15 +12,18 @@ import { InstanceList } from '../common/InstanceList/InstanceList';
 export const InstancePermissions = () => {
   const { t, i18n } = useTranslation();
   const { actingParty, fromParty, toParty } = usePartyRepresentation();
+  const withReturnTo = useWithReturnTo();
   const getItemAs = useCallback(
     (item: InstanceDelegation): ElementType =>
       (props) => (
         <Link
           {...props}
-          to={`/poa-overview/instance?instanceUrn=${encodeURIComponent(item.instance.refId)}&resourceId=${encodeURIComponent(item.resource.identifier)}`}
+          to={withReturnTo(
+            `/poa-overview/instance?instanceUrn=${encodeURIComponent(item.instance.refId)}&resourceId=${encodeURIComponent(item.resource.identifier)}`,
+          )}
         />
       ),
-    [],
+    [withReturnTo],
   );
 
   const {
@@ -55,6 +59,7 @@ export const InstancePermissions = () => {
       isLoading={isLoading}
       getItemAs={getItemAs}
       interactive
+      persistSearchInUrl
     />
   );
 };

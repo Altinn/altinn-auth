@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DsAlert, DsParagraph, Switch } from '@altinn/altinn-components';
 
 import { type Client, useGetClientsQuery } from '@/rtk/features/clientApi';
+import { ROLE_PARAM, useUrlSearchParamList, useWithReturnTo } from '@/resources/hooks';
 
 import { UserSearch } from '../common/UserSearch/UserSearch';
 import { buildClientParentNameById, buildClientSortKey } from '../common/clientSortUtils';
@@ -10,7 +11,7 @@ import { mapPartyToUserSearchNode } from '../common/UserSearch/mapperUtils';
 import type { UserSearchNode } from '../common/UserSearch/types';
 import { filterDeletedParties } from '../common/deletedPartyUtils';
 
-import { SelectRoleFilter } from './SelectRoleFilter';
+import { CLIENT_ROLE_FILTER_VALUES, SelectRoleFilter } from './SelectRoleFilter';
 import classes from './ClientAdministrationAgentsTab.module.css';
 
 const buildClientUsers = (clients?: Client[]): UserSearchNode[] => {
@@ -28,27 +29,22 @@ const buildClientUsers = (clients?: Client[]): UserSearchNode[] => {
   );
 };
 
-type ClientAdministrationClientsTabProps = {
-  isActive: boolean;
-};
-
-export const ClientAdministrationClientsTab = ({
-  isActive,
-}: ClientAdministrationClientsTabProps) => {
+export const ClientAdministrationClientsTab = () => {
   const { t } = useTranslation();
-  const [roleFilter, setRoleFilter] = useState<string[]>([]);
+  const [roleFilterParam, setRoleFilter] = useUrlSearchParamList(ROLE_PARAM);
+  // The URL can be edited by hand: only pass known roles on to the backend.
+  const roleFilter = useMemo(
+    () => roleFilterParam.filter((role) => CLIENT_ROLE_FILTER_VALUES.includes(role)),
+    [roleFilterParam],
+  );
+  const withReturnTo = useWithReturnTo();
   const [showDeleted, setShowDeleted] = useState(false);
 
   const {
     data: clients,
     isLoading: isClientsLoading,
     isError: isClientsError,
-  } = useGetClientsQuery(
-    { roles: roleFilter },
-    {
-      skip: !isActive,
-    },
-  );
+  } = useGetClientsQuery({ roles: roleFilter });
 
   const filteredClients = useMemo(() => {
     if (!clients || showDeleted) {
@@ -78,7 +74,8 @@ export const ClientAdministrationClientsTab = ({
         canDelegate={false}
         searchPlaceholder={t('client_administration_page.client_search_placeholder')}
         noUsersText={t('client_administration_page.no_clients')}
-        getUserLink={(user) => `/clientadministration/client/${user.id}`}
+        getUserLink={(user) => withReturnTo(`/clientadministration/client/${user.id}`)}
+        persistSearchInUrl
         hasActiveAdditionalFilters={roleFilter.length > 0}
         additionalFilters={
           <div className={classes.filters}>

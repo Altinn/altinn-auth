@@ -5,6 +5,7 @@ import { DsAlert } from '@altinn/altinn-components';
 import { PageWrapper } from '@/components';
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { useBackUrl } from '@/resources/hooks';
 import { useGetResourceQuery } from '@/rtk/features/resourceApi';
 import { amUIPath } from '@/routes/paths/amUIPath';
 
@@ -23,7 +24,7 @@ export const ServicePoaDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const resourceId = id ?? '';
   const partyUuid = getCookie('AltinnPartyUuid') || '';
-  const poaOverviewUrl = `/${amUIPath.PoaOverview}#singleRights`;
+  const poaOverviewUrl = useBackUrl(`/${amUIPath.PoaOverview}#singleRights`);
   const restoreFocus = useRestoreFocus();
 
   const {

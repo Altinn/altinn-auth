@@ -10,6 +10,7 @@ import type { TFunction } from 'i18next';
 
 import { useRestoreFocusTarget } from '@/features/amUI/common/RestoreFocus';
 import { type InstanceDelegation } from '@/rtk/features/instanceApi';
+import { SEARCH_PARAM, useUrlSearchParam } from '@/resources/hooks';
 
 import { DebouncedSearchField } from '../DebouncedSearchField/DebouncedSearchField';
 import { SearchHitsStatus } from '../SearchHitsStatus/SearchHitsStatus';
@@ -43,6 +44,8 @@ interface InstanceListProps {
   getItemAs?: (item: InstanceDelegation) => ElementType | undefined;
   onSelect?: (instance: InstanceDelegation) => void;
   interactive?: boolean;
+  /** Keeps the search in the URL, so it is restored when navigating back to the list. */
+  persistSearchInUrl?: boolean;
 }
 
 const getResolvedInstanceTitle = (
@@ -63,9 +66,15 @@ export const InstanceList = ({
   getItemAs,
   onSelect,
   interactive,
+  persistSearchInUrl = false,
 }: InstanceListProps) => {
   const { t, i18n } = useTranslation();
-  const [debouncedSearchString, setDebouncedSearchString] = useState('');
+  const [debouncedSearchString, setDebouncedSearchString] = useUrlSearchParam(
+    SEARCH_PARAM,
+    persistSearchInUrl,
+  );
+  // Only seeds the field: passing the live value would reset it under the user while typing.
+  const [initialSearch] = useState(debouncedSearchString);
   const hasSearch = debouncedSearchString.trim().length > 0;
 
   const filteredInstances = useMemo(() => {
@@ -94,6 +103,7 @@ export const InstanceList = ({
       <DebouncedSearchField
         placeholder={t('poa_overview_page.instances_tab.search_label')}
         setDebouncedSearchString={setDebouncedSearchString}
+        initialValue={initialSearch}
       />
       <div>
         <SearchHitsStatus

@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import { PartyType } from '@/dataObjects/dtos/Party';
 import { useAddAgentMutation, useGetAgentsQuery } from '@/rtk/features/clientApi';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
+import { useWithReturnTo } from '@/resources/hooks';
 
 import { AddAgentButton } from '../users/NewUserModal/AddAgentModal';
 import { UserSearch } from '../common/UserSearch/UserSearch';
@@ -21,21 +22,18 @@ import {
 
 import classes from './ClientAdministrationAgentsTab.module.css';
 
-type ClientAdministrationAgentsTabProps = {
-  isActive: boolean;
-};
-
 const AGENT_SEARCH_FALLBACK_ID = 'client_administration_agent_search';
 
-const ClientAdministrationAgentsTabContent = ({ isActive }: ClientAdministrationAgentsTabProps) => {
+const ClientAdministrationAgentsTabContent = () => {
   const { t } = useTranslation();
   const { openSnackbar } = useSnackbar();
   const navigate = useNavigate();
+  const withReturnTo = useWithReturnTo();
   const {
     data: agents,
     isLoading: isAgentsLoading,
     isError: isGetAgentsError,
-  } = useGetAgentsQuery(undefined, { skip: !isActive });
+  } = useGetAgentsQuery();
   const [addAgent, { isLoading: isAdding }] = useAddAgentMutation();
   const { fromParty } = usePartyRepresentation();
   const requestFocusOnDataChange = useRestoreFocusOnDataChange(agents);
@@ -50,7 +48,7 @@ const ClientAdministrationAgentsTabContent = ({ isActive }: ClientAdministration
       fromUuid: fromParty?.id ?? '',
       toUuid: '',
     },
-    { skip: !isActive || !fromParty?.id },
+    { skip: !fromParty?.id },
   );
 
   const users = useMemo(
@@ -112,7 +110,8 @@ const ClientAdministrationAgentsTabContent = ({ isActive }: ClientAdministration
           includeSelfAsChildOnIndirect={false}
           users={users}
           indirectUsers={indirectUsers}
-          getUserLink={(user) => `/clientadministration/agent/${user.id}`}
+          getUserLink={(user) => withReturnTo(`/clientadministration/agent/${user.id}`)}
+          persistSearchInUrl
           isLoading={isAgentsLoading || isIndirectLoading}
           isActionLoading={isIndirectFetching || isAdding}
           AddUserButton={
@@ -137,11 +136,11 @@ const ClientAdministrationAgentsTabContent = ({ isActive }: ClientAdministration
   );
 };
 
-export const ClientAdministrationAgentsTab = (props: ClientAdministrationAgentsTabProps) => {
+export const ClientAdministrationAgentsTab = () => {
   const restoreFocus = useRestoreFocus();
   return (
     <RestoreFocusProvider restoreFocus={restoreFocus}>
-      <ClientAdministrationAgentsTabContent {...props} />
+      <ClientAdministrationAgentsTabContent />
     </RestoreFocusProvider>
   );
 };

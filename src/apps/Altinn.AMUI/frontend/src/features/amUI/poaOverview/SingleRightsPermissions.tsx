@@ -9,7 +9,7 @@ import {
 } from '@/rtk/features/singleRights/singleRightsApi';
 import type { Permissions } from '@/dataObjects/dtos/accessPackage';
 import { amUIPath } from '@/routes/paths/amUIPath';
-import { usePermissionOverview } from '@/resources/hooks';
+import { usePermissionOverview, useWithReturnTo } from '@/resources/hooks';
 
 import { PermissionsBadge } from '../common/PermissionsBadge/PermissionsBadge';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -18,6 +18,7 @@ import { ServiceSearchLists } from '../common/ServiceSearchLists/ServiceSearchLi
 export const SingleRightsPermissions = () => {
   const { t } = useTranslation();
   const { actingParty, fromParty, isLoading: isPartyLoading } = usePartyRepresentation();
+  const withReturnTo = useWithReturnTo();
 
   // Both lists link to the service's own details page.
   const getResourceItemAs = useCallback(
@@ -25,10 +26,12 @@ export const SingleRightsPermissions = () => {
       (props) => (
         <Link
           {...props}
-          to={`/${amUIPath.PoaOverview}/service/${encodeURIComponent(resource.identifier)}`}
+          to={withReturnTo(
+            `/${amUIPath.PoaOverview}/service/${encodeURIComponent(resource.identifier)}`,
+          )}
         />
       ),
-    [],
+    [withReturnTo],
   );
 
   // No `to` is passed: the overview lists services delegated from the reportee to anyone.
@@ -68,6 +71,7 @@ export const SingleRightsPermissions = () => {
       <ServiceSearchLists
         delegations={delegations}
         isLoading={isLoadingDelegations || isPartyLoading}
+        persistSearchInUrl
         assignedList={{
           getItemAs: getResourceItemAs,
           renderControls: (resource) => {

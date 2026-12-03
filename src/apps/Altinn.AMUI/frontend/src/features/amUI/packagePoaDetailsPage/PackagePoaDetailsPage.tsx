@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { useBackUrl } from '@/resources/hooks';
 import { PageWrapper } from '@/components';
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 import { useGetPackagePermissionDetailsQuery } from '@/rtk/features/accessPackageApi';
@@ -22,7 +23,7 @@ export const PackagePoaDetailsPage = () => {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const parentTab = searchParams.get('parentTab') ?? 'packages';
-  const poaOverviewUrl = `/${amUIPath.PoaOverview}#${parentTab}`;
+  const poaOverviewUrl = useBackUrl(`/${amUIPath.PoaOverview}#${parentTab}`);
   const partyUuid = getCookie('AltinnPartyUuid') || '';
 
   useDocumentTitle(t('package_poa_details_page.page_title'));

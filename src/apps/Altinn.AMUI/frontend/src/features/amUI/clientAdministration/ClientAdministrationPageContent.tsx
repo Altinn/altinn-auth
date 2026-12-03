@@ -5,7 +5,7 @@ import { DatabaseIcon, PersonGroupIcon } from '@navikt/aksel-icons';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
 import { useGetIsClientAdminQuery, useGetReporteeQuery } from '@/rtk/features/userInfoApi';
-import { useTabState } from '@/resources/hooks';
+import { ROLE_PARAM, SEARCH_PARAM, useTabState } from '@/resources/hooks';
 
 import { AmTabs } from '../common/AmTabs/AmTabs';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -16,6 +16,9 @@ import { ClientAdministrationClientsTab } from './ClientAdministrationClientsTab
 import classes from './ClientAdministrationPageContent.module.css';
 
 const clientAdministrationTabs = ['users', 'clients'] as const;
+// Each tab keeps its search (and the clients tab its role filter) in the URL, so the back link from
+// a details page restores them. They are cleared on a tab change.
+const clientAdministrationUrlParams = [SEARCH_PARAM, ROLE_PARAM] as const;
 
 export const ClientAdministrationPageContent = () => {
   const { t } = useTranslation();
@@ -24,6 +27,7 @@ export const ClientAdministrationPageContent = () => {
   const [activeTab, setActiveTab] = useTabState({
     tabs: clientAdministrationTabs,
     defaultTab: 'users',
+    resetParams: clientAdministrationUrlParams,
   });
 
   const { data: reportee, isLoading: isLoadingReportee } = useGetReporteeQuery();
@@ -100,10 +104,11 @@ export const ClientAdministrationPageContent = () => {
           />
         </AmTabs.List>
         <AmTabs.Panel value='users'>
-          <ClientAdministrationAgentsTab isActive={activeTab === 'users'} />
+          {/* Only the active tab is mounted, as both tabs read the same search parameter. */}
+          {activeTab === 'users' && <ClientAdministrationAgentsTab />}
         </AmTabs.Panel>
         <AmTabs.Panel value='clients'>
-          <ClientAdministrationClientsTab isActive={activeTab === 'clients'} />
+          {activeTab === 'clients' && <ClientAdministrationClientsTab />}
         </AmTabs.Panel>
       </AmTabs>
     </>

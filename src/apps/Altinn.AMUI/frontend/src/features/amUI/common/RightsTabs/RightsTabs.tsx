@@ -34,6 +34,11 @@ interface RightsTabsProps {
   roleAssignmentsPanel: ReactNode;
   guardianshipsPanel?: ReactNode;
   tabProps?: Partial<React.ComponentProps<typeof AmTabs.Tab>>;
+  /**
+   * Query parameters the panels keep their search and filters in (e.g. `search`, `org`). They are
+   * cleared on a tab change, like the panels' own search state.
+   */
+  urlParams?: readonly string[];
 }
 
 export const RightsTabs = ({
@@ -44,6 +49,7 @@ export const RightsTabs = ({
   roleAssignmentsPanel,
   guardianshipsPanel,
   tabProps,
+  urlParams,
 }: RightsTabsProps) => {
   const { t } = useTranslation();
 
@@ -78,7 +84,15 @@ export const RightsTabs = ({
     [singleRightsPanel, instancesPanel, roleAssignmentsPanel, showGuardianshipsTab],
   );
 
-  const [chosenTab, setChosenTab] = useTabState({ tabs: availableTabs, defaultTab: 'packages' });
+  const [chosenTab, setChosenTab] = useTabState({
+    tabs: availableTabs,
+    defaultTab: 'packages',
+    resetParams: urlParams,
+  });
+  // Only the active panel is mounted (DsTabs.Panel would otherwise keep hidden panels mounted), so a
+  // tab's search and service owner filter start empty each time it is opened, and panels never read
+  // each other's search from the URL.
+  const renderPanel = (tab: string, panel: ReactNode) => (chosenTab === tab ? panel : null);
 
   return (
     <AmTabs
@@ -134,14 +148,16 @@ export const RightsTabs = ({
         className={classes.tabContent}
         value='packages'
       >
-        <div className={classes.innerTabContent}>{packagesPanel}</div>
+        <div className={classes.innerTabContent}>{renderPanel('packages', packagesPanel)}</div>
       </AmTabs.Panel>
       {singleRightsPanel && (
         <AmTabs.Panel
           className={classes.tabContent}
           value='singleRights'
         >
-          <div className={classes.innerTabContent}>{singleRightsPanel}</div>
+          <div className={classes.innerTabContent}>
+            {renderPanel('singleRights', singleRightsPanel)}
+          </div>
         </AmTabs.Panel>
       )}
       {instancesPanel && (
@@ -149,7 +165,7 @@ export const RightsTabs = ({
           className={classes.tabContent}
           value='instances'
         >
-          <div className={classes.innerTabContent}>{instancesPanel}</div>
+          <div className={classes.innerTabContent}>{renderPanel('instances', instancesPanel)}</div>
         </AmTabs.Panel>
       )}
       {roleAssignmentsPanel && (
@@ -161,7 +177,7 @@ export const RightsTabs = ({
             {window.featureFlags?.showRolesRemovedAlert ? (
               <RolesRemovedAlert />
             ) : (
-              roleAssignmentsPanel
+              renderPanel('roleAssignments', roleAssignmentsPanel)
             )}
           </div>
         </AmTabs.Panel>
@@ -171,7 +187,9 @@ export const RightsTabs = ({
           className={classes.tabContent}
           value='guardianships'
         >
-          <div className={classes.innerTabContent}>{guardianshipsPanel}</div>
+          <div className={classes.innerTabContent}>
+            {renderPanel('guardianships', guardianshipsPanel)}
+          </div>
         </AmTabs.Panel>
       )}
     </AmTabs>

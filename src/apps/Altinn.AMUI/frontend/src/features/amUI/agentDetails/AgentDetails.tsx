@@ -17,6 +17,7 @@ import {
 } from '@/rtk/features/clientApi';
 import { useGetIsClientAdminQuery } from '@/rtk/features/userInfoApi';
 import { amUIPath } from '@/routes/paths';
+import { useBackUrl } from '@/resources/hooks';
 
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -91,7 +92,7 @@ export const AgentDetails = () => {
     setExpandedIds([]);
   }, [id]);
 
-  const backUrl = `/${amUIPath.ClientAdministration}#users`;
+  const backUrl = useBackUrl(`/${amUIPath.ClientAdministration}#users`);
   const userName = formatEntityDisplayName(toParty);
   const toPartyUuid = toParty?.id;
   const actingPartyUuid = actingParty?.id;

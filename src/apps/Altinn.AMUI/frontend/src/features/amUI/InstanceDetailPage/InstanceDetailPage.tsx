@@ -5,6 +5,7 @@ import { EnvelopeClosedIcon } from '@navikt/aksel-icons';
 
 import { getAfUrl } from '@/resources/utils/pathUtils';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { useBackUrl } from '@/resources/hooks';
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 import { PageWrapper } from '@/components';
 import { useGetResourceQuery } from '@/rtk/features/resourceApi';
@@ -29,7 +30,7 @@ export const InstanceDetailPage = () => {
   const [searchParams] = useSearchParams();
   const dialogId = searchParams.get('dialogId');
   const isInboxDeeplink = !!dialogId;
-  const poaOverviewUrl = `/${amUIPath.PoaOverview}#instances`;
+  const poaOverviewUrl = useBackUrl(`/${amUIPath.PoaOverview}#instances`);
   const restoreFocus = useRestoreFocus();
 
   useDocumentTitle(

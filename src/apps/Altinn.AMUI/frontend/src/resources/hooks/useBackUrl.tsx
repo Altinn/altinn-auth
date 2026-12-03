@@ -1,4 +1,7 @@
-import { useSearchParams } from 'react-router';
+import { useCallback } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
+
+const RETURN_TO_PARAM = 'returnTo';
 
 /**
  * Validates that a URL is safe to redirect to (relative path only, same origin)
@@ -42,11 +45,31 @@ const isValidReturnUrl = (url: string): boolean => {
 
 export const useBackUrl = (defaultUrl: string): string => {
   const [searchParams] = useSearchParams();
-  const returnTo = searchParams.get('returnTo');
+  const returnTo = searchParams.get(RETURN_TO_PARAM);
 
   if (returnTo && isValidReturnUrl(returnTo)) {
     return returnTo;
   }
 
   return defaultUrl;
+};
+
+/**
+ * Returns a function adding the current location as `returnTo` to a link, so the target page's
+ * back link (see useBackUrl) returns to this page with its search and filters intact.
+ * Leaves the link unchanged when the current URL has no query parameters to keep.
+ */
+export const useWithReturnTo = () => {
+  const { pathname, search, hash } = useLocation();
+
+  return useCallback(
+    (to: string) => {
+      if (!search) {
+        return to;
+      }
+      const returnTo = encodeURIComponent(`${pathname}${search}${hash}`);
+      return `${to}${to.includes('?') ? '&' : '?'}${RETURN_TO_PARAM}=${returnTo}`;
+    },
+    [pathname, search, hash],
+  );
 };
