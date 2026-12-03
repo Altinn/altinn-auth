@@ -65,6 +65,7 @@ module "rbac_platform_app" {
   spoke_suffix = local.spoke_suffix
 
   use_app_configuration = true
+  use_lease             = true
 
   providers = {
     azurerm.hub = azurerm.hub
