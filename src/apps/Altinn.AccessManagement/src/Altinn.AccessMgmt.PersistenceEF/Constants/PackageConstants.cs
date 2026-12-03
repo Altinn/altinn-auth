@@ -7529,7 +7529,7 @@ public static class PackageConstants
             IsAvailableForServiceOwners = true,
             EntityTypeId = EntityTypeConstants.Person,
             ProviderId = ProviderConstants.CivilRightsAuthority,
-            AreaId = AreaConstants.VergemalBailiff,
+            AreaId = AreaConstants.VergemalTaxAuthority,
         },
         EN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "The Tax Administration - Collection and enforcement"),
