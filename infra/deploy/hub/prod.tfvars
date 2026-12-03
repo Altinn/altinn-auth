@@ -23,10 +23,6 @@ developer_dev_principal_ids = [
 developer_prod_principal_ids = [
   "c410f062-def4-44f5-9a45-b23ddcdd57c3", # Group: Altinn Product Authorization: Developers Prod
 ]
-vpn_owners_principal_ids = [
-  "6eaed23e-df7f-4708-9c8e-a7f34deeadb4", # App: GitHub: altinn/altinn-auth - Dev
-  "a9585a64-20f0-4d18-aba6-9930f92b809c", # App: GitHub: altinn/altinn-auth - Prod
-]
 cd_principal_ids = [
   "6eaed23e-df7f-4708-9c8e-a7f34deeadb4", # App: GitHub: altinn/altinn-auth - Dev
   "a9585a64-20f0-4d18-aba6-9930f92b809c", # App: GitHub: altinn/altinn-auth - Prod
