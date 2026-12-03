@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{baseUrl}}/accessmanagement/api/v1/enduser/request/package?party={{party}}&to={{toSubUnit}}&package={{package}}
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/package?party={{party}}&to={{toSubUnit}}&package={{package}}
   body: none
   auth: inherit
 }
@@ -17,6 +17,12 @@ params:query {
 }
 
 script:pre-request {
+  // Version 2 is behind the feature flag AccessManagement.Enduser.RequestV2Api, which is off in TT02.
+  const { skipOutsideEnabledEnvironments } = require("./test/DelegationRequest/ResourceRequestRightKeysV2/helpers.js");
+  if (skipOutsideEnabledEnvironments()) {
+    return;
+  }
+
   const sharedtestdata = require(`./testdata/sharedtestdata.js`);
     const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
     
