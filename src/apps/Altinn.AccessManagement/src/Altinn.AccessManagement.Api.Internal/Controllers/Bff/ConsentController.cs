@@ -24,7 +24,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
     [ApiController]
     public class ConsentController(IConsent ConsentService, IPDP Pdp) : ControllerBase
     {
-        private readonly string accessManagementResource = "altinn_access_management";
+        private readonly string accessManagementResource = "altinn_access_management_consent";
 
         /// <summary>
         /// Get a specific consent. 

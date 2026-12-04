@@ -1,0 +1,49 @@
+meta {
+  name: 12_WHEN_AccessManagerAcceptsRequestThenForbidden
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+  body: json
+  auth: inherit
+}
+
+params:path {
+  requestId: {{accessManagerRequestId}}
+}
+
+body:json {
+  {
+    "language": "nb"
+  }
+}
+
+docs {
+  WHEN the access manager accepts the request, the request is forbidden.
+
+  POST /accessmanagement/api/v1/bff/consentrequests/:requestId/accept
+
+  The access manager passes the delegation check (step 07), so the request reaches the
+  check against altinn_access_management_consent, which answers 403 with no body. The
+  request stays in status Created (step 14 accepts it).
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  test("WHEN the access manager accepts the request, the request returns 403", function() {
+    expect(res.status).to.equal(403);
+  });
+
+  test("THEN the refusal comes from the system resource, not the delegation check", function() {
+    const body = res.getBody();
+    expect(body && body.code).to.not.equal("AM-00000");
+  });
+}
