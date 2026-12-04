@@ -1,6 +1,8 @@
 {
   "common": {
     "beta": "Beta",
+    "belongs_to_package_one": "Tilhører tilgangspakken:",
+    "belongs_to_package_other": "Tilhører tilgangspakkene:",
     "start": "Start",
     "error": "Feil",
     "restart": "Start på nytt",
@@ -84,6 +86,8 @@
     "show_more": "Se mer",
     "show_deleted": "Vis slettede",
     "show_less": "Se mindre",
+    "count_more": "{{count}} til",
+    "and": "og",
     "technical_error": "Det har skjedd en teknisk feil. Vennligst prøv igjen eller ta kontakt med Altinn brukerservice hvis problemet fortsetter.",
     "time_of_error": "Tidspunkt feilen inntraff: {{time}}",
     "trace_id": "Referanse: {{traceId}}",

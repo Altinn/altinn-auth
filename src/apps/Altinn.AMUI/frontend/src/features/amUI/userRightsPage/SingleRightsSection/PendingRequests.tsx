@@ -105,6 +105,7 @@ export const SentRequestsModal = ({
         <PendingRequestsList
           selectedResource={selectedResource}
           setSelectedResource={setSelectedResource}
+          packageLink='packagesTab'
         />
       )}
     </TwoStepDialog>
@@ -114,11 +115,13 @@ export const SentRequestsModal = ({
 interface PendingRequestsListProps {
   selectedResource: ServiceResource | null;
   setSelectedResource: (resource: ServiceResource | null) => void;
+  packageLink?: 'packagesTab';
 }
 
 export const PendingRequestsList = ({
   selectedResource,
   setSelectedResource,
+  packageLink,
 }: PendingRequestsListProps) => {
   const { t } = useTranslation();
   const isSmallScreen = useIsTabletOrSmaller();
@@ -152,6 +155,7 @@ export const PendingRequestsList = ({
         <ResourceInfo
           resource={selectedResource}
           availableActions={[DelegationAction.REQUEST]}
+          packageLink={packageLink}
         />
       ) : (
         <ResourceList

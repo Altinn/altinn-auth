@@ -12,6 +12,7 @@ export class AccessManagementFrontPage {
   readonly newUserButton: Locator;
   readonly singleServicesTab: Locator;
   readonly singleServicesPanel: Locator;
+  readonly accessPackagesTab: Locator;
 
   constructor(page: Page, language: Language = Language.NB) {
     this.page = page;
@@ -27,6 +28,24 @@ export class AccessManagementFrontPage {
     this.singleServicesPanel = this.page.getByRole('tabpanel', {
       name: this.texts.user_rights_page.single_rights_title,
     });
+    this.accessPackagesTab = this.page.getByRole('tab', {
+      name: this.texts.user_rights_page.access_packages_title,
+    });
+  }
+
+  /** «Tilhører tilgangspakken:» i tjenestemodalen. */
+  get tjenestensPakkerTekst(): Locator {
+    return this.page.getByRole('dialog').getByText(this.texts.common.belongs_to_package_one);
+  }
+
+  /** En pakke tjenesten inngår i, i tjenestemodalen. */
+  tjenestensPakkeLenke(pakkeNavn: string): Locator {
+    return this.page.getByRole('dialog').getByRole('link', { name: pakkeNavn, exact: true });
+  }
+
+  /** Overskriften i pakkemodalen. */
+  pakkeDialogOverskrift(pakkeNavn: string): Locator {
+    return this.page.getByRole('dialog').getByRole('heading', { name: pakkeNavn, exact: true });
   }
 
   /** Hovedoverskriften viser navnet til den innloggede (for selvidentifiserte: e-posten). */

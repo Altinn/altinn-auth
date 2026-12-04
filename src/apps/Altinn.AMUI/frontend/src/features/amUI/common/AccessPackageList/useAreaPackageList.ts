@@ -70,7 +70,7 @@ export const useAreaPackageList = ({
       searchString: searchString ?? '',
       language: i18n.language,
       typeName: filterByType ? typeName : undefined,
-      serviceOwners,
+      serviceOwners: serviceOwners?.length ? serviceOwners : undefined,
     },
     {
       skip: !actingParty,

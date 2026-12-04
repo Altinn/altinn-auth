@@ -45,6 +45,14 @@ const ACTORS = {
 
 const PAKKE = { urn: 'urn:altinn:accesspackage:posttjenester', navn: 'Posttjenester' };
 
+// In the same seven organisation packages in AT22, AT23 and TT02.
+const TJENESTE = {
+  id: 'app_ttd_ttd-bruno-tilgangspakke-app',
+  navn: 'ttd-bruno-tilgangspakke-app',
+  antallPakker: 7,
+  pakke: 'Renovasjon',
+};
+
 test.describe('Fullmaktsoversikt', () => {
   test.describe('oversikt', () => {
     const { virksomhet } = ACTORS.oversikt;
@@ -181,6 +189,43 @@ test.describe('Fullmaktsoversikt', () => {
         await fullmaktsoversiktPage.goToTjenesterFane();
         await expect(fullmaktsoversiktPage.tjenesteSok).toBeVisible();
         await expect(fullmaktsoversiktPage.tjenesteRader.first()).toBeVisible();
+      });
+    });
+  });
+
+  test.describe('tjenestens tilgangspakker', () => {
+    // Read-only, so it shares its virksomhet with 'pakkens tjenester'.
+    const { virksomhet } = ACTORS.tjenester;
+
+    test('tjenestesiden viser pakkene tjenesten inngår i', async ({
+      fullmaktsoversiktPage,
+      login,
+    }) => {
+      await test.step(`Logg inn som ${virksomhet.orgName} og åpne ${TJENESTE.navn}`, async () => {
+        await login.LoginToAccessManagement(virksomhet.pid);
+        await login.selectActor(virksomhet.orgName);
+        await fullmaktsoversiktPage.goToFullmakter();
+        await fullmaktsoversiktPage.goToTjenesteViaUrl(TJENESTE.id, TJENESTE.navn);
+      });
+
+      await test.step('Tre pakker vises, resten ligger bak «N til»', async () => {
+        const visFlere = fullmaktsoversiktPage.visFlerePakkerKnapp(TJENESTE.antallPakker - 3);
+        await expect(visFlere).toHaveAttribute('aria-expanded', 'false');
+        await visFlere.click();
+      });
+
+      await test.step('Alle pakkene vises', async () => {
+        await expect(fullmaktsoversiktPage.visFaerrePakkerKnapp).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        );
+        await expect(fullmaktsoversiktPage.tjenestensPakkeLenke(TJENESTE.pakke)).toBeVisible();
+      });
+
+      await test.step(`Pakkenavnet lenker til siden for ${TJENESTE.pakke}`, async () => {
+        await fullmaktsoversiktPage.tjenestensPakkeLenke(TJENESTE.pakke).click();
+        await expect(fullmaktsoversiktPage.sideOverskrift(TJENESTE.pakke)).toBeVisible();
+        await expect(fullmaktsoversiktPage.brukereFane).toBeVisible();
       });
     });
   });

@@ -36,6 +36,7 @@ export class FullmaktsoversiktPage {
   readonly tjenesterFane: Locator;
   readonly brukerSok: Locator;
   readonly tjenesteSok: Locator;
+  readonly visFaerrePakkerKnapp: Locator;
 
   constructor(page: Page, language: Language = Language.NB) {
     this.page = page;
@@ -65,6 +66,28 @@ export class FullmaktsoversiktPage {
     this.brukerSok = this.page.getByRole('searchbox', { name: this.texts.common.search });
     this.tjenesteSok = this.page.getByRole('searchbox', {
       name: this.texts.resource_list.resource_search_placeholder,
+    });
+    this.visFaerrePakkerKnapp = this.page.getByRole('button', {
+      name: this.texts.common.show_less,
+      exact: true,
+    });
+  }
+
+  /** The h1 of a package page or a service page. */
+  sideOverskrift(navn: string): Locator {
+    return this.page.getByRole('heading', { level: 1, name: navn, exact: true });
+  }
+
+  /** A package the service belongs to, on a service page. */
+  tjenestensPakkeLenke(pakkeNavn: string): Locator {
+    return this.page.getByRole('link', { name: pakkeNavn, exact: true });
+  }
+
+  /** "N til" — expands the packages that do not fit on the line. */
+  visFlerePakkerKnapp(antall: number): Locator {
+    return this.page.getByRole('button', {
+      name: this.texts.common.count_more.replace('{{count}}', String(antall)),
+      exact: true,
     });
   }
 
@@ -127,6 +150,16 @@ export class FullmaktsoversiktPage {
    */
   async goToFullmakterViaUrl() {
     await this.page.goto(`${env('BASE_URL')}/poa-overview`);
+  }
+
+  /**
+   * Opens a service page by URL.
+   *
+   * The Enkelttjenester tab that links to it is behind a feature flag.
+   */
+  async goToTjenesteViaUrl(tjenesteId: string, tjenesteNavn: string) {
+    await this.page.goto(`${env('BASE_URL')}/poa-overview/service/${tjenesteId}`);
+    await expect(this.sideOverskrift(tjenesteNavn)).toBeVisible();
   }
 
   async verifyPaaFullmaktsoversikt() {

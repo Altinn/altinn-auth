@@ -1,6 +1,8 @@
-import { test } from '../../../fixture/pomFixture';
+import { expect, test } from '../../../fixture/pomFixture';
 
 const service = 'bruno-correspondence';
+// The only organisation package the service is part of in AT22, AT23 and TT02.
+const servicePackage = 'Ordinær post til virksomheten';
 
 test.describe('Enkelttjenestedelegering fra person til person og person til org', () => {
   test.describe('Deleger enkelttjeneste til person', () => {
@@ -541,6 +543,78 @@ test.describe('Enkelttjenestedelegering fra org til person og org til org', () =
         await accessManagementFrontPage.clickGiFullmakt();
         await accessManagementFrontPage.sokEtterEnkelttjeneste(service);
         await accessManagementFrontPage.expectEnkelttjenesteToBeDelegable(service);
+      });
+    });
+  });
+
+  test.describe('Tjenestens tilgangspakke i tjenestemodalen', () => {
+    const delegator = {
+      pid: '18839597505',
+      orgNo: '313247686',
+      name: 'BARMHJERTIG URIMELIG TIGER AS',
+    };
+    const recipient = { pid: '28927298076', name: 'RYDDIG KAI' };
+
+    test.beforeEach(async ({ api }) => {
+      await api.connections.addConnection(delegator.pid, delegator.orgNo, recipient.pid);
+      await api.connections.delegateSingleService(
+        delegator.pid,
+        delegator.orgNo,
+        recipient.pid,
+        service,
+      );
+    });
+
+    test.afterEach(async ({ api }) => {
+      try {
+        await api.connections.deleteSingleServiceDelegation(
+          delegator.pid,
+          delegator.orgNo,
+          recipient.pid,
+          service,
+        );
+      } catch (error) {
+        console.error('Cleanup: Failed to delete single service delegation:', error);
+      }
+      try {
+        await api.connections.deleteConnection(delegator.pid, delegator.orgNo, [recipient.pid]);
+      } catch (error) {
+        console.error('Cleanup: Failed to delete connection:', error);
+      }
+    });
+
+    test('Pakkelenken i tjenestemodalen åpner pakken på Tilgangspakker-fanen', async ({
+      login,
+      aktorvalgHeader,
+      accessManagementFrontPage,
+    }) => {
+      await test.step('Logg inn', async () => {
+        await login.LoginToAccessManagement(delegator.pid);
+      });
+
+      await test.step(`Velg org ${delegator.name} og gå til tilgangsstyring`, async () => {
+        await aktorvalgHeader.selectActorFromHeaderMenu(delegator.name);
+      });
+
+      await test.step(`Åpne "${service}" hos ${recipient.name}`, async () => {
+        await accessManagementFrontPage.goToUsers();
+        await accessManagementFrontPage.clickUser(recipient.name);
+        await accessManagementFrontPage.goToEnkelttjenester();
+        await accessManagementFrontPage.clickEnkelttjeneste(service);
+      });
+
+      await test.step(`Tjenestemodalen viser at tjenesten tilhører "${servicePackage}"`, async () => {
+        await expect(accessManagementFrontPage.tjenestensPakkerTekst).toBeVisible();
+        await expect(accessManagementFrontPage.tjenestensPakkeLenke(servicePackage)).toBeVisible();
+      });
+
+      await test.step(`Lenken åpner "${servicePackage}" på Tilgangspakker-fanen`, async () => {
+        await accessManagementFrontPage.tjenestensPakkeLenke(servicePackage).click();
+        await expect(accessManagementFrontPage.accessPackagesTab).toHaveAttribute(
+          'aria-selected',
+          'true',
+        );
+        await expect(accessManagementFrontPage.pakkeDialogOverskrift(servicePackage)).toBeVisible();
       });
     });
   });

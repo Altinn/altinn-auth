@@ -205,6 +205,7 @@ const SingleRightsSectionContent = ({ isReportee }: { isReportee: boolean }) => 
               resource={selectedResource}
               availableActions={availableActions}
               actionError={actionError}
+              packageLink='packagesTab'
             />
           )}
         </EditModal>

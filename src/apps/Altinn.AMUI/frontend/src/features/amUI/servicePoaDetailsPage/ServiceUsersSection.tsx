@@ -34,6 +34,7 @@ import { mapConnectionsToUserSearchNodes } from '../common/UserSearch/connection
 import { mapPermissionsToUserSearchNodes } from '../common/UserSearch/permissionMapper';
 import type { UserActionTarget } from '../common/UserSearch/types';
 import UserSearch from '../common/UserSearch/UserSearch';
+import { ResourcePackages } from '../common/ResourcePackages/ResourcePackages';
 
 import { AddServiceUserButton, type AddedServiceUser } from './AddServiceUserModal';
 import { ServiceUserModal } from './ServiceUserModal';
@@ -250,6 +251,12 @@ export const ServiceUsersSection = ({ resource, isLoading }: ServiceUsersSection
       />
       {resource?.description && <DsParagraph>{resource.description}</DsParagraph>}
       {resource?.rightDescription && <DsParagraph>{resource.rightDescription}</DsParagraph>}
+      {resource && (
+        <ResourcePackages
+          resourceIdentifier={resource.identifier}
+          linkTo='poaOverview'
+        />
+      )}
       {resource && displayResourceAlert && (
         <ResourceAlert
           resource={resource}

@@ -66,6 +66,7 @@ export const SingleRightsDelegationModal = ({
             resource={resourceToView}
             availableActions={availableActions}
             actionError={actionError}
+            packageLink='packagesTab'
           />
         )
       }

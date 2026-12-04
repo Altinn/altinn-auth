@@ -4,6 +4,7 @@
     "name": "Administrere tilganger",
     "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til administrere tilganger.",
     "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Altinn_Administrere-tilganger_PersonLock.svg",
+    "typeName": "Organisasjon",
     "accessPackages": [
       {
         "id": "0195efb8-7c80-7e82-9b4f-7d63e773bbca",
@@ -92,6 +93,7 @@
     "name": "Post og arkiv",
     "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til post og arkiv.",
     "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Aksel_Interface_EnvelopeClosed.svg",
+    "typeName": "Organisasjon",
     "accessPackages": [
       {
         "id": "bb0569a6-2268-49b5-9d38-8158b26124c3",

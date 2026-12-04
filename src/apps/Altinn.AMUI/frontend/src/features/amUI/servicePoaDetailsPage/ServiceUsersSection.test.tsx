@@ -111,6 +111,8 @@ vi.mock('../common/StatusSection/StatusSection', () => ({
     cannotDelegateHere ? <div data-testid='cannot-delegate-here' /> : null,
 }));
 
+vi.mock('../common/ResourcePackages/ResourcePackages', () => ({ ResourcePackages: () => null }));
+
 vi.mock('../common/RevokeConfirmation', () => ({
   // Runs the revoke straight away when redelegation is possible, mirroring useRevokeConfirmation.
   useRevokeConfirmation: () => ({
