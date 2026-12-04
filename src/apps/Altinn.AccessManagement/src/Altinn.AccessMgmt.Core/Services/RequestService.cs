@@ -604,9 +604,12 @@ public class RequestService(
 
     private async Task<Result<AccessRequest>> CreateResourceRequest(RequestAssignment assignment, Guid resourceId, IEnumerable<string>? requestedRightKeys, RequestStatusV2 initialStatus = RequestStatusV2.Pending, CancellationToken ct = default)
     {
+        var openStatuses = OpenStatusesFor(initialStatus);
         var request = await db.RequestAssignmentResources
             .Include(r => r.Assignment)
-            .FirstOrDefaultAsync(r => r.AssignmentId == assignment.Id && r.ResourceId == resourceId && r.Status == initialStatus, ct);
+            .Where(r => r.AssignmentId == assignment.Id && r.ResourceId == resourceId && openStatuses.Contains(r.Status))
+            .OrderByDescending(r => r.Status == RequestStatusV2.Pending)
+            .FirstOrDefaultAsync(ct);
 
         var normalizedRightKeys = NormalizeRightKeys(requestedRightKeys);
 
@@ -660,6 +663,17 @@ public class RequestService(
     }
 
     /// <summary>
+    /// The statuses in which an existing request is returned instead of a new one being created.
+    /// A draft becomes pending when the requester confirms it, so creating the draft again must find
+    /// the pending request too. A request created as pending leaves a draft alone, as before.
+    /// When both exist, the pending request is the one returned.
+    /// </summary>
+    private static RequestStatusV2[] OpenStatusesFor(RequestStatusV2 initialStatus)
+        => initialStatus == RequestStatusV2.Draft
+            ? [RequestStatusV2.Draft, RequestStatusV2.Pending]
+            : [initialStatus];
+
+    /// <summary>
     /// Removes duplicate keys, keeping the order they were given in. An empty list is stored as null,
     /// so null always means that no specific rights were requested.
     /// </summary>
@@ -692,9 +706,12 @@ public class RequestService(
 
         var packageId = packageObj.Id;
 
+        var openStatuses = OpenStatusesFor(initialStatus);
         var request = await db.RequestAssignmentPackages
             .Include(r => r.Assignment)
-            .FirstOrDefaultAsync(r => r.AssignmentId == assignment.Id && r.PackageId == packageId && r.Status == initialStatus, cancellationToken: ct);
+            .Where(r => r.AssignmentId == assignment.Id && r.PackageId == packageId && openStatuses.Contains(r.Status))
+            .OrderByDescending(r => r.Status == RequestStatusV2.Pending)
+            .FirstOrDefaultAsync(ct);
 
         if (request is null)
         {
