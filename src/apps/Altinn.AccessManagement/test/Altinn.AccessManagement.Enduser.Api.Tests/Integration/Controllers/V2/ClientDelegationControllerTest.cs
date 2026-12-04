@@ -16,8 +16,10 @@ using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
+using Altinn.Authorization.ABAC.Xacml.JsonProfile;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
+using Altinn.Common.PEP.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -950,6 +952,555 @@ public class ClientDelegationControllerTest
             var data = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.Contains("match", data);
             Assert.Contains("sometimes", data);
+        }
+    }
+    #endregion
+
+    #region POST accessmanagement/api/v2/enduser/clientdelegations/clients/lookup
+
+    /// <summary>
+    /// <see cref="ClientDelegationController.LookupClients(Guid, ContractsV2.ClientLookupInputDto, CancellationToken)"/>
+    /// </summary>
+    [IntegrationTest]
+    public class LookupClients : IClassFixture<ApiFixture>
+    {
+        public LookupClients(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            Fixture.EnsureSeedOnce<LookupClients>(db =>
+            {
+                // Nordis holds the customs package directly and the salary package through the
+                // accountant role, and has delegated a resource.
+                var rightholderFromNordisToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.OrganizationNordisAS.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+
+                var accountantFromNordisToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.OrganizationNordisAS.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.Accountant,
+                };
+
+                // Orsta only holds the customs package.
+                var rightholderFromOrstaToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.OrganizationOrsta.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+
+                // A client that is a person, looked up by person identifier.
+                var rightholderFromKasperToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.PersonKasper.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+
+                // A client that has assigned a role but not given any package or resource yet.
+                var rightholderFromKarlstadToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.MainUnitKarlstad.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+
+                db.Assignments.Add(rightholderFromNordisToVerdiq);
+                db.Assignments.Add(accountantFromNordisToVerdiq);
+                db.Assignments.Add(rightholderFromOrstaToVerdiq);
+                db.Assignments.Add(rightholderFromKasperToVerdiq);
+                db.Assignments.Add(rightholderFromKarlstadToVerdiq);
+
+                db.AssignmentPackages.Add(new() { AssignmentId = rightholderFromNordisToVerdiq.Id, PackageId = PackageConstants.Customs });
+                db.AssignmentPackages.Add(new() { AssignmentId = accountantFromNordisToVerdiq.Id, PackageId = PackageConstants.Customs });
+                db.AssignmentPackages.Add(new() { AssignmentId = rightholderFromOrstaToVerdiq.Id, PackageId = PackageConstants.Customs });
+                db.AssignmentPackages.Add(new() { AssignmentId = rightholderFromKasperToVerdiq.Id, PackageId = PackageConstants.Customs });
+
+                db.AssignmentResources.Add(new()
+                {
+                    AssignmentId = accountantFromNordisToVerdiq.Id,
+                    ResourceId = TestData.MattilsynetBakeryService.Id,
+                    PolicyPath = "mattilsynet-baker-konditorvare/delegationpolicy.xml",
+                    PolicyVersion = "1.0",
+                });
+
+                db.SaveChanges();
+            });
+        }
+
+        private static string NordisUuidUrn => $"urn:altinn:party:uuid:{TestEntities.OrganizationNordisAS.Id}";
+
+        private static string NordisOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.OrganizationNordisAS.Entity.OrganizationIdentifier}";
+
+        private static string OrstaOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.OrganizationOrsta.Entity.OrganizationIdentifier}";
+
+        private static string KarlstadOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.MainUnitKarlstad.Entity.OrganizationIdentifier}";
+
+        private static string KasperPersonUrn => $"urn:altinn:person:identifier-no:{TestEntities.PersonKasper.Entity.PersonIdentifier}";
+
+        public ApiFixture Fixture { get; }
+
+        private HttpClient CreateClient(string scope = AuthzConstants.SCOPE_ENDUSER_CLIENTDELEGATION_READ)
+        {
+            var client = Fixture.Server.CreateClient();
+            var token = TestTokenGenerator.CreateToken(new ClaimsIdentity("mock"), claims =>
+            {
+                claims.Add(new Claim("scope", scope));
+            });
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
+            return client;
+        }
+
+        private static Task<HttpResponseMessage> Lookup(HttpClient client, object payload)
+            => client.PostAsJsonAsync($"{Route}/clients/lookup?party={TestEntities.OrganizationVerdiqAS.Id}", payload, TestContext.Current.CancellationToken);
+
+        private static async Task<List<ContractsV2.ClientDto>> ReadClients(HttpResponseMessage response)
+        {
+            var data = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {data}");
+            var result = JsonSerializer.Deserialize<PaginatedResult<ContractsV2.ClientDto>>(data);
+            return [.. result.Items];
+        }
+
+        private static async Task<AltinnValidationProblemDetails> ReadValidationProblem(HttpResponseMessage response)
+        {
+            var data = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"Expected BadRequest but got {response.StatusCode}. Body: {data}");
+            return JsonSerializer.Deserialize<AltinnValidationProblemDetails>(data, SerializerOptions);
+        }
+
+        [Fact]
+        public async Task LookupClients_ByPartyUuid_Returns200WithOnlyThatClient()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisUuidUrn } });
+
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+
+            // Without other filters the client is returned with its full access, as in GET clients.
+            Assert.Contains(nordisClient.Access, a => a.Role.Id == RoleConstants.Rightholder);
+            var accountantAccess = Assert.Single(nordisClient.Access, a => a.Role.Id == RoleConstants.Accountant);
+            Assert.Contains(accountantAccess.Packages, p => p.Id == PackageConstants.Customs.Id);
+            Assert.Contains(accountantAccess.Resources, r => r.Id == TestData.MattilsynetBakeryService.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_ByOrganizationNumber_Returns200WithOnlyThatClient()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { OrstaOrgUrn } });
+
+            var orstaClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationOrsta.Id, orstaClient.Client.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_ByPersonIdentifier_Returns200WithOnlyThatClient()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { KasperPersonUrn } });
+
+            var kasperClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.PersonKasper.Id, kasperClient.Client.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithMixedIdentifierTypes_Returns200WithEveryMatchingClient()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisUuidUrn, OrstaOrgUrn, KasperPersonUrn } });
+
+            var clients = await ReadClients(response);
+            Assert.Equal(3, clients.Count);
+            Assert.Contains(clients, c => c.Client.Id == TestEntities.OrganizationNordisAS.Id);
+            Assert.Contains(clients, c => c.Client.Id == TestEntities.OrganizationOrsta.Id);
+            Assert.Contains(clients, c => c.Client.Id == TestEntities.PersonKasper.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithSameClientByUuidAndOrganizationNumber_Returns200WithClientOnce()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisUuidUrn, NordisOrgUrn } });
+
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithIdentifiersThatAreNotClients_Returns200WithEmptyList()
+        {
+            // An unknown party, and a known party (the provider itself) that is not its own client.
+            var response = await Lookup(CreateClient(), new
+            {
+                clients = new[]
+                {
+                    $"urn:altinn:party:uuid:{Guid.NewGuid()}",
+                    $"urn:altinn:organization:identifier-no:{TestEntities.OrganizationVerdiqAS.Entity.OrganizationIdentifier}",
+                },
+            });
+
+            Assert.Empty(await ReadClients(response));
+        }
+
+        [Theory]
+        [InlineData("not-a-urn")]
+        [InlineData("urn:altinn:party:uuid:not-a-uuid")]
+        [InlineData("urn:altinn:organization:identifier-no:12345")]
+        [InlineData("urn:altinn:person:identifier-no:12345678901")]
+        [InlineData("urn:altinn:person:uuid:3f36376b-a013-442d-a84c-3d98c3ffb2a7")]
+        [InlineData("urn:altinn:partyid:50001337")]
+        public async Task LookupClients_WithMalformedOrUnsupportedUrn_Returns400PointingAtPositionWithoutTheValue(string invalidUrn)
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisUuidUrn, invalidUrn } });
+
+            var data = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            var problem = await ReadValidationProblem(response);
+
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.InvalidPartyUrn.ErrorCode, error.ErrorCode);
+            Assert.Contains("/clients[1]", error.Paths);
+
+            // The value can be a person identifier, so no part of the response repeats it.
+            Assert.DoesNotContain(invalidUrn, data);
+            Assert.DoesNotContain(invalidUrn[(invalidUrn.LastIndexOf(':') + 1)..], data);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithoutClients_Returns400()
+        {
+            var response = await Lookup(CreateClient(), new { clients = Array.Empty<string>() });
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.EmptyList.ErrorCode, error.ErrorCode);
+            Assert.Contains("/clients", error.Paths);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithClientsLeftOut_Returns400()
+        {
+            var response = await Lookup(CreateClient(), new { roles = new[] { "rettighetshaver" } });
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.EmptyList.ErrorCode, error.ErrorCode);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithMoreClientsThanTheMaximum_Returns400()
+        {
+            var clients = Enumerable.Range(0, ContractsV2.ClientLookupInputDto.MaxClients + 1)
+                .Select(_ => $"urn:altinn:party:uuid:{Guid.NewGuid()}")
+                .ToArray();
+
+            var response = await Lookup(CreateClient(), new { clients });
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.TooManyValues.ErrorCode, error.ErrorCode);
+            Assert.Contains("/clients", error.Paths);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithTheMaximumNumberOfClients_Returns200()
+        {
+            var clients = Enumerable.Range(0, ContractsV2.ClientLookupInputDto.MaxClients - 1)
+                .Select(_ => $"urn:altinn:party:uuid:{Guid.NewGuid()}")
+                .Append(NordisUuidUrn)
+                .ToArray();
+
+            var response = await Lookup(CreateClient(), new { clients });
+
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithMoreEntriesThanTheMaximumForOneClient_Returns400()
+        {
+            // The maximum counts the values in the list, not the distinct clients they identify.
+            var clients = Enumerable.Repeat(NordisUuidUrn, ContractsV2.ClientLookupInputDto.MaxClients + 1).ToArray();
+
+            var response = await Lookup(CreateClient(), new { clients });
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.TooManyValues.ErrorCode, error.ErrorCode);
+        }
+
+        [Theory]
+        [InlineData("roles")]
+        [InlineData("packages")]
+        [InlineData("resources")]
+        public async Task LookupClients_WithMoreFilterValuesThanTheMaximum_Returns400PointingAtTheFilter(string filter)
+        {
+            var values = Enumerable.Range(0, ContractsV2.ClientLookupInputDto.MaxFilterValues + 1).Select(i => $"value-{i}").ToArray();
+            var payload = new Dictionary<string, object>
+            {
+                ["clients"] = new[] { NordisUuidUrn },
+                [filter] = values,
+            };
+
+            var response = await Lookup(CreateClient(), payload);
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.TooManyValues.ErrorCode, error.ErrorCode);
+            Assert.Contains($"/{filter}", error.Paths);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithTheMaximumNumberOfFilterValues_Returns200()
+        {
+            var packages = Enumerable.Range(0, ContractsV2.ClientLookupInputDto.MaxFilterValues - 1)
+                .Select(i => $"urn:altinn:accesspackage:unknown-{i}")
+                .Append(PackageConstants.Customs.Entity.Urn)
+                .ToArray();
+
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisUuidUrn }, packages });
+
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithInvalidClientAndTooManyFilterValues_Returns400WithBothErrors()
+        {
+            var roles = Enumerable.Range(0, ContractsV2.ClientLookupInputDto.MaxFilterValues + 1).Select(i => $"role-{i}").ToArray();
+
+            var response = await Lookup(CreateClient(), new { clients = new[] { "not-a-urn" }, roles });
+
+            var problem = await ReadValidationProblem(response);
+            Assert.Equal(2, problem.Errors.Count);
+            Assert.Contains(problem.Errors, e => e.ErrorCode == ValidationErrors.InvalidPartyUrn.ErrorCode && e.Paths.Contains("/clients[0]"));
+            Assert.Contains(problem.Errors, e => e.ErrorCode == ValidationErrors.TooManyValues.ErrorCode && e.Paths.Contains("/roles"));
+        }
+
+        [Fact]
+        public async Task LookupClients_WithRolesFilter_Returns200WithLookedUpClientsHoldingRole()
+        {
+            var response = await Lookup(CreateClient(), new
+            {
+                clients = new[] { NordisOrgUrn, OrstaOrgUrn },
+                roles = new[] { "regnskapsforer" },
+            });
+
+            // Both are looked up, only Nordis has assigned the accountant role.
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+            var access = Assert.Single(nordisClient.Access);
+            Assert.Equal(RoleConstants.Accountant.Id, access.Role.Id);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithPackagesFilter_Returns200WithOnlyLookedUpClientsAndMatchedPackages()
+        {
+            var response = await Lookup(CreateClient(), new
+            {
+                clients = new[] { NordisOrgUrn, KasperPersonUrn },
+                packages = new[] { PackageConstants.Customs.Entity.Urn },
+            });
+
+            // Orsta also holds the customs package, but is not looked up.
+            var clients = await ReadClients(response);
+            Assert.Equal(2, clients.Count);
+            Assert.Contains(clients, c => c.Client.Id == TestEntities.OrganizationNordisAS.Id);
+            Assert.Contains(clients, c => c.Client.Id == TestEntities.PersonKasper.Id);
+            Assert.All(clients.SelectMany(c => c.Access).SelectMany(a => a.Packages), p => Assert.Equal(PackageConstants.Customs.Id, p.Id));
+        }
+
+        [Fact]
+        public async Task LookupClients_WithResourcesFilter_Returns200WithLookedUpClientsHoldingResource()
+        {
+            var lookedUp = new[] { NordisOrgUrn, OrstaOrgUrn };
+
+            var response = await Lookup(CreateClient(), new
+            {
+                clients = lookedUp,
+                resources = new[] { TestData.MattilsynetBakeryService.RefId },
+            });
+
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+            var resource = Assert.Single(nordisClient.Access.SelectMany(a => a.Resources));
+            Assert.Equal(TestData.MattilsynetBakeryService.Id, resource.Id);
+
+            // The client that holds the resource is left out when it is not looked up.
+            var withoutHolder = await Lookup(CreateClient(), new
+            {
+                clients = new[] { OrstaOrgUrn },
+                resources = new[] { TestData.MattilsynetBakeryService.RefId },
+            });
+
+            Assert.Empty(await ReadClients(withoutHolder));
+        }
+
+        [Fact]
+        public async Task LookupClients_WithTwoClientsTwoPackagesAndMatchAll_Returns200WithOnlyClientHoldingBothShowingThosePackages()
+        {
+            var payload = new
+            {
+                clients = new[] { NordisOrgUrn, OrstaOrgUrn },
+                packages = new[] { PackageConstants.AccountantSalary.Entity.Urn, PackageConstants.Customs.Entity.Urn },
+                match = "all",
+            };
+
+            var response = await Lookup(CreateClient(), payload);
+
+            // Nordis covers both packages: salary through the accountant role, customs directly.
+            // Orsta only holds customs.
+            var nordisClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
+
+            var shownPackages = nordisClient.Access.SelectMany(a => a.Packages).Select(p => p.Id).ToHashSet();
+            Assert.Equal([PackageConstants.AccountantSalary.Id, PackageConstants.Customs.Id], shownPackages.Order());
+
+            // match never applies to clients: in any mode both looked up clients match.
+            var anyResponse = await Lookup(CreateClient(), new { payload.clients, payload.packages, match = "any" });
+            Assert.Equal(2, (await ReadClients(anyResponse)).Count);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithMatchAllAndOnlyClients_Returns200WithEveryLookedUpClient()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { NordisOrgUrn, OrstaOrgUrn }, match = "all" });
+
+            Assert.Equal(2, (await ReadClients(response)).Count);
+        }
+
+        [Fact]
+        public async Task LookupClients_WithoutReadScope_Returns403()
+        {
+            var response = await Lookup(CreateClient(AuthzConstants.SCOPE_ENDUSER_CLIENTDELEGATION_MYCLIENTS_READ), new { clients = new[] { NordisUuidUrn } });
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task LookupClients_ClientWithoutPackagesOrResources_Returns200WithClientAndEmptyAccess()
+        {
+            var response = await Lookup(CreateClient(), new { clients = new[] { KarlstadOrgUrn } });
+
+            // The caller can tell a client that has given nothing from a party that is not a client.
+            var karlstadClient = Assert.Single(await ReadClients(response));
+            Assert.Equal(TestEntities.MainUnitKarlstad.Id, karlstadClient.Client.Id);
+            var access = Assert.Single(karlstadClient.Access);
+            Assert.Equal(RoleConstants.Rightholder.Id, access.Role.Id);
+            Assert.Empty(access.Packages);
+            Assert.Empty(access.Resources);
+        }
+
+        [Fact]
+        public async Task LookupClients_ClientWithoutPackagesOrResourcesAndRolesFilter_Returns200WithClientWhenRoleMatches()
+        {
+            var matching = await Lookup(CreateClient(), new { clients = new[] { KarlstadOrgUrn }, roles = new[] { "rettighetshaver" } });
+            var karlstadClient = Assert.Single(await ReadClients(matching));
+            Assert.Equal(TestEntities.MainUnitKarlstad.Id, karlstadClient.Client.Id);
+
+            var notMatching = await Lookup(CreateClient(), new { clients = new[] { KarlstadOrgUrn }, roles = new[] { "regnskapsforer" } });
+            Assert.Empty(await ReadClients(notMatching));
+        }
+
+        [Fact]
+        public async Task LookupClients_ClientWithoutPackagesOrResourcesAndPackagesOrResourcesFilter_Returns200WithEmptyList()
+        {
+            // With a packages or resources filter the client has to hold a match.
+            var byPackage = await Lookup(CreateClient(), new { clients = new[] { KarlstadOrgUrn }, packages = new[] { PackageConstants.Customs.Entity.Urn } });
+            Assert.Empty(await ReadClients(byPackage));
+
+            var byResource = await Lookup(CreateClient(), new { clients = new[] { KarlstadOrgUrn }, resources = new[] { TestData.MattilsynetBakeryService.RefId } });
+            Assert.Empty(await ReadClients(byResource));
+        }
+
+        [Fact]
+        public async Task GetClients_WithoutFilters_Returns200WithEveryClientIncludingClientWithoutPackagesOrResources()
+        {
+            var response = await CreateClient().GetAsync($"{Route}/clients?party={TestEntities.OrganizationVerdiqAS.Id}", TestContext.Current.CancellationToken);
+
+            var clients = await ReadClients(response);
+            Assert.Equal(4, clients.Count);
+
+            var karlstadClient = Assert.Single(clients, c => c.Client.Id == TestEntities.MainUnitKarlstad.Id);
+            var access = Assert.Single(karlstadClient.Access);
+            Assert.Equal(RoleConstants.Rightholder.Id, access.Role.Id);
+            Assert.Empty(access.Packages);
+            Assert.Empty(access.Resources);
+        }
+
+        [Fact]
+        public async Task GetClients_WithPackagesFilter_Returns200WithoutClientWithoutPackagesOrResources()
+        {
+            var response = await CreateClient().GetAsync($"{Route}/clients?party={TestEntities.OrganizationVerdiqAS.Id}&packages={PackageConstants.Customs.Entity.Urn}", TestContext.Current.CancellationToken);
+
+            var clients = await ReadClients(response);
+            Assert.Equal(3, clients.Count);
+            Assert.DoesNotContain(clients, c => c.Client.Id == TestEntities.MainUnitKarlstad.Id);
+        }
+
+        [Fact]
+        public async Task GetClientsV1_WithoutFilters_StillLeavesOutClientWithoutPackages()
+        {
+            // v1 is not changed: it only lists clients whose roles give at least one package.
+            var response = await CreateClient().GetAsync($"accessmanagement/api/v1/enduser/clientdelegations/clients?party={TestEntities.OrganizationVerdiqAS.Id}", TestContext.Current.CancellationToken);
+
+            var data = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {data}");
+            var clients = JsonSerializer.Deserialize<PaginatedResult<Altinn.Authorization.Api.Contracts.AccessManagement.ClientDto>>(data).Items.ToList();
+            Assert.Equal(3, clients.Count);
+            Assert.DoesNotContain(clients, c => c.Client.Id == TestEntities.MainUnitKarlstad.Id);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="ClientDelegationController.LookupClients(Guid, ContractsV2.ClientLookupInputDto, CancellationToken)"/>
+    /// when the user is not authorized for client administration on the party.
+    /// </summary>
+    [IntegrationTest]
+    public class LookupClientsWithoutClientAdministrationAccess : IClassFixture<ApiFixture>
+    {
+        public LookupClientsWithoutClientAdministrationAccess(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            Fixture.ConfigureServices(services =>
+            {
+                services.AddSingleton<IPDP, DenyPdp>();
+            });
+        }
+
+        public ApiFixture Fixture { get; }
+
+        [Fact]
+        public async Task LookupClients_WhenPolicyDeniesClientAdministration_Returns403()
+        {
+            var client = Fixture.Server.CreateClient();
+            var token = TestTokenGenerator.CreateToken(new ClaimsIdentity("mock"), claims =>
+            {
+                claims.Add(new Claim("scope", AuthzConstants.SCOPE_ENDUSER_CLIENTDELEGATION_READ));
+            });
+            client.DefaultRequestHeaders.Add("Authorization", $"Bearer {token}");
+
+            var response = await client.PostAsJsonAsync(
+                $"{Route}/clients/lookup?party={TestEntities.OrganizationVerdiqAS.Id}",
+                new { clients = new[] { $"urn:altinn:party:uuid:{TestEntities.OrganizationNordisAS.Id}" } },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        private sealed class DenyPdp : IPDP
+        {
+            public Task<XacmlJsonResponse> GetDecisionForRequest(XacmlJsonRequestRoot xacmlJsonRequest, CancellationToken cancellationToken)
+                => Task.FromResult(new XacmlJsonResponse { Response = [new XacmlJsonResult { Decision = "Deny" }] });
+
+            public Task<XacmlJsonResponse> GetDecisionForRequest(XacmlJsonRequestRoot xacmlJsonRequest)
+                => GetDecisionForRequest(xacmlJsonRequest, CancellationToken.None);
+
+            public Task<bool> GetDecisionForUnvalidateRequest(XacmlJsonRequestRoot xacmlJsonRequest, ClaimsPrincipal user, CancellationToken cancellationToken)
+                => Task.FromResult(false);
+
+            public Task<bool> GetDecisionForUnvalidateRequest(XacmlJsonRequestRoot xacmlJsonRequest, ClaimsPrincipal user)
+                => Task.FromResult(false);
         }
     }
     #endregion

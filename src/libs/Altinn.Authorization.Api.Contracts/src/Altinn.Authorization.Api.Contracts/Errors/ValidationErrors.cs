@@ -349,4 +349,10 @@ public static class ValidationErrors
     /// </summary>
     public static ValidationErrorDescriptor RequestNotPending { get; }
         = _factory.Create(64, "Only a pending request can be changed.");
+
+    /// <summary>
+    /// Gets a validation error descriptor for when a list has more values than the endpoint allows.
+    /// </summary>
+    public static ValidationErrorDescriptor TooManyValues { get; }
+        = _factory.Create(65, "The list has too many values.");
 }
