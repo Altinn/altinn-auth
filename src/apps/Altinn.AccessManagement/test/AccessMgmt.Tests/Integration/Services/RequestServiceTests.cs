@@ -682,7 +682,9 @@ public class RequestServiceTests : IClassFixture<EfDatabaseFixture>, IAsyncLifet
     [Fact]
     public async Task CreatePackageRequest_WithPendingStatus_WritesToOutbox()
     {
-        await _requestService.CreatePackageRequest(OrgFrom.Id, PersonTo.Id, PersonTo.Id, RoleConstants.Rightholder.Id, PackageConstants.Agriculture.Id, RequestStatusV2.Pending, TestContext.Current.CancellationToken);
+        // A package no other test here uses: the request stays pending, and a draft created for the
+        // same package would return it instead of a new draft.
+        await _requestService.CreatePackageRequest(OrgFrom.Id, PersonTo.Id, PersonTo.Id, RoleConstants.Rightholder.Id, PackageConstants.Forestry.Id, RequestStatusV2.Pending, TestContext.Current.CancellationToken);
 
         var refId = $"{RequestPendingNotification.Handler}_{PersonTo.Id}_{OrgFrom.Id}";
         var outbox = await _db.OutboxMessages.AsNoTracking().Where(o => o.RefId == refId).ToListAsync(TestContext.Current.CancellationToken);

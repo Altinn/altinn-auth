@@ -230,6 +230,60 @@ public class RequestControllerTest
         }
 
         [Fact]
+        public async Task CreateRequest_WithResourceWhilePending_Returns202WithThePendingRequest()
+        {
+            var client = CreateClient(Fixture, TestData.NAV.Entity.OrganizationIdentifier);
+
+            var body = new RequestResourceDto
+            {
+                From = $"urn:altinn:person:identifier-no:{TestData.HildeStrand.Entity.PersonIdentifier}",
+                To = $"urn:altinn:organization:identifier-no:{TestData.BakerJohnsen.Entity.OrganizationIdentifier}",
+                Resource = "test-resource-so-1",
+            };
+
+            var first = await client.PostAsJsonAsync(Route + "/resource", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+            var draft = await first.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(draft);
+            Assert.Equal(RequestStatus.Draft, draft.Status);
+
+            // The requester confirms the draft.
+            await Fixture.QueryDb(async db =>
+            {
+                var request = await db.RequestAssignmentResources.SingleAsync(t => t.Id == draft.Id, TestContext.Current.CancellationToken);
+                request.Status = RequestStatusV2.Pending;
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            });
+
+            var second = await client.PostAsJsonAsync(Route + "/resource", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
+            var existing = await second.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(existing);
+            Assert.Equal(draft.Id, existing.Id);
+            Assert.Equal(RequestStatus.Pending, existing.Status);
+
+            await Fixture.QueryDb(async db =>
+            {
+                var open = await db.RequestAssignmentResources.AsNoTracking()
+                    .Where(t => t.Assignment.FromId == TestData.HildeStrand.Id
+                        && (t.Status == RequestStatusV2.Draft || t.Status == RequestStatusV2.Pending))
+                    .ToListAsync(TestContext.Current.CancellationToken);
+                Assert.Equal(draft.Id, Assert.Single(open).Id);
+            });
+
+            // Once the pending request is withdrawn, the same request starts over as a new draft.
+            var withdraw = await client.PutAsync(Route + $"/{draft.Id}/withdraw", null, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, withdraw.StatusCode);
+
+            var third = await client.PostAsJsonAsync(Route + "/resource", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, third.StatusCode);
+            var fresh = await third.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(fresh);
+            Assert.NotEqual(draft.Id, fresh.Id);
+            Assert.Equal(RequestStatus.Draft, fresh.Status);
+        }
+
+        [Fact]
         public async Task CreateRequest_WithInvalidFromUrn_Returns400InvalidFromUrn()
         {
             var client = CreateClient(Fixture, TestData.NAV.Entity.OrganizationIdentifier);
@@ -354,6 +408,60 @@ public class RequestControllerTest
 
             var obj = await response.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
             Assert.NotNull(obj);
+        }
+
+        [Fact]
+        public async Task CreateRequest_WithPackageWhilePending_Returns202WithThePendingRequest()
+        {
+            var client = CreateClient(Fixture, TestData.NAV.Entity.OrganizationIdentifier);
+
+            var body = new RequestPackageDto
+            {
+                From = $"urn:altinn:person:identifier-no:{TestData.HildeStrand.Entity.PersonIdentifier}",
+                To = $"urn:altinn:organization:identifier-no:{TestData.BakerJohnsen.Entity.OrganizationIdentifier}",
+                Package = PackageConstants.Agriculture.Entity.Urn,
+            };
+
+            var first = await client.PostAsJsonAsync(Route + "/package", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+            var draft = await first.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(draft);
+            Assert.Equal(RequestStatus.Draft, draft.Status);
+
+            // The requester confirms the draft.
+            await Fixture.QueryDb(async db =>
+            {
+                var request = await db.RequestAssignmentPackages.SingleAsync(t => t.Id == draft.Id, TestContext.Current.CancellationToken);
+                request.Status = RequestStatusV2.Pending;
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            });
+
+            var second = await client.PostAsJsonAsync(Route + "/package", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
+            var existing = await second.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(existing);
+            Assert.Equal(draft.Id, existing.Id);
+            Assert.Equal(RequestStatus.Pending, existing.Status);
+
+            await Fixture.QueryDb(async db =>
+            {
+                var open = await db.RequestAssignmentPackages.AsNoTracking()
+                    .Where(t => t.Assignment.FromId == TestData.HildeStrand.Id
+                        && (t.Status == RequestStatusV2.Draft || t.Status == RequestStatusV2.Pending))
+                    .ToListAsync(TestContext.Current.CancellationToken);
+                Assert.Equal(draft.Id, Assert.Single(open).Id);
+            });
+
+            // Once the pending request is withdrawn, the same request starts over as a new draft.
+            var withdraw = await client.PutAsync(Route + $"/{draft.Id}/withdraw", null, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, withdraw.StatusCode);
+
+            var third = await client.PostAsJsonAsync(Route + "/package", body, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Accepted, third.StatusCode);
+            var fresh = await third.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(fresh);
+            Assert.NotEqual(draft.Id, fresh.Id);
+            Assert.Equal(RequestStatus.Draft, fresh.Status);
         }
 
         [Fact]
