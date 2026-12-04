@@ -16,6 +16,11 @@ on:
           - yt01
           - tt02
           - prod
+      tf_args:
+        type: string
+        description: Extra Terraform arguments, e.g. -refresh=false
+        required: false
+        default: ""
 
 permissions:
   id-token: write
@@ -31,3 +36,4 @@ jobs:
       environment: ${{ inputs.environment == 'hub' && 'prod' || inputs.environment }}
       tf_state: ${{ inputs.environment == 'hub' && 'hub' || 'spoke' }}.tfstate
       working_dir: infra/deploy/${{ inputs.environment == 'hub' && 'hub' || 'spoke' }}
+      tf_args: ${{ inputs.tf_args }}
