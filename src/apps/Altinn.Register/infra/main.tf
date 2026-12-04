@@ -313,14 +313,10 @@ module "appsettings" {
       values = merge(
         {
           "Altinn:MassTransit:register:AzureServiceBus:Endpoint" = { value = "sb://sb${local.spoke_suffix}.servicebus.windows.net" }
-          "A2PartyImport:BridgeApiEndpoint"                      = { value = var.sbl_endpoint }
 
           // features
           "Altinn:register:Party:CreatePartyId" = { value = var.features.party.create_party_id || var.features.party_import.npr.enable }
 
-          "Altinn:register:PartyImport:A2:Enable"                = { value = var.features.a2_party_import.parties }
-          "Altinn:register:PartyImport:A2:PartyUserId:Enable"    = { value = var.features.a2_party_import.user_ids }
-          "Altinn:register:PartyImport:A2:Profiles:Enable"       = { value = var.features.a2_party_import.profiles }
           "Altinn:register:PartyImport:SystemUsers:Enable"       = { value = var.features.party_import.system_users }
           "Altinn:register:PartyImport:Npr:Guardianships:Enable" = { value = var.features.party_import.npr.guardianships }
           "Altinn:register:PartyImport:Npr:Enable"               = { value = var.features.party_import.npr.enable }
@@ -337,14 +333,6 @@ module "appsettings" {
 
           // services
           "Services:altinn-authentication:http" = { value = "http://altinn-authentication.default.svc.cluster.local/" }
-
-          // api sources default
-          "Altinn:register:ApiSource:Default" = { value = var.config.api_source.default }
-        },
-        // api sources endpoints
-        {
-          for key, value in var.config.api_source.endpoints :
-          "Altinn:register:ApiSource:Endpoints:${key}" => { value = value }
         },
         var.features.maskinporten ? {
           // maskinporten config

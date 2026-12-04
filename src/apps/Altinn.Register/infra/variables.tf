@@ -58,10 +58,6 @@ variable "db_storage_tier" {
   default = "P10"
 }
 
-variable "sbl_endpoint" {
-  type = string
-}
-
 variable "use_pgbouncer" {
   type    = bool
   default = false
@@ -87,12 +83,6 @@ variable "features" {
 
     party = optional(object({
       create_party_id = optional(bool, false)
-    }), {})
-
-    a2_party_import = optional(object({
-      parties  = optional(bool, false),
-      user_ids = optional(bool, false),
-      profiles = optional(bool, false),
     }), {})
 
     party_import = optional(object({
@@ -135,12 +125,6 @@ variable "config" {
       client_id = string
       scope     = string
     }))
-
-    api_source = optional(object({
-      default = optional(string, "a2")
-
-      endpoints = optional(map(string), {})
-    }), {})
 
     ccr = optional(object({
       clients = optional(map(object({   # map key is username
