@@ -72,6 +72,21 @@ namespace Altinn.ResourceRegistry.Core
         Task<ServiceResource> CreateResource(ServiceResource resource, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// Creates a service resource in the resource registry, and runs <paramref name="whenRevived"/> before the creation commits
+        /// if the identifier belonged to a deleted resource
+        /// </summary>
+        /// <remarks>
+        /// <paramref name="whenRevived"/> runs only when this call revives the deleted identifier, while the identifier is locked.
+        /// It does not run for a new identifier, or for one that is live, which fails as a conflict. If it throws, the creation
+        /// is rolled back and the resource stays deleted.
+        /// </remarks>
+        /// <param name="resource">Service resource model to create in the resource registry</param>
+        /// <param name="whenRevived">Runs before the creation commits, if the identifier belonged to a deleted resource</param>
+        /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
+        /// <returns>The result of the operation</returns>
+        Task<ServiceResource> CreateResource(ServiceResource resource, Func<CancellationToken, Task> whenRevived, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Allows for searching for resources in the resource registry
         /// </summary>
         /// <param name="resourceSearch">The search model defining the search filter criterias</param>

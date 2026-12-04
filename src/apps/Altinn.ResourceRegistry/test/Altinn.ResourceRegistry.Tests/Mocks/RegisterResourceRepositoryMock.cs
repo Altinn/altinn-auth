@@ -13,6 +13,12 @@ namespace Altinn.ResourceRegistry.Tests.Mocks
             return await Task.FromResult<ServiceResource>(resource);
         }
 
+        public Task<ServiceResource> CreateResource(ServiceResource resource, Func<CancellationToken, Task>? whenRevived, CancellationToken cancellationToken = default)
+        {
+            // The mock has no deleted resources, so nothing is revived.
+            return CreateResource(resource, cancellationToken);
+        }
+
         public async Task<ServiceResource> UpdateResource(ServiceResource resource, CancellationToken cancellationToken = default)
         {
             return await Task.FromResult<ServiceResource>(resource);

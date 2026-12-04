@@ -116,7 +116,11 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
     /// <summary>
     /// Creates a new service resource in the database
     /// </summary>
-    public async Task<ServiceResource> CreateResource(ServiceResource resource, CancellationToken cancellationToken = default)
+    public Task<ServiceResource> CreateResource(ServiceResource resource, CancellationToken cancellationToken = default)
+        => CreateResource(resource, whenRevived: null, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<ServiceResource> CreateResource(ServiceResource resource, Func<CancellationToken, Task>? whenRevived, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(resource);
         ArgumentNullException.ThrowIfNull(resource.Identifier);
@@ -212,6 +216,15 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
 
             // A new resource_identifier row gets its global_change_id and last_changed from the
             // column defaults (tx_nextval and now()); a revived row got them in the update above.
+
+            // The revive update holds the lock on the identifier row until the commit, so the caller's
+            // cleanup runs for exactly one create, never for a resource another create has made live.
+            // It runs last, because it may not be undoable; if it throws, the resource stays deleted.
+            if (revived > 0 && whenRevived is not null)
+            {
+                await whenRevived(cancellationToken);
+            }
+
             await tx.CommitAsync(cancellationToken);
             return serviceResource;
         }

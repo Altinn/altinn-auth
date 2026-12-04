@@ -1068,6 +1068,78 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     }
 
     [Fact]
+    public async Task CreateResource_AfterDelete_DeletesLeftoverPolicy()
+    {
+        const string ResourceId = "recreated_deletes_leftover_policy";
+
+        await Repository.CreateResource(CreateTestResource(ResourceId));
+
+        // A delete that did not remove the policy, like one raced by a policy upload that wrote
+        // the blob after the delete had removed it.
+        await Repository.DeleteResource(ResourceId);
+
+        var policies = new Mock<IPolicyRepository>();
+        policies
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await CreateWith(policies.Object, ResourceId);
+
+        Assert.NotNull(await Repository.GetResource(ResourceId, null));
+        policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateResource_NotRevived_KeepsPolicy()
+    {
+        const string ResourceId = "created_keeps_policy";
+
+        var policies = new Mock<IPolicyRepository>();
+        policies
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // A new identifier has no policy to remove.
+        await CreateWith(policies.Object, ResourceId);
+
+        // Creating a live resource again is a conflict, and must not remove the live resource's policy.
+        PostgresException conflict = await Assert.ThrowsAsync<PostgresException>(() => CreateWith(policies.Object, ResourceId));
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, conflict.SqlState);
+
+        policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateResource_AfterDelete_PolicyDeleteFails_StaysDeletedAndCanBeRetried()
+    {
+        const string ResourceId = "recreate_policy_delete_fails";
+
+        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.DeleteResource(ResourceId);
+
+        var failing = new Mock<IPolicyRepository>();
+        failing
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => CreateWith(failing.Object, ResourceId));
+
+        // The creation was rolled back, so the old policy is never served for a live resource.
+        Assert.Null(await Repository.GetResource(ResourceId, null));
+        Assert.NotNull(await Repository.GetResourceDeletedAt(ResourceId));
+
+        var policies = new Mock<IPolicyRepository>();
+        policies
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        await CreateWith(policies.Object, ResourceId);
+
+        Assert.NotNull(await Repository.GetResource(ResourceId, null));
+        policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public async Task DeleteResource_SubjectChangedDuringCleanup_TombstonesAreAfterIt()
     {
         const string ResourceId = "subjects_paged_during_delete";
@@ -1185,6 +1257,18 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             accessLists,
             Services.GetRequiredService<HybridCache>());
         return service.Delete(resourceId);
+    }
+
+    private Task CreateWith(IPolicyRepository policies, string resourceId)
+    {
+        var service = new ResourceRegistryService(
+            Repository,
+            policies,
+            Services.GetRequiredService<IApplications>(),
+            Services.GetRequiredService<IServiceOwnerService>(),
+            AccessListsRepository,
+            Services.GetRequiredService<HybridCache>());
+        return service.CreateResource(CreateTestResource(resourceId));
     }
 
     private static async Task<bool> FinishesWithin(Task task, TimeSpan timeout)

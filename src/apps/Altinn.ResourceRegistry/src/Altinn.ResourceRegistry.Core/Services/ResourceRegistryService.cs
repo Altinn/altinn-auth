@@ -75,7 +75,13 @@ namespace Altinn.ResourceRegistry.Core.Services
                 await RemoveAccessListConnections(serviceResource.Identifier, deletedAt.Value, cancellationToken);
             }
 
-            await _repository.CreateResource(serviceResource, cancellationToken);
+            // A policy upload that was in flight when the resource was deleted can write the policy blob
+            // after Delete removed it. Remove any such blob when the deleted identifier is revived, so a
+            // recreated resource never serves the old resource's policy.
+            await _repository.CreateResource(
+                serviceResource,
+                ct => DeletePolicy(serviceResource.Identifier, ct),
+                cancellationToken);
         }
 
         /// <inheritdoc/>
