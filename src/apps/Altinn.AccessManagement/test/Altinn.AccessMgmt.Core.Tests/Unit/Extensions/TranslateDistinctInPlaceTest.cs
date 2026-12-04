@@ -7,7 +7,8 @@ namespace Altinn.AccessMgmt.Core.Tests.Unit.Extensions;
 /// <summary>
 /// Pure-unit tests for <see cref="DeepTranslationExtensions.TranslateDistinctInPlaceAsync"/>:
 /// each distinct resource is looked up once, every instance sharing its id gets the result,
-/// fields the mapping left empty stay empty, and bokmål or no language skips the lookup.
+/// fields the mapping left empty stay empty, nested provider and type are translated on every
+/// instance, and bokmål or no language skips the lookup.
 /// </summary>
 [UnitTest]
 public class TranslateDistinctInPlaceTest
@@ -16,14 +17,31 @@ public class TranslateDistinctInPlaceTest
     {
         public int ResourceLookups { get; private set; }
 
+        public int ProviderLookups { get; private set; }
+
+        public int TypeLookups { get; private set; }
+
         public ValueTask<T> TranslateAsync<T>(T source, string languageCode, bool allowPartial = true)
         {
-            if (source is ResourceDto resource)
+            switch (source)
             {
-                ResourceLookups++;
-                resource.Name = $"{resource.RefId} (en)";
-                resource.Description = "English description";
-                resource.RightDescription = "English right description";
+                case ResourceDto resource:
+                    ResourceLookups++;
+                    resource.Name = $"{resource.RefId} (en)";
+                    resource.Description = "English description";
+                    resource.RightDescription = "English right description";
+                    break;
+
+                // Appends rather than replaces, so a provider or type translated twice shows it.
+                case ProviderDto provider:
+                    ProviderLookups++;
+                    provider.Name = $"{provider.Name} (en)";
+                    break;
+
+                case ResourceTypeDto type:
+                    TypeLookups++;
+                    type.Name = $"{type.Name} (en)";
+                    break;
             }
 
             return ValueTask.FromResult(source);
@@ -41,6 +59,55 @@ public class TranslateDistinctInPlaceTest
     }
 
     private static ResourceDto Compact(Guid id, string refId) => new() { Id = id, RefId = refId, Name = refId };
+
+    private static ResourceDto Full(Guid id, string refId) => new()
+    {
+        Id = id,
+        RefId = refId,
+        Name = "Navn",
+        Description = "Beskrivelse",
+        RightDescription = "Rettighet",
+        Provider = new ProviderDto { Id = Guid.CreateVersion7(), Name = "Leverandør" },
+        Type = new ResourceTypeDto { Id = Guid.CreateVersion7(), Name = "Type" },
+    };
+
+    [Fact]
+    public async Task FullThenFull_SecondReusesTheTranslatedProviderAndType()
+    {
+        var id = Guid.CreateVersion7();
+        var first = Full(id, "res-a");
+        var second = Full(id, "res-a");
+        var svc = new EnglishResourceTranslator();
+
+        await new[] { first, second }.TranslateDistinctInPlaceAsync(svc, "eng");
+
+        Assert.Equal(1, svc.ResourceLookups);
+        Assert.Equal(1, svc.ProviderLookups);
+        Assert.Equal(1, svc.TypeLookups);
+        Assert.Equal("Leverandør (en)", first.Provider.Name);
+        Assert.Equal("Type (en)", first.Type.Name);
+        Assert.Equal("Leverandør (en)", second.Provider.Name);
+        Assert.Equal("Type (en)", second.Type.Name);
+    }
+
+    [Fact]
+    public async Task CompactThenFull_FullGetsItsOwnProviderAndTypeTranslated()
+    {
+        var id = Guid.CreateVersion7();
+        var compact = Compact(id, "res-a");
+        var full = Full(id, "res-a");
+        var svc = new EnglishResourceTranslator();
+
+        await new[] { compact, full }.TranslateDistinctInPlaceAsync(svc, "eng");
+
+        Assert.Equal(1, svc.ResourceLookups);
+        Assert.Equal(1, svc.ProviderLookups);
+        Assert.Equal(1, svc.TypeLookups);
+        Assert.Null(compact.Provider);
+        Assert.Null(compact.Type);
+        Assert.Equal("Leverandør (en)", full.Provider.Name);
+        Assert.Equal("Type (en)", full.Type.Name);
+    }
 
     [Fact]
     public async Task RepeatedResource_IsLookedUpOnce_AndEveryInstanceIsTranslated()
