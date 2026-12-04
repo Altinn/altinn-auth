@@ -62,8 +62,7 @@ public class ResourceTimestampTests(DbFixture dbFixture, WebApplicationFixture w
         await AssertApiTimestamps(updated, original);
 
         var deleted = await Repository.DeleteResource(ResourceId);
-        Assert.NotNull(deleted);
-        AssertTimestamps(updated, deleted.Resource);
+        AssertTimestamps(updated, deleted);
     }
 
     [Fact]

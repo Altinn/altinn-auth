@@ -39,7 +39,11 @@ public static class ResourceRegistryDependencyInjectionExtensions
         this IHostApplicationBuilder builder)
     {
         builder.AddDatabase();
+        builder.Services.TryAddSingleton(TimeProvider.System);
 
+        // Deleting a resource also removes its access list connections and its policy, so the
+        // repository needs the access lists repository and an IPolicyRepository from the host.
+        builder.Services.TryAddTransient<AccessListsRepository>();
         builder.Services.TryAddTransient<IResourceRegistryRepository, ResourceRegistryRepository>();
 
         return builder;

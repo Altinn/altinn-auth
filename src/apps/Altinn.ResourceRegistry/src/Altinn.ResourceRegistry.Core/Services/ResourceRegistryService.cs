@@ -7,8 +7,6 @@ using Altinn.Authorization.ProblemDetails;
 using Altinn.Authorization.Xacml;
 using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Storage.Interface.Models;
-using Altinn.ResourceRegistry.Core.AccessLists;
-using Altinn.ResourceRegistry.Core.Aggregates;
 using Altinn.ResourceRegistry.Core.Constants;
 using Altinn.ResourceRegistry.Core.Exceptions;
 using Altinn.ResourceRegistry.Core.Extensions;
@@ -28,13 +26,10 @@ namespace Altinn.ResourceRegistry.Core.Services
     /// </summary>
     public class ResourceRegistryService : IResourceRegistry
     {
-        private const int MaxConnectionRemovalAttempts = 3;
-
         private readonly IResourceRegistryRepository _repository;
         private readonly IPolicyRepository _policyRepository;
         private readonly IApplications _applicationsClient;
         private readonly IServiceOwnerService _serviceOwnerService;
-        private readonly IAccessListsRepository _accessListsRepository;
         private readonly HybridCache _hybridCache;
 
         private static readonly HybridCacheEntryOptions ResourceListCacheEntryOptions = new()
@@ -52,36 +47,19 @@ namespace Altinn.ResourceRegistry.Core.Services
             IPolicyRepository policyRepository,
             IApplications applicationsClient,
             IServiceOwnerService serviceOwnerService,
-            IAccessListsRepository accessListsRepository,
             HybridCache hybridCache)
         {
             _repository = repository;
             _policyRepository = policyRepository;
             _applicationsClient = applicationsClient;
             _serviceOwnerService = serviceOwnerService;
-            _accessListsRepository = accessListsRepository;
             _hybridCache = hybridCache;
         }
 
         /// <inheritdoc/>
         public async Task CreateResource(ServiceResource serviceResource, CancellationToken cancellationToken = default)
         {
-            // Resources deleted before Delete removed their access list connections still have them.
-            // Remove those so a recreated resource does not inherit access, but keep connections
-            // made after the deletion, which were set up for the new resource.
-            DateTimeOffset? deletedAt = await _repository.GetResourceDeletedAt(serviceResource.Identifier, cancellationToken);
-            if (deletedAt.HasValue)
-            {
-                await RemoveAccessListConnections(serviceResource.Identifier, deletedAt.Value, cancellationToken);
-            }
-
-            // A policy upload that was in flight when the resource was deleted can write the policy blob
-            // after Delete removed it. Remove any such blob when the deleted identifier is revived, so a
-            // recreated resource never serves the old resource's policy.
-            await _repository.CreateResource(
-                serviceResource,
-                ct => DeletePolicy(serviceResource.Identifier, ct),
-                cancellationToken);
+            await _repository.CreateResource(serviceResource, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -93,69 +71,9 @@ namespace Altinn.ResourceRegistry.Core.Services
         /// <inheritdoc/>
         public async Task Delete(string id, CancellationToken cancellationToken = default)
         {
-            // Remove the connections made up to the deletion before it commits. Until then the
-            // identifier cannot be created again, so a recreated resource never sees the old
-            // connections. If the removal fails, the deletion is rolled back and can be retried.
-            //
-            // The policy is deleted last. Deleting the blob cannot be rolled back, so it waits until
-            // the connections are gone, and a failed cleanup leaves the resource with its policy.
-            await _repository.DeleteResource(
-                id,
-                async (deletedAt, ct) =>
-                {
-                    await RemoveAccessListConnections(id, deletedAt, ct);
-                    await DeletePolicy(id, ct);
-                },
-                cancellationToken);
-        }
-
-        private async Task DeletePolicy(string id, CancellationToken cancellationToken)
-        {
-            bool deletePolicyResult = await _policyRepository.TryDeletePolicyAsync(id, cancellationToken);
-            if (!deletePolicyResult)
-            {
-                throw new AccessManagementUpdateException($"Deleting policy for resource {id} failed");
-            }
-        }
-
-        private async Task RemoveAccessListConnections(string resourceIdentifier, DateTimeOffset connectedBefore, CancellationToken cancellationToken)
-        {
-            // Go through each access list aggregate, so the removal is recorded as an event and
-            // bumps the access list version like any other connection change.
-            IReadOnlyList<AccessListInfo> accessLists = await _accessListsRepository.GetAccessListsByResource(resourceIdentifier, connectedBefore, cancellationToken);
-            foreach (AccessListInfo accessList in accessLists)
-            {
-                await RemoveAccessListConnection(accessList.Id, resourceIdentifier, connectedBefore, cancellationToken);
-            }
-        }
-
-        private async Task RemoveAccessListConnection(Guid accessListId, string resourceIdentifier, DateTimeOffset connectedBefore, CancellationToken cancellationToken)
-        {
-            // Another change to the list, such as a concurrent delete or recreate of the same resource,
-            // makes the save fail. Load the list again and check the connection again before retrying.
-            for (int attempt = 1; ; attempt++)
-            {
-                // Check on the loaded list: the connection may have been replaced or removed since the lookup.
-                IAccessListAggregate aggregate = await _accessListsRepository.LoadAccessList(accessListId, cancellationToken);
-                if (aggregate is null
-                    || !aggregate.TryGetResourceConnections(resourceIdentifier, out AccessListResourceConnection connection)
-                    || connection.Created > connectedBefore)
-                {
-                    return;
-                }
-
-                aggregate.RemoveResourceConnection(resourceIdentifier);
-
-                try
-                {
-                    await aggregate.SaveChanges(cancellationToken);
-                    return;
-                }
-                catch (OptimisticConcurrencyException) when (attempt < MaxConnectionRemovalAttempts)
-                {
-                    // Try again with the list as it is now.
-                }
-            }
+            // The repository deletes the resource together with its access list connections, its
+            // policy and the subjects from that policy.
+            await _repository.DeleteResource(id, cancellationToken);
         }
 
         /// <inheritdoc/>

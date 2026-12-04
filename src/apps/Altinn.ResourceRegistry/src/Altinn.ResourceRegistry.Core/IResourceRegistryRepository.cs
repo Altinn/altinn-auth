@@ -30,30 +30,7 @@ namespace Altinn.ResourceRegistry.Core
         /// </summary>
         /// <param name="id">The resource identifier to delete</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
-        /// <returns>The deleted resource and when it was deleted, or <see langword="null"/> if the resource does not exist</returns>
-        Task<DeletedResource> DeleteResource(string id, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Deletes a resource from the resource registry, and runs <paramref name="beforeCommit"/> before the deletion commits
-        /// </summary>
-        /// <remarks>
-        /// The resource identifier stays locked until the deletion commits, so it cannot be created again
-        /// and the resource cannot be updated while <paramref name="beforeCommit"/> runs. If it throws, the
-        /// deletion is rolled back.
-        /// </remarks>
-        /// <param name="id">The resource identifier to delete</param>
-        /// <param name="beforeCommit">Runs with the time of the deletion, before the deletion commits</param>
-        /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
-        /// <returns>The deleted resource and when it was deleted, or <see langword="null"/> if the resource does not exist</returns>
-        Task<DeletedResource> DeleteResource(string id, Func<DateTimeOffset, CancellationToken, Task> beforeCommit, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Gets when a resource was deleted, if the identifier belongs to a deleted resource
-        /// </summary>
-        /// <param name="id">The resource identifier</param>
-        /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
-        /// <returns>The time of deletion, or <see langword="null"/> if the resource exists or never existed</returns>
-        Task<DateTimeOffset?> GetResourceDeletedAt(string id, CancellationToken cancellationToken = default);
+        Task<ServiceResource> DeleteResource(string id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Updates a service resource in the resource registry if it pass all validation checks
@@ -70,21 +47,6 @@ namespace Altinn.ResourceRegistry.Core
         /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
         /// <returns>The result of the operation</returns>
         Task<ServiceResource> CreateResource(ServiceResource resource, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Creates a service resource in the resource registry, and runs <paramref name="whenRevived"/> before the creation commits
-        /// if the identifier belonged to a deleted resource
-        /// </summary>
-        /// <remarks>
-        /// <paramref name="whenRevived"/> runs only when this call revives the deleted identifier, while the identifier is locked.
-        /// It does not run for a new identifier, or for one that is live, which fails as a conflict. If it throws, the creation
-        /// is rolled back and the resource stays deleted.
-        /// </remarks>
-        /// <param name="resource">Service resource model to create in the resource registry</param>
-        /// <param name="whenRevived">Runs before the creation commits, if the identifier belonged to a deleted resource</param>
-        /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
-        /// <returns>The result of the operation</returns>
-        Task<ServiceResource> CreateResource(ServiceResource resource, Func<CancellationToken, Task> whenRevived, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Allows for searching for resources in the resource registry

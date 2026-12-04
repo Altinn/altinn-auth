@@ -461,13 +461,14 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     public async Task SetResourceSubjects_DeletedResource_KeepsDeletionTimeAndLeavesPolicyFlagUnset()
     {
         await Repository.CreateResource(CreateTestResource("changes_late_upload_res"));
-        DeletedResource? deleted = await Repository.DeleteResource("changes_late_upload_res");
-        Assert.NotNull(deleted);
+        Assert.NotNull(await Repository.DeleteResource("changes_late_upload_res"));
+        DateTimeOffset? deletedAt = await DeletedAt("changes_late_upload_res");
+        Assert.NotNull(deletedAt);
 
         // A policy upload that started before the deletion can finish after it.
         await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_late_upload_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
 
-        Assert.Equal(deleted.DeletedAt, await Repository.GetResourceDeletedAt("changes_late_upload_res"));
+        Assert.Equal(deletedAt, await DeletedAt("changes_late_upload_res"));
 
         await Repository.CreateResource(CreateTestResource("changes_late_upload_res"));
 
@@ -860,13 +861,41 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
         await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await ConnectAccessList("deleted-list", ResourceId, party);
+        Guid accessListId = await ConnectAccessList("deleted-list", ResourceId, party);
 
         await ResourceRegistry.Delete(ResourceId);
 
         Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
-        Assert.Empty(await AccessListsRepository.GetAccessListsByResource(ResourceId, DateTimeOffset.UtcNow.AddYears(1)));
         Assert.Empty(await ActiveSubjects(ResourceId));
+
+        // The removal went through the access list, so the list is still consistent and can be changed.
+        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId);
+        Assert.NotNull(accessList);
+        Assert.False(accessList.TryGetResourceConnections(ResourceId, out _));
+        accessList.AddMembers([Guid.NewGuid()]);
+        await accessList.SaveChanges();
+    }
+
+    [Fact]
+    public async Task DeleteResource_RemovesConnectionsFromEveryAccessList()
+    {
+        const string ResourceId = "deleted_with_many_lists";
+        const string OtherResourceId = "kept_with_many_lists";
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        Guid other = Guid.NewGuid();
+
+        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.CreateResource(CreateTestResource(OtherResourceId));
+        await ConnectAccessList("many-lists-first", ResourceId, first);
+        await ConnectAccessList("many-lists-second", ResourceId, second);
+        await ConnectAccessList("many-lists-other", OtherResourceId, other);
+
+        await ResourceRegistry.Delete(ResourceId);
+
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([first], [ResourceId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([second], [ResourceId], default));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([other], [OtherResourceId], default));
     }
 
     [Fact]
@@ -882,18 +911,15 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         Guid newParty = Guid.NewGuid();
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
-
-        // Connected well before the deletion, so the test does not depend on the app and database clocks agreeing.
-        TimeProvider.Advance(TimeSpan.FromHours(-1));
         await ConnectAccessList("old-list", resourceId, oldParty);
-        TimeProvider.Advance(TimeSpan.FromHours(2));
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r001"], "skd"), logPolicyChange: true);
 
-        // Simulate a resource deleted before Delete cleaned up: the repository delete leaves the
-        // access list connection, and subjects from the old policy are still active.
-        await Repository.DeleteResource(resourceId);
-        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r001"], "skd"));
+        await ResourceRegistry.Delete(resourceId);
 
-        // Set up for the new resource after the deletion, so it is kept.
+        // Subjects written after the deletion, as by a policy upload that was in flight during it.
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r002"], "skd"));
+
+        // Connected after the deletion, so it is set up for the new resource and is kept.
         await ConnectAccessList("new-list", resourceId, newParty);
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
@@ -904,74 +930,59 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     }
 
     [Fact]
-    public async Task DeleteResource_CreateDuringCleanup_WaitsForDeleteAndDoesNotSeeOldConnections()
+    public async Task DeleteResource_CreateDuringDelete_WaitsForDeleteAndDoesNotSeeOldConnections()
     {
         const string ResourceId = "created_during_delete";
         Guid oldParty = Guid.NewGuid();
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
-
-        // Connected well before the deletion, so the test does not depend on the app and database clocks agreeing.
-        TimeProvider.Advance(TimeSpan.FromHours(-1));
         await ConnectAccessList("create-race-old-list", ResourceId, oldParty);
-        TimeProvider.Advance(TimeSpan.FromHours(2));
 
-        // Start a create while the delete is removing connections. The create finds the resource
-        // still live, so it does no cleanup of its own, and has to wait for the delete to commit.
+        // Start a create while the delete is running. It has to wait for the delete to commit.
         Task? create = null;
-        bool createFinishedDuringCleanup = false;
-        var interleaved = InterleavedAccessLists(async ct =>
+        bool createFinishedDuringDelete = false;
+        IResourceRegistryRepository repository = RepositoryWith(PoliciesRunning(async () =>
         {
-            create = ResourceRegistry.CreateResource(CreateTestResource(ResourceId), CancellationToken.None);
-            createFinishedDuringCleanup = await FinishesWithin(create, TimeSpan.FromSeconds(1));
-        });
+            create = Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken.None);
+            createFinishedDuringDelete = await FinishesWithin(create, TimeSpan.FromSeconds(1));
+        }));
 
-        await DeleteWith(interleaved.Object, ResourceId);
+        Assert.NotNull(await repository.DeleteResource(ResourceId));
 
         Assert.NotNull(create);
-        Assert.False(createFinishedDuringCleanup);
+        Assert.False(createFinishedDuringDelete);
 
-        // The create either revives the identifier after the delete, or finds it taken and fails.
-        try
-        {
-            await create;
-        }
-        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
-        }
-
+        // The create revives the identifier after the delete, with the old connections gone.
+        await create;
+        Assert.NotNull(await Repository.GetResource(ResourceId, null));
         Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([oldParty], [ResourceId], default));
     }
 
     [Fact]
-    public async Task DeleteResource_UpdateDuringCleanup_WaitsAndFindsResourceDeleted()
+    public async Task DeleteResource_UpdateDuringDelete_WaitsAndFindsResourceDeleted()
     {
         const string ResourceId = "updated_during_delete";
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
 
-        TimeProvider.Advance(TimeSpan.FromHours(-1));
-        await ConnectAccessList("update-race-list", ResourceId, Guid.NewGuid());
-        TimeProvider.Advance(TimeSpan.FromHours(2));
-
         // A PUT that read the resource before the deletion writes while the delete is still running.
         Task<ServiceResource>? update = null;
-        bool updateFinishedDuringCleanup = false;
-        var interleaved = InterleavedAccessLists(async ct =>
+        bool updateFinishedDuringDelete = false;
+        IResourceRegistryRepository repository = RepositoryWith(PoliciesRunning(async () =>
         {
             update = Repository.UpdateResource(CreateTestResource(ResourceId), CancellationToken.None);
-            updateFinishedDuringCleanup = await FinishesWithin(update, TimeSpan.FromSeconds(1));
-        });
+            updateFinishedDuringDelete = await FinishesWithin(update, TimeSpan.FromSeconds(1));
+        }));
 
-        await DeleteWith(interleaved.Object, ResourceId);
-        DateTimeOffset? deletedAt = await Repository.GetResourceDeletedAt(ResourceId);
+        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        DateTimeOffset? deletedAt = await DeletedAt(ResourceId);
 
         Assert.NotNull(update);
-        Assert.False(updateFinishedDuringCleanup);
+        Assert.False(updateFinishedDuringDelete);
         Assert.Null(await update);
         Assert.Null(await Repository.GetResource(ResourceId, null));
         Assert.NotNull(deletedAt);
-        Assert.Equal(deletedAt, await Repository.GetResourceDeletedAt(ResourceId));
+        Assert.Equal(deletedAt, await DeletedAt(ResourceId));
     }
 
     [Fact]
@@ -981,90 +992,62 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
         await Repository.DeleteResource(ResourceId);
-        DateTimeOffset? deletedAt = await Repository.GetResourceDeletedAt(ResourceId);
+        DateTimeOffset? deletedAt = await DeletedAt(ResourceId);
 
         Assert.Null(await Repository.UpdateResource(CreateTestResource(ResourceId)));
         Assert.Null(await Repository.GetResource(ResourceId, null));
         Assert.NotNull(deletedAt);
-        Assert.Equal(deletedAt, await Repository.GetResourceDeletedAt(ResourceId));
+        Assert.Equal(deletedAt, await DeletedAt(ResourceId));
     }
 
     [Fact]
-    public async Task DeleteResource_CleanupFails_RollsBackAndCanBeRetried()
+    public async Task DeleteResource_PolicyDeleteFails_RollsBackEverythingAndCanBeRetried()
     {
-        const string ResourceId = "cleanup_fails";
+        const string ResourceId = "policy_delete_fails";
         Guid party = Guid.NewGuid();
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await ConnectAccessList("policy-delete-fails-list", ResourceId, party);
 
-        TimeProvider.Advance(TimeSpan.FromHours(-1));
-        await ConnectAccessList("cleanup-fails-list", ResourceId, party);
-        TimeProvider.Advance(TimeSpan.FromHours(2));
-
-        var failing = new Mock<IAccessListsRepository>();
+        var failing = new Mock<IPolicyRepository>();
         failing
-            .Setup(r => r.GetAccessListsByResource(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new TimeoutException());
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
-        await Assert.ThrowsAsync<TimeoutException>(() => DeleteWith(failing.Object, ResourceId));
+        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).DeleteResource(ResourceId));
 
-        // The deletion was rolled back with the failed cleanup, so the resource is still there.
+        // The policy delete runs after the connections are removed. The whole deletion was rolled
+        // back, so the resource still has its connections and its subjects.
         Assert.NotNull(await Repository.GetResource(ResourceId, null));
-        Assert.Null(await Repository.GetResourceDeletedAt(ResourceId));
+        Assert.Null(await DeletedAt(ResourceId));
         Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Single(await ActiveSubjects(ResourceId));
 
         // Retrying the delete completes it.
         await ResourceRegistry.Delete(ResourceId);
 
         Assert.Null(await Repository.GetResource(ResourceId, null));
         Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Empty(await ActiveSubjects(ResourceId));
     }
 
     [Fact]
-    public async Task DeleteResource_CleanupFails_KeepsPolicy()
+    public async Task DeleteResource_DeletesPolicyOnce()
     {
-        const string ResourceId = "cleanup_fails_keeps_policy";
+        const string ResourceId = "delete_deletes_policy";
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
 
-        var failing = new Mock<IAccessListsRepository>();
-        failing
-            .Setup(r => r.GetAccessListsByResource(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new TimeoutException());
-        var policies = new Mock<IPolicyRepository>();
-        policies
-            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        Mock<IPolicyRepository> policies = Policies();
+        IResourceRegistryRepository repository = RepositoryWith(policies.Object);
 
-        await Assert.ThrowsAsync<TimeoutException>(() => DeleteWith(failing.Object, ResourceId, policies.Object));
-
-        // The deletion was rolled back, and the policy, which cannot be restored, was never deleted.
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
-        policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
-
-        // A retry that gets through the cleanup deletes the policy along with the resource.
-        await DeleteWith(AccessListsRepository, ResourceId, policies.Object);
-
-        Assert.Null(await Repository.GetResource(ResourceId, null));
+        Assert.NotNull(await repository.DeleteResource(ResourceId));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
-    }
 
-    [Fact]
-    public async Task DeleteResource_PolicyDeleteFails_RollsBack()
-    {
-        const string ResourceId = "policy_delete_fails";
-
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-
-        var policies = new Mock<IPolicyRepository>();
-        policies
-            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(false);
-
-        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => DeleteWith(AccessListsRepository, ResourceId, policies.Object));
-
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
-        Assert.Null(await Repository.GetResourceDeletedAt(ResourceId));
+        // Nothing is left to delete, so the policy is not touched again.
+        Assert.Null(await repository.DeleteResource(ResourceId));
+        policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -1073,17 +1056,13 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         const string ResourceId = "recreated_deletes_leftover_policy";
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
-
-        // A delete that did not remove the policy, like one raced by a policy upload that wrote
-        // the blob after the delete had removed it.
         await Repository.DeleteResource(ResourceId);
 
-        var policies = new Mock<IPolicyRepository>();
-        policies
-            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        // A policy upload that was in flight during the deletion can write the blob after the
+        // deletion removed it, so the create removes it again.
+        Mock<IPolicyRepository> policies = Policies();
 
-        await CreateWith(policies.Object, ResourceId);
+        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId));
 
         Assert.NotNull(await Repository.GetResource(ResourceId, null));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
@@ -1094,16 +1073,14 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "created_keeps_policy";
 
-        var policies = new Mock<IPolicyRepository>();
-        policies
-            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        Mock<IPolicyRepository> policies = Policies();
+        IResourceRegistryRepository repository = RepositoryWith(policies.Object);
 
         // A new identifier has no policy to remove.
-        await CreateWith(policies.Object, ResourceId);
+        await repository.CreateResource(CreateTestResource(ResourceId));
 
         // Creating a live resource again is a conflict, and must not remove the live resource's policy.
-        PostgresException conflict = await Assert.ThrowsAsync<PostgresException>(() => CreateWith(policies.Object, ResourceId));
+        PostgresException conflict = await Assert.ThrowsAsync<PostgresException>(() => repository.CreateResource(CreateTestResource(ResourceId)));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, conflict.SqlState);
 
         policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -1122,25 +1099,22 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => CreateWith(failing.Object, ResourceId));
+        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).CreateResource(CreateTestResource(ResourceId)));
 
         // The creation was rolled back, so the old policy is never served for a live resource.
         Assert.Null(await Repository.GetResource(ResourceId, null));
-        Assert.NotNull(await Repository.GetResourceDeletedAt(ResourceId));
+        Assert.NotNull(await DeletedAt(ResourceId));
 
-        var policies = new Mock<IPolicyRepository>();
-        policies
-            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(true);
+        Mock<IPolicyRepository> policies = Policies();
 
-        await CreateWith(policies.Object, ResourceId);
+        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId));
 
         Assert.NotNull(await Repository.GetResource(ResourceId, null));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
-    public async Task DeleteResource_SubjectChangedDuringCleanup_TombstonesAreAfterIt()
+    public async Task DeleteResource_SubjectChangedDuringDelete_TombstonesAreAfterIt()
     {
         const string ResourceId = "subjects_paged_during_delete";
         const string OtherResourceId = "subjects_changed_during_delete";
@@ -1151,11 +1125,11 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         await Repository.CreateResource(CreateTestResource(OtherResourceId));
         await Repository.SetResourceSubjects(CreateResourceSubjects(resourceUrn, ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
 
-        // Another resource's subjects change and commit while the delete is cleaning up.
-        Mock<IAccessListsRepository> interleaved = InterleavedAccessLists(async ct =>
-            await Repository.SetResourceSubjects(CreateResourceSubjects(otherResourceUrn, ["urn:altinn:rolecode:r002"], "ttd"), logPolicyChange: true));
+        // Another resource's subjects change and commit while the delete is running.
+        IResourceRegistryRepository repository = RepositoryWith(PoliciesRunning(async () =>
+            await Repository.SetResourceSubjects(CreateResourceSubjects(otherResourceUrn, ["urn:altinn:rolecode:r002"], "ttd"), logPolicyChange: true)));
 
-        await DeleteWith(interleaved.Object, ResourceId);
+        Assert.NotNull(await repository.DeleteResource(ResourceId));
 
         // A reader that has paged up to that change must still find the tombstones after it.
         UpdatedResourceSubject otherChange = Assert.Single(
@@ -1169,106 +1143,138 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     }
 
     [Fact]
-    public async Task DeleteResource_AccessListChangedDuringCleanup_RetriesAndRemovesConnection()
+    public async Task DeleteResource_AccessListChangedDuringDelete_ChangeWaitsForDelete()
     {
         const string ResourceId = "list_changed_during_delete";
         Guid party = Guid.NewGuid();
 
         await Repository.CreateResource(CreateTestResource(ResourceId));
+        Guid accessListId = await ConnectAccessList("changed-during-delete", ResourceId, party);
+
+        // Another change to the list is saved while the delete is running. The delete has locked the
+        // list, so that save has to wait until the delete commits.
+        Task? change = null;
+        bool changeFinishedDuringDelete = false;
+        IResourceRegistryRepository repository = RepositoryWith(PoliciesRunning(async () =>
+        {
+            IAccessListAggregate? concurrent = await AccessListsRepository.LoadAccessList(accessListId);
+            concurrent!.AddMembers([Guid.NewGuid()]);
+            change = concurrent.SaveChanges();
+            changeFinishedDuringDelete = await FinishesWithin(change, TimeSpan.FromSeconds(1));
+        }));
+
+        Assert.NotNull(await repository.DeleteResource(ResourceId));
+
+        Assert.NotNull(change);
+        Assert.False(changeFinishedDuringDelete);
+
+        // The other change was based on the list as it was before the delete, so it is refused
+        // rather than written on top of the removal.
+        await Assert.ThrowsAnyAsync<Exception>(() => change);
+
+        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId);
+        Assert.NotNull(accessList);
+        Assert.False(accessList.TryGetResourceConnections(ResourceId, out _));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+    }
+
+    [Fact]
+    public async Task Migration_RemovesConnectionsToResourcesDeletedEarlier()
+    {
+        const string DeletedId = "migration_deleted_resource";
+        const string LiveId = "migration_live_resource";
+        Guid staleParty = Guid.NewGuid();
+        Guid laterParty = Guid.NewGuid();
+        Guid liveParty = Guid.NewGuid();
+
+        await Repository.CreateResource(CreateTestResource(DeletedId));
+        await Repository.CreateResource(CreateTestResource(LiveId));
 
         // Connected well before the deletion, so the test does not depend on the app and database clocks agreeing.
         TimeProvider.Advance(TimeSpan.FromHours(-1));
-        await ConnectAccessList("changed-during-delete", ResourceId, party);
+        Guid staleListId = await ConnectAccessList("migration-stale-list", DeletedId, staleParty);
+        await ConnectAccessList("migration-live-list", LiveId, liveParty);
         TimeProvider.Advance(TimeSpan.FromHours(2));
 
-        // Change the list after the delete has loaded it, so the first save conflicts.
-        IAccessListsRepository accessLists = AccessListsRepository;
-        int loads = 0;
-        var interleaved = new Mock<IAccessListsRepository>();
-        interleaved
-            .Setup(r => r.GetAccessListsByResource(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .Returns((string resourceId, DateTimeOffset connectedBefore, CancellationToken ct) => accessLists.GetAccessListsByResource(resourceId, connectedBefore, ct));
-        interleaved
-            .Setup(r => r.LoadAccessList(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Guid id, CancellationToken ct) =>
-            {
-                IAccessListAggregate? loaded = await accessLists.LoadAccessList(id, ct);
-                if (++loads == 1)
-                {
-                    IAccessListAggregate? concurrent = await accessLists.LoadAccessList(id, ct);
-                    concurrent!.AddMembers([Guid.NewGuid()]);
-                    await concurrent.SaveChanges(ct);
-                }
+        // A resource deleted before deletes removed access list connections: the connection is still there.
+        NpgsqlDataSource db = Services.GetRequiredService<NpgsqlDataSource>();
+        await using (NpgsqlCommand delete = db.CreateCommand(
+            """
+            DELETE FROM resourceregistry.resources WHERE identifier = @identifier;
+            UPDATE resourceregistry.resource_identifier SET deleted = true, last_changed = now() WHERE identifier = @identifier;
+            """))
+        {
+            delete.Parameters.AddWithValue("identifier", DeletedId);
+            await delete.ExecuteNonQueryAsync();
+        }
 
-                return loaded;
-            });
+        // Connected after the deletion, so it is kept for a resource created later.
+        await ConnectAccessList("migration-later-list", DeletedId, laterParty);
 
-        var service = new ResourceRegistryService(
-            Repository,
-            Services.GetRequiredService<IPolicyRepository>(),
-            Services.GetRequiredService<IApplications>(),
-            Services.GetRequiredService<IServiceOwnerService>(),
-            interleaved.Object,
-            Services.GetRequiredService<HybridCache>());
+        await using (NpgsqlCommand migration = db.CreateCommand(await ReadMigration("01-remove-connections-to-deleted-resources.sql")))
+        {
+            await migration.ExecuteNonQueryAsync();
+        }
 
-        await service.Delete(ResourceId);
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([staleParty], [DeletedId], default));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([laterParty], [DeletedId], default));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([liveParty], [LiveId], default));
 
-        Assert.Equal(2, loads);
-        Assert.Empty(await accessLists.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
-        Assert.Empty(await accessLists.GetAccessListsByResource(ResourceId, DateTimeOffset.UtcNow.AddYears(1)));
+        // The removal is recorded as an event, so the list loads without the connection and can still be changed.
+        IAccessListAggregate? staleList = await AccessListsRepository.LoadAccessList(staleListId);
+        Assert.NotNull(staleList);
+        Assert.False(staleList.TryGetResourceConnections(DeletedId, out _));
+        staleList.AddMembers([Guid.NewGuid()]);
+        await staleList.SaveChanges();
     }
 
     private IAccessListsRepository AccessListsRepository => Services.GetRequiredService<IAccessListsRepository>();
 
     private IResourceRegistry ResourceRegistry => Services.GetRequiredService<IResourceRegistry>();
 
-    // Wraps the real access list repository, and runs duringCleanup once when the delete looks up
-    // the connections to remove, which is while it still holds the lock on the identifier.
-    private Mock<IAccessListsRepository> InterleavedAccessLists(Func<CancellationToken, Task> duringCleanup)
+    // The registered repository, but with its own policy repository.
+    private IResourceRegistryRepository RepositoryWith(IPolicyRepository policies)
+        => (IResourceRegistryRepository)ActivatorUtilities.CreateInstance(Services, Repository.GetType(), policies);
+
+    private static Mock<IPolicyRepository> Policies()
     {
-        IAccessListsRepository accessLists = AccessListsRepository;
-        bool done = false;
-        var interleaved = new Mock<IAccessListsRepository>();
-        interleaved
-            .Setup(r => r.LoadAccessList(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .Returns((Guid id, CancellationToken ct) => accessLists.LoadAccessList(id, ct));
-        interleaved
-            .Setup(r => r.GetAccessListsByResource(It.IsAny<string>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .Returns(async (string resourceId, DateTimeOffset connectedBefore, CancellationToken ct) =>
+        var policies = new Mock<IPolicyRepository>();
+        policies
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        return policies;
+    }
+
+    // Runs duringDelete when the repository deletes the policy. In a resource deletion that is after
+    // the access list connections are removed and before the deletion commits, while the identifier
+    // and the access lists are still locked.
+    private static IPolicyRepository PoliciesRunning(Func<Task> duringDelete)
+    {
+        var policies = new Mock<IPolicyRepository>();
+        policies
+            .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(async () =>
             {
-                if (!done)
-                {
-                    done = true;
-                    await duringCleanup(ct);
-                }
-
-                return await accessLists.GetAccessListsByResource(resourceId, connectedBefore, ct);
+                await duringDelete();
+                return true;
             });
-        return interleaved;
+        return policies.Object;
     }
 
-    private Task DeleteWith(IAccessListsRepository accessLists, string resourceId, IPolicyRepository? policies = null)
+    private async Task<DateTimeOffset?> DeletedAt(string resourceId)
     {
-        var service = new ResourceRegistryService(
-            Repository,
-            policies ?? Services.GetRequiredService<IPolicyRepository>(),
-            Services.GetRequiredService<IApplications>(),
-            Services.GetRequiredService<IServiceOwnerService>(),
-            accessLists,
-            Services.GetRequiredService<HybridCache>());
-        return service.Delete(resourceId);
+        await using NpgsqlCommand cmd = Services.GetRequiredService<NpgsqlDataSource>().CreateCommand(
+            "SELECT last_changed FROM resourceregistry.resource_identifier WHERE identifier = @identifier AND deleted");
+        cmd.Parameters.AddWithValue("identifier", resourceId);
+        return await cmd.ExecuteScalarAsync() is DateTime deletedAt ? new DateTimeOffset(deletedAt, TimeSpan.Zero) : null;
     }
 
-    private Task CreateWith(IPolicyRepository policies, string resourceId)
+    private static async Task<string> ReadMigration(string fileName)
     {
-        var service = new ResourceRegistryService(
-            Repository,
-            policies,
-            Services.GetRequiredService<IApplications>(),
-            Services.GetRequiredService<IServiceOwnerService>(),
-            AccessListsRepository,
-            Services.GetRequiredService<HybridCache>());
-        return service.CreateResource(CreateTestResource(resourceId));
+        var assembly = typeof(ResourceRegistryDependencyInjectionExtensions).Assembly;
+        string name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("." + fileName, StringComparison.Ordinal));
+        using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
+        return await reader.ReadToEndAsync();
     }
 
     private static async Task<bool> FinishesWithin(Task task, TimeSpan timeout)
@@ -1276,12 +1282,13 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         return await Task.WhenAny(task, Task.Delay(timeout)) == task;
     }
 
-    private async Task ConnectAccessList(string identifier, string resourceId, Guid member)
+    private async Task<Guid> ConnectAccessList(string identifier, string resourceId, Guid member)
     {
         IAccessListAggregate accessList = await AccessListsRepository.CreateAccessList("skd", identifier, identifier, identifier);
         accessList.AddResourceConnection(resourceId, []);
         accessList.AddMembers([member]);
         await accessList.SaveChanges();
+        return accessList.Id;
     }
 
     private async Task<IEnumerable<AttributeMatchV2>> ActiveSubjects(string resourceId)

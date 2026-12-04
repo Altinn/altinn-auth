@@ -1,4 +1,6 @@
-﻿namespace Altinn.ResourceRegistry.Core.Aggregates;
+﻿using Altinn.ResourceRegistry.Core.Aggregates;
+
+namespace Altinn.ResourceRegistry.Persistence;
 
 /// <summary>
 /// Exception thrown when an optimistic concurrency exception occurs.
