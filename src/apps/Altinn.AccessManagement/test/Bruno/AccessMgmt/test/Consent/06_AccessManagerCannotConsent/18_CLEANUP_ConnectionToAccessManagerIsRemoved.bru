@@ -1,7 +1,7 @@
 meta {
-  name: 13_CLEANUP_ConnectionToAccessManagerIsRemoved
+  name: 18_CLEANUP_ConnectionToAccessManagerIsRemoved
   type: http
-  seq: 13
+  seq: 18
 }
 
 delete {
@@ -19,7 +19,7 @@ params:query {
 
 docs {
   CLEANUP the person removes the connection to the access manager, with the access
-  management package on it (cascade=true).
+  management package and the consent right delegation on it (cascade=true).
 
   DELETE /accessmanagement/api/v1/enduser/connections?party={party}&from={party}&to={to}&cascade=true
 }

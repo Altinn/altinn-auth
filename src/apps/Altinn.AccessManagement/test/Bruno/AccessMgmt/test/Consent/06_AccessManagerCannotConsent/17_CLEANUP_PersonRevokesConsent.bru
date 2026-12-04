@@ -1,7 +1,7 @@
 meta {
-  name: 12_CLEANUP_PersonRevokesConsent
+  name: 17_CLEANUP_PersonRevokesConsent
   type: http
-  seq: 12
+  seq: 17
 }
 
 post {
@@ -20,7 +20,7 @@ docs {
   POST /accessmanagement/api/v1/bff/consents/:consentId/revoke
 
   Consents cannot be deleted. Revoking puts it in a final state. The events show that the
-  access manager's revoke in step 11 changed nothing: there is exactly one Revoked event,
+  access manager's revoke in step 16 changed nothing: there is exactly one Revoked event,
   performed by the person.
 }
 

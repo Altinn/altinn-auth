@@ -47,9 +47,10 @@ docs {
   - Consenting person: the person asked for consent, who acts in the portal.
   - Other person: a person with no rights for the consenting person.
   - Access manager: a person the consenting person gives the access package
-    innbygger-tilgangsstyring-privatperson in scenario 06. It may manage the person's
-    access but not handle the person's consents, which the BFF authorizes against the
-    system resource altinn_access_management_consent.
+    innbygger-tilgangsstyring-privatperson and a direct delegation of the consent right in
+    scenario 06. It may manage the person's access and can delegate the consent right, but
+    may not handle the person's consents, which the BFF authorizes against the system
+    resource altinn_access_management_consent.
   - Consent resource: `samtykke-performance-test`, which requires the metadata key
     `inntektsaar`.
 

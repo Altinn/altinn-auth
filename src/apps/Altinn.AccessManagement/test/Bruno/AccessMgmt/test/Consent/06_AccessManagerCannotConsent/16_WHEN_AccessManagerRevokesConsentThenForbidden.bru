@@ -1,7 +1,7 @@
 meta {
-  name: 11_WHEN_AccessManagerRevokesConsentThenForbidden
+  name: 16_WHEN_AccessManagerRevokesConsentThenForbidden
   type: http
-  seq: 11
+  seq: 16
 }
 
 post {
@@ -21,7 +21,7 @@ docs {
 
   Guarded by altinn_access_management_consent alone. The access management package does
   not give it, so the endpoint answers 403 with no body and the consent stays accepted
-  (step 12).
+  (step 17).
 }
 
 script:pre-request {

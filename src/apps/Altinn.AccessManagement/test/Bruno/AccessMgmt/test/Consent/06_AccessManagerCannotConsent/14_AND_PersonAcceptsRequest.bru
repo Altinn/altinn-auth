@@ -1,7 +1,7 @@
 meta {
-  name: 09_AND_PersonAcceptsRequest
+  name: 14_AND_PersonAcceptsRequest
   type: http
-  seq: 9
+  seq: 14
 }
 
 post {
@@ -27,7 +27,7 @@ docs {
   POST /accessmanagement/api/v1/bff/consentrequests/:requestId/accept
 
   See scenario 01 step 08 for the endpoint. The only events are Created and Accepted,
-  which shows the access manager's attempt in step 08 changed nothing.
+  which shows the access manager's accept and reject in steps 12 and 13 changed nothing.
 }
 
 script:pre-request {
