@@ -16,9 +16,6 @@
     <Project Path="../../libs/Altinn.Authorization.Host/src/Altinn.Authorization.Host.MassTransit/Altinn.Authorization.Host.MassTransit.csproj" />
     <Project Path="../../libs/Altinn.Authorization.Host/src/Altinn.Authorization.Host.Pipeline/Altinn.Authorization.Host.Pipeline.csproj" />
   </Folder>
-  <Folder Name="/deps/Integration/">
-    <Project Path="../../libs/Altinn.Authorization.Integration/src/Altinn.Authorization.Integration.Platform/Altinn.Authorization.Integration.Platform.csproj" />
-  </Folder>
   <Folder Name="/deps/Testing/">
     <Project Path="../../libs/Altinn.Authorization.Testing/src/Altinn.Authorization.Testing/Altinn.Authorization.Testing.csproj" />
   </Folder>

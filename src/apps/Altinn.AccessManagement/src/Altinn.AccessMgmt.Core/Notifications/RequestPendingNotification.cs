@@ -161,7 +161,8 @@ public static class RequestPendingNotification
             return;
         }
 
-        var data = JsonSerializer.Deserialize<ResourceRequestPendingNotificationMessage>(message.Data);
+        var data = JsonSerializer.Deserialize<ResourceRequestPendingNotificationMessage>(message.Data)
+            ?? throw new JsonException("Notification message data cannot be null.");
         var updatedData = RemoveValue(resourceId, packageId, data);
         updatedData.Updated++;
         message.Data = JsonSerializer.Serialize(updatedData);

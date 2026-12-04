@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Errors;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Validation;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -17,10 +18,10 @@ namespace Altinn.AccessMgmt.Core.Services
     {
         private const int MaxSaveAttempts = 3;
 
-        private Task<(Entity From, Entity To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
+        private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
            ConnectionWriteValidation.GetFromAndToEntitiesAsync(db, fromId, toId, cancellationToken);
 
-        private static ValidationProblemInstance ValidateWriteOpInput(Entity from, Entity to, ConnectionOptions options) =>
+        private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
             ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
         private async Task<List<Entity>> GetBankruptcyEstatesInternal(Guid party, CancellationToken cancellationToken = default)
@@ -119,14 +120,14 @@ namespace Altinn.AccessMgmt.Core.Services
         {
             var options = new ConnectionOptions(configureConnections);
 
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {
                 return problem;
             }
 
-            Assignment adminAssignment = null;
+            Assignment? adminAssignment = null;
             if (await TrySaveWithRetryOnConflict(
                 async () =>
                 {
@@ -152,6 +153,7 @@ namespace Altinn.AccessMgmt.Core.Services
                 return conflict;
             }
 
+            Debug.Assert(adminAssignment is not null);
             return DtoMapper.Convert(adminAssignment);
         }
 
@@ -399,7 +401,7 @@ namespace Altinn.AccessMgmt.Core.Services
         public async Task<ProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default)
         {
             var options = new ConnectionOptions(configureConnections);
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {

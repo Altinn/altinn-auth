@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Models;
@@ -55,7 +56,7 @@ public partial class ConnectionService(
     AppLifecycleFeatures lifecycleFeatures,
     IFeatureManager featureManager) : IConnectionService
 {
-    public async Task<Result<IEnumerable<ConnectionDto>>> Get(Guid party, Guid? fromId, Guid? toId, bool includeClientDelegations = true, bool includeAgentConnections = true, bool includeAccessPackages = false, bool includeResources = false, bool includeInstances = false, Action<ConnectionOptions> configureConnections = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<ConnectionDto>>> Get(Guid party, Guid? fromId, Guid? toId, bool includeClientDelegations = true, bool includeAgentConnections = true, bool includeAccessPackages = false, bool includeResources = false, bool includeInstances = false, Action<ConnectionOptions>? configureConnections = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -122,7 +123,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -131,6 +132,9 @@ public partial class ConnectionService(
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         var existingAssignment = await dbContext.Assignments
             .AsNoTracking()
@@ -166,17 +170,17 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> CheckAssignmentForConnectedReferences(Assignment assignment, List<Assignment> a2Assignments = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> CheckAssignmentForConnectedReferences(Assignment? assignment, List<Assignment>? a2Assignments = null, CancellationToken cancellationToken = default)
     {
         // WARNING! The list of connected entities to check for active connections must be in sync with the connections that are actually deleted in the cascade delete in the database,
         // otherwise we might end up deleting data that was not evaluted for cascading delete. Idealy this would have been only one method but given the problem returned is difrent from
         // that used in AssignmentService we need to duplicate the checks here, as it is already published and would be a breaking change.
         // Changes here must also be done in AssignmentService.CheckCascadingAssignmentRevoke(Guid assignmentId, CancellationToken cancellationToken).
-        IEnumerable<AssignmentPackage> assignedPackages = null;
-        IEnumerable<AssignmentResource> resources = null;
-        IEnumerable<AssignmentInstance> instances = null;
-        IEnumerable<PersistenceEF.Models.Delegation> delegationsFrom = null;
-        IEnumerable<PersistenceEF.Models.Delegation> delegationsTo = null;
+        IEnumerable<AssignmentPackage>? assignedPackages = null;
+        IEnumerable<AssignmentResource>? resources = null;
+        IEnumerable<AssignmentInstance>? instances = null;
+        IEnumerable<PersistenceEF.Models.Delegation>? delegationsFrom = null;
+        IEnumerable<PersistenceEF.Models.Delegation>? delegationsTo = null;
 
         if (assignment is { })
         {
@@ -218,7 +222,7 @@ public partial class ConnectionService(
         return problem;
     }
 
-    public async Task<ValidationProblemInstance> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -284,7 +288,7 @@ public partial class ConnectionService(
 
     #region Resources
 
-    public async Task<Result<IEnumerable<ResourcePermissionDto>>> GetResources(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, Action<ConnectionOptions> configureConnections = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<ResourcePermissionDto>>> GetResources(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, Action<ConnectionOptions>? configureConnections = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -332,7 +336,7 @@ public partial class ConnectionService(
         return result;
     }
 
-    public async Task<Result<IEnumerable<InstancePermissionDto>>> GetResourceInstances(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, string instanceId, Action<ConnectionOptions> configureConnections = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<InstancePermissionDto>>> GetResourceInstances(Guid party, Guid? fromId, Guid? toId, Guid? resourceId, string instanceId, Action<ConnectionOptions>? configureConnections = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -394,7 +398,7 @@ public partial class ConnectionService(
     /// Used in both directions; <see cref="DtoMapper.ConvertAuditEntity"/> keeps personal identifiers out of the response.
     /// Returns <c>null</c> without walking the connections when change info is turned off, and makes no query when no change is recorded.
     /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, Entity>> GetPerformers(IEnumerable<ConnectionQueryExtendedRecord> connections, bool includeChangeInfo, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, Entity>?> GetPerformers(IEnumerable<ConnectionQueryExtendedRecord> connections, bool includeChangeInfo, CancellationToken cancellationToken)
     {
         if (!includeChangeInfo)
         {
@@ -413,7 +417,7 @@ public partial class ConnectionService(
             .ToDictionaryAsync(e => e.Id, cancellationToken);
     }
 
-    private static List<InstancePermissionDto> MapConnectionsToInstancePermissions(IEnumerable<ConnectionQueryExtendedRecord> connections, IReadOnlyDictionary<Guid, Entity> performers)
+    private static List<InstancePermissionDto> MapConnectionsToInstancePermissions(IEnumerable<ConnectionQueryExtendedRecord> connections, IReadOnlyDictionary<Guid, Entity>? performers)
     {
         var result = new List<InstancePermissionDto>();
 
@@ -451,9 +455,9 @@ public partial class ConnectionService(
         return result;
     }
 
-    public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, configureConnection, cancellationToken: cancellationToken);
+        var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj.RefId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -478,7 +482,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, string resource, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -491,7 +495,7 @@ public partial class ConnectionService(
         return await RemoveResource(fromId, toId, resourceObj.Id, configureConnection, cancellationToken);
     }
 
-    public async Task<ValidationProblemInstance> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveResource(Guid fromId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -550,7 +554,7 @@ public partial class ConnectionService(
         return null;
     }
 
-    private async Task<ValidationProblemInstance> ValidateResourceNotHeldViaClientDelegation(Guid fromId, Guid toId, Guid resourceId, CancellationToken cancellationToken)
+    private async Task<ValidationProblemInstance?> ValidateResourceNotHeldViaClientDelegation(Guid fromId, Guid toId, Guid resourceId, CancellationToken cancellationToken)
     {
         var hasClientDelegatedResource = await dbContext.DelegationResources
             .AsNoTracking()
@@ -564,7 +568,7 @@ public partial class ConnectionService(
 
     #region Packages
 
-    public async Task<Result<IEnumerable<PackagePermissionDto>>> GetPackages(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions> configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<PackagePermissionDto>>> GetPackages(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -609,22 +613,25 @@ public partial class ConnectionService(
         return DtoMapper.ConvertPackages(connections, performers);
     }
 
-    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         return await AddPackage(fromId, toId, packageId, "packageId", configureConnection, cancellationToken);
     }
 
-    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
         {
             return await AddPackage(fromId, toId, package.Id, "package", configureConnection, cancellationToken);
         }
 
-        return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
+        package = null; // TryGetByUrn returned false, so we shouldn't use its return value
+        var problem = ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
+        Debug.Assert(problem is not null); // PackageExists produces error since package is null
+        return problem;
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
         {
@@ -634,7 +641,7 @@ public partial class ConnectionService(
         return ValidationComposer.Validate(PackageValidation.PackageExists(package, packageUrn));
     }
 
-    public async Task<ValidationProblemInstance> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -691,7 +698,7 @@ public partial class ConnectionService(
         return null;
     }
 
-    private async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, string queryParamName, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    private async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, string queryParamName, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
@@ -700,6 +707,9 @@ public partial class ConnectionService(
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         var connection = await Get(fromId, fromId, toId, configureConnections: configureConnection, cancellationToken: cancellationToken);
         if (!connection.IsSuccess)
@@ -729,80 +739,90 @@ public partial class ConnectionService(
             return problem;
         }
 
-        // Look for existing direct rightholder assignment
-        var assignment = await dbContext.Assignments
-            .AsNoTracking()
-            .Where(a => a.FromId == fromId)
-            .Where(a => a.ToId == toId)
-            .Where(a => a.RoleId == RoleConstants.Rightholder.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (assignment == null)
+        // A concurrent request can create the same assignment or assignment package between the lookup and the save.
+        // On conflict the attempt runs again and finds the rows the other request committed.
+        return await dbContext.RetryOnConcurrentWriteConflict(async () =>
         {
-            assignment = new Assignment()
-            {
-                FromId = fromId,
-                ToId = toId,
-                RoleId = RoleConstants.Rightholder
-            };
-
-            await dbContext.Assignments.AddAsync(assignment, cancellationToken);
-        }
-        else
-        {
-            var existingAssignmentPackage = await dbContext.AssignmentPackages
+            // Look for existing direct rightholder assignment
+            var assignment = await dbContext.Assignments
                 .AsNoTracking()
-                .Where(a => a.AssignmentId == assignment.Id)
-                .Where(a => a.PackageId == packageId)
+                .Where(a => a.FromId == fromId)
+                .Where(a => a.ToId == toId)
+                .Where(a => a.RoleId == RoleConstants.Rightholder.Id)
                 .FirstOrDefaultAsync(cancellationToken);
 
-            if (existingAssignmentPackage is { })
+            if (assignment == null)
             {
-                return DtoMapper.Convert(existingAssignmentPackage);
+                assignment = new Assignment()
+                {
+                    FromId = fromId,
+                    ToId = toId,
+                    RoleId = RoleConstants.Rightholder
+                };
+
+                await dbContext.Assignments.AddAsync(assignment, cancellationToken);
             }
-        }
+            else
+            {
+                var existingAssignmentPackage = await dbContext.AssignmentPackages
+                    .AsNoTracking()
+                    .Where(a => a.AssignmentId == assignment.Id)
+                    .Where(a => a.PackageId == packageId)
+                    .FirstOrDefaultAsync(cancellationToken);
 
-        var newAssignmentPackage = new AssignmentPackage()
-        {
-            AssignmentId = assignment.Id,
-            PackageId = packageId,
-        };
+                if (existingAssignmentPackage is { })
+                {
+                    return DtoMapper.Convert(existingAssignmentPackage);
+                }
+            }
 
-        await dbContext.AssignmentPackages.AddAsync(newAssignmentPackage, cancellationToken);
+            var newAssignmentPackage = new AssignmentPackage()
+            {
+                AssignmentId = assignment.Id,
+                PackageId = packageId,
+            };
 
-        // System users cannot receive notifications.
-        if (to.TypeId == EntityTypeConstants.SystemUser)
-        {
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return DtoMapper.Convert(newAssignmentPackage);
-        }
+            await dbContext.AssignmentPackages.AddAsync(newAssignmentPackage, cancellationToken);
 
-        await AccessAddedNotification.Upsert(
-            dbContext,
-            fromId,
-            toId,
-            null,
-            packageId,
-            appsettings?.Value?.Notifications?.AccessAddedNotifyInSeconds ?? AccessAddedNotification.DefaultNotifyInSeconds,
-            cancellationToken
-        );
+            // System users cannot receive notifications.
+            if (to.TypeId == EntityTypeConstants.SystemUser)
+            {
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return DtoMapper.Convert(newAssignmentPackage);
+            }
 
-        await dbContext.SaveChangesWithOutboxRetry(
-            () => AccessAddedNotification.Upsert(
+            await AccessAddedNotification.Upsert(
                 dbContext,
                 fromId,
                 toId,
                 null,
                 packageId,
                 appsettings?.Value?.Notifications?.AccessAddedNotifyInSeconds ?? AccessAddedNotification.DefaultNotifyInSeconds,
-                cancellationToken),
-            cancellationToken);
+                cancellationToken
+            );
 
-        return DtoMapper.Convert(newAssignmentPackage);
+            await dbContext.SaveChangesWithOutboxRetry(
+                () => AccessAddedNotification.Upsert(
+                    dbContext,
+                    fromId,
+                    toId,
+                    null,
+                    packageId,
+                    appsettings?.Value?.Notifications?.AccessAddedNotifyInSeconds ?? AccessAddedNotification.DefaultNotifyInSeconds,
+                    cancellationToken),
+                cancellationToken);
+
+            return DtoMapper.Convert(newAssignmentPackage);
+        });
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<Guid>? packageIds = null, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
+        if (auditAccessor.AuditValues is null)
+        {
+            throw new InvalidOperationException("Audit values are required for delegation checks.");
+        }
+
         var assignablePackages = await dbContext.GetAssignableAccessPackages(
             party,
             auditAccessor.AuditValues.ChangedBy,
@@ -853,7 +873,7 @@ public partial class ConnectionService(
         return result;
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackageForResource(Guid party, Guid authenticatedUserUuid, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackageForResource(Guid party, Guid authenticatedUserUuid, IEnumerable<Guid>? packageIds = null, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var assignablePackages = await dbContext.GetAssignableAccessPackages(
             party,
@@ -894,7 +914,7 @@ public partial class ConnectionService(
         }).ToList();
     }
 
-    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<string> packages, IEnumerable<Guid> packageIds = null, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<IEnumerable<AccessPackageDto.AccessPackageDtoCheck>>> CheckPackage(Guid party, IEnumerable<string> packages, IEnumerable<Guid> packageIds, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var packagesFound = packages.Select(p =>
         {
@@ -904,7 +924,7 @@ public partial class ConnectionService(
             }
 
             return null;
-        }).Where(p => p is { });
+        }).WhereNotNull();
 
         var problem = ValidationComposer.Validate(PackageValidation.PackageUrnLookup(packagesFound, packages));
         if (problem is { })
@@ -917,13 +937,13 @@ public partial class ConnectionService(
 
     #endregion
 
-    private Task<(Entity From, Entity To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
+    private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
         ConnectionWriteValidation.GetFromAndToEntitiesAsync(dbContext, fromId, toId, cancellationToken);
 
-    private static ValidationProblemInstance ValidateWriteOpInput(Entity from, Entity to, ConnectionOptions options) =>
+    private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
         ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
-    private static ProblemInstance ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)
+    private static ProblemInstance? ValidateReadOpInput(Guid? fromId, Entity? from, Guid? toId, Entity? to, ConnectionOptions options)
     {
         if (from is { })
         {
@@ -968,7 +988,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<IEnumerable<RolePermissionDto>>> GetRoles(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken)
+    public async Task<Result<IEnumerable<RolePermissionDto>>> GetRoles(Guid party, Guid? fromId, Guid? toId, Action<ConnectionOptions>? configureConnections, CancellationToken cancellationToken)
     {
         if (!fromId.HasValue && !toId.HasValue)
         {
@@ -1016,7 +1036,15 @@ public partial class ConnectionService(
     /// <inheritdoc/>
     public async Task<Result<IEnumerable<RoleDtoCheck>>> RoleDelegationCheck(Guid party, Guid? toId = null, bool toIsMainAdminForFrom = false, CancellationToken cancellationToken = default)
     {
-        toId = toId ?? auditAccessor.AuditValues.ChangedBy;
+        if (toId is null)
+        {
+            if (auditAccessor.AuditValues is null)
+            {
+                throw new InvalidOperationException("Audit values are required for delegation checks.");
+            }
+
+            toId = auditAccessor.AuditValues.ChangedBy;
+        }
 
         var results = await dbContext.GetRolesForResourceDelegationCheck(
             fromId: party,
@@ -1034,8 +1062,10 @@ public partial class ConnectionService(
             TranslationConstants.DefaultLanguageCode,
             true);
 
+        Debug.Assert(translated is not null || results.Count == 0);
         return results.GroupBy(p => p.Role.Id).Select(group =>
         {
+            Debug.Assert(translated is not null);
             var firstRole = group.First();
             return new RoleDtoCheck
             {
@@ -1060,12 +1090,12 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<ResourceCheckDto>> ResourceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, Action<ConnectionOptions> configureConnection = null, string languageCode = "nb", bool ignoreDelegableFlag = false, bool allowMaskinportenSchema = false, CancellationToken cancellationToken = default)
+    public async Task<Result<ResourceCheckDto>> ResourceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, Action<ConnectionOptions>? configureConnection = null, string languageCode = "nb", bool ignoreDelegableFlag = false, bool allowMaskinportenSchema = false, CancellationToken cancellationToken = default)
     {
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
 
-        ResourceDto resourceDto;
+        ResourceDto? resourceDto;
         XacmlPolicy policy;
         bool isMaskinPortenSchemaResource = false;
 
@@ -1114,12 +1144,23 @@ public partial class ConnectionService(
         // Fetch resource rights
         var resources = await GetResourceRights(party, authenticatedUserUuid, resourceDto.Id, null, includeClientDelegations: false, cancellationToken: cancellationToken);
 
+        if (packages.IsProblem)
+        {
+            return packages.Problem;
+        }
+
+        if (roles.IsProblem)
+        {
+            return roles.Problem;
+        }
+
         ProcessTheAccessToTheRightKeys(rights, packages.Value, roles.Value, resources);
 
         // Map to result
         IEnumerable<RightCheckDto> checkRights = await MapFromInternalToExternalRights(rights, resource, accessListMode, fromParty, rightKeys, isResourceDelegable, isMaskinPortenSchema, cancellationToken);
 
         resourceDto = await resourceDto.TranslateDeepAsync(translationService, languageCode, true);
+        Debug.Assert(resourceDto is not null);
 
         // build reult with reason based on roles, packages, resource rights and users delegable
         ResourceCheckDto resourceCheckDto = new ResourceCheckDto
@@ -1132,12 +1173,12 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<InstanceCheckDto>> InstanceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, string instanceId, Action<ConnectionOptions> configureConnection = null, string languageCode = "nb", CancellationToken cancellationToken = default)
+    public async Task<Result<InstanceCheckDto>> InstanceDelegationCheck(Guid authenticatedUserUuid, Guid party, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, string languageCode = "nb", CancellationToken cancellationToken = default)
     {
         // Get fromParty
         MinimalParty fromParty = await partyService.GetByUid(party, cancellationToken);
 
-        ResourceDto resourceDto;
+        ResourceDto? resourceDto;
         XacmlPolicy policy;
         bool isMaskinPortenSchema = false;
 
@@ -1175,12 +1216,23 @@ public partial class ConnectionService(
         var resources = await GetResourceRights(party, authenticatedUserUuid, resourceDto.Id, null, includeClientDelegations: false, cancellationToken: cancellationToken);
         var instances = await GetInstanceRights(party, authenticatedUserUuid, resourceDto.Id, instanceId, RoleConstants.Rightholder, cancellationToken: cancellationToken);
 
+        if (packages.IsProblem)
+        {
+            return packages.Problem;
+        }
+
+        if (roles.IsProblem)
+        {
+            return roles.Problem;
+        }
+
         ProcessTheAccessToTheRightKeys(rights, packages.Value, roles.Value, resources, instances);
 
         // Map to result
         IEnumerable<RightCheckDto> checkRights = await MapFromInternalToExternalRights(rights, resource, accessListMode, fromParty, rightKeys, isResourceDelegable, isMaskinPortenSchema, cancellationToken);
 
         resourceDto = await resourceDto.TranslateDeepAsync(translationService, languageCode, true);
+        Debug.Assert(resourceDto is not null);
 
         // build result with resource, instance and rights
         InstanceCheckDto instanceCheckDto = new InstanceCheckDto
@@ -1219,7 +1271,7 @@ public partial class ConnectionService(
 
     private async Task<RightCheckDto> MapFromInternalToExternalRight(Models.Right right, string resource, ResourceAccessListMode accessListMode, MinimalParty fromParty, List<RightDto> rightKeys, bool isResourceDelegable, bool isMaskinPortenSchema, CancellationToken cancellationToken)
     {
-        RightDto rightKey = rightKeys.FirstOrDefault(r => r.Key == right.Key);
+        RightDto? rightKey = rightKeys.FirstOrDefault(r => r.Key == right.Key);
         if (rightKey is null)
         {
             rightKey = new RightDto
@@ -1236,7 +1288,7 @@ public partial class ConnectionService(
                 {
                     Subject = PartyUrn.PartyUuid.Create(fromParty.PartyUuid),
                     Resource = ResourceIdUrn.ResourceId.Create(ResourceIdentifier.CreateUnchecked(resource)),
-                    Action = ActionUrn.ActionId.Create(ActionIdentifier.Parse(rightKey.Action.Urn()))
+                    Action = ActionUrn.ActionId.Create(ActionIdentifier.CreateUnchecked(rightKey.Action.Value))
                 };
 
                 AccessListAuthorizationResponse accessListAuthorizationResponse = await accessListsAuthorizationClient.AuthorizePartyForAccessList(accessListAuthorizationRequest, cancellationToken);
@@ -1358,7 +1410,7 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<bool>> AddResource(Entity from, Entity to, Resource resourceObj, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> AddResource(Entity from, Entity to, Resource resourceObj, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (resourceObj is null)
         {
@@ -1431,9 +1483,10 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc />
-    public async Task<Result<bool>> AddInstance(Entity from, Entity to, Resource resourceObj, string instanceId, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> AddInstance(Entity from, Entity to, Resource resourceObj, string instanceId, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, configureConnection, cancellationToken: cancellationToken);
+        Debug.Assert(resourceObj is not null);
+        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj.RefId, instanceId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -1479,9 +1532,10 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<Result<bool>> UpdateInstance(Entity from, Entity to, Resource resourceObj, string instanceId, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> UpdateInstance(Entity from, Entity to, Resource resourceObj, string instanceId, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj?.RefId, instanceId, ConfigureConnections, cancellationToken: cancellationToken);
+        Debug.Assert(resourceObj is not null);
+        var canDelegate = await InstanceDelegationCheck(by.Id, from.Id, resourceObj.RefId, instanceId, ConfigureConnections, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
             return canDelegate.Problem;
@@ -1506,7 +1560,7 @@ public partial class ConnectionService(
         return true;
     }
 
-    public async Task<ValidationProblemInstance> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveInstance(Guid fromId, Guid toId, string resource, string instanceId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         var resourceObj = await dbContext.Resources.AsNoTracking().FirstOrDefaultAsync(t => t.RefId == resource, cancellationToken);
         if (resourceObj == null)
@@ -1649,14 +1703,14 @@ public partial class ConnectionService(
         return result;
     }
 
-    private void ProcessTheAccessToTheRightKeys(List<Models.Right> rights, IEnumerable<AccessPackageDto.AccessPackageDtoCheck> packages, IEnumerable<RoleDtoCheck> roles, List<ResourceRightDto> resources, List<InstanceRightDto> instances = null)
+    private void ProcessTheAccessToTheRightKeys(List<Models.Right> rights, IEnumerable<AccessPackageDto.AccessPackageDtoCheck> packages, IEnumerable<RoleDtoCheck> roles, List<ResourceRightDto> resources, List<InstanceRightDto>? instances = null)
     {
         foreach (var right in rights)
         {
             foreach (var accessorUrn in right.AccessorUrns)
             {
-                AccessPackageDto.AccessPackageDtoCheck package = packages.FirstOrDefault(p => p.Package.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
-                RoleDtoCheck role = roles.FirstOrDefault(r => r.Role.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
+                AccessPackageDto.AccessPackageDtoCheck? package = packages.FirstOrDefault(p => p.Package.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
+                RoleDtoCheck? role = roles.FirstOrDefault(r => r.Role.Urn.Equals(accessorUrn, StringComparison.InvariantCultureIgnoreCase));
                 if (role == null && package == null)
                 {
                     role = roles.FirstOrDefault(r => accessorUrn.Equals(r.Role.LegacyUrn, StringComparison.InvariantCultureIgnoreCase));
@@ -1737,7 +1791,7 @@ public partial class ConnectionService(
 
     private async Task<ResourceDto> FetchResource(string resource, CancellationToken cancellationToken)
     {
-        Resource resourceObj = await dbContext.Resources
+        Resource? resourceObj = await dbContext.Resources
             .AsNoTracking()
             .Include(r => r.Type)
             .Include(r => r.Provider)
@@ -1754,14 +1808,14 @@ public partial class ConnectionService(
 
     private async Task<XacmlPolicy> GetPolicy(string resource, CancellationToken cancellationToken = default)
     {
-        XacmlPolicy policy = null;
+        XacmlPolicy? policy = null;
 
         if (string.IsNullOrEmpty(resource))
         {
             throw new ValidationException($"Resource cannot be null or empty");
         }
 
-        bool isApp = DelegationCheckHelper.IsAppResource(resource, out string org, out string app);
+        bool isApp = DelegationCheckHelper.IsAppResource(resource, out string? org, out string? app);
 
         if (isApp)
         {
@@ -1780,7 +1834,7 @@ public partial class ConnectionService(
         return policy;
     }
 
-    private static ValidationProblemBuilder CheckFromAndToIsNotNull(Entity from, Entity to)
+    private static ValidationProblemBuilder CheckFromAndToIsNotNull(Entity? from, Entity? to)
     {
         ValidationProblemBuilder errorBuilder = default;
         if (from is null)
@@ -1839,6 +1893,9 @@ public partial class ConnectionService(
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         // If from and to are different entities, this is a connection between an old SI and a new SI_EMAIL for self-registration, which is allowed.
         // If from and to are the same entity, this is a self-registration of a role to the user itself, which is also allowed for the new sub variants EDU and EMAIL.
@@ -1902,7 +1959,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1912,8 +1969,8 @@ public partial class ConnectionService
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
             .Where(t => t.FromId == partyId)
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.RoleId == roleId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.RoleId == roleId!.Value)
             .ToListAsync(cancellationToken);
 
         return ExtractRelationDtoToOthers(result, includeSubConnections: false);
@@ -1924,7 +1981,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1934,8 +1991,8 @@ public partial class ConnectionService
             .Where(t => t.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId.Value)
-            .WhereIf(roleId.HasValue, t => t.RoleId == roleId.Value)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
+            .WhereIf(roleId.HasValue, t => t.RoleId == roleId!.Value)
             .ToListAsync(cancellationToken);
 
         return ExtractRelationDtoFromOthers(result, includeSubConnections: false);
@@ -1946,7 +2003,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1960,8 +2017,8 @@ public partial class ConnectionService
             .Where(c => c.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, c => c.FromId == fromId.Value)
-            .WhereIf(packageId.HasValue, c => c.PackageId == packageId.Value)
+            .WhereIf(fromId.HasValue, c => c.FromId == fromId!.Value)
+            .WhereIf(packageId.HasValue, c => c.PackageId == packageId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -1981,7 +2038,7 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -1995,8 +2052,8 @@ public partial class ConnectionService
             .Where(t => t.FromId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2017,7 +2074,7 @@ public partial class ConnectionService
         Guid? fromId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2030,9 +2087,9 @@ public partial class ConnectionService
             .Where(t => t.ToId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2053,7 +2110,7 @@ public partial class ConnectionService
         Guid? toId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2066,9 +2123,9 @@ public partial class ConnectionService
             .Where(t => t.FromId == partyId)
             .WhereIf(options.FilterFromEntityTypes.Any(), c => options.FilterFromEntityTypes.Contains(c.From.TypeId))
             .WhereIf(options.FilterToEntityTypes.Any(), c => options.FilterToEntityTypes.Contains(c.To.TypeId))
-            .WhereIf(toId.HasValue, t => t.ToId == toId.Value)
-            .WhereIf(packageId.HasValue, t => t.PackageId == packageId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(toId.HasValue, t => t.ToId == toId!.Value)
+            .WhereIf(packageId.HasValue, t => t.PackageId == packageId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         if (result is { } && result.Any() && result.Where(r => r.Package is { }) is var packages)
@@ -2084,7 +2141,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto?> GetResourceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
            fromId: partyId,
@@ -2100,7 +2157,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<ResourceRightDto> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions> configureConnection = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<ResourceRightDto?> GetResourceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, Action<ConnectionOptions>? configureConnection = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var result = await GetResourceRights(
             fromId: fromId,
@@ -2116,7 +2173,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions> configureConnection = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto?> GetInstanceRightsToOthers(Guid partyId, Guid toId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
            fromId: partyId,
@@ -2132,7 +2189,7 @@ public partial class ConnectionService
     }
 
     /// <inheritdoc />
-    public async Task<InstanceRightDto> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions> configureConnection = null, string languageCode = null, CancellationToken cancellationToken = default)
+    public async Task<InstanceRightDto?> GetInstanceRightsFromOthers(Guid partyId, Guid fromId, Guid resourceId, string instanceId, Action<ConnectionOptions>? configureConnection = null, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         var result = await GetInstanceRights(
             fromId: fromId,
@@ -2147,7 +2204,7 @@ public partial class ConnectionService
         return result.FirstOrDefault();
     }
 
-    internal async Task<List<ResourceRightDto>> GetResourceRights(Guid? fromId, Guid? toId, Guid? resourceId, Guid? roleId, bool includeClientDelegations, string languageCode = null, CancellationToken cancellationToken = default)
+    internal async Task<List<ResourceRightDto>> GetResourceRights(Guid? fromId, Guid? toId, Guid? resourceId, Guid? roleId, bool includeClientDelegations, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         if (!fromId.HasValue && !toId.HasValue)
         {
@@ -2158,10 +2215,10 @@ public partial class ConnectionService
 
         // Direct
         var direct = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2177,8 +2234,8 @@ public partial class ConnectionService
 
         // Hierarchy (Parent/Child)
         var childResult = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Join(
                 dbContext.Entities.AsNoTracking(),
                 ar => ar.Assignment.FromId,
@@ -2194,8 +2251,8 @@ public partial class ConnectionService
                     PolicyPath = ar.PolicyPath,
                     PolicyVersion = ar.PolicyVersion
                 })
-            .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+            .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2211,8 +2268,8 @@ public partial class ConnectionService
 
         // KeyRole
         var keyRoleResult = dbContext.AssignmentResources.AsNoTracking()
-           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
            .Join(
                dbContext.Assignments.AsNoTracking().Where(t => t.Role.IsKeyRole),
                ar => ar.Assignment.ToId,
@@ -2228,8 +2285,8 @@ public partial class ConnectionService
                    PolicyPath = ar.PolicyPath,
                    PolicyVersion = ar.PolicyVersion
                })
-           .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-           .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+           .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+           .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
            .Select(t => new AssignmentResourceQueryResult()
            {
                Resource = t.Resource,
@@ -2245,8 +2302,8 @@ public partial class ConnectionService
 
         // KeyRole + Heirarchy
         var keyRoleSubUnit = dbContext.AssignmentResources.AsNoTracking()
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .Join(
                 dbContext.Entities.AsNoTracking(),
                 ar => ar.Assignment.FromId,
@@ -2269,8 +2326,8 @@ public partial class ConnectionService
                     PolicyVersion = x.ar.PolicyVersion
                 }
             )
-            .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+            .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
             .Select(t => new AssignmentResourceQueryResult()
             {
                 Resource = t.Resource,
@@ -2299,9 +2356,9 @@ public partial class ConnectionService
         if (includeClientDelegations)
         {
             var clientDelegation = await dbContext.DelegationResources.AsNoTracking()
-                .WhereIf(fromId.HasValue, t => t.Delegation.From.FromId == fromId.Value)
-                .WhereIf(toId.HasValue, t => t.Delegation.To.ToId == toId.Value)
-                .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+                .WhereIf(fromId.HasValue, t => t.Delegation.From.FromId == fromId!.Value)
+                .WhereIf(toId.HasValue, t => t.Delegation.To.ToId == toId!.Value)
+                .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
                 .Select(t => new AssignmentResourceQueryResult()
                 {
                     Resource = t.Resource,
@@ -2333,7 +2390,7 @@ public partial class ConnectionService
                 Rights = new List<RightPermission>()
             };
 
-            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string org, out string app);
+            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
             var resourcePolicy = isApp ?
                 await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
                 await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
@@ -2403,7 +2460,7 @@ public partial class ConnectionService
         return result;
     }
 
-    private async Task<List<InstanceRightDto>> GetInstanceRights(Guid? fromId, Guid? toId, Guid? resourceId, string? instanceId, Guid? roleId, string languageCode = null, CancellationToken cancellationToken = default)
+    private async Task<List<InstanceRightDto>> GetInstanceRights(Guid? fromId, Guid? toId, Guid? resourceId, string? instanceId, Guid? roleId, string? languageCode = null, CancellationToken cancellationToken = default)
     {
         if (!fromId.HasValue && !toId.HasValue)
         {
@@ -2420,10 +2477,10 @@ public partial class ConnectionService
             .Include(t => t.Assignment)
             .ThenInclude(t => t.Role)
             .Include(t => t.Resource)
-            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId.Value)
-            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId.Value)
-            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+            .WhereIf(fromId.HasValue, t => t.Assignment.FromId == fromId!.Value)
+            .WhereIf(toId.HasValue, t => t.Assignment.ToId == toId!.Value)
+            .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+            .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
             .WhereIf(!string.IsNullOrEmpty(instanceId), t => t.InstanceId == instanceId);
 
         // Direct
@@ -2451,8 +2508,8 @@ public partial class ConnectionService
             .Include(t => t.Assignment)
             .ThenInclude(t => t.Role)
             .Include(t => t.Resource)
-           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId.Value)
-           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId.Value)
+           .WhereIf(roleId.HasValue, t => t.Assignment.RoleId == roleId!.Value)
+           .WhereIf(resourceId.HasValue, t => t.ResourceId == resourceId!.Value)
            .WhereIf(!string.IsNullOrEmpty(instanceId), t => t.InstanceId == instanceId)
            .Join(
                dbContext.Assignments.AsNoTracking()
@@ -2474,8 +2531,8 @@ public partial class ConnectionService
                    PolicyPath = ai.PolicyPath,
                    PolicyVersion = ai.PolicyVersion
                })
-           .WhereIf(fromId.HasValue, t => t.From.Id == fromId.Value)
-           .WhereIf(toId.HasValue, t => t.To.Id == toId.Value)
+           .WhereIf(fromId.HasValue, t => t.From.Id == fromId!.Value)
+           .WhereIf(toId.HasValue, t => t.To.Id == toId!.Value)
            .Select(t => new AssignmentInstanceQueryResult()
            {
                Resource = t.Resource,
@@ -2513,7 +2570,7 @@ public partial class ConnectionService
                 Rights = new List<RightPermission>()
             };
 
-            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string org, out string app);
+            bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
             var resourcePolicy = isApp ?
                 await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
                 await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
@@ -2598,7 +2655,7 @@ public partial class ConnectionService
             .Include(t => t.ViaRole)
             .Where(t => t.ToId == toId)
             .Where(t => t.ViaId == viaId)
-            .WhereIf(fromId.HasValue, t => t.FromId == fromId)
+            .WhereIf(fromId.HasValue, t => t.FromId == fromId!.Value)
             .ToListAsync(cancellationToken);
 
         return GetConnectionsAsSystemUserClientConnectionDto(result);
@@ -2610,7 +2667,7 @@ public partial class ConnectionService
         Guid fromId,
         Guid toId,
         string roleCode,
-        Action<ConnectionOptions> configureConnections = null,
+        Action<ConnectionOptions>? configureConnections = null,
         CancellationToken cancellationToken = default)
     {
         var options = new ConnectionOptions(configureConnections);
@@ -2620,6 +2677,9 @@ public partial class ConnectionService
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         // Validate roleId if proveder is not Altinn 2 then the assignmnet is not alowed to be removed
         var role = await dbContext.Roles
@@ -2731,7 +2791,7 @@ public partial class ConnectionService
     {
         return res.DistinctBy(t => t.DelegationId).Select(connection => new SystemUserClientConnectionDto()
         {
-            Id = connection.DelegationId.Value,
+            Id = connection.DelegationId ?? throw new InvalidOperationException("A client connection must have a delegation ID."),
             Delegation = connection.DelegationId.HasValue ? new SystemUserClientConnectionDto.ClientDelegation()
             {
                 Id = connection.DelegationId.Value,
@@ -2797,7 +2857,7 @@ public partial class ConnectionService
 /// </summary>
 public sealed class ConnectionOptions
 {
-    internal ConnectionOptions(Action<ConnectionOptions> configureConnectionService)
+    internal ConnectionOptions(Action<ConnectionOptions>? configureConnectionService)
     {
         if (configureConnectionService is { })
         {
@@ -2820,44 +2880,44 @@ public sealed class ConnectionOptions
 
 internal class AssignmentResourceQueryResult
 {
-    internal Resource Resource { get; set; }
+    internal required Resource Resource { get; set; }
 
-    internal Entity From { get; set; }
+    internal required Entity From { get; set; }
 
-    internal Entity To { get; set; }
+    internal required Entity To { get; set; }
 
-    internal Entity Via { get; set; }
+    internal Entity? Via { get; set; }
 
-    internal Role ViaRole { get; set; }
+    internal Role? ViaRole { get; set; }
 
-    internal Role Role { get; set; }
+    internal required Role Role { get; set; }
 
-    internal string PolicyPath { get; set; }
+    internal string? PolicyPath { get; set; }
 
-    internal string PolicyVersion { get; set; }
+    internal string? PolicyVersion { get; set; }
 
     internal AccessReasonFlag Reason { get; set; }
 }
 
 internal class AssignmentInstanceQueryResult
 {
-    internal Resource Resource { get; set; }
+    internal required Resource Resource { get; set; }
 
-    internal Entity From { get; set; }
+    internal required Entity From { get; set; }
 
-    internal Entity To { get; set; }
+    internal required Entity To { get; set; }
 
-    internal Entity Via { get; set; }
+    internal Entity? Via { get; set; }
 
-    internal Role ViaRole { get; set; }
+    internal Role? ViaRole { get; set; }
 
-    internal Role Role { get; set; }
+    internal required Role Role { get; set; }
 
-    internal string InstanceId { get; set; }
+    internal required string InstanceId { get; set; }
 
-    internal string PolicyPath { get; set; }
+    internal string? PolicyPath { get; set; }
 
-    internal string PolicyVersion { get; set; }
+    internal string? PolicyVersion { get; set; }
 
     internal AccessReasonFlag Reason { get; set; }
 }

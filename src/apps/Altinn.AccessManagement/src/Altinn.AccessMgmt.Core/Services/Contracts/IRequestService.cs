@@ -77,10 +77,22 @@ public interface IRequestService
     /// </summary>
     /// <param name="partyUuid">The party approving, which must be the recipient of the request</param>
     /// <param name="requestId">The request to approve</param>
-    /// <param name="status"><see cref="RequestStatusV2.Approved"/> or <see cref="RequestStatusV2.PartialApprove"/>, see <see cref="RequestApproval.DetermineStatus"/></param>
+    /// <param name="status"><see cref="RequestStatusV2.Approved"/> or <see cref="RequestStatusV2.ApprovedWithAdjustments"/>, see <see cref="RequestApproval.DetermineStatus"/></param>
     /// <param name="approvedRightKeys">The right keys that were delegated</param>
     /// <param name="ct">Cancellation token</param>
     Task<Result<AccessRequest>> ApproveResourceRequest(Guid partyUuid, Guid requestId, RequestStatusV2 status, IEnumerable<string> approvedRightKeys, CancellationToken ct = default);
+
+    /// <summary>
+    /// Replaces the rights asked for in a pending resource request. Only the party that sent the request can change it,
+    /// and only while it is pending. The rights are validated as when a request is created, and at least one is required:
+    /// a request cannot be changed to ask for the whole resource. The same rights in any order, or with duplicates,
+    /// leave the request unchanged. No notification is sent.
+    /// </summary>
+    /// <param name="partyUuid">The party changing the request, which must be the party that sent it</param>
+    /// <param name="requestId">The request to change</param>
+    /// <param name="rightKeys">The right keys to ask for instead</param>
+    /// <param name="ct">Cancellation token</param>
+    Task<Result<AccessRequest>> UpdateResourceRequestRightKeys(Guid partyUuid, Guid requestId, IEnumerable<string>? rightKeys, CancellationToken ct = default);
 
     /// <summary>
     /// Creates a new request

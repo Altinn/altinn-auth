@@ -663,6 +663,12 @@ public class ConnectionsController(
         var toEntity = await EntityService.GetEntity(to, cancellationToken);
         var byEntity = await EntityService.GetEntity(byId, cancellationToken);
         var resourceObj = await resourceService.GetResource(resource, cancellationToken);
+        if (resourceObj is null)
+        {
+            return Problems.InvalidResource.ToProblemDetails([
+                new("resource", resource),
+            ]).ToActionResult();
+        }
 
         var result = await ConnectionService.UpdateResource(fromEntity, toEntity, resourceObj, updateDto.DirectRightKeys, byEntity, ConfigureConnections, cancellationToken);
 
@@ -986,6 +992,13 @@ public class ConnectionsController(
         var toEntity = await EntityService.GetEntity(targetEntityId, cancellationToken);
         var by = await EntityService.GetEntity(byId, cancellationToken);
         var resourceObj = await resourceService.GetResource(resource, cancellationToken);
+        if (resourceObj is null)
+        {
+            return Problems.InvalidResource.ToProblemDetails([
+                new("resource", resource),
+                new("instance", instance),
+            ]).ToActionResult();
+        }
 
         // Convert input to RightKeyListDto for service call
         var rightKeysDto = new RightKeyListDto { DirectRightKeys = input.DirectRightKeys };
@@ -1039,6 +1052,13 @@ public class ConnectionsController(
         var toEntity = await EntityService.GetEntity(to, cancellationToken);
         var byEntity = await EntityService.GetEntity(byId, cancellationToken);
         var resourceObj = await resourceService.GetResource(resource, cancellationToken);
+        if (resourceObj is null)
+        {
+            return Problems.InvalidResource.ToProblemDetails([
+                new("resource", resource),
+                new("instance", instance),
+            ]).ToActionResult();
+        }
 
         var result = await ConnectionService.UpdateInstance(fromEntity, toEntity, resourceObj, instance, updateDto.DirectRightKeys, byEntity, ConfigureConnections, cancellationToken);
 

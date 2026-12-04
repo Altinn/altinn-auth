@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Models;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 
@@ -21,12 +22,13 @@ public partial class DtoMapper : IDtoMapper
 
     public static DelegationDto ConvertToDelegationDto(ConnectionQueryExtendedRecord model, Guid packageId, Guid roleId)
     {
+        Debug.Assert(model.ViaId.HasValue);
         return new DelegationDto()
         {
             ToId = model.ToId,
             RoleId = model.RoleId,
             FromId = model.FromId,
-            ViaId = (Guid)model.ViaId,
+            ViaId = model.ViaId.Value,
             PackageId = packageId
         };
     }

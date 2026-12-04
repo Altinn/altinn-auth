@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Constants.Translation;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Constants.Translation;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 
@@ -12,8 +13,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a PackageDto with all nested objects (Area, Resources, Type, etc.)
     /// </summary>
-    public static async ValueTask<PackageDto> TranslateDeepAsync(
-        this PackageDto package,
+    public static async ValueTask<PackageDto?> TranslateDeepAsync(
+        this PackageDto? package,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -50,8 +51,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a collection of PackageDtos with all nested objects
     /// </summary>
-    public static async ValueTask<IEnumerable<PackageDto>> TranslateDeepAsync(
-        this IEnumerable<PackageDto> packages,
+    public static async ValueTask<IEnumerable<PackageDto>?> TranslateDeepAsync(
+        this IEnumerable<PackageDto>? packages,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -65,6 +66,7 @@ public static class DeepTranslationExtensions
         foreach (var package in packages)
         {
             var translated = await package.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             result.Add(translated);
         }
 
@@ -74,8 +76,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates an AreaDto with all nested objects (Group, Packages)
     /// </summary>
-    public static async ValueTask<AreaDto> TranslateDeepAsync(
-        this AreaDto area,
+    public static async ValueTask<AreaDto?> TranslateDeepAsync(
+        this AreaDto? area,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -127,8 +129,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a collection of AreaDtos with all nested objects
     /// </summary>
-    public static async ValueTask<IEnumerable<AreaDto>> TranslateDeepAsync(
-        this IEnumerable<AreaDto> areas,
+    public static async ValueTask<IEnumerable<AreaDto>?> TranslateDeepAsync(
+        this IEnumerable<AreaDto>? areas,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -142,6 +144,7 @@ public static class DeepTranslationExtensions
         foreach (var area in areas)
         {
             var translated = await area.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             result.Add(translated);
         }
 
@@ -151,8 +154,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates an AreaGroupDto with all nested objects (Areas)
     /// </summary>
-    public static async ValueTask<AreaGroupDto> TranslateDeepAsync(
-        this AreaGroupDto areaGroup,
+    public static async ValueTask<AreaGroupDto?> TranslateDeepAsync(
+        this AreaGroupDto? areaGroup,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -168,7 +171,9 @@ public static class DeepTranslationExtensions
         // Translate nested Areas collection
         if (areaGroup.Areas != null)
         {
-            areaGroup.Areas = (await areaGroup.Areas.TranslateDeepAsync(translationService, languageCode, allowPartial)).ToList();
+            var translatedAreas = await areaGroup.Areas.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translatedAreas is not null);
+            areaGroup.Areas = translatedAreas.ToList();
         }
 
         return areaGroup;
@@ -177,8 +182,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a collection of AreaGroupDtos with all nested objects
     /// </summary>
-    public static async ValueTask<IEnumerable<AreaGroupDto>> TranslateDeepAsync(
-        this IEnumerable<AreaGroupDto> areaGroups,
+    public static async ValueTask<IEnumerable<AreaGroupDto>?> TranslateDeepAsync(
+        this IEnumerable<AreaGroupDto>? areaGroups,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -192,6 +197,7 @@ public static class DeepTranslationExtensions
         foreach (var areaGroup in areaGroups)
         {
             var translated = await areaGroup.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             result.Add(translated);
         }
 
@@ -201,8 +207,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a ResourceDto with all nested objects (Provider, Type)
     /// </summary>
-    public static async ValueTask<ResourceDto> TranslateDeepAsync(
-        this ResourceDto resource,
+    public static async ValueTask<ResourceDto?> TranslateDeepAsync(
+        this ResourceDto? resource,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -233,8 +239,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a collection of ResourceDtos with all nested objects
     /// </summary>
-    public static async ValueTask<IEnumerable<ResourceDto>> TranslateDeepAsync(
-        this IEnumerable<ResourceDto> resources,
+    public static async ValueTask<IEnumerable<ResourceDto>?> TranslateDeepAsync(
+        this IEnumerable<ResourceDto>? resources,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -248,6 +254,7 @@ public static class DeepTranslationExtensions
         foreach (var resource in resources)
         {
             var translated = await resource.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             result.Add(translated);
         }
 
@@ -264,7 +271,7 @@ public static class DeepTranslationExtensions
     public static async ValueTask TranslateDistinctInPlaceAsync(
         this IEnumerable<ResourceDto> resources,
         ITranslationService translationService,
-        string languageCode,
+        string? languageCode,
         bool allowPartial = true)
     {
         if (resources == null || string.IsNullOrWhiteSpace(languageCode) || languageCode == TranslationConstants.DefaultLanguageCode)
@@ -278,6 +285,7 @@ public static class DeepTranslationExtensions
             var firstShape = ShapeOf(first);
 
             var translated = await first.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             var (name, description, rightDescription) = (translated.Name, translated.Description, translated.RightDescription);
 
             ApplyText(translated, firstShape, name, description, rightDescription);
@@ -307,7 +315,7 @@ public static class DeepTranslationExtensions
     /// a field it had takes the translation, or keeps its own text when there is none, and a
     /// field it lacked stays empty.
     /// </summary>
-    private static void ApplyText(ResourceDto target, (bool Name, bool Description, bool RightDescription) shape, string name, string description, string rightDescription)
+    private static void ApplyText(ResourceDto target, (bool Name, bool Description, bool RightDescription) shape, string? name, string? description, string? rightDescription)
     {
         target.Name = shape.Name ? name ?? target.Name : null;
         target.Description = shape.Description ? description ?? target.Description : null;
@@ -317,8 +325,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a ProviderDto with all nested objects (Type)
     /// </summary>
-    public static async ValueTask<ProviderDto> TranslateDeepAsync(
-        this ProviderDto provider,
+    public static async ValueTask<ProviderDto?> TranslateDeepAsync(
+        this ProviderDto? provider,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -343,8 +351,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a TypeDto with all nested objects (Provider)
     /// </summary>
-    public static async ValueTask<TypeDto> TranslateDeepAsync(
-        this TypeDto type,
+    public static async ValueTask<TypeDto?> TranslateDeepAsync(
+        this TypeDto? type,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -369,8 +377,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a RoleDto with all nested objects (Provider)
     /// </summary>
-    public static async ValueTask<RoleDto> TranslateDeepAsync(
-        this RoleDto role,
+    public static async ValueTask<RoleDto?> TranslateDeepAsync(
+        this RoleDto? role,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -395,8 +403,8 @@ public static class DeepTranslationExtensions
     /// <summary>
     /// Translates a collection of RoleDtos with all nested objects
     /// </summary>
-    public static async ValueTask<IEnumerable<RoleDto>> TranslateDeepAsync(
-        this IEnumerable<RoleDto> roles,
+    public static async ValueTask<IEnumerable<RoleDto>?> TranslateDeepAsync(
+        this IEnumerable<RoleDto>? roles,
         ITranslationService translationService,
         string languageCode,
         bool allowPartial = true)
@@ -410,6 +418,7 @@ public static class DeepTranslationExtensions
         foreach (var role in roles)
         {
             var translated = await role.TranslateDeepAsync(translationService, languageCode, allowPartial);
+            Debug.Assert(translated is not null);
             result.Add(translated);
         }
 

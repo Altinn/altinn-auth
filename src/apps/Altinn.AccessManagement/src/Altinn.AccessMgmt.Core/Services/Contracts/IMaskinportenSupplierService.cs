@@ -26,7 +26,7 @@ public interface IMaskinportenSupplierService
     /// <param name="cascade">Whether to cascade delete related delegations</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Validation problem if any</returns>
-    Task<ValidationProblemInstance> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all suppliers for a consumer organization
@@ -59,7 +59,7 @@ public interface IMaskinportenSupplierService
         Guid consumerId,
         Guid? supplierId = null,
         Guid? resourceId = null,
-        string languageCode = null,
+        string? languageCode = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -75,7 +75,7 @@ public interface IMaskinportenSupplierService
         Guid supplierId,
         Guid? consumerId = null,
         Guid? resourceId = null,
-        string languageCode = null,
+        string? languageCode = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -116,7 +116,7 @@ public interface IMaskinportenSupplierService
     /// <param name="resource">The resource identifier</param>
     /// <param name="cancellationToken">Cancellation token</param>
     /// <returns>Validation problem if any</returns>
-    Task<ValidationProblemInstance> RemoveResource(
+    Task<ValidationProblemInstance?> RemoveResource(
         Guid consumerId,
         Guid supplierId,
         string resource,

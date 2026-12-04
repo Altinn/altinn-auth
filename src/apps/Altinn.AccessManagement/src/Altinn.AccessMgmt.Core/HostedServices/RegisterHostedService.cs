@@ -32,7 +32,7 @@ public partial class RegisterHostedService(
     private readonly IResourceSyncService resourceSyncService = resourceSyncService;
     private readonly IPartySyncService partySyncService = partySyncService;
     private readonly IRoleSyncService roleSyncService = roleSyncService;
-    private Timer _timer = null;
+    private Timer? _timer;
     private readonly CancellationTokenSource _stop = new();
     private readonly Lock _syncLock = new();
     private Task _sync = Task.CompletedTask;
@@ -44,7 +44,7 @@ public partial class RegisterHostedService(
     {
         Log.StartRegisterSync(_logger);
 
-        _timer = new Timer(DispatchSync, _stop.Token, TimeSpan.Zero, TimeSpan.FromMinutes(2));
+        _timer = new Timer(state => DispatchSync((CancellationToken)state!), _stop.Token, TimeSpan.Zero, TimeSpan.FromMinutes(2));
 
         return Task.CompletedTask;
     }
@@ -53,8 +53,8 @@ public partial class RegisterHostedService(
     /// Starts a sync unless one is already running or the service is stopping, and keeps its task so that
     /// <see cref="StopAsync"/> can wait for it.
     /// </summary>
-    /// <param name="state">Cancellation token for stopping execution.</param>
-    private void DispatchSync(object state)
+    /// <param name="cancellationToken">Cancellation token for stopping execution.</param>
+    private void DispatchSync(CancellationToken cancellationToken)
     {
         // The timer can still run a callback queued before it was stopped, so the check and the assignment
         // share a lock with StopAsync.
@@ -65,7 +65,7 @@ public partial class RegisterHostedService(
                 return;
             }
 
-            _sync = SyncRegisterDispatcher(state);
+            _sync = SyncRegisterDispatcher(cancellationToken);
         }
     }
 
@@ -111,12 +111,11 @@ public partial class RegisterHostedService(
     /// <summary>
     /// Dispatches the register synchronization process in a separate task.
     /// </summary>
-    /// <param name="state">Cancellation token for stopping execution.</param>
-    private async Task SyncRegisterDispatcher(object state)
+    /// <param name="cancellationToken">Cancellation token for stopping execution.</param>
+    private async Task SyncRegisterDispatcher(CancellationToken cancellationToken)
     {
         try
         {
-            var cancellationToken = (CancellationToken)state;
             if (await _featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.HostedServicesResourceRegistrySync, cancellationToken))
             {
                 await using var lease = await _leaseService.TryAcquireNonBlocking("access_management_resource_registry_sync", cancellationToken);

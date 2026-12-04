@@ -178,15 +178,16 @@ public class RequestService(
 
         errorBuilder.Add(ValidationErrors.RequestNotFound);
         errorBuilder.TryBuild(out var problems);
+        Debug.Assert(problems is not null);
         return problems;
     }
 
     /// <inheritdoc/>
     public async Task<Result<AccessRequest>> ApproveResourceRequest(Guid partyUuid, Guid requestId, RequestStatusV2 status, IEnumerable<string> approvedRightKeys, CancellationToken ct = default)
     {
-        if (status is not (RequestStatusV2.Approved or RequestStatusV2.PartialApprove))
+        if (status is not (RequestStatusV2.Approved or RequestStatusV2.ApprovedWithAdjustments))
         {
-            throw new ArgumentOutOfRangeException(nameof(status), status, "A request can only be approved with the status Approved or PartialApprove.");
+            throw new ArgumentOutOfRangeException(nameof(status), status, "A request can only be approved with the status Approved or ApprovedWithAdjustments.");
         }
 
         ArgumentNullException.ThrowIfNull(approvedRightKeys);
@@ -202,6 +203,7 @@ public class RequestService(
             ValidationProblemBuilder errorBuilder = default;
             errorBuilder.Add(ValidationErrors.RequestNotFound);
             errorBuilder.TryBuild(out var problems);
+            Debug.Assert(problems is not null);
             return problems;
         }
 
@@ -215,6 +217,99 @@ public class RequestService(
     }
 
     /// <inheritdoc/>
+    public async Task<Result<AccessRequest>> UpdateResourceRequestRightKeys(Guid partyUuid, Guid requestId, IEnumerable<string>? rightKeys, CancellationToken ct = default)
+    {
+        var requestResult = await GetRequest(requestId, ct);
+        if (requestResult.IsProblem)
+        {
+            return requestResult.Problem;
+        }
+
+        var request = requestResult.Value;
+        ValidationProblemBuilder errors = default;
+
+        if (request.From.Id != partyUuid)
+        {
+            errors.Add(ValidationErrors.RequestUnauthorizedStatusUpdate, "$QUERY/party", [new("party", $"Only the party that sent request {request.Id} can change it.")]);
+        }
+        else if (request.Type != "resource")
+        {
+            errors.Add(ValidationErrors.RightKeysNotAllowedForRequestType, "$QUERY/id", [new("id", $"Request {request.Id} is not a resource request.")]);
+        }
+        else if (request.Status != RequestStatusV2.Pending)
+        {
+            errors.Add(ValidationErrors.RequestNotPending, "$QUERY/id", [new("id", $"Request {request.Id} is {request.Status}.")]);
+        }
+        else if (rightKeys is null)
+        {
+            errors.Add(ValidationErrors.Required, "/requestedRightKeys");
+        }
+        else if (NormalizeRightKeys(rightKeys) is null)
+        {
+            errors.Add(ValidationErrors.EmptyList, "/requestedRightKeys");
+        }
+
+        if (errors.TryBuild(out var problem))
+        {
+            return problem;
+        }
+
+        Debug.Assert(request.Resource is not null);
+        var rightKeysProblem = await ValidateResourceRightKeys(request.Resource.ReferenceId, rightKeys, ct);
+        if (rightKeysProblem is { })
+        {
+            return rightKeysProblem;
+        }
+
+        var normalizedRightKeys = NormalizeRightKeys(rightKeys);
+        if (SameRightKeys(NormalizeRightKeys(request.RequestedRightKeys), normalizedRightKeys))
+        {
+            return request;
+        }
+
+        // Lock the request until the change is committed, and check the status again under the lock, so an approval,
+        // rejection or withdrawal that commits first is not overwritten. No new pending notification is queued:
+        // the recipient was already told about the request, and the notification does not list the rights.
+        var currentTransaction = db.Database.CurrentTransaction is not null;
+        await using (var transaction = currentTransaction ? null : await db.Database.BeginTransactionAsync(ct))
+        {
+            await db.Database.ExecuteSqlAsync($"SELECT id FROM dbo.requestassignmentresource WHERE id = {requestId} FOR UPDATE", ct);
+
+            var entity = await db.RequestAssignmentResources.FirstOrDefaultAsync(r => r.Id == requestId, ct);
+            if (entity is not { Status: RequestStatusV2.Pending })
+            {
+                errors.Add(ValidationErrors.RequestNotPending, "$QUERY/id", [new("id", $"Request {requestId} is {entity?.Status.ToString() ?? "gone"}.")]);
+                errors.TryBuild(out var changedProblem);
+                Debug.Assert(changedProblem is not null);
+                return changedProblem;
+            }
+
+            // A concurrent PUT with the same rights may have committed while this one waited for the lock.
+            // Saving the same list again would change no row, so return the request as it is.
+            if (SameRightKeys(entity.RequestedRightKeys, normalizedRightKeys))
+            {
+                return await GetRequest(requestId, ct);
+            }
+
+            entity.RequestedRightKeys = normalizedRightKeys;
+            if (await db.SaveChangesAsync(ct) == 0)
+            {
+                errors.Add(ValidationErrors.DbNoRowsAffected, nameof(db.RequestAssignmentResources));
+                errors.TryBuild(out var savedProblem);
+                Debug.Assert(savedProblem is not null);
+                return savedProblem;
+            }
+
+            if (transaction is { })
+            {
+                await transaction.CommitAsync(ct);
+            }
+        }
+
+        return await GetRequest(requestId, ct);
+    }
+
+    /// <inheritdoc/>
     public async Task<Result<AccessRequest>> CreateResourceRequest(Guid toId, Guid fromId, Guid byId, Guid roleId, Guid resourceId, IEnumerable<string>? requestedRightKeys, RequestStatusV2 status = RequestStatusV2.Pending, CancellationToken ct = default)
     {
         var systemUserProblem = await ValidateRecipientNotSystemUser(toId, ct);
@@ -224,6 +319,10 @@ public class RequestService(
         }
 
         var resource = await db.Resources.Include(r => r.Type).FirstOrDefaultAsync(r => r.Id == resourceId, ct);
+        if (resource is null)
+        {
+            return Problems.InvalidResource;
+        }
 
         var problem = ValidationComposer.Validate(
             PackageValidation.SelfAssignmentNotAllowed(fromId, toId),
@@ -242,6 +341,11 @@ public class RequestService(
            byId: byId,
            ct: ct
            );
+        if (requestAssignmentResult.IsProblem)
+        {
+            return requestAssignmentResult.Problem;
+        }
+
         var requestAssignment = requestAssignmentResult.Value;
 
         return await CreateResourceRequest(requestAssignment, resourceId, requestedRightKeys, status, ct);
@@ -260,7 +364,7 @@ public class RequestService(
             return null;
         }
 
-        var policy = DelegationCheckHelper.IsAppResource(resource, out string org, out string app)
+        var policy = DelegationCheckHelper.IsAppResource(resource, out string? org, out string? app)
             ? await policyRetrievalPoint.GetPolicyAsync(org, app, ct)
             : await policyRetrievalPoint.GetPolicyAsync(resource, ct);
 
@@ -382,6 +486,8 @@ public class RequestService(
         ValidationProblemBuilder errors = default;
         errors.Add(ValidationErrors.EntityNotExists, "QUERY/organization");
         errors.TryBuild(out var notFound);
+
+        Debug.Assert(notFound is not null);
         return notFound;
     }
 
@@ -392,10 +498,19 @@ public class RequestService(
 
         var problem = ValidationComposer.Validate(
             EntityValidation.ToExists(to),
-            EntityValidation.ToExists(from),
+            EntityValidation.FromExists(from)
+        );
+
+        if (problem is { })
+        {
+            return problem;
+        }
+
+        Debug.Assert(from is not null && to is not null);
+        problem = ValidationComposer.Validate(
             PackageValidation.PackageIsAssignable(package),
-            PackageValidation.PackageIsAssignableTo([package], from?.Type),
-            PackageValidation.PackageIsAssignableFrom([package], to?.Type),
+            PackageValidation.PackageIsAssignableTo([package], from.Type),
+            PackageValidation.PackageIsAssignableFrom([package], to.Type),
             PackageValidation.SelfAssignmentNotAllowed(fromId, toId)
         );
 
@@ -411,6 +526,11 @@ public class RequestService(
             byId: byId,
             ct: ct
         );
+
+        if (requestAssignmentResult.IsProblem)
+        {
+            return requestAssignmentResult.Problem;
+        }
 
         var requestAssignment = requestAssignmentResult.Value;
 
@@ -492,9 +612,10 @@ public class RequestService(
 
         // Sending the same request again returns the existing one. A request for other rights, or for the whole
         // resource instead of specific rights or the other way round, would otherwise be dropped without a word.
+        // The problem names the pending request, so the client can update or withdraw it.
         if (request is { } && !SameRightKeys(NormalizeRightKeys(request.RequestedRightKeys), normalizedRightKeys))
         {
-            return Problems.PendingRequestWithOtherRightKeys;
+            return Problems.PendingRequestWithOtherRightKeys.Create([new("requestId", request.Id.ToString())]);
         }
 
         if (request is null)
@@ -630,7 +751,7 @@ public class RequestService(
                 break;
 
             case RequestStatusV2.Approved:
-            case RequestStatusV2.PartialApprove:
+            case RequestStatusV2.ApprovedWithAdjustments:
             case RequestStatusV2.Rejected:
             case RequestStatusV2.Withdrawn:
                 AddUnsupportedStatusError(request, status, ref errorBuilder);
@@ -669,7 +790,7 @@ public class RequestService(
                 break;
 
             case RequestStatusV2.Approved:
-            case RequestStatusV2.PartialApprove:
+            case RequestStatusV2.ApprovedWithAdjustments:
             case RequestStatusV2.Rejected:
                 if (request.To.Id != partyUuid)
                 {
@@ -727,6 +848,7 @@ public class RequestService(
         {
             errorBuilder.Add(ValidationErrors.DbNoRowsFound, nameof(db.RequestAssignmentPackages));
             errorBuilder.TryBuild(out var errors);
+            Debug.Assert(errors is not null);
             return errors;
         }
 
@@ -749,7 +871,7 @@ public class RequestService(
             );
         }
 
-        var isReviewed = status is RequestStatusV2.Approved or RequestStatusV2.PartialApprove or RequestStatusV2.Rejected;
+        var isReviewed = status is RequestStatusV2.Approved or RequestStatusV2.ApprovedWithAdjustments or RequestStatusV2.Rejected;
         var notifyRequester = !await IsSystemUser(request.Assignment.FromId, ct);
         if (notifyRequester && isReviewed)
         {
@@ -827,6 +949,7 @@ public class RequestService(
         {
             errorBuilder.Add(ValidationErrors.DbNoRowsFound, nameof(db.RequestAssignmentResources));
             errorBuilder.TryBuild(out var errors);
+            Debug.Assert(errors is not null);
             return errors;
         }
 
@@ -854,7 +977,7 @@ public class RequestService(
             );
         }
 
-        var isReviewed = status is RequestStatusV2.Approved or RequestStatusV2.PartialApprove or RequestStatusV2.Rejected;
+        var isReviewed = status is RequestStatusV2.Approved or RequestStatusV2.ApprovedWithAdjustments or RequestStatusV2.Rejected;
         var notifyRequester = !await IsSystemUser(request.Assignment.FromId, ct);
         if (notifyRequester && isReviewed)
         {
@@ -999,19 +1122,19 @@ public class RequestService(
     private IQueryable<RequestAssignmentResource> BuildRequestAssignmentResourceQuery(RequestFilter filter, IEnumerable<RequestStatusV2> status)
     {
         return db.RequestAssignmentResources
-            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId.Value)
-            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId.Value)
-            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds.Contains(r.Assignment.ToId))
-            .WhereIf(status?.Any() == true, r => status.Contains(r.Status));
+            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId!.Value)
+            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId!.Value)
+            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds!.Contains(r.Assignment.ToId))
+            .WhereIf(status?.Any() == true, r => status!.Contains(r.Status));
     }
 
     private IQueryable<RequestAssignmentPackage> BuildRequestAssignmentPackageQuery(RequestFilter filter, IEnumerable<RequestStatusV2> status)
     {
         return db.RequestAssignmentPackages
-            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId.Value)
-            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId.Value)
-            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds.Contains(r.Assignment.ToId))
-            .WhereIf(status?.Any() == true, r => status.Contains(r.Status));
+            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId!.Value)
+            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId!.Value)
+            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds!.Contains(r.Assignment.ToId))
+            .WhereIf(status?.Any() == true, r => status!.Contains(r.Status));
     }
 
     private static void ValidateFilter(RequestFilter filter)
