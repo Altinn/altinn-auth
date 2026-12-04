@@ -1,7 +1,7 @@
 # Build from the repository root: docker build -f src/apps/Altinn.AMUI/Dockerfile .
 
 # Building accessmanagement frontend
-FROM node:22-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS generate-accessmanagement-frontend
+FROM node:22-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS generate-accessmanagement-frontend
 
 WORKDIR /build
 COPY src/apps/Altinn.AMUI/frontend/ .
