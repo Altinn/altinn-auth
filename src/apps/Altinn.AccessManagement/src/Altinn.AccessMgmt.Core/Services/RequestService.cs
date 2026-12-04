@@ -230,11 +230,11 @@ public class RequestService(
             return noRightKeys;
         }
 
-        // Only resource requests are looked up, so the id of a package request is not found.
+        // Only resource requests sent by the party are looked up. The id of a package request, or of a request sent by
+        // another party, is not found, so the caller learns nothing about a request that is not theirs.
         var request = await db.RequestAssignmentResources
-            .Include(r => r.Assignment)
             .Include(r => r.Resource)
-            .FirstOrDefaultAsync(r => r.Id == requestId, ct);
+            .FirstOrDefaultAsync(r => r.Id == requestId && r.Assignment.FromId == partyUuid, ct);
 
         if (request is null)
         {
@@ -242,7 +242,6 @@ public class RequestService(
         }
         else
         {
-            RequireParty(request.Assignment.FromId, partyUuid, requestId, ref errors);
             RequireStatus(request.Status, RequestStatusV2.Pending, requestId, ref errors);
         }
 
@@ -782,17 +781,6 @@ public class RequestService(
             $"$QUERY/{paramName}",
             [new(paramName, $"Unable to update {request.Id} from {request.Status} to {status}")]
         );
-    }
-
-    /// <summary>
-    /// Adds an error unless <paramref name="partyUuid"/> is the party the operation requires, such as the sender of the request.
-    /// </summary>
-    private static void RequireParty(Guid expectedPartyId, Guid partyUuid, Guid requestId, ref ValidationProblemBuilder errors)
-    {
-        if (expectedPartyId != partyUuid)
-        {
-            errors.Add(ValidationErrors.RequestUnauthorizedStatusUpdate, "$QUERY/party", [new("party", $"Party cannot change request {requestId}.")]);
-        }
     }
 
     /// <summary>

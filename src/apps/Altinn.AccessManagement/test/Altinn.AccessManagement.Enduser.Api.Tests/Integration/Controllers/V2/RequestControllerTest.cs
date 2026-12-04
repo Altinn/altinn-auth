@@ -1074,7 +1074,7 @@ public class RequestControllerTest
         }
 
         [Fact]
-        public async Task ByAnotherParty_Returns400_AndLeavesTheRequestUnchanged()
+        public async Task ByAnotherParty_Returns400RequestNotFound_AndLeavesTheRequestUnchanged()
         {
             // The recipient cannot change the request either, only the requester
             var (roleKeys, _) = GetAppPolicyKeys();
@@ -1085,8 +1085,25 @@ public class RequestControllerTest
                 new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
                 TestContext.Current.CancellationToken);
 
-            await AssertValidationError(response, ValidationErrors.RequestUnauthorizedStatusUpdate);
+            await AssertValidationError(response, ValidationErrors.RequestNotFound);
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(OtherRequesterId));
+        }
+
+        [Fact]
+        public async Task ByAnotherParty_ForApprovedRequest_DoesNotRevealTheStatus()
+        {
+            // A party that did not send the request gets the same answer whatever the status of the request is
+            var (roleKeys, _) = GetAppPolicyKeys();
+            var client = CreateClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsJsonAsync(
+                UpdateUrl(TestData.DumboAdventures.Id, ApprovedId),
+                new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = Assert.Single((await ReadProblem(response)).Errors);
+            Assert.Equal(ValidationErrors.RequestNotFound.ErrorCode, error.ErrorCode);
         }
 
         [Fact]
