@@ -240,9 +240,9 @@ public class RequestService(
         {
             errors.Add(ValidationErrors.RequestNotFound);
         }
-        else
+        else if (request.Status != RequestStatusV2.Pending)
         {
-            RequireStatus(request.Status, RequestStatusV2.Pending, requestId, ref errors);
+            errors.Add(ValidationErrors.RequestUnsupportedStatusUpdate, "$QUERY/id", [new("id", $"Only a pending request can be changed. Request {requestId} is {request.Status}.")]);
         }
 
         if (errors.TryBuild(out var problem))
@@ -781,17 +781,6 @@ public class RequestService(
             $"$QUERY/{paramName}",
             [new(paramName, $"Unable to update {request.Id} from {request.Status} to {status}")]
         );
-    }
-
-    /// <summary>
-    /// Adds an error unless the request has the status the operation requires.
-    /// </summary>
-    private static void RequireStatus(RequestStatusV2 actual, RequestStatusV2 expected, Guid requestId, ref ValidationProblemBuilder errors)
-    {
-        if (actual != expected)
-        {
-            errors.Add(ValidationErrors.RequestUnsupportedStatusUpdate, "$QUERY/id", [new("id", $"Request {requestId} is {actual}, expected {expected}.")]);
-        }
     }
 
     /// <summary>
