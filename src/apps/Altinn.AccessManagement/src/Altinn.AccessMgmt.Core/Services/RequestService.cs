@@ -219,34 +219,30 @@ public class RequestService(
     /// <inheritdoc/>
     public async Task<Result<AccessRequest>> UpdateResourceRequestRightKeys(Guid partyUuid, Guid requestId, IEnumerable<string>? rightKeys, CancellationToken ct = default)
     {
-        var requestResult = await GetRequest(requestId, ct);
-        if (requestResult.IsProblem)
-        {
-            return requestResult.Problem;
-        }
-
-        var request = requestResult.Value;
         ValidationProblemBuilder errors = default;
 
-        if (request.From.Id != partyUuid)
+        var normalizedRightKeys = NormalizeRightKeys(rightKeys);
+        if (normalizedRightKeys is null)
         {
-            errors.Add(ValidationErrors.RequestUnauthorizedStatusUpdate, "$QUERY/party", [new("party", $"Only the party that sent request {request.Id} can change it.")]);
+            errors.Add(ValidationErrors.EmptyList, "/requestedRightKeys");
+            errors.TryBuild(out var noRightKeys);
+            Debug.Assert(noRightKeys is not null);
+            return noRightKeys;
         }
-        else if (request.Type != "resource")
+
+        // Only resource requests sent by the party are looked up. The id of a package request, or of a request sent by
+        // another party, is not found, so the caller learns nothing about a request that is not theirs.
+        var request = await db.RequestAssignmentResources
+            .Include(r => r.Resource)
+            .FirstOrDefaultAsync(r => r.Id == requestId && r.Assignment.FromId == partyUuid, ct);
+
+        if (request is null)
         {
-            errors.Add(ValidationErrors.RightKeysNotAllowedForRequestType, "$QUERY/id", [new("id", $"Request {request.Id} is not a resource request.")]);
+            errors.Add(ValidationErrors.RequestNotFound);
         }
         else if (request.Status != RequestStatusV2.Pending)
         {
-            errors.Add(ValidationErrors.RequestNotPending, "$QUERY/id", [new("id", $"Request {request.Id} is {request.Status}.")]);
-        }
-        else if (rightKeys is null)
-        {
-            errors.Add(ValidationErrors.Required, "/requestedRightKeys");
-        }
-        else if (NormalizeRightKeys(rightKeys) is null)
-        {
-            errors.Add(ValidationErrors.EmptyList, "/requestedRightKeys");
+            errors.Add(ValidationErrors.RequestUnsupportedStatusUpdate, "$QUERY/id", [new("id", $"Only a pending request can be changed. Request {requestId} is {request.Status}.")]);
         }
 
         if (errors.TryBuild(out var problem))
@@ -254,57 +250,17 @@ public class RequestService(
             return problem;
         }
 
-        Debug.Assert(request.Resource is not null);
-        var rightKeysProblem = await ValidateResourceRightKeys(request.Resource.ReferenceId, rightKeys, ct);
+        Debug.Assert(request is not null);
+        var rightKeysProblem = await ValidateResourceRightKeys(request.Resource.RefId, rightKeys, ct);
         if (rightKeysProblem is { })
         {
             return rightKeysProblem;
         }
 
-        var normalizedRightKeys = NormalizeRightKeys(rightKeys);
-        if (SameRightKeys(NormalizeRightKeys(request.RequestedRightKeys), normalizedRightKeys))
-        {
-            return request;
-        }
-
-        // Lock the request until the change is committed, and check the status again under the lock, so an approval,
-        // rejection or withdrawal that commits first is not overwritten. No new pending notification is queued:
+        // The keys are stored in the order given, as when a request is created. No new pending notification is queued:
         // the recipient was already told about the request, and the notification does not list the rights.
-        var currentTransaction = db.Database.CurrentTransaction is not null;
-        await using (var transaction = currentTransaction ? null : await db.Database.BeginTransactionAsync(ct))
-        {
-            await db.Database.ExecuteSqlAsync($"SELECT id FROM dbo.requestassignmentresource WHERE id = {requestId} FOR UPDATE", ct);
-
-            var entity = await db.RequestAssignmentResources.FirstOrDefaultAsync(r => r.Id == requestId, ct);
-            if (entity is not { Status: RequestStatusV2.Pending })
-            {
-                errors.Add(ValidationErrors.RequestNotPending, "$QUERY/id", [new("id", $"Request {requestId} is {entity?.Status.ToString() ?? "gone"}.")]);
-                errors.TryBuild(out var changedProblem);
-                Debug.Assert(changedProblem is not null);
-                return changedProblem;
-            }
-
-            // A concurrent PUT with the same rights may have committed while this one waited for the lock.
-            // Saving the same list again would change no row, so return the request as it is.
-            if (SameRightKeys(entity.RequestedRightKeys, normalizedRightKeys))
-            {
-                return await GetRequest(requestId, ct);
-            }
-
-            entity.RequestedRightKeys = normalizedRightKeys;
-            if (await db.SaveChangesAsync(ct) == 0)
-            {
-                errors.Add(ValidationErrors.DbNoRowsAffected, nameof(db.RequestAssignmentResources));
-                errors.TryBuild(out var savedProblem);
-                Debug.Assert(savedProblem is not null);
-                return savedProblem;
-            }
-
-            if (transaction is { })
-            {
-                await transaction.CommitAsync(ct);
-            }
-        }
+        request.RequestedRightKeys = normalizedRightKeys;
+        await db.SaveChangesAsync(ct);
 
         return await GetRequest(requestId, ct);
     }
