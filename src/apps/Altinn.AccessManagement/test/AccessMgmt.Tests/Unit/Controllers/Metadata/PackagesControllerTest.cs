@@ -255,6 +255,123 @@ public class PackagesControllerTest
         Assert.IsType<NoContentResult>(result.Result);
     }
 
+    [Fact]
+    public async Task GetHierarchy_Bokmal_SortsAreasAndPackagesByNameAndKeepsGroupOrder()
+    {
+        var controller = CreateController(HierarchyService().Object, HierarchyTranslation().Object, acceptLanguage: "nb");
+
+        var groups = await GetHierarchyGroups(controller);
+
+        // The groups are not sorted (#4987 covers areas and packages only), so "Felles" stays before "Bransje".
+        Assert.Equal(["Felles", "Bransje"], groups.Select(g => g.Name));
+        Assert.Equal(["Bygg", "Økonomi"], groups[1].Areas.Select(a => a.Name));
+        Assert.Equal(["Anlegg", "Tegning", "Øvrig bygg"], groups[1].Areas[0].Packages.Select(p => p.Name));
+        Assert.Equal(["Revisor", "Ærlig handel", "Årsregnskap"], groups[1].Areas[1].Packages.Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task GetHierarchy_English_SortsOnTranslatedNames()
+    {
+        var controller = CreateController(HierarchyService().Object, HierarchyTranslation().Object, acceptLanguage: "en");
+
+        var groups = await GetHierarchyGroups(controller);
+
+        Assert.Equal(["Common", "Industry"], groups.Select(g => g.Name));
+        Assert.Equal(["Accounting", "Construction"], groups[1].Areas.Select(a => a.Name));
+        Assert.Equal(["Annual accounts", "Auditor", "Fair trade"], groups[1].Areas[0].Packages.Select(p => p.Name));
+        Assert.Equal(["Civil works", "Drawings", "Other building"], groups[1].Areas[1].Packages.Select(p => p.Name));
+    }
+
+    private static readonly Dictionary<string, string> HierarchyEnglish = new()
+    {
+        ["Felles"] = "Common",
+        ["Bransje"] = "Industry",
+        ["Økonomi"] = "Accounting",
+        ["Bygg"] = "Construction",
+        ["Årsregnskap"] = "Annual accounts",
+        ["Revisor"] = "Auditor",
+        ["Ærlig handel"] = "Fair trade",
+        ["Tegning"] = "Drawings",
+        ["Øvrig bygg"] = "Other building",
+        ["Anlegg"] = "Civil works",
+    };
+
+    /// <summary>
+    /// Returns the hierarchy in an unsorted order: groups, areas and packages are all out of
+    /// alphabetical order, so that both sorting and kept group order can be asserted.
+    /// </summary>
+    private static Mock<IPackageService> HierarchyService()
+    {
+        static AreaDto Area(string name, params string[] packages) => new()
+        {
+            Id = Guid.NewGuid(),
+            Name = name,
+            Packages = packages.Select(p => new PackageDto { Id = Guid.NewGuid(), Name = p }).ToList(),
+        };
+
+        var groups = new List<AreaGroupDto>
+        {
+            new() { Id = Guid.NewGuid(), Name = "Felles", Areas = [] },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Name = "Bransje",
+                Areas =
+                [
+                    Area("Økonomi", "Årsregnskap", "Revisor", "Ærlig handel"),
+                    Area("Bygg", "Tegning", "Øvrig bygg", "Anlegg"),
+                ],
+            },
+        };
+
+        var mock = new Mock<IPackageService>();
+        mock.Setup(s => s.GetHierarchy(It.IsAny<CancellationToken>())).ReturnsAsync(groups);
+        return mock;
+    }
+
+    /// <summary>
+    /// Translates group, area and package names to English for "eng" and passes everything through otherwise.
+    /// </summary>
+    private static Mock<ITranslationService> HierarchyTranslation()
+    {
+        static string Translate(string name, string languageCode) =>
+            languageCode == "eng" && HierarchyEnglish.TryGetValue(name, out var english) ? english : name;
+
+        static AreaGroupDto TranslateGroup(AreaGroupDto dto, string languageCode)
+        {
+            dto.Name = Translate(dto.Name, languageCode);
+            return dto;
+        }
+
+        static AreaDto TranslateArea(AreaDto dto, string languageCode)
+        {
+            dto.Name = Translate(dto.Name, languageCode);
+            return dto;
+        }
+
+        static PackageDto TranslatePackage(PackageDto dto, string languageCode)
+        {
+            dto.Name = Translate(dto.Name, languageCode);
+            return dto;
+        }
+
+        var mock = new Mock<ITranslationService>();
+        mock.Setup(x => x.TranslateAsync(It.IsAny<AreaGroupDto>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((AreaGroupDto dto, string lang, bool _) => TranslateGroup(dto, lang));
+        mock.Setup(x => x.TranslateAsync(It.IsAny<AreaDto>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((AreaDto dto, string lang, bool _) => TranslateArea(dto, lang));
+        mock.Setup(x => x.TranslateAsync(It.IsAny<PackageDto>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((PackageDto dto, string lang, bool _) => TranslatePackage(dto, lang));
+        return mock;
+    }
+
+    private static async Task<List<AreaGroupDto>> GetHierarchyGroups(PackagesController controller)
+    {
+        var result = await controller.GetHierarchy();
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        return Assert.IsAssignableFrom<IEnumerable<AreaGroupDto>>(ok.Value).ToList();
+    }
+
     // ── GetGroups ───────────────────────────────────────────────────────────
     [Fact]
     public async Task GetGroups_WhenResultsFound_Returns200Ok()
@@ -321,5 +438,79 @@ public class PackagesControllerTest
         var result = await controller.GetGroup(Guid.NewGuid());
 
         Assert.IsType<NotFoundResult>(result.Result);
+    }
+
+    // ── Norwegian alphabetical order on the list endpoints ──────────────────
+    //
+    // The names are given out of order, with Æ, Ø and Å, which a sort that follows
+    // the server's culture rather than the requested language puts in the wrong place.
+    private static readonly string[] UnsortedNames = ["Årsregnskap", "Zebra", "Øvrig", "Ærlig", "Avgift"];
+
+    private static readonly string[] BokmalOrder = ["Avgift", "Zebra", "Ærlig", "Øvrig", "Årsregnskap"];
+
+    [Fact]
+    public async Task GetGroups_Bokmal_SortsByNameInNorwegianOrder()
+    {
+        var serviceMock = new Mock<IPackageService>();
+        serviceMock.Setup(s => s.GetAreaGroups(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UnsortedNames.Select(n => new AreaGroupDto { Id = Guid.NewGuid(), Name = n }).ToList());
+
+        var controller = CreateController(serviceMock.Object, HierarchyTranslation().Object, acceptLanguage: "nb");
+
+        var result = await controller.GetGroups();
+
+        Assert.Equal(BokmalOrder, OkNames<AreaGroupDto>(result.Result, g => g.Name));
+    }
+
+    [Fact]
+    public async Task GetGroupAreas_Bokmal_SortsByNameInNorwegianOrder()
+    {
+        var serviceMock = new Mock<IPackageService>();
+        serviceMock.Setup(s => s.GetAreas(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UnsortedNames.Select(n => new AreaDto { Id = Guid.NewGuid(), Name = n }).ToList());
+
+        var controller = CreateController(serviceMock.Object, HierarchyTranslation().Object, acceptLanguage: "nb");
+
+        var result = await controller.GetGroupAreas(Guid.NewGuid());
+
+        Assert.Equal(BokmalOrder, OkNames<AreaDto>(result.Result, a => a.Name));
+    }
+
+    [Fact]
+    public async Task GetAreaPackages_Bokmal_SortsByNameInNorwegianOrder()
+    {
+        var serviceMock = new Mock<IPackageService>();
+        serviceMock.Setup(s => s.GetPackagesByArea(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UnsortedNames.Select(n => new PackageDto { Id = Guid.NewGuid(), Name = n }).ToList());
+
+        var controller = CreateController(serviceMock.Object, HierarchyTranslation().Object, acceptLanguage: "nb");
+
+        var result = await controller.GetAreaPackages(Guid.NewGuid());
+
+        Assert.Equal(BokmalOrder, OkNames<PackageDto>(result.Result, p => p.Name));
+    }
+
+    [Fact]
+    public async Task GetPackageResources_Bokmal_SortsByNameInNorwegianOrder()
+    {
+        var serviceMock = new Mock<IPackageService>();
+        serviceMock.Setup(s => s.GetPackageResources(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(UnsortedNames.Select(n => new ResourceDto { Id = Guid.NewGuid(), Name = n }).ToList());
+
+        var translationMock = new Mock<ITranslationService>();
+        translationMock.Setup(x => x.TranslateAsync(It.IsAny<ResourceDto>(), It.IsAny<string>(), It.IsAny<bool>()))
+            .ReturnsAsync((ResourceDto dto, string _, bool __) => dto);
+
+        var controller = CreateController(serviceMock.Object, translationMock.Object, acceptLanguage: "nb");
+
+        var result = await controller.GetPackageResources(Guid.NewGuid());
+
+        Assert.Equal(BokmalOrder, OkNames<ResourceDto>(result.Result, r => r.Name));
+    }
+
+    private static string[] OkNames<T>(IActionResult result, Func<T, string> name)
+    {
+        var ok = Assert.IsType<OkObjectResult>(result);
+        return Assert.IsAssignableFrom<IEnumerable<T>>(ok.Value).Select(name).ToArray();
     }
 }
