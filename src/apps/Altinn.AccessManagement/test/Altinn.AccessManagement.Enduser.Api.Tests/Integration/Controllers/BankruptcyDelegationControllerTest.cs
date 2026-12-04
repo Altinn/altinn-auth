@@ -529,6 +529,30 @@ public class BankruptcyDelegationControllerTest
         }
 
         /// <summary>
+        /// Bjarne is not bostyrer for any estate, so there is nothing to delegate. Expects 400, no administrator role
+        /// and no notification.
+        /// </summary>
+        [Fact]
+        public async Task AddAdministrator_ForLawyerWithoutEstates_Returns400()
+        {
+            var client = CreateClient(Fixture, LawyerBjarne, AuthzConstants.SCOPE_ENDUSER_BANKRUPTCYDELEGATION_WRITE);
+
+            var response = await client.PostAsync($"{Route}/administrators?party={LawyerBjarne}", PersonBody("19017700008", "Assistent"), TestContext.Current.CancellationToken);
+
+            await AssertStatus(HttpStatusCode.BadRequest, response);
+            var problem = await Deserialize<AltinnProblemDetails>(response);
+            Assert.Equal(Problems.NoBankruptcyEstates.ErrorCode, problem.ErrorCode);
+
+            await Fixture.QueryDb(async db =>
+            {
+                var exists = await db.Assignments.AsNoTracking()
+                    .AnyAsync(a => a.FromId == LawyerBjarne && a.ToId == AssistantAud && a.RoleId == RoleConstants.BankruptcyEstateAdministrator, TestContext.Current.CancellationToken);
+                Assert.False(exists);
+            });
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBjarne, AssistantAud));
+        }
+
+        /// <summary>
         /// An SSN nobody has; expects 400.
         /// </summary>
         [Fact]
