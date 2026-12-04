@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Serialization;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.Authorization.ServiceDefaults;
 using Altinn.Common.AccessToken;
 using Altinn.Common.AccessToken.Configuration;
@@ -70,7 +71,6 @@ internal static class ResourceRegistryHost
         services.AddSingleton<IPublicSigningKeyProvider, PublicSigningKeyProvider>();
         services.Configure<PlatformSettings>(config.GetSection("PlatformSettings"));
         services.Configure<ResourceRegistrySettings>(config.GetSection("ResourceRegistrySettings"));
-        services.Configure<SamarbeidsportalenSettings>(config.GetSection("SamarbeidsportalenSettings"));
         services.Configure<OidcProviderSettings>(config.GetSection("OidcProviders"));
         services.Configure<ActionTranslationsOptions>(config.GetSection("ActionConfig"));
         services.Configure<PostgreSQLSettings>(config.GetSection("PostgreSQLSettings"));
@@ -100,7 +100,7 @@ internal static class ResourceRegistryHost
 
         services.AddUrnSwaggerSupport();
         services.AddHttpClient<IOrgListClient, OrgListClient>();
-        services.AddHttpClient<ISamarbeidsportalenClient, SamarbeidsportalenClient>();
+        services.AddSamarbeidsportalen(options => config.GetSection("SamarbeidsportalenSettings").Bind(options));
         services.AddHttpClient<IApplications, ApplicationsClient>();
         services.AddAltinnRegisterClient();
 

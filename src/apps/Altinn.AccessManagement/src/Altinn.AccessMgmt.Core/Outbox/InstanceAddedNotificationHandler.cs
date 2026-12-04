@@ -92,7 +92,7 @@ public class InstanceAddedNotificationHandler(
                 Problem Instance: {response.ProblemDetails?.Instance}
                 Problem Type: {response.ProblemDetails?.Type}
                 Problem Error Code: {response.ProblemDetails?.ErrorCode}
-                Problem Extensions: {JsonSerializer.Serialize(response.ProblemDetails?.Extensions ?? new Dictionary<string, object>())}";
+                Problem Extensions: {JsonSerializer.Serialize(response.ProblemDetails?.Extensions ?? new Dictionary<string, object?>())}";
 
             db.OutboxMessageLogs.Add(
                 message,
@@ -307,7 +307,7 @@ public class InstanceAddedNotificationHandler(
         /// <summary>
         /// Gets or sets the resource associated with the instances.
         /// </summary>
-        public Resource Resource { get; set; }
+        public required Resource Resource { get; set; }
     }
 }
 

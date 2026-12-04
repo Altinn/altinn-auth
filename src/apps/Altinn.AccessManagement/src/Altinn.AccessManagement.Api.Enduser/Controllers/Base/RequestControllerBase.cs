@@ -8,6 +8,7 @@ using Altinn.AccessManagement.Core.Helpers;
 using Altinn.AccessManagement.Core.Models;
 using Altinn.AccessMgmt.Core;
 using Altinn.AccessMgmt.Core.Audit;
+using Altinn.AccessMgmt.Core.Authorization;
 using Altinn.AccessMgmt.Core.Models;
 using Altinn.AccessMgmt.Core.Services;
 using Altinn.AccessMgmt.Core.Services.Contracts;
@@ -80,7 +81,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     /// <summary>
     /// The statuses filtered on when none are given: every status except <see cref="RequestStatusV2.None"/>.
     /// </summary>
-    protected static readonly RequestStatusV2[] DefaultStatusFilter = [RequestStatusV2.Draft, RequestStatusV2.Pending, RequestStatusV2.Approved, RequestStatusV2.PartialApprove, RequestStatusV2.Rejected, RequestStatusV2.Withdrawn];
+    protected static readonly RequestStatusV2[] DefaultStatusFilter = [RequestStatusV2.Draft, RequestStatusV2.Pending, RequestStatusV2.Approved, RequestStatusV2.ApprovedWithAdjustments, RequestStatusV2.Rejected, RequestStatusV2.Withdrawn];
 
     private Action<ConnectionOptions> ConfigureConnections { get; } = options =>
     {
@@ -136,6 +137,14 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
             return Forbid();
         }
 
+        // The route serves both directions, so only the stored request tells whether the party
+        // sent it. An access manager for a person may read the requests the person received,
+        // not the ones the person sent.
+        if (result.Value.From.Id == party && await IsActingForAnotherPerson(party, ct))
+        {
+            return Forbid();
+        }
+
         return Ok(ConvertRequest(result.Value));
     }
 
@@ -159,6 +168,13 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
             return Forbid();
         }
 
+        // A draft is a request its sender has not sent yet, so an access manager for a person
+        // may not open the person's drafts, as for the person's sent requests.
+        if (await IsActingForAnotherPerson(result.Value.From.Id, ct))
+        {
+            return Forbid();
+        }
+
         bool isAuthorized = await AuthorizeResourceAccess("altinn_access_management", result.Value.From.Id, User, "write");
         if (!isAuthorized)
         {
@@ -174,7 +190,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     [HttpPut("draft/confirm")]
     [FeatureGate(RequirementType.Any, AccessMgmtFeatureFlags.EnableRequestAssignmentResource, AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -189,7 +205,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
     [HttpGet("sent")]
     [FeatureGate(RequirementType.Any, AccessMgmtFeatureFlags.EnableRequestAssignmentResource, AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_READ)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_READ)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_READ)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -214,7 +230,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
     [HttpGet("sent/count")]
     [FeatureGate(RequirementType.Any, AccessMgmtFeatureFlags.EnableRequestAssignmentResource, AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_READ)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_READ)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_READ)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
     [ProducesResponseType<int>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
@@ -242,7 +258,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     [HttpPut("sent/withdraw")]
     [FeatureGate(RequirementType.Any, AccessMgmtFeatureFlags.EnableRequestAssignmentResource, AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -441,7 +457,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     [HttpPost("package")]
     [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
@@ -555,6 +571,12 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
             return delegationCheck.Problem.ToActionResult();
         }
 
+        var delegableRightKeys = delegationCheck.Value.Rights
+            .Where(r => r.Result)
+            .Select(r => r.Right.Key)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
         if (rightKeys is { Count: > 0 })
         {
             var userProblem = RequestApproval.ValidateUserCanDelegate(rightKeys, delegationCheck.Value.Rights, jsonPointer);
@@ -565,11 +587,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         }
         else
         {
-            rightKeys = delegationCheck.Value.Rights
-                .Where(r => r.Result)
-                .Select(r => r.Right.Key)
-                .Distinct(StringComparer.Ordinal)
-                .ToList();
+            rightKeys = delegableRightKeys;
 
             if (rightKeys.Count == 0)
             {
@@ -605,7 +623,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
             return result.Problem.ToActionResult();
         }
 
-        var status = RequestApproval.DetermineStatus(request.RequestedRightKeys, selectedRightKeys);
+        var status = RequestApproval.DetermineStatus(request.RequestedRightKeys, selectedRightKeys, delegableRightKeys);
         var updateResult = await RequestService.ApproveResourceRequest(partyUuid, request.Id, status, rightKeys, ct);
         if (updateResult.IsProblem)
         {
@@ -655,6 +673,14 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
         return Ok(ConvertRequest(result.Value));
     }
+
+    /// <summary>
+    /// Whether the authenticated user acts for <paramref name="party"/> as an access manager for
+    /// a person, for the endpoints that learn the direction from the stored request rather than
+    /// the route. See <see cref="PersonAccessManagerRule"/>.
+    /// </summary>
+    private Task<bool> IsActingForAnotherPerson(Guid party, CancellationToken ct)
+        => PersonAccessManagerRule.IsActingForAnotherPerson(EntityService, AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext), party, ct);
 
     private async Task<bool> AuthorizeResourceAccess(string resource, Guid resourceParty, ClaimsPrincipal userPrincipal, string action)
     {

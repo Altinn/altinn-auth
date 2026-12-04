@@ -193,4 +193,18 @@ public static class AccessMgmtFeatureFlags
     /// where the user's profile settings start to decide the result.
     /// </summary>
     public const string AuthorizedPartiesSubAndInactivePartiesFilters = "AccessManagement.AuthorizedParties.SubAndInactivePartiesFilters";
+
+    /// <summary>
+    /// Includes who last changed each access and when (<c>auditInfo</c> on permissions) in the
+    /// enduser connections endpoints for access packages, resources and instances. Reading the audit columns turns
+    /// index-only scans into index scans with heap lookups, so turning the flag off removes that extra load at runtime;
+    /// <c>auditInfo</c> is then <c>null</c>.
+    /// </summary>
+    public const string EnableEnduserConnectionsChangeInfo = "AccessManagement.Enduser.ConnectionsChangeInfo";
+
+    /// <summary>
+    /// Checks the scope in a service owner's lookup on <c>maskinporten/delegations</c> against the prefixes
+    /// the organization owns in Samarbeidsportalen, instead of the <c>consumer_prefix</c> claims in the token.
+    /// </summary>
+    public const string MaskinportenValidateScopePrefixWithApi = "AccessManagement.Maskinporten.ValidateScopePrefixWithApi";
 }

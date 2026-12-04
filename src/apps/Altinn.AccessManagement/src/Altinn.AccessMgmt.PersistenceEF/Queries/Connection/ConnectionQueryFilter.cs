@@ -89,6 +89,13 @@ public sealed class ConnectionQueryFilter
     public bool EnrichPackageResources { get; init; } = false;
 
     /// <summary>
+    /// Gets or sets a value indicating whether to read who last changed each assignment package, resource and instance, and when.
+    /// The values come from the audit columns on the assignment tables themselves, never from the history tables.
+    /// Off by default because reading them turns index-only scans into index scans with heap lookups.
+    /// </summary>
+    public bool IncludeChangeInfo { get; init; } = false;
+
+    /// <summary>
     /// Gets or sets a value indicating whether to exclude connections to deleted parties.
     /// Applies to the party on the other side of the query: <c>From</c> for FromOthers and <c>To</c> for ToOthers.
     /// Only the party's own deletion status is checked, not its main unit's: an active subunit of a deleted main unit is kept
