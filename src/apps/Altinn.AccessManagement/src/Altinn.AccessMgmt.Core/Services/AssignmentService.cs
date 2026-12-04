@@ -55,7 +55,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         var clients = clientAssignmentResult.Where(c => c.From.TypeId == EntityTypeConstants.Organization.Entity.Id);
 
         // Fetch assignment packages
-        QueryResponse<AssignmentPackage> assignmentPackageResult = null;
+        QueryResponse<AssignmentPackage>? assignmentPackageResult = null;
         if (roles.Contains(RoleConstants.Rightholder.Entity.Code))
         {
             var rettighetshaverClients = clients.Where(c => c.RoleId == roleResult.First(r => r.Code == RoleConstants.Rightholder.Entity.Code).Id);
@@ -68,7 +68,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         return await GetFilteredClientsFromAssignments(clients, assignmentPackageResult, roleResult, packageResult, rolePackageResult, packages, cancellationToken);
     }
 
-    private async Task<List<SystemuserClientDto>> GetFilteredClientsFromAssignments(IEnumerable<Assignment> assignments, IEnumerable<AssignmentPackage> assignmentPackages, QueryResponse<Role> roles, QueryResponse<Package> packages, QueryResponse<RolePackage> rolePackages, string[] filterPackages, CancellationToken cancellationToken)
+    private async Task<List<SystemuserClientDto>> GetFilteredClientsFromAssignments(IEnumerable<Assignment> assignments, IEnumerable<AssignmentPackage>? assignmentPackages, QueryResponse<Role> roles, QueryResponse<Package> packages, QueryResponse<RolePackage> rolePackages, string[] filterPackages, CancellationToken cancellationToken)
     {
         Dictionary<Guid, SystemuserClientDto> clients = new();
 
@@ -90,7 +90,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
             }
 
             // Add client to dictionary if not already present
-            if (!clients.TryGetValue(assignment.FromId, out SystemuserClientDto client))
+            if (!clients.TryGetValue(assignment.FromId, out SystemuserClientDto? client))
             {
                 client = new SystemuserClientDto()
                 {
@@ -142,7 +142,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<Assignment> GetAssignment(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Assignment?> GetAssignment(Guid id, CancellationToken cancellationToken = default)
     {
         return await db.Assignments.AsNoTracking()
             .Include(t => t.Role)
@@ -150,7 +150,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<Assignment> GetAssignment(Guid fromId, Guid toId, Guid roleId, CancellationToken cancellationToken = default)
+    public async Task<Assignment?> GetAssignment(Guid fromId, Guid toId, Guid roleId, CancellationToken cancellationToken = default)
     {
         var result = await db.Assignments.AsNoTracking()
             .Where(t => t.FromId == fromId && t.ToId == toId && t.RoleId == roleId)
@@ -188,10 +188,10 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<ProblemInstance> DeleteAssignment(Guid fromEntityId, Guid toEntityId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default)
+    public async Task<ProblemInstance?> DeleteAssignment(Guid fromEntityId, Guid toEntityId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default)
     {
         ValidationProblemBuilder errors = default;
-        ValidationProblemInstance errorResult = default;
+        ValidationProblemInstance? errorResult = default;
 
         var fromEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == fromEntityId, cancellationToken);
         var toEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == toEntityId, cancellationToken);
@@ -307,10 +307,10 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<ProblemInstance> DeleteAssignment(Guid assignmentId, bool cascade = false, AuditValues audit = null, CancellationToken cancellationToken = default)
+    public async Task<ProblemInstance?> DeleteAssignment(Guid assignmentId, bool cascade = false, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
         ValidationProblemBuilder errors = default;
-        ValidationProblemInstance errorResult = default;
+        ValidationProblemInstance? errorResult = default;
 
         var existingAssignment = await GetAssignment(assignmentId, cancellationToken: cancellationToken);
         if (existingAssignment == null)
@@ -361,7 +361,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<Assignment> GetOrCreateAssignment(Guid fromEntityId, Guid toEntityId, Guid roleId, AuditValues audit = null, CancellationToken cancellationToken = default)
+    public async Task<Assignment> GetOrCreateAssignment(Guid fromEntityId, Guid toEntityId, Guid roleId, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
         var assignment = await GetAssignment(fromEntityId, toEntityId, roleId, cancellationToken: cancellationToken);
         if (assignment != null)
@@ -428,7 +428,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         }
 
         // Get AssignmentPackages
-        QueryResponse<AssignmentPackage> assignmentPackageResult = null;
+        QueryResponse<AssignmentPackage>? assignmentPackageResult = null;
         assignmentPackageResult = QueryWrapper.WrapQueryResponse(await db.AssignmentPackages.AsNoTracking().Where(t => t.AssignmentId == assignment.Id).ToListAsync(cancellationToken));
 
         foreach (var assignmentPackage in assignmentPackageResult)

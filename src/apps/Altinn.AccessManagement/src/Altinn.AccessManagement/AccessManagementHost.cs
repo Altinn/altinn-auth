@@ -26,6 +26,7 @@ using Altinn.Authorization.Host.Database;
 using Altinn.Authorization.Host.Lease;
 using Altinn.Authorization.Host.Startup;
 using Altinn.Authorization.Integration.Platform.Extensions;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.Authorization.ServiceDefaults;
 using Altinn.Common.AccessToken;
 using Altinn.Common.AccessToken.Configuration;
@@ -191,6 +192,8 @@ internal static partial class AccessManagementHost
 
             return appsettings.Platform;
         });
+
+        builder.Services.AddSamarbeidsportalen(opts => builder.Configuration.GetSection("SamarbeidsportalenSettings").Bind(opts));
 
         return builder;
     }
@@ -427,6 +430,28 @@ internal static partial class AccessManagementHost
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_CONNECTIONS_WRITE_TOOTHERS, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_READ, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_WRITE])))
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_READ, policy =>
+            {
+                // The sent routes, and the routes that create a request, are about requests the
+                // party sends, asking others for access, which an access manager for a person
+                // does not administer.
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+            })
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE, policy =>
+            {
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_WRITE]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+            })
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_ACTIVITYLOG_READ, policy =>
+            {
+                // direction=from is the activity of requests the party sent and direction=to of
+                // requests it received. The person rule denies the sent side, the opposite of the
+                // connections activity log, where an access manager for a person may read what
+                // the person has given (direction=from).
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+            })
             .AddPolicy(AuthzConstants.SCOPE_ENDUSER_SYSTEMUSER_REQUESTS_WRITE, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_ENDUSER_SYSTEMUSER_REQUESTS_WRITE])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_MASKINPORTEN_BIDIRECTIONAL_READ, policy =>
             {

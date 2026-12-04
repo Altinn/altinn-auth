@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Errors;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Services.Interfaces;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
@@ -64,7 +65,7 @@ public class MaskinportenSupplierService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveSupplier(Guid consumerId, Guid supplierId, bool cascade = false, CancellationToken cancellationToken = default)
     {
         var (validation, _) = await GetAndValidateOrganizations(consumerId, supplierId, cancellationToken);
         if (validation.IsProblem)
@@ -166,7 +167,7 @@ public class MaskinportenSupplierService(
             .Include(a => a.Role)
             .Where(a => a.FromId == consumerId)
             .Where(a => a.RoleId == RoleConstants.Supplier.Id)
-            .WhereIf(supplierId.HasValue, a => a.ToId == supplierId.Value)
+            .WhereIf(supplierId.HasValue, a => a.ToId == supplierId!.Value)
             .ToListAsync(cancellationToken);
 
         var suppliers = assignments.Select(a => new ConnectionDto
@@ -200,7 +201,7 @@ public class MaskinportenSupplierService(
             .Include(a => a.Role)
             .Where(a => a.ToId == supplierId)
             .Where(a => a.RoleId == RoleConstants.Supplier.Id)
-            .WhereIf(consumerId.HasValue, a => a.FromId == consumerId.Value)
+            .WhereIf(consumerId.HasValue, a => a.FromId == consumerId!.Value)
             .ToListAsync(cancellationToken);
 
         var consumers = assignments.Select(a => new ConnectionDto
@@ -243,8 +244,8 @@ public class MaskinportenSupplierService(
             .Where(ar => ar.Assignment.FromId == consumerId)
             .Where(ar => ar.Assignment.RoleId == RoleConstants.Supplier.Id)
             .Where(ar => ar.Resource.Type.Name == MaskinportenSchemaTypeName)
-            .WhereIf(supplierId.HasValue, ar => ar.Assignment.ToId == supplierId.Value)
-            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId.Value)
+            .WhereIf(supplierId.HasValue, ar => ar.Assignment.ToId == supplierId!.Value)
+            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         // Group by resource
@@ -296,8 +297,8 @@ public class MaskinportenSupplierService(
             .Where(ar => ar.Assignment.ToId == supplierId)
             .Where(ar => ar.Assignment.RoleId == RoleConstants.Supplier.Id)
             .Where(ar => ar.Resource.Type.Name == MaskinportenSchemaTypeName)
-            .WhereIf(consumerId.HasValue, ar => ar.Assignment.FromId == consumerId.Value)
-            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId.Value)
+            .WhereIf(consumerId.HasValue, ar => ar.Assignment.FromId == consumerId!.Value)
+            .WhereIf(resourceId.HasValue, ar => ar.ResourceId == resourceId!.Value)
             .ToListAsync(cancellationToken);
 
         // Group by resource
@@ -386,6 +387,11 @@ public class MaskinportenSupplierService(
 
         var resourceObj = resourceResult.Value;
 
+        if (auditAccessor.AuditValues is null)
+        {
+            throw new InvalidOperationException("Audit values are required for delegation checks.");
+        }
+
         // Perform delegation check
         var by = await GetEntity(auditAccessor.AuditValues.ChangedBy, cancellationToken);
         if (by.IsProblem)
@@ -445,7 +451,7 @@ public class MaskinportenSupplierService(
     }
 
     /// <inheritdoc />
-    public async Task<ValidationProblemInstance> RemoveResource(
+    public async Task<ValidationProblemInstance?> RemoveResource(
         Guid consumerId,
         Guid supplierId,
         string resource,
@@ -562,15 +568,17 @@ public class MaskinportenSupplierService(
         // Validate that the resource is a MaskinportenSchema
         if (!resource.Type.Name.Equals(MaskinportenSchemaTypeName, StringComparison.InvariantCultureIgnoreCase))
         {
-            return ValidationComposer.Validate(
+            var problem = ValidationComposer.Validate(
                 ResourceValidation.ResourceTypeIs(resource, MaskinportenSchemaTypeName)
             );
+            Debug.Assert(problem is not null);
+            return problem;
         }
 
         return resource;
     }
 
-    private async Task<(Result<bool> Validation, (Entity Consumer, Entity Supplier) Organizations)> GetAndValidateOrganizations(
+    private async Task<(Result<bool> Validation, (Entity? Consumer, Entity? Supplier) Organizations)> GetAndValidateOrganizations(
         Guid consumerId,
         Guid supplierId,
         CancellationToken cancellationToken)

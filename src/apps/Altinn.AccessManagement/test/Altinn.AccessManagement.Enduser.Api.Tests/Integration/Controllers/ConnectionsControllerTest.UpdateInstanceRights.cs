@@ -79,6 +79,23 @@ public partial class ConnectionsControllerTest
 
         public ApiFixture Fixture { get; }
 
+        [Fact]
+        public async Task UpdateInstanceRights_WithInvalidResource_Returns400ForInvalidResource()
+        {
+            var body = new RightKeyListDto { DirectRightKeys = ["some-fake-right-key"] };
+            HttpClient client = CreateClient(TestData.JinxArcane.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+
+            HttpResponseMessage response = await client.PutAsJsonAsync(
+                $"{Route}/resources/instances/rights?party={TestData.JinxArcane.Id}&to={TestData.Thea.Id}&resource=nonexistent_resource&instance={SiriusInstanceIdForUpdate}",
+                body,
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("nonexistent_resource", problem.RootElement.GetProperty("resource").GetString());
+            Assert.Equal(SiriusInstanceIdForUpdate, problem.RootElement.GetProperty("instance").GetString());
+        }
+
         private HttpClient CreateClient(Guid partyUuid, params string[] scopes)
         {
             var client = Fixture.Server.CreateClient();

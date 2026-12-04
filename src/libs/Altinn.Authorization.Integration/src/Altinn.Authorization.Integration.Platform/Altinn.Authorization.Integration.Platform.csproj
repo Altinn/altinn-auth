@@ -1,5 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Nullable>disable</Nullable>
+    </PropertyGroup>
+
     <!-- Auto-generated InternalsVisibleTo covers *.Tests but the Integration test
          project has a different name, so we add it explicitly. -->
     <ItemGroup>

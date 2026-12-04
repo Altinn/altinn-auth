@@ -178,6 +178,7 @@ public class RequestService(
 
         errorBuilder.Add(ValidationErrors.RequestNotFound);
         errorBuilder.TryBuild(out var problems);
+        Debug.Assert(problems is not null);
         return problems;
     }
 
@@ -202,6 +203,7 @@ public class RequestService(
             ValidationProblemBuilder errorBuilder = default;
             errorBuilder.Add(ValidationErrors.RequestNotFound);
             errorBuilder.TryBuild(out var problems);
+            Debug.Assert(problems is not null);
             return problems;
         }
 
@@ -224,6 +226,7 @@ public class RequestService(
         {
             errors.Add(ValidationErrors.EmptyList, "/requestedRightKeys");
             errors.TryBuild(out var noRightKeys);
+            Debug.Assert(noRightKeys is not null);
             return noRightKeys;
         }
 
@@ -248,6 +251,7 @@ public class RequestService(
             return problem;
         }
 
+        Debug.Assert(request is not null);
         var rightKeysProblem = await ValidateResourceRightKeys(request.Resource.RefId, rightKeys, ct);
         if (rightKeysProblem is { })
         {
@@ -272,6 +276,10 @@ public class RequestService(
         }
 
         var resource = await db.Resources.Include(r => r.Type).FirstOrDefaultAsync(r => r.Id == resourceId, ct);
+        if (resource is null)
+        {
+            return Problems.InvalidResource;
+        }
 
         var problem = ValidationComposer.Validate(
             PackageValidation.SelfAssignmentNotAllowed(fromId, toId),
@@ -290,6 +298,11 @@ public class RequestService(
            byId: byId,
            ct: ct
            );
+        if (requestAssignmentResult.IsProblem)
+        {
+            return requestAssignmentResult.Problem;
+        }
+
         var requestAssignment = requestAssignmentResult.Value;
 
         return await CreateResourceRequest(requestAssignment, resourceId, requestedRightKeys, status, ct);
@@ -308,7 +321,7 @@ public class RequestService(
             return null;
         }
 
-        var policy = DelegationCheckHelper.IsAppResource(resource, out string org, out string app)
+        var policy = DelegationCheckHelper.IsAppResource(resource, out string? org, out string? app)
             ? await policyRetrievalPoint.GetPolicyAsync(org, app, ct)
             : await policyRetrievalPoint.GetPolicyAsync(resource, ct);
 
@@ -430,6 +443,8 @@ public class RequestService(
         ValidationProblemBuilder errors = default;
         errors.Add(ValidationErrors.EntityNotExists, "QUERY/organization");
         errors.TryBuild(out var notFound);
+
+        Debug.Assert(notFound is not null);
         return notFound;
     }
 
@@ -440,10 +455,19 @@ public class RequestService(
 
         var problem = ValidationComposer.Validate(
             EntityValidation.ToExists(to),
-            EntityValidation.ToExists(from),
+            EntityValidation.FromExists(from)
+        );
+
+        if (problem is { })
+        {
+            return problem;
+        }
+
+        Debug.Assert(from is not null && to is not null);
+        problem = ValidationComposer.Validate(
             PackageValidation.PackageIsAssignable(package),
-            PackageValidation.PackageIsAssignableTo([package], from?.Type),
-            PackageValidation.PackageIsAssignableFrom([package], to?.Type),
+            PackageValidation.PackageIsAssignableTo([package], from.Type),
+            PackageValidation.PackageIsAssignableFrom([package], to.Type),
             PackageValidation.SelfAssignmentNotAllowed(fromId, toId)
         );
 
@@ -459,6 +483,11 @@ public class RequestService(
             byId: byId,
             ct: ct
         );
+
+        if (requestAssignmentResult.IsProblem)
+        {
+            return requestAssignmentResult.Problem;
+        }
 
         var requestAssignment = requestAssignmentResult.Value;
 
@@ -798,6 +827,7 @@ public class RequestService(
         {
             errorBuilder.Add(ValidationErrors.DbNoRowsFound, nameof(db.RequestAssignmentPackages));
             errorBuilder.TryBuild(out var errors);
+            Debug.Assert(errors is not null);
             return errors;
         }
 
@@ -898,6 +928,7 @@ public class RequestService(
         {
             errorBuilder.Add(ValidationErrors.DbNoRowsFound, nameof(db.RequestAssignmentResources));
             errorBuilder.TryBuild(out var errors);
+            Debug.Assert(errors is not null);
             return errors;
         }
 
@@ -1070,19 +1101,19 @@ public class RequestService(
     private IQueryable<RequestAssignmentResource> BuildRequestAssignmentResourceQuery(RequestFilter filter, IEnumerable<RequestStatusV2> status)
     {
         return db.RequestAssignmentResources
-            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId.Value)
-            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId.Value)
-            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds.Contains(r.Assignment.ToId))
-            .WhereIf(status?.Any() == true, r => status.Contains(r.Status));
+            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId!.Value)
+            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId!.Value)
+            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds!.Contains(r.Assignment.ToId))
+            .WhereIf(status?.Any() == true, r => status!.Contains(r.Status));
     }
 
     private IQueryable<RequestAssignmentPackage> BuildRequestAssignmentPackageQuery(RequestFilter filter, IEnumerable<RequestStatusV2> status)
     {
         return db.RequestAssignmentPackages
-            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId.Value)
-            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId.Value)
-            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds.Contains(r.Assignment.ToId))
-            .WhereIf(status?.Any() == true, r => status.Contains(r.Status));
+            .WhereIf(filter.FromId.HasValue, r => r.Assignment.FromId == filter.FromId!.Value)
+            .WhereIf(filter.ToId.HasValue, r => r.Assignment.ToId == filter.ToId!.Value)
+            .WhereIf(filter.ToIds is { Count: > 0 }, r => filter.ToIds!.Contains(r.Assignment.ToId))
+            .WhereIf(status?.Any() == true, r => status!.Contains(r.Status));
     }
 
     private static void ValidateFilter(RequestFilter filter)
