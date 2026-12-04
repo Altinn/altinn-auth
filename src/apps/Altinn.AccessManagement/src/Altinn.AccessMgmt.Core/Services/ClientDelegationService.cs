@@ -490,13 +490,28 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         }
 
         // Filter values are resource registry ids matched exactly against Resource.RefId.
-        List<Guid> resourceFilter = resources.Count > 0
+        var resolvedResources = resources.Count > 0
             ? await db.Resources
                 .AsNoTracking()
                 .Where(r => resources.Contains(r.RefId))
-                .Select(r => r.Id)
+                .Select(r => new { r.Id, r.RefId })
                 .ToListAsync(cancellationToken)
             : [];
+        List<Guid> resourceFilter = resolvedResources.Select(r => r.Id).ToList();
+
+        // In all mode a client has to hold every requested value, and no client holds a value that
+        // does not exist. Without this check the unknown values would be dropped above and the
+        // client only measured against the values that did resolve.
+        if (filterMatch == FilterMatch.All)
+        {
+            var resolvedRefIds = resolvedResources.Select(r => r.RefId).ToHashSet();
+            if (roleFilter.Count < roles.Count
+                || packageFilter.Count < packages.Count
+                || resources.Any(r => !resolvedRefIds.Contains(r)))
+            {
+                return new List<ContractsV2.ClientDto>();
+            }
+        }
 
         if (roleFilter.Count == 0 && roles.Count > 0)
         {

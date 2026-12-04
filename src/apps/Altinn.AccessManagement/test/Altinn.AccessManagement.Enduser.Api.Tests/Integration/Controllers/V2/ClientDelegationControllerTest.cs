@@ -938,6 +938,31 @@ public class ClientDelegationControllerTest
             Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
         }
 
+        [Theory]
+        [InlineData("roles=rettighetshaver&roles=finnes-ikke")]
+        [InlineData("packages=urn:altinn:accesspackage:toll&packages=urn:altinn:accesspackage:finnes-ikke")]
+        [InlineData("resources=app_mat_mattilsynet-baker-konditorvare&resources=finnes-ikke")]
+        public async Task ListClient_WithUnknownValueBesideKnownValue_Returns200WithNoClientsInAllModeAndMatchingClientsInAnyMode(string filter)
+        {
+            var client = CreateClient();
+
+            // No client can hold a value that does not exist, so all mode selects nobody.
+            var allResponse = await client.GetAsync($"{Route}/clients?party={TestEntities.OrganizationVerdiqAS.Id}&{filter}&match=all", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, allResponse.StatusCode);
+            var allData = await allResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            var allResult = JsonSerializer.Deserialize<PaginatedResult<ContractsV2.ClientDto>>(allData);
+            Assert.Empty(allResult.Items);
+
+            // Any mode still matches on the known value.
+            var anyResponse = await client.GetAsync($"{Route}/clients?party={TestEntities.OrganizationVerdiqAS.Id}&{filter}", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, anyResponse.StatusCode);
+            var anyData = await anyResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            var anyResult = JsonSerializer.Deserialize<PaginatedResult<ContractsV2.ClientDto>>(anyData);
+            Assert.Contains(anyResult.Items, p => p.Client.Id == TestEntities.OrganizationNordisAS.Id);
+        }
+
         [Fact]
         public async Task ListClient_WithUnknownMatchValue_Returns400WithInvalidMatchError()
         {
@@ -1359,6 +1384,28 @@ public class ClientDelegationControllerTest
             // match never applies to clients: in any mode both looked up clients match.
             var anyResponse = await Lookup(CreateClient(), new { payload.clients, payload.packages, match = "any" });
             Assert.Equal(2, (await ReadClients(anyResponse)).Count);
+        }
+
+        [Theory]
+        [InlineData("roles", "rettighetshaver")]
+        [InlineData("packages", "urn:altinn:accesspackage:toll")]
+        [InlineData("resources", "app_mat_mattilsynet-baker-konditorvare")]
+        public async Task LookupClients_WithUnknownValueBesideKnownValue_Returns200WithNoClientsInAllModeAndTheClientInAnyMode(string filter, string knownValue)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                ["clients"] = new[] { NordisUuidUrn },
+                [filter] = new[] { knownValue, "finnes-ikke" },
+                ["match"] = "all",
+            };
+
+            // No client can hold a value that does not exist, so all mode selects nobody.
+            Assert.Empty(await ReadClients(await Lookup(CreateClient(), payload)));
+
+            // Any mode still matches on the known value.
+            payload["match"] = "any";
+            var nordisClient = Assert.Single(await ReadClients(await Lookup(CreateClient(), payload)));
+            Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
         }
 
         [Fact]

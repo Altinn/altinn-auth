@@ -262,6 +262,8 @@ public class ClientDelegationController(
     /// <c>packages</c> and <c>resources</c>, never to <c>clients</c>. With <c>any</c> the client holds
     /// at least one value in the list, with <c>all</c> it holds every value. Packages are counted
     /// across all the client's assignments, role packages and directly delegated packages together.
+    /// A value that does not exist can never be held, so with <c>all</c> a list that contains an
+    /// unknown role, package or resource returns no clients.
     /// </para>
     /// <para>
     /// Different filters are always combined with AND. When <c>packages</c> or <c>resources</c> is
