@@ -9,6 +9,7 @@ docs {
     When a person with no bankruptcy estates checks their own party
     Then the estate check returns false
     And their administrator list is empty
+    And adding an administrator fails, since there are no estates to delegate
 
     Every person may call the API for their own party; it simply has nothing to show.
 }

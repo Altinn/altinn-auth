@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using Altinn.AccessManagement.Core.Errors;
+using Altinn.AccessMgmt.Core.Notifications;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Validation;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -143,6 +144,7 @@ namespace Altinn.AccessMgmt.Core.Services
                         };
 
                         db.Assignments.Add(adminAssignment);
+                        await BankruptcyEstateNotification.AdministratorAdded(db, partyUuid, toUuid, cancellationToken);
                     }
 
                     var estateIds = await GetActiveBankruptcyEstateIds(partyUuid, cancellationToken);
@@ -169,7 +171,11 @@ namespace Altinn.AccessMgmt.Core.Services
                 async () =>
                 {
                     await LockEstateAdministratorParties(db, estateAdministrators.Select(r => r.EstateAdministratorPartyId), cancellationToken);
-                    await GrantEstateAccess(await GetEstateAdministratorPairs(estateAdministrators, cancellationToken), cancellationToken);
+                    var (pairs, partyByPair) = await GetEstateAdministratorPairs(estateAdministrators, cancellationToken);
+                    foreach (var (estateId, adminId) in await GrantEstateAccess(pairs, cancellationToken))
+                    {
+                        await BankruptcyEstateNotification.EstateAccessAdded(db, estateId, partyByPair[(estateId, adminId)], adminId, cancellationToken);
+                    }
                 },
                 cancellationToken);
         }
@@ -251,7 +257,11 @@ namespace Altinn.AccessMgmt.Core.Services
                 async () =>
                 {
                     await LockEstateAdministratorParties(db, estateAdministrators.Select(r => r.EstateAdministratorPartyId), cancellationToken);
-                    await RevokeEstateAccess(await GetEstateAdministratorPairs(estateAdministrators, cancellationToken), cancellationToken);
+                    var (pairs, partyByPair) = await GetEstateAdministratorPairs(estateAdministrators, cancellationToken);
+                    foreach (var (estateId, adminId) in await RevokeEstateAccess(pairs, cancellationToken))
+                    {
+                        await BankruptcyEstateNotification.EstateAccessRemoved(db, estateId, partyByPair[(estateId, adminId)], adminId, cancellationToken);
+                    }
                 },
                 cancellationToken);
         }
@@ -259,8 +269,10 @@ namespace Altinn.AccessMgmt.Core.Services
         /// <summary>
         /// Expands each (estate, estate administrator party) relation to one (estate, administrator) pair per
         /// bankruptcy estate administrator of that party, loading the administrators of all parties in one query.
+        /// Also returns the party each pair comes from, for the notifications. When an administrator has access to an
+        /// estate through more than one party, the first one is used.
         /// </summary>
-        private async Task<List<(Guid EstateId, Guid AdminId)>> GetEstateAdministratorPairs(IReadOnlyCollection<(Guid EstateId, Guid EstateAdministratorPartyId)> estateAdministrators, CancellationToken cancellationToken)
+        private async Task<(List<(Guid EstateId, Guid AdminId)> Pairs, Dictionary<(Guid EstateId, Guid AdminId), Guid> PartyByPair)> GetEstateAdministratorPairs(IReadOnlyCollection<(Guid EstateId, Guid EstateAdministratorPartyId)> estateAdministrators, CancellationToken cancellationToken)
         {
             var partyIds = estateAdministrators.Select(r => r.EstateAdministratorPartyId).Distinct().ToList();
             var adminsByParty = (await db.Assignments
@@ -270,10 +282,16 @@ namespace Altinn.AccessMgmt.Core.Services
                 .ToListAsync(cancellationToken))
                 .ToLookup(a => a.FromId, a => a.ToId);
 
-            return estateAdministrators
-                .SelectMany(r => adminsByParty[r.EstateAdministratorPartyId].Select(adminId => (r.EstateId, adminId)))
-                .Distinct()
-                .ToList();
+            var partyByPair = new Dictionary<(Guid EstateId, Guid AdminId), Guid>();
+            foreach (var relation in estateAdministrators)
+            {
+                foreach (var adminId in adminsByParty[relation.EstateAdministratorPartyId])
+                {
+                    partyByPair.TryAdd((relation.EstateId, adminId), relation.EstateAdministratorPartyId);
+                }
+            }
+
+            return (partyByPair.Keys.ToList(), partyByPair);
         }
 
         /// <summary>
@@ -295,15 +313,19 @@ namespace Altinn.AccessMgmt.Core.Services
         /// when its entity is not deleted (<c>IsDeleted</c> is false). Used when a bankruptcy estate
         /// administrator is added, so access is only delegated for estates that are still in use.
         /// </summary>
-        private async Task<List<Guid>> GetActiveBankruptcyEstateIds(Guid party, CancellationToken cancellationToken)
-        {
-            return await db.Assignments
+        private Task<List<Guid>> GetActiveBankruptcyEstateIds(Guid party, CancellationToken cancellationToken) =>
+            ActiveBankruptcyEstateIds(db, party).ToListAsync(cancellationToken);
+
+        /// <summary>
+        /// The query behind <see cref="GetActiveBankruptcyEstateIds"/>, the single definition of an active estate. Also
+        /// used to count the estates in the notification to a new administrator.
+        /// </summary>
+        internal static IQueryable<Guid> ActiveBankruptcyEstateIds(AppDbContext db, Guid party) =>
+            db.Assignments
                 .AsNoTracking()
                 .Where(a => a.ToId == party && a.RoleId == RoleConstants.EstateAdministrator && !a.From.IsDeleted)
                 .Select(a => a.FromId)
-                .Distinct()
-                .ToListAsync(cancellationToken);
-        }
+                .Distinct();
 
         /// <summary>
         /// Loads the Rightholder assignments for the given (estate, administrator) pairs in one query. The query
@@ -330,11 +352,13 @@ namespace Altinn.AccessMgmt.Core.Services
         /// Existing assignments and packages are loaded in two queries regardless of the number of pairs.
         /// Changes are added to the context and must be saved by the caller.
         /// </summary>
-        private async Task GrantEstateAccess(List<(Guid EstateId, Guid AdminId)> pairs, CancellationToken cancellationToken)
+        /// <returns>The pairs that had no Rightholder assignment and got a new one.</returns>
+        private async Task<List<(Guid EstateId, Guid AdminId)>> GrantEstateAccess(List<(Guid EstateId, Guid AdminId)> pairs, CancellationToken cancellationToken)
         {
+            var created = new List<(Guid EstateId, Guid AdminId)>();
             if (pairs.Count == 0)
             {
-                return;
+                return created;
             }
 
             var existingAssignments = (await GetEstateAssignments(pairs, tracking: false, cancellationToken))
@@ -361,6 +385,7 @@ namespace Altinn.AccessMgmt.Core.Services
                     };
 
                     db.Assignments.Add(estateAssignment);
+                    created.Add((estateId, adminId));
                 }
 
                 foreach (var packageId in EstateAdministratorPackages)
@@ -375,6 +400,8 @@ namespace Altinn.AccessMgmt.Core.Services
                     }
                 }
             }
+
+            return created;
         }
 
         /// <summary>
@@ -382,18 +409,19 @@ namespace Altinn.AccessMgmt.Core.Services
         /// packages. Assignments and packages are loaded in two queries regardless of the number of pairs.
         /// Changes are added to the context and must be saved by the caller.
         /// </summary>
-        private async Task RevokeEstateAccess(List<(Guid EstateId, Guid AdminId)> pairs, CancellationToken cancellationToken)
+        /// <returns>The pairs whose Rightholder assignment was removed.</returns>
+        private async Task<List<(Guid EstateId, Guid AdminId)>> RevokeEstateAccess(List<(Guid EstateId, Guid AdminId)> pairs, CancellationToken cancellationToken)
         {
             if (pairs.Count == 0)
             {
-                return;
+                return [];
             }
 
             var estateAssignments = await GetEstateAssignments(pairs, tracking: true, cancellationToken);
 
             if (estateAssignments.Count == 0)
             {
-                return;
+                return [];
             }
 
             var estateAssignmentIds = estateAssignments.Select(a => a.Id).ToList();
@@ -407,6 +435,7 @@ namespace Altinn.AccessMgmt.Core.Services
             // assignment or only the three estate administrator packages? For now the whole assignment is removed,
             // as it is better to remove it than to leave a user with access they should not have.
             db.Assignments.RemoveRange(estateAssignments);
+            return estateAssignments.Select(a => (a.FromId, a.ToId)).ToList();
         }
 
         private static readonly Guid[] EstateAdministratorPackages =
@@ -442,6 +471,7 @@ namespace Altinn.AccessMgmt.Core.Services
                         await RevokeEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken);
 
                         db.Assignments.Remove(existingAssignment);
+                        await BankruptcyEstateNotification.AdministratorRemoved(db, partyUuid, toUuid, cancellationToken);
                     }
                 },
                 cancellationToken);

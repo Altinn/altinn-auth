@@ -233,4 +233,11 @@ public static class Problems
     /// </summary>
     public static ProblemDescriptor PendingRequestWithOtherRightKeys { get; }
     = _factory.Create(54, HttpStatusCode.Conflict, "A pending request for this resource already exists with other rights. Withdraw it before sending a new request.");
+
+    /// <summary>
+    /// Gets a <see cref="ProblemDescriptor"/> for adding a bankruptcy estate administrator for a party that is not
+    /// the estate administrator (bostyrer) of any bankruptcy estate.
+    /// </summary>
+    public static ProblemDescriptor NoBankruptcyEstates { get; }
+    = _factory.Create(55, HttpStatusCode.BadRequest, "The party is not the administrator of any bankruptcy estate.");
 }

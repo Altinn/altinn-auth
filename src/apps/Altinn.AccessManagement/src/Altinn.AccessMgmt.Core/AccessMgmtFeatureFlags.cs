@@ -62,6 +62,12 @@ public static class AccessMgmtFeatureFlags
     public const string OutboxRightholderRemovedNotify = $"AccessMgmt.Core.Outbox.RightholderRemovedNotify";
 
     /// <summary>
+    /// Specifies if e-mail notifications should be sent to bankruptcy estate administrators (konkursboadministratorer)
+    /// when they are added or removed, and when the ER import gives or removes access to an estate.
+    /// </summary>
+    public const string OutboxBankruptcyEstateNotify = $"AccessMgmt.Core.Outbox.BankruptcyEstateNotify";
+
+    /// <summary>
     /// Specifies if notifications should be sent if package is added.
     /// </summary>
     public const string OutboxAccessAddedNotify = $"AccessMgmt.Core.Outbox.AccessAddedNotify";
