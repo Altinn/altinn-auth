@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Net;
+using Altinn.Common.AccessTokenClient.Services;
 using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Exceptions;
+using Altinn.Platform.Authorization.Extensions;
 using Altinn.Platform.Authorization.Helpers;
 using Altinn.Platform.Authorization.Repositories.Interface;
 using Altinn.Platform.Storage.Interface.Models;
@@ -18,6 +20,7 @@ namespace Altinn.Platform.Authorization.Repositories
     {
         private readonly ILogger<InstanceMetadataRepository> logger;
         private readonly HttpClient _storageClient;
+        private readonly IAccessTokenGenerator _accessTokenGenerator;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="InstanceMetadataRepository"/> class.
@@ -25,17 +28,20 @@ namespace Altinn.Platform.Authorization.Repositories
         /// <param name="logger">the logger</param>
         /// <param name="storageClient">Storage client</param>
         /// <param name="platformSettings">Storage config</param>
-        public InstanceMetadataRepository(ILogger<InstanceMetadataRepository> logger, HttpClient storageClient, IOptions<PlatformSettings> platformSettings)
+        /// <param name="accessTokenGenerator">Generates the platform access token that Storage requires on the auth info endpoint</param>
+        public InstanceMetadataRepository(ILogger<InstanceMetadataRepository> logger, HttpClient storageClient, IOptions<PlatformSettings> platformSettings, IAccessTokenGenerator accessTokenGenerator)
         {
             this.logger = logger;
             _storageClient = storageClient;
+            _accessTokenGenerator = accessTokenGenerator;
             storageClient.BaseAddress = new Uri(platformSettings.Value.ApiStorageEndpoint);
         }
 
         /// <inheritdoc/>
         public async Task<AuthInfo> GetAuthInfo(string instanceId)
         {
-            HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.Storage, () => _storageClient.GetAsync($"instances/{instanceId}/process/authinfo"));
+            string accessToken = _accessTokenGenerator.GenerateAccessToken("platform", "authorization");
+            HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.Storage, () => _storageClient.GetAsync($"instances/{instanceId}/process/authinfo", platformAccessToken: accessToken));
             if (response.StatusCode == HttpStatusCode.OK)
             {
                 string responseData = await response.Content.ReadAsStringAsync();
