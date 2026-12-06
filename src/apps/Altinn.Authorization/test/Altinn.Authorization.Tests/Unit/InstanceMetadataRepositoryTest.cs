@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using Altinn.Common.AccessTokenClient.Services;
 using Altinn.Platform.Authorization.Configuration;
+using Altinn.Platform.Authorization.Exceptions;
 using Altinn.Platform.Authorization.Repositories;
 using Altinn.Platform.Storage.Interface.Models;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,6 +32,25 @@ public class InstanceMetadataRepositoryTest
         Assert.Equal("http://localhost/storage/api/v1/instances/50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b/process/authinfo", request.RequestUri?.ToString());
         Assert.Equal(["platform-access-token"], request.Headers.GetValues("PlatformAccessToken"));
         Assert.Null(request.Headers.Authorization);
+    }
+
+    [Fact]
+    public async Task GetAuthInfo_TokenGenerationFails_ThrowsDependencyFailedWithoutCallingStorage()
+    {
+        Mock<IAccessTokenGenerator> accessTokenGenerator = new();
+        accessTokenGenerator.Setup(g => g.GenerateAccessToken("platform", "authorization")).Throws(new AggregateException(new HttpRequestException("token service unavailable")));
+        RecordingHandler handler = new();
+        InstanceMetadataRepository sut = new(
+            NullLogger<InstanceMetadataRepository>.Instance,
+            new HttpClient(handler),
+            Options.Create(new PlatformSettings { ApiStorageEndpoint = "http://localhost/storage/api/v1/" }),
+            accessTokenGenerator.Object);
+
+        DependencyFailedException ex = await Assert.ThrowsAsync<DependencyFailedException>(() => sut.GetAuthInfo("50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b"));
+
+        Assert.Equal("storage", ex.Dependency);
+        Assert.IsType<AggregateException>(ex.InnerException);
+        Assert.Empty(handler.Requests);
     }
 
     private sealed class RecordingHandler : HttpMessageHandler

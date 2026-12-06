@@ -40,7 +40,18 @@ namespace Altinn.Platform.Authorization.Repositories
         /// <inheritdoc/>
         public async Task<AuthInfo> GetAuthInfo(string instanceId)
         {
-            string accessToken = _accessTokenGenerator.GenerateAccessToken("platform", "authorization");
+            string accessToken;
+            try
+            {
+                accessToken = _accessTokenGenerator.GenerateAccessToken("platform", "authorization");
+            }
+            catch (Exception ex)
+            {
+                // The production generator returns null when it cannot sign, and Storage then answers 401. The
+                // development generator fetches the token over HTTP and throws instead; both must fail this lookup only.
+                throw new DependencyFailedException(DependencyCall.Storage, null, ex);
+            }
+
             HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.Storage, () => _storageClient.GetAsync($"instances/{instanceId}/process/authinfo", platformAccessToken: accessToken));
             if (response.StatusCode == HttpStatusCode.OK)
             {
