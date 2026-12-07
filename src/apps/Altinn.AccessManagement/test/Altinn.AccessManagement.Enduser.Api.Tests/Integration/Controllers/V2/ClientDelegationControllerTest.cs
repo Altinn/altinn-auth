@@ -1289,6 +1289,26 @@ public class ClientDelegationControllerTest
             Assert.Equal(TestEntities.OrganizationNordisAS.Id, nordisClient.Client.Id);
         }
 
+        [Theory]
+        [InlineData(2)]
+        [InlineData(-1)]
+        public async Task LookupClients_WithMatchAsNumberOutsideAnyAndAll_Returns400PointingAtMatch(int match)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                ["clients"] = new[] { NordisUuidUrn },
+                ["packages"] = new[] { PackageConstants.Customs.Entity.Urn },
+                ["match"] = match,
+            };
+
+            var response = await Lookup(CreateClient(), payload);
+
+            var problem = await ReadValidationProblem(response);
+            var error = Assert.Single(problem.Errors);
+            Assert.Equal(ValidationErrors.ValueNotAllowed.ErrorCode, error.ErrorCode);
+            Assert.Contains("/match", error.Paths);
+        }
+
         [Fact]
         public async Task LookupClients_WithInvalidClientAndTooManyFilterValues_Returns400WithBothErrors()
         {

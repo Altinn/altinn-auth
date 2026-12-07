@@ -65,6 +65,7 @@ public class ClientLookupInputDto
     /// <summary>
     /// Whether a client has to hold any (default) or every value in each of <see cref="Roles"/>,
     /// <see cref="Packages"/> and <see cref="Resources"/>. It never applies to <see cref="Clients"/>.
+    /// Allowed values are <c>any</c> and <c>all</c>; any other value is rejected.
     /// </summary>
     [JsonPropertyName("match")]
     public FilterMatch Match { get; set; } = FilterMatch.Any;

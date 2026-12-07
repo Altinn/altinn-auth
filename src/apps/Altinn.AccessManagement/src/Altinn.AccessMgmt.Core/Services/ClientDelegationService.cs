@@ -444,6 +444,13 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         RejectTooManyFilterValues(input.Packages, "packages", ref errorBuilder);
         RejectTooManyFilterValues(input.Resources, "resources", ref errorBuilder);
 
+        // The JSON converter also accepts numbers, so a number outside the enum binds to a value
+        // that is neither any nor all. The query below would then mix the two modes.
+        if (!Enum.IsDefined(input.Match))
+        {
+            errorBuilder.Add(ValidationErrors.ValueNotAllowed, "/match", [new("match", "Allowed values are 'any' and 'all'.")]);
+        }
+
         if (errorBuilder.TryBuild(out var problem))
         {
             return problem;
