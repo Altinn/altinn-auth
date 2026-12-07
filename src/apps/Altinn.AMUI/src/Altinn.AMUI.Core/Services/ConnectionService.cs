@@ -1,12 +1,12 @@
 ﻿using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
-using Altinn.AMUI.Core.Models.AccessManagement;
 using Altinn.AMUI.Core.Models.Common.Frontend;
 using Altinn.AMUI.Core.Models.Connections;
 using Altinn.AMUI.Core.Models.User;
 using Altinn.AMUI.Core.Models.User.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.Register.Contracts.V1;
+using Microsoft.Extensions.Logging;
 
 namespace Altinn.AMUI.Core.Services
 {
@@ -18,7 +18,7 @@ namespace Altinn.AMUI.Core.Services
         private readonly IConnectionClient _connectionClient;
         private readonly IRegisterClient _registerClient;
         private readonly ISystemUserRightsResolver _systemUserRightsResolver;
-        private readonly ILogger<InstanceService> _logger;
+        private readonly ILogger<ConnectionService> _logger;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionService"/> class.
@@ -26,11 +26,12 @@ namespace Altinn.AMUI.Core.Services
         /// <param name="registerClient">handler for register client</param>
         /// <param name="connectionClient">handler for right holder client</param>
         /// <param name="systemUserRightsResolver">resolves which system users have rights locked by the vendor</param>
+        /// <param name="logger">logger for logging messages</param>
         public ConnectionService(
             IRegisterClient registerClient,
             IConnectionClient connectionClient,
             ISystemUserRightsResolver systemUserRightsResolver,
-            ILogger<InstanceService> logger)
+            ILogger<ConnectionService> logger)
         {
             _registerClient = registerClient;
             _connectionClient = connectionClient;
