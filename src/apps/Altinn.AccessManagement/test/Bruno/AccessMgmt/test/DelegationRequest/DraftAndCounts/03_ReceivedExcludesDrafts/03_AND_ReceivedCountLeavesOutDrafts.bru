@@ -1,0 +1,58 @@
+meta {
+  name: 03_AND_ReceivedCountLeavesOutDrafts
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/received/count?party={{party}}&from={{from}}&type=package
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{from}}
+  type: package
+}
+
+script:pre-request {
+  bru.runner.skipRequest(); // Skipped until #5190 is fixed, see the scenario docs
+  return;
+
+  // Version 2 is behind the feature flag AccessManagement.Enduser.RequestV2Api, which is off in TT02.
+  const { skipOutsideEnabledEnvironments } = require("./test/DelegationRequest/ResourceRequestRightKeysV2/helpers.js");
+  if (skipOutsideEnabledEnvironments()) {
+    return;
+  }
+
+  const { loginAs, testdata, scopes } = require("./test/DelegationRequest/DraftAndCounts/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.organization.partyUuid);
+  bru.setVar("from", td.requester.partyUuid);
+
+  await loginAs(td.organization.dagligleder, scopes.sluttbrukerdelegationrequestread);
+}
+
+tests {
+  test("AND the received count returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the count equals the requests in the list that are not drafts, so drafts are not counted", function() {
+    expect(res.getBody()).to.equal(Number(bru.getVar("dac_receivedNonDraftCount")));
+  });
+}
+
+docs {
+  AND the received count with the same filters equals the number of requests in the list
+  from step 02 that are not drafts. Compared this way, the step fails on its own when
+  drafts are counted, even if the list would include them too.
+
+  `GET /accessmanagement/api/v2/enduser/request/received/count?party={party}&from={from}&type=package`
+}
+
+settings {
+  encodeUrl: true
+}

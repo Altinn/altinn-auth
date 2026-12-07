@@ -9,11 +9,11 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentPackageValidation
 {
-    internal static RuleExpression HasAssignedPackages(IEnumerable<AssignmentPackage> packages, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedPackages(IEnumerable<AssignmentPackage>? packages, string paramName = "cascade") => () =>
     {
         if (packages is { } && packages.Any())
         {
-            return (ref ValidationErrorBuilder errors) =>
+            return (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.AssignmentHasActiveConnections, $"QUERY/{paramName}", [new("packages", $"following packages have active assignments [{string.Join(",", packages.Select(p => p.Id.ToString()))}].")]);
         }
 

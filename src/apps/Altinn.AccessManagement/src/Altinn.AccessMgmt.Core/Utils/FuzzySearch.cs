@@ -72,7 +72,7 @@ public static class FuzzySearch
                 var (fieldThreshold, fieldMaxDistance) = FuzzynessSettings[fuzzyness];
 
                 var valueObj = selector(obj) ?? string.Empty;
-                string value = valueObj.ToString();
+                string value = valueObj.ToString() ?? string.Empty;
                 List<SearchWord> words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => new SearchWord() { Content = word, LowercaseContent = word.ToLower(), IsMatch = false, Score = 0 }).ToList();
                 double fieldScore = 0;
 
@@ -419,10 +419,11 @@ public class SearchPropertyBuilder<T>
     private static string GetFullPropertyName(MemberExpression member)
     {
         List<string> parts = [];
-        while (member != null)
+        MemberExpression? current = member;
+        while (current != null)
         {
-            parts.Add(member.Member.Name);
-            member = member.Expression as MemberExpression;
+            parts.Add(current.Member.Name);
+            current = current.Expression as MemberExpression;
         }
 
         parts.Reverse();
@@ -438,12 +439,12 @@ public class SearchWord
     /// <summary>
     /// Gets or sets the original word content from the field.
     /// </summary>
-    public string Content { get; set; }
+    public required string Content { get; set; }
 
     /// <summary>
     /// Gets or sets the lowercase version of the word for case-insensitive matching.
     /// </summary>
-    public string LowercaseContent { get; set; }
+    public required string LowercaseContent { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether this word matched the search term.
@@ -464,12 +465,12 @@ public class SearchField
     /// <summary>
     /// Gets or sets the name of the field where the match occurred.
     /// </summary>
-    public string Field { get; set; }
+    public required string Field { get; set; }
 
     /// <summary>
     /// Gets or sets the original value of the field that was searched.
     /// </summary>
-    public string Value { get; set; }
+    public required string Value { get; set; }
 
     /// <summary>
     /// Gets or sets the relevance score of this specific field within the object.

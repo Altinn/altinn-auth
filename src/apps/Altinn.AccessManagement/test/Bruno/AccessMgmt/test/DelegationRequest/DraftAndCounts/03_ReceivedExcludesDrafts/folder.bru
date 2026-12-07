@@ -1,0 +1,25 @@
+meta {
+  name: 03_ReceivedExcludesDrafts
+  seq: 3
+}
+
+docs {
+  Scenario: The organization does not see drafts among its received requests
+
+    Given the service owner has created a draft package request for the requester
+    When the organization lists its received requests from the requester without a status filter
+    Then the draft is not in the list
+    And the received count leaves the draft out
+    When the service owner withdraws the draft
+
+  A draft is not sent yet: the requester must confirm it before it becomes Pending and the
+  organization is notified. Uses the version 2 endpoints.
+
+  SKIPPED until #5190 is fixed: today the default status filter on the received side
+  includes Draft, so steps 02 and 03 fail (verified on AT22). To enable, remove both
+  `bru.runner.skipRequest();` and the `return;` on the line after it at the top of every
+  step. Keep the version 2 check in steps 02 and 03. The steps in 02_RequestCounts that
+  count received drafts with `status=Draft` need to change with the same fix.
+
+  Steps 02 and 03 use version 2, which is off in TT02, so they are skipped outside AT22.
+}
