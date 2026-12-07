@@ -60,7 +60,7 @@ public abstract class BankruptcyEstateNotificationHandler(
         var language = await GetLanguage(admin, cancellationToken);
         var (subject, body) = await CreateText(language, party, estate, cancellationToken);
 
-        var idempotencyId = $"auth_{HandlerName}_{BankruptcyEstateNotification.RefId(content)}_{message.CreatedAt.Ticks}";
+        var idempotencyId = $"auth_{BankruptcyEstateNotification.RefId(HandlerName, content)}_{message.CreatedAt.Ticks}";
         var request = new NotificationOrderChainRequestExt
         {
             IdempotencyId = idempotencyId,

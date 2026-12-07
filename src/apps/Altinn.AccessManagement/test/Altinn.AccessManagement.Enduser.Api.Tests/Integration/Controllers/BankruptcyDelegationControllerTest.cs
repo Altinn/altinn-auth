@@ -182,7 +182,7 @@ public class BankruptcyDelegationControllerTest
     /// </summary>
     private static async Task<int> PendingNotifications(ApiFixture fixture, string handler, Guid partyId, Guid adminId, Guid? estateId = null)
     {
-        var refId = BankruptcyEstateNotification.RefId(new() { PartyId = partyId, AdminId = adminId, EstateId = estateId });
+        var refId = BankruptcyEstateNotification.RefId(handler, new() { PartyId = partyId, AdminId = adminId, EstateId = estateId });
         var count = 0;
         await fixture.QueryDb(async db =>
         {
@@ -784,6 +784,29 @@ public class BankruptcyDelegationControllerTest
         }
 
         /// <summary>
+        /// The ER import gives Eva access to estate one and schedules varsel 2. Bodil revokes Eva before it is sent.
+        /// Expects varsel 2 removed, since varsel 3 tells Eva the access is gone, and varsel 3 scheduled once.
+        /// </summary>
+        [Fact]
+        public async Task RevokeAdministrator_WithPendingEstateAccessAdded_RemovesIt()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.GrantEstateAccessToAdministrators([(EstateOne, LawyerBodil)], TestContext.Current.CancellationToken);
+            });
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, ExistingAdmin, EstateOne));
+
+            var client = CreateClient(Fixture, LawyerBodil, AuthzConstants.SCOPE_ENDUSER_BANKRUPTCYDELEGATION_WRITE);
+            var response = await client.DeleteAsync($"{Route}/administrators?party={LawyerBodil}&user={ExistingAdmin}", TestContext.Current.CancellationToken);
+
+            await AssertStatus(HttpStatusCode.NoContent, response);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, ExistingAdmin, EstateOne));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBodil, ExistingAdmin, EstateOne));
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, ExistingAdmin));
+        }
+
+        /// <summary>
         /// The POST alias <c>administrators/delete</c> behaves like DELETE.
         /// </summary>
         [Fact]
@@ -923,12 +946,12 @@ public class BankruptcyDelegationControllerTest
         }
 
         /// <summary>
-        /// Arne becomes Bjarne's administrator, and already has a Rightholder assignment from estate one. When Bjarne
-        /// is registered as bostyrer on estate one, Arne gets the packages but no notification, since the import
-        /// created no new access.
+        /// Arne becomes Bjarne's administrator, and already has a Rightholder assignment from estate one without any of
+        /// the estate packages. When Bjarne is registered as bostyrer on estate one, Arne gets the packages and varsel 2,
+        /// since he gains estate administrator access although the assignment is not new.
         /// </summary>
         [Fact]
-        public async Task GrantEstateAccessToAdministrators_WithExistingAccess_SchedulesNothing()
+        public async Task GrantEstateAccessToAdministrators_WithExistingAssignmentWithoutPackages_SchedulesEstateAccessAdded()
         {
             await Fixture.QueryDb(async db =>
             {
@@ -941,7 +964,31 @@ public class BankruptcyDelegationControllerTest
             });
 
             await AssertEstatePackages(EstateOne, AssistantArne);
-            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBjarne, AssistantArne, EstateOne));
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBjarne, AssistantArne, EstateOne));
+        }
+
+        /// <summary>
+        /// Asle becomes Bjarne's administrator, and already has one of the estate packages on estate one, as when he
+        /// has removed the others from himself. When Bjarne is registered as bostyrer on estate one, Asle gets the
+        /// missing packages but no notification, since he already had estate administrator access.
+        /// </summary>
+        [Fact]
+        public async Task GrantEstateAccessToAdministrators_WithSomeEstatePackages_SchedulesNothing()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                db.Assignments.Add(new Assignment { FromId = LawyerBjarne, ToId = AssistantAsle, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                var estateAssignment = new Assignment { FromId = EstateOne, ToId = AssistantAsle, RoleId = RoleConstants.Rightholder };
+                db.Assignments.Add(estateAssignment);
+                db.AssignmentPackages.Add(new AssignmentPackage { AssignmentId = estateAssignment.Id, PackageId = PackageConstants.MainAdministrator });
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.GrantEstateAccessToAdministrators([(EstateOne, LawyerBjarne)], TestContext.Current.CancellationToken);
+            });
+
+            await AssertEstatePackages(EstateOne, AssistantAsle);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBjarne, AssistantAsle, EstateOne));
         }
 
         /// <summary>

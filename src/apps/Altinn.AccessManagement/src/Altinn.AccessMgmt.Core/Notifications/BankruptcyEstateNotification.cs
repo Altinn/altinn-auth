@@ -12,11 +12,14 @@ namespace Altinn.AccessMgmt.Core.Notifications;
 /// caller, in the same transaction as the change they describe.
 /// </summary>
 /// <remarks>
-/// The callers schedule a notification only when the change actually happened: an administrator relationship or an
-/// estate assignment that was created or removed. Doing it again, as when the ER import processes the same page twice,
+/// The callers schedule a notification only when the change actually happened: an administrator relationship that
+/// was created or removed, estate access that the administrator gained (none of the estate packages before) or an
+/// estate assignment that was removed. Doing it again, as when the ER import processes the same page twice,
 /// changes nothing and schedules nothing.
 /// Each kind has an opposite. Scheduling one while the opposite is still pending for the same recipient removes the
 /// pending message and schedules nothing, because the change was undone before anyone was told about it.
+/// Each kind has its own reference id, as in the other notifications, so a message and its opposite never compete for
+/// the one pending message per reference id that the outbox allows.
 /// </remarks>
 public static class BankruptcyEstateNotification
 {
@@ -61,19 +64,28 @@ public static class BankruptcyEstateNotification
         Schedule(db, EstateAccessRemovedHandler, EstateAccessAddedHandler, new() { EstateId = estateId, PartyId = partyId, AdminId = adminId }, cancellationToken);
 
     /// <summary>
-    /// The reference id of a message. It identifies the recipient and what the message is about, not the handler, so
-    /// a message and its opposite share it.
+    /// Removes a pending varsel 2 to <paramref name="adminId"/> about <paramref name="estateId"/>, for an access that is
+    /// removed without varsel 3 about the estate, as when the administrator is removed and told so in one message.
+    /// </summary>
+    public static Task CancelEstateAccessAdded(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default) =>
+        db.OutboxMessages.CancelOutboxAsync(
+            RefId(EstateAccessAddedHandler, new() { EstateId = estateId, AdminId = adminId }),
+            EstateAccessAddedHandler,
+            cancellationToken);
+
+    /// <summary>
+    /// The reference id of a message: the handler, and the recipient and what the message is about.
     /// </summary>
     /// <remarks>
-    /// A message about a single estate is keyed by the estate and the administrator only. The access is one assignment
-    /// whichever bostyrer it came through, and an administrator of two bostyrere for the same estate can get the grant
-    /// through one and the revoke through the other. <see cref="BankruptcyEstateNotificationMessage.PartyId"/> stays in
-    /// the payload for the e-mail.
+    /// A message about a single estate is keyed by the estate and the administrator, not the bostyrer. The access is
+    /// one assignment whichever bostyrer it came through, and an administrator of two bostyrere for the same estate can
+    /// get the grant through one and the revoke through the other. <see cref="BankruptcyEstateNotificationMessage.PartyId"/>
+    /// stays in the payload for the e-mail.
     /// </remarks>
-    public static string RefId(BankruptcyEstateNotificationMessage message) =>
+    public static string RefId(string handler, BankruptcyEstateNotificationMessage message) =>
         message.EstateId is { } estateId
-            ? $"bankruptcy_estate_access_{estateId}_{message.AdminId}"
-            : $"bankruptcy_estate_{message.PartyId}_{message.AdminId}";
+            ? $"{handler}_{estateId}_{message.AdminId}"
+            : $"{handler}_{message.PartyId}_{message.AdminId}";
 
     private static async Task Schedule(
         AppDbContext db,
@@ -82,12 +94,13 @@ public static class BankruptcyEstateNotification
         BankruptcyEstateNotificationMessage content,
         CancellationToken cancellationToken)
     {
-        var refId = RefId(content);
+        var refId = RefId(handler, content);
+        var oppositeRefId = RefId(oppositeHandler, content);
 
-        var opposite = db.OutboxMessages.Local.FirstOrDefault(o => IsPending(o, refId, oppositeHandler))
+        var opposite = db.OutboxMessages.Local.FirstOrDefault(o => IsPending(o, oppositeRefId, oppositeHandler))
             ?? await db.OutboxMessages
                 .AsTracking()
-                .FirstOrDefaultAsync(o => o.RefId == refId && o.Handler == oppositeHandler && o.Status == OutboxStatus.Pending, cancellationToken);
+                .FirstOrDefaultAsync(o => o.RefId == oppositeRefId && o.Handler == oppositeHandler && o.Status == OutboxStatus.Pending, cancellationToken);
 
         if (opposite is { })
         {

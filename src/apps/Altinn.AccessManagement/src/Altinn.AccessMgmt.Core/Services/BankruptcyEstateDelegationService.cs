@@ -352,13 +352,17 @@ namespace Altinn.AccessMgmt.Core.Services
         /// Existing assignments and packages are loaded in two queries regardless of the number of pairs.
         /// Changes are added to the context and must be saved by the caller.
         /// </summary>
-        /// <returns>The pairs that had no Rightholder assignment and got a new one.</returns>
+        /// <returns>
+        /// The pairs that gained estate administrator access: they had none of the three packages, either because the
+        /// Rightholder assignment is new or because the existing one held none of them. A pair that already held some
+        /// of the packages, and only gets the missing ones back, is not returned.
+        /// </returns>
         private async Task<List<(Guid EstateId, Guid AdminId)>> GrantEstateAccess(List<(Guid EstateId, Guid AdminId)> pairs, CancellationToken cancellationToken)
         {
-            var created = new List<(Guid EstateId, Guid AdminId)>();
+            var gained = new List<(Guid EstateId, Guid AdminId)>();
             if (pairs.Count == 0)
             {
-                return created;
+                return gained;
             }
 
             var existingAssignments = (await GetEstateAssignments(pairs, tracking: false, cancellationToken))
@@ -385,23 +389,25 @@ namespace Altinn.AccessMgmt.Core.Services
                     };
 
                     db.Assignments.Add(estateAssignment);
-                    created.Add((estateId, adminId));
                 }
 
-                foreach (var packageId in EstateAdministratorPackages)
+                var missing = EstateAdministratorPackages.Where(packageId => !existingPackages.Contains((estateAssignment.Id, packageId))).ToList();
+                foreach (var packageId in missing)
                 {
-                    if (!existingPackages.Contains((estateAssignment.Id, packageId)))
+                    db.AssignmentPackages.Add(new AssignmentPackage
                     {
-                        db.AssignmentPackages.Add(new AssignmentPackage
-                        {
-                            AssignmentId = estateAssignment.Id,
-                            PackageId = packageId,
-                        });
-                    }
+                        AssignmentId = estateAssignment.Id,
+                        PackageId = packageId,
+                    });
+                }
+
+                if (missing.Count == EstateAdministratorPackages.Length)
+                {
+                    gained.Add((estateId, adminId));
                 }
             }
 
-            return created;
+            return gained;
         }
 
         /// <summary>
@@ -468,7 +474,12 @@ namespace Altinn.AccessMgmt.Core.Services
                     if (existingAssignment is not null)
                     {
                         var estateIds = await GetBankruptcyEstateIds(partyUuid, cancellationToken);
-                        await RevokeEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken);
+                        foreach (var (estateId, adminId) in await RevokeEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken))
+                        {
+                            // Varsel 3 below tells the administrator that all access through the party is gone, so a
+                            // varsel 2 the ER import scheduled for one of these estates must not be sent after it.
+                            await BankruptcyEstateNotification.CancelEstateAccessAdded(db, estateId, adminId, cancellationToken);
+                        }
 
                         db.Assignments.Remove(existingAssignment);
                         await BankruptcyEstateNotification.AdministratorRemoved(db, partyUuid, toUuid, cancellationToken);
