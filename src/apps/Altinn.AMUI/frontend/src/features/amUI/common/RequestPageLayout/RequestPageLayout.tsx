@@ -21,6 +21,12 @@ interface RequestPageLayoutProps {
    * the user is redirected to switch reportee before the page is shown.
    */
   requestPartyUuid?: string;
+  /**
+   * By default the user is redirected to switch active party to the request party
+   * before the page is shown. Set to true when the page doesn't act on behalf of the
+   * active party and only needs the request party for display (e.g. in the header).
+   */
+  skipPartyRedirect?: boolean;
   error?: React.ReactNode;
   heading?: React.ReactNode;
   body?: React.ReactNode;
@@ -31,6 +37,7 @@ export const RequestPageLayout = ({
   account,
   isLoading,
   requestPartyUuid,
+  skipPartyRedirect,
   error,
   heading,
   body,
@@ -43,16 +50,34 @@ export const RequestPageLayout = ({
 
   const languageCode = useLanguageCode();
 
-  const partyUuid = useRedirectToRequestParty(requestPartyUuid);
+  const partyUuid = useRedirectToRequestParty(!skipPartyRedirect ? requestPartyUuid : undefined);
   // While a reportee switch is pending, keep showing the loading state so the
   // page content isn't shown for the wrong party before the redirect happens.
-  const isChangingParty = !!requestPartyUuid && requestPartyUuid !== partyUuid;
+  const isChangingParty =
+    !!requestPartyUuid && !skipPartyRedirect && requestPartyUuid !== partyUuid;
   const showLoading = isLoading || isChangingParty;
 
   const { header } = useHeader({
     openAccountMenu: false,
     hideSidebarItems: true,
   });
+
+  let accountSelector = header.accountSelector;
+  if (skipPartyRedirect) {
+    const currentAccount =
+      header.accountSelector?.accountMenu?.items.find(
+        (item) => item.id.toLowerCase() === requestPartyUuid?.toLocaleLowerCase(),
+      ) ?? header.accountSelector?.accountMenu.currentAccount;
+
+    accountSelector = {
+      ...header.accountSelector,
+      accountMenu: {
+        ...header.accountSelector?.accountMenu,
+        items: header.accountSelector?.accountMenu?.items ?? [],
+        currentAccount: currentAccount,
+      },
+    };
+  }
 
   return (
     <RootProvider languageCode={languageCode}>
@@ -63,6 +88,7 @@ export const RequestPageLayout = ({
         header={{
           ...header,
           disableAccountSelection: true,
+          accountSelector: accountSelector,
           desktopMenu: {
             ...header.desktopMenu,
             items: [{ groupId: 'current-user', hidden: true }],

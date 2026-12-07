@@ -21,6 +21,10 @@ import { ConsentRights } from '../components/ConsentRights/ConsentRights';
 import classes from './ConsentRequestPage.module.css';
 import { ConsentRequestError } from './ConsentRequestError';
 
+/*
+ * Note; the consent request page does not use partyUuid from the cookie. This means that
+ * the logged in user might be a different party than the user shown in the header.
+ */
 export const ConsentRequestPage = () => {
   const { t, i18n } = useTranslation();
 
@@ -270,6 +274,7 @@ export const ConsentRequestPage = () => {
       account={account}
       isLoading={isLoadingRequest}
       requestPartyUuid={request?.fromParty.id}
+      skipPartyRedirect
       error={error}
       heading={heading}
       body={body}
