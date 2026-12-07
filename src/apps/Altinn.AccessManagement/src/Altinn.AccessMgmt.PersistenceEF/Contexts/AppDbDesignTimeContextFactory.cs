@@ -2,7 +2,6 @@
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Contexts;
@@ -33,7 +32,7 @@ public sealed class AppDbDesignTimeContextFactory : IDesignTimeDbContextFactory<
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(cs)
-            .ReplaceService<IMigrationsSqlGenerator, CustomMigrationsSqlGenerator>()
+            .UseTriggerMigrations()
             .Options;
 
         return new AppDbContext(options)
