@@ -1,7 +1,7 @@
-using Altinn.AccessManagement.UI.Core.Models.AccessPackage.Frontend;
-using Altinn.AccessManagement.UI.Core.Models.User.Frontend;
+using Altinn.AMUI.Core.Models.AccessPackage.Frontend;
+using Altinn.AMUI.Core.Models.User.Frontend;
 
-namespace Altinn.AccessManagement.UI.Core.Models.Common.Frontend
+namespace Altinn.AMUI.Core.Models.Common.Frontend
 {
     /// <summary>
     /// Collects the parties contained in frontend models, so they can be enriched after mapping

@@ -1,14 +1,14 @@
-using Altinn.AccessManagement.UI.Core.ClientInterfaces;
-using Altinn.AccessManagement.UI.Core.Configuration;
-using Altinn.AccessManagement.UI.Core.Enums;
-using Altinn.AccessManagement.UI.Core.Models.Common.Frontend;
-using Altinn.AccessManagement.UI.Core.Models.SystemUser;
-using Altinn.AccessManagement.UI.Core.Services.Interfaces;
+using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.Configuration;
+using Altinn.AMUI.Core.Enums;
+using Altinn.AMUI.Core.Models.Common.Frontend;
+using Altinn.AMUI.Core.Models.SystemUser;
+using Altinn.AMUI.Core.Services.Interfaces;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Altinn.AccessManagement.UI.Core.Services
+namespace Altinn.AMUI.Core.Services
 {
     /// <inheritdoc />
     public class SystemUserRightsResolver : ISystemUserRightsResolver
