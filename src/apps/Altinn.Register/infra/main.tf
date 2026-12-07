@@ -315,8 +315,6 @@ module "appsettings" {
           "Altinn:MassTransit:register:AzureServiceBus:Endpoint" = { value = "sb://sb${local.spoke_suffix}.servicebus.windows.net" }
 
           // features
-          "Altinn:register:Party:CreatePartyId" = { value = var.features.party.create_party_id || var.features.party_import.npr.enable }
-
           "Altinn:register:PartyImport:SystemUsers:Enable"       = { value = var.features.party_import.system_users }
           "Altinn:register:PartyImport:Npr:Guardianships:Enable" = { value = var.features.party_import.npr.guardianships }
           "Altinn:register:PartyImport:Npr:Enable"               = { value = var.features.party_import.npr.enable }

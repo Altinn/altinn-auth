@@ -81,14 +81,9 @@ variable "features" {
   type = object({
     maskinporten = optional(bool, false),
 
-    party = optional(object({
-      create_party_id = optional(bool, false)
-    }), {})
-
     party_import = optional(object({
       system_users = optional(bool, false),
       npr = optional(object({
-        # note: this also gates whether the "CreatePartyId" feature flag is applied, since NPR import requires the ability to create parties.
         enable = optional(bool, false),
 
         # legacy - remove after A2 is fully decommissioned
@@ -98,7 +93,7 @@ variable "features" {
         # gates the other two
         enable = optional(bool, false)
 
-        # whether to listen to SIRE events (requires "CreatePartyId" to be enabled as well)
+        # whether to listen to SIRE events
         listen = optional(bool, false)
 
         # whether to enrich SIRE organizations with data from SIRE during party import
