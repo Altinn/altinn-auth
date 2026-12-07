@@ -1,4 +1,4 @@
-using Altinn.AMUI.Core.ClientInterfaces;
+﻿using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.AccessManagement;
 using Altinn.AMUI.Core.Models.Common.Frontend;
@@ -107,7 +107,7 @@ namespace Altinn.AMUI.Core.Services
             }
             catch (Exception ex)
             {
-                // _logger.LogError(ex, "Failed fetching rightholders for {PartyUuid}", party);
+                _logger.LogError(ex, "Failed fetching rightholders for {PartyUuid}", party);
                 throw;
             }
         }
