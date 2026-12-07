@@ -18,6 +18,7 @@ namespace Altinn.AMUI.Core.Services
         private readonly IConnectionClient _connectionClient;
         private readonly IRegisterClient _registerClient;
         private readonly ISystemUserRightsResolver _systemUserRightsResolver;
+        private readonly ILogger<InstanceService> _logger;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionService"/> class.
@@ -28,11 +29,13 @@ namespace Altinn.AMUI.Core.Services
         public ConnectionService(
             IRegisterClient registerClient,
             IConnectionClient connectionClient,
-            ISystemUserRightsResolver systemUserRightsResolver)
+            ISystemUserRightsResolver systemUserRightsResolver,
+            ILogger<InstanceService> logger)
         {
             _registerClient = registerClient;
             _connectionClient = connectionClient;
             _systemUserRightsResolver = systemUserRightsResolver;
+            _logger = logger;
         }
 
         /// <inheritdoc/>
