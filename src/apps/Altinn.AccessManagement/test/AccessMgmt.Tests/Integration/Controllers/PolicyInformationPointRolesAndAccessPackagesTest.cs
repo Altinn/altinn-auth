@@ -634,4 +634,46 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_KristinContactPersonFromKtrfOrg_ReturnsAOrderSystemPackage()
+    {
+        // Kristin is ContactPerson (KONT) of Kontorfellesskapet, which is a shared office (KTRF).
+        // ContactPerson gets the A-ordning package only when the organization is KTRF.
+        var from = TestData.GetEntity("Kontorfellesskapet").Id;
+        var to = TestData.GetEntity("Kristin").Id;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:external-role:ccr:kontaktperson"));
+
+        // RolePackage: ContactPerson in a KTRF organization should get A-ordning, and nothing else
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
+        Assert.Single(result.AccessPackages);
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_KristinContactPersonFromNonKtrfOrg_ExcludesAOrderSystemPackage()
+    {
+        // Kristin is also ContactPerson (KONT) of Non-KTRF Kontakt AS, which is not a shared office (AS).
+        // The A-ordning package is restricted to KTRF, so ContactPerson gets no access packages here.
+        var from = TestData.GetEntity("Non-KTRF Kontakt AS").Id;
+        var to = TestData.GetEntity("Kristin").Id;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:external-role:ccr:kontaktperson"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
+        Assert.Empty(result.AccessPackages);
+    }
 }
