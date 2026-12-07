@@ -80,7 +80,8 @@ namespace Altinn.AMUI.Tests.Utils
                 r.ResourceType != ResourceType.MaskinportenSchema &&
                 (includeExpired ||
                     (r.ResourceType != ResourceType.MigratedApp &&
-                     r.Status?.ToLower() != "deprecated")));
+                     r.Status?.ToLower() != "deprecated" &&
+                     r.Status?.ToLower() != "withdrawn")));
         }
 
         private static string GetResourcesPath(string fileName)

@@ -1098,6 +1098,38 @@
   },
   {
     "title": {
+      "en": "Withdrawn Service",
+      "nb": "Tilbaketrukket tjeneste",
+      "nn": "Tilbaketrekt teneste"
+    },
+    "identifier": "withdrawn-test-resource",
+    "status": "Withdrawn",
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "A resource that is no longer provided",
+      "nb": "En ressurs som ikke lenger tilbys",
+      "nn": "Ein ressurs som ikkje lenger blir tilbydd"
+    },
+    "rightDescription": {
+      "en": "Grants access to a withdrawn service",
+      "nb": "Gir tilgang til en tilbaketrukket tjeneste",
+      "nn": "Gir tilgang til ei tilbaketrekt teneste"
+    },
+    "resourceType": "GenericAccessResource",
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
       "en": "Active Service - MigratedCorrespondence",
       "nb": "Aktiv tjeneste - MigratedCorrespondence",
       "nn": "Aktiv teneste - MigratedCorrespondence"

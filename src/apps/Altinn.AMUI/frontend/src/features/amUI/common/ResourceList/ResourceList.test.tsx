@@ -246,6 +246,23 @@ describe('ResourceList', () => {
     expect(screen.getByText('resource_list.expired_badge')).toBeInTheDocument();
   });
 
+  it('renders the expired badge for a resource with withdrawn status', () => {
+    const expiredResource = {
+      ...createResource({ title: 'Withdrawn Service' }),
+      identifier: 'some-withdrawn-service',
+      status: 'Withdrawn',
+    };
+
+    render(
+      <ResourceList
+        resources={[expiredResource]}
+        enableSearch={false}
+      />,
+    );
+
+    expect(screen.getByText('resource_list.expired_badge')).toBeInTheDocument();
+  });
+
   it('does not render the expired badge for a non-expired resource', () => {
     const normalResource = createResource({ title: 'Normal Service' });
 

@@ -19,5 +19,8 @@ export const matchesAnySearchWord = (
     .some((word) => fields.some((field) => field?.toLowerCase().includes(word)));
 };
 
+const expiredStatuses = ['deprecated', 'withdrawn'];
+
 export const isExpiredResource = (resource: ServiceResource): boolean =>
-  resource.resourceType === 'MigratedApp' || resource.status?.toLowerCase() === 'deprecated';
+  resource.resourceType === 'MigratedApp' ||
+  expiredStatuses.includes(resource.status?.toLowerCase() ?? '');

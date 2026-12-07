@@ -715,6 +715,22 @@
     "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg"
   },
   {
+    "title": "Tilbaketrukket tjeneste",
+    "identifier": "withdrawn-test-resource",
+    "status": "Withdrawn",
+    "visible": true,
+    "delegable": true,
+    "description": "En ressurs som ikke lenger tilbys",
+    "rightDescription": "Gir tilgang til en tilbaketrukket tjeneste",
+    "resourceType": "GenericAccessResource",
+    "resourceReferences": [],
+    "resourceOwnerName": "Testdepartementet",
+    "resourceOwnerOrgcode": "TTD",
+    "resourceOwnerOrgNumber": "974760746",
+    "keywords": [],
+    "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg"
+  },
+  {
     "title": "Aktiv tjeneste - MigratedCorrespondence",
     "identifier": "migratedcorrespondence-active-resource",
     "status": "Active",
