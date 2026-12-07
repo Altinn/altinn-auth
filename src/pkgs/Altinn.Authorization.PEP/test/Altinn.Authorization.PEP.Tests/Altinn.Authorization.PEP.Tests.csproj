@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
-        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors)</WarningsNotAsErrors>
         <TargetFrameworks>net10.0</TargetFrameworks>
         <IsPackable>false</IsPackable>
         <!-- No integration tests: the CI integration lane skips this assembly
