@@ -1459,6 +1459,11 @@ internal static class TestDataSet
         new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000003"), Name = "Siri", TypeId = EntityTypeConstants.Person, VariantId = EntityVariantConstants.Person, PersonIdentifier = "07018412345", RefId = "07018412345", DateOfBirth = DateOnly.Parse("1984-01-07") },
         new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000004"), Name = "Lars", TypeId = EntityTypeConstants.Person, VariantId = EntityVariantConstants.Person, PersonIdentifier = "08018412345", RefId = "08018412345", DateOfBirth = DateOnly.Parse("1984-01-08") },
 
+        // Kontorfellesskap (KTRF) / Kontaktperson (KONT) test entities
+        new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000070"), Name = "Kontorfellesskapet", TypeId = EntityTypeConstants.Organization, VariantId = EntityVariantConstants.KTRF, OrganizationIdentifier = "ORG-KTRF-01", ParentId = null, RefId = "ORG-KTRF-01" },
+        new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000071"), Name = "Non-KTRF Kontakt AS", TypeId = EntityTypeConstants.Organization, VariantId = EntityVariantConstants.AS, OrganizationIdentifier = "ORG-KTRF-02", ParentId = null, RefId = "ORG-KTRF-02" },
+        new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000072"), Name = "Kristin", TypeId = EntityTypeConstants.Person, VariantId = EntityVariantConstants.Person, PersonIdentifier = "14018412345", RefId = "14018412345", DateOfBirth = DateOnly.Parse("1984-01-14") },
+
         // ENK/Innehaver test entities
         new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000020"), Name = "ENK Frisør", TypeId = EntityTypeConstants.Organization, VariantId = EntityVariantConstants.ENK, OrganizationIdentifier = "ORG-ENK-01", ParentId = null, RefId = "ORG-ENK-01" },
         new Entity() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000021"), Name = "Ole ENK Innehaver", TypeId = EntityTypeConstants.Person, VariantId = EntityVariantConstants.Person, PersonIdentifier = "10018412345", RefId = "10018412345", DateOfBirth = DateOnly.Parse("1984-01-10") },
@@ -1508,6 +1513,8 @@ internal static class TestDataSet
         new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000011"), FromId = Entities.First(t => t.Name == "Non-NUF Client AS").Id, ToId = Entities.First(t => t.Name == "Regnskaperne").Id, RoleId = RoleConstants.BusinessManager }, // Forretningsfører from non-NUF client
         new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000012"), FromId = Entities.First(t => t.Name == "NUF International Corp").Id, ToId = Entities.First(t => t.Name == "Siri").Id, RoleId = RoleConstants.ContactPersonNUF }, // Kontaktperson NUF
         new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000013"), FromId = Entities.First(t => t.Name == "NUF International Corp").Id, ToId = Entities.First(t => t.Name == "Lars").Id, RoleId = RoleConstants.NorwegianRepresentativeForeignEntity }, // Norsk representant for utenlandsk foretak
+        new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000073"), FromId = Entities.First(t => t.Name == "Kontorfellesskapet").Id, ToId = Entities.First(t => t.Name == "Kristin").Id, RoleId = RoleConstants.ContactPerson }, // Kontaktperson in KTRF
+        new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000074"), FromId = Entities.First(t => t.Name == "Non-KTRF Kontakt AS").Id, ToId = Entities.First(t => t.Name == "Kristin").Id, RoleId = RoleConstants.ContactPerson }, // Kontaktperson in non-KTRF org
 
         // Supplier role assignment (should always be excluded from results)
         new Assignment() { Id = Guid.Parse("0195efb8-7c80-7a01-8001-000000000041"), FromId = Entities.First(t => t.Name == "Consumer Corp").Id, ToId = Entities.First(t => t.Name == "Supplier Corp").Id, RoleId = RoleConstants.Supplier }, // Supplier role
