@@ -22,10 +22,6 @@ key_vault_rbac = [{
 features = {
   maskinporten = true
 
-  party = {
-    create_party_id = true
-  }
-
   party_import = {
     system_users = true
 
