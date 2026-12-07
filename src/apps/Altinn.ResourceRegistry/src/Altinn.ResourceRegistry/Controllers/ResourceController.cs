@@ -1,12 +1,13 @@
-﻿using Altinn.Authorization.ProblemDetails;
+﻿using Altinn.Authorization.Integration.Samarbeidsportalen;
+using Altinn.Authorization.ProblemDetails;
 using Altinn.Authorization.ServiceDefaults;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Events.Formatters;
 using Altinn.ResourceRegistry.Core.Constants;
 using Altinn.ResourceRegistry.Core.Errors;
 using Altinn.ResourceRegistry.Core.Extensions;
 using Altinn.ResourceRegistry.Core.Helpers;
 using Altinn.ResourceRegistry.Core.Models;
-using Altinn.ResourceRegistry.Core.ScopePrefixes;
 using Altinn.ResourceRegistry.Core.ServiceOwners;
 using Altinn.ResourceRegistry.Core.Services.Interfaces;
 using Altinn.ResourceRegistry.Extensions;

@@ -472,6 +472,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -501,6 +502,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -528,6 +530,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -555,6 +558,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -591,6 +595,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -627,5 +632,6 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 }

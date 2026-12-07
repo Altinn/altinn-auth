@@ -1,6 +1,6 @@
 ﻿using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessMgmt.Core.Services.Contracts;
-using Altinn.AccessMgmt.PersistenceEF.Constants;
+using Altinn.Authorization.Api.Contracts.AccessManagement.ActivityLog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 
@@ -8,13 +8,13 @@ namespace Altinn.AccessMgmt.Core.Authorization;
 
 /// <summary>
 /// Authorization handler that denies access when an access manager for a person
-/// attempts to access the "from-others" direction (incoming connections).
+/// attempts to access the direction given by <see cref="PersonAccessManagerRequirement.Restriction"/>:
+/// incoming connections, or requests the person has sent and their activity log.
 ///
 /// Rules:
-/// - If direction is not from-others (direction ≠ to when the request carries a direction
-///   parameter, otherwise party ≠ to) → succeed
+/// - If the request is not in the restricted direction → succeed
 /// - If user IS the party (acting as self) → succeed
-/// - If party is a person → fail (access manager cannot read/write incoming connections)
+/// - If party is a person → fail (an access manager for a person cannot access the restricted direction)
 /// - Otherwise → succeed (access managers for organizations retain bidirectional access)
 /// </summary>
 public class PersonAccessManagerHandler(
@@ -42,53 +42,64 @@ public class PersonAccessManagerHandler(
             return;
         }
 
-        // The activity log endpoints carry the direction as its own parameter (from/to are
-        // plain filters there and may equal the party); the connections endpoints express
-        // the from-others direction as to=party. Either form marks incoming access.
-        bool isFromOthers;
+        var isRestricted = requirement.Restriction switch
+        {
+            PersonAccessManagerRestriction.IncomingConnections => IsFromOthers(query, party),
+            PersonAccessManagerRestriction.SentRequests => true,
+            PersonAccessManagerRestriction.SentRequestActivity => !IsDirectionTo(query),
+            _ => true,
+        };
+
+        if (!isRestricted)
+        {
+            context.Succeed(requirement);
+            return;
+        }
+
+        // The request is in the restricted direction. The person themselves (AC-1.2) and access
+        // managers for organizations keep access; an access manager for a person (AC-2.2), or
+        // for a party that cannot be found, does not.
+        var userPartyUuid = GetUserPartyUuid(httpContext);
+        if (await PersonAccessManagerRule.IsActingForAnotherPerson(entityService, userPartyUuid, party, httpContext.RequestAborted))
+        {
+            context.Fail();
+            return;
+        }
+
+        context.Succeed(requirement);
+    }
+
+    /// <summary>
+    /// Whether the request reads or writes incoming connections. The activity log endpoints carry
+    /// the direction as its own parameter (from/to are plain filters there and may equal the party);
+    /// the connections endpoints express the from-others direction as to=party. Either form marks
+    /// incoming access.
+    /// </summary>
+    private static bool IsFromOthers(IQueryCollection query, Guid party)
+    {
         if (query.TryGetValue(ParamDirection, out var direction))
         {
             var value = direction.ToString();
-            isFromOthers = string.Equals(value, "to", StringComparison.OrdinalIgnoreCase) || value == "2";
-        }
-        else
-        {
-            isFromOthers = TryGetGuidParam(query, ParamTo, out var to) && party == to;
+            return string.Equals(value, "to", StringComparison.OrdinalIgnoreCase) || value == "2";
         }
 
-        if (!isFromOthers)
+        return TryGetGuidParam(query, ParamTo, out var to) && party == to;
+    }
+
+    /// <summary>
+    /// Whether the direction parameter has at least one value and every value is <c>to</c>, by
+    /// name or number, as the model binder reads it. Checking every value means a repeated
+    /// parameter such as <c>direction=from&amp;direction=to</c> cannot pass as <c>to</c> while
+    /// the model binder takes <c>from</c>.
+    /// </summary>
+    private static bool IsDirectionTo(IQueryCollection query)
+    {
+        if (!query.TryGetValue(ParamDirection, out var values) || values.Count == 0)
         {
-            context.Succeed(requirement);
-            return;
+            return false;
         }
 
-        // Direction is from-others (party == to). Check if user is the party.
-        var userPartyUuid = GetUserPartyUuid(httpContext);
-        if (userPartyUuid == party)
-        {
-            // User IS the party (acting as self) → allow (AC-1.2)
-            context.Succeed(requirement);
-            return;
-        }
-
-        // User is an access manager for the party. Check if party is a person.
-        var entity = await entityService.GetEntity(party, httpContext.RequestAborted);
-        if (entity is null)
-        {
-            // Cannot determine party type → fail closed for from-others when user is not the party.
-            context.Fail();
-            return;
-        }
-
-        if (entity.TypeId == EntityTypeConstants.Person.Id)
-        {
-            // Access manager for a person cannot access from-others direction (AC-2.2)
-            context.Fail();
-            return;
-        }
-
-        // Party is not a person (e.g., organization) → allow bidirectional access
-        context.Succeed(requirement);
+        return values.All(v => Enum.TryParse<ActivityLogDirection>(v?.Trim(), ignoreCase: true, out var direction) && direction == ActivityLogDirection.To);
     }
 
     private static Guid GetUserPartyUuid(HttpContext context)

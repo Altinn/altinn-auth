@@ -14,7 +14,7 @@ public interface IDelegationService
     /// Gets a delegation by id
     /// </summary>
     /// <returns></returns>
-    Task<Delegation> GetDelegation(Guid id, CancellationToken cancellationToken = default);
+    Task<Delegation?> GetDelegation(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets delegations
@@ -60,5 +60,5 @@ public interface IDelegationService
     /// <summary>
     /// Deletes a delegation of the given id if found.
     /// </summary>
-    Task<ProblemInstance> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken = default);
+    Task<ProblemInstance?> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken = default);
 }

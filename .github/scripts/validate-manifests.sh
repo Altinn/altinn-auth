@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Renders every kustomize overlay this repo publishes and checks that each syncroot
-# overlay selects the environment it is named for.
+# Renders every kustomize overlay this repo publishes and checks that each nonempty
+# syncroot overlay selects the environment it is named for.
 #
 # Everything is validated in full, not just one environment: the pull request workflow
 # runs this with no target environment, and an overlay that is only rendered when
@@ -90,6 +90,11 @@ for syncroot_dir in "${syncroot_dirs[@]}"; do
     fi
     
     rendered="$(kustomize build "${dir}")"
+    # An intentionally empty overlay does not deploy anything in this environment.
+    if [[ -z "${rendered}" ]]; then
+      success "Empty syncroot overlay ${dir}"
+      continue
+    fi
     # Each environment overlay must select its own OCI artifact tag.
     if ! grep -qE "^ *tag: ${env}\$" <<< "${rendered}"; then
       fail "${dir} does not pin the OCIRepository to tag ${env}"

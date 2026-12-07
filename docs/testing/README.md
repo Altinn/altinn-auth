@@ -27,6 +27,8 @@ self-contained; none of them is a wall of text.
 ## TL;DR for newcomers
 
 - **Test framework:** xUnit v3, all test projects target `net10.0`.
+  Shared build settings default to `v3`; set `<XUnitVersion>v2</XUnitVersion>`
+  explicitly to opt in to v2. Imported build islands control their own framework.
 - **Unit vs integration:** every test class is tagged `[UnitTest]` or
   `[IntegrationTest]` (a `Category` trait) and lives under a `Unit/` or
   `Integration/` folder with a matching namespace segment. CI runs them as

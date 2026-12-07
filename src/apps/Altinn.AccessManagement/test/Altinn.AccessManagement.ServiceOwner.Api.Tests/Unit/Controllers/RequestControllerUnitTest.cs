@@ -34,7 +34,6 @@ public class RequestControllerUnitTest
             entityService: null!,
             resourceService: null!,
             auditAccessor: auditAccessor,
-            resourceRegistryClient: null!,
             generalSettings: Options.Create(new GeneralSettings()));
     }
 
@@ -63,7 +62,15 @@ public class RequestControllerUnitTest
     {
         var caller = Guid.NewGuid();
         var request = MakeRequest(byId: caller, fromId: Guid.NewGuid(), status: RequestStatusV2.Draft);
-        var updated = new AccessRequest { Id = request.Id, Status = RequestStatusV2.Withdrawn };
+        var updated = new AccessRequest
+        {
+            Id = request.Id,
+            Type = request.Type,
+            Status = RequestStatusV2.Withdrawn,
+            From = request.From,
+            To = request.To,
+            By = request.By,
+        };
 
         var requestService = new Mock<IRequestService>(MockBehavior.Strict);
         requestService.Setup(s => s.GetRequest(request.Id, It.IsAny<CancellationToken>()))
@@ -85,7 +92,15 @@ public class RequestControllerUnitTest
     {
         var caller = Guid.NewGuid();
         var request = MakeRequest(byId: caller, fromId: Guid.NewGuid(), status: RequestStatusV2.Pending);
-        var updated = new AccessRequest { Id = request.Id, Status = RequestStatusV2.Withdrawn };
+        var updated = new AccessRequest
+        {
+            Id = request.Id,
+            Type = request.Type,
+            Status = RequestStatusV2.Withdrawn,
+            From = request.From,
+            To = request.To,
+            By = request.By,
+        };
 
         var requestService = new Mock<IRequestService>(MockBehavior.Strict);
         requestService.Setup(s => s.GetRequest(request.Id, It.IsAny<CancellationToken>()))
