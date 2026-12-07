@@ -1,17 +1,17 @@
 using System.Text.Json;
-using Altinn.AccessManagement.UI.Core.ClientInterfaces;
-using Altinn.AccessManagement.UI.Core.Configuration;
-using Altinn.AccessManagement.UI.Core.Enums;
-using Altinn.AccessManagement.UI.Core.Models.Common.Frontend;
-using Altinn.AccessManagement.UI.Core.Models.SystemUser;
-using Altinn.AccessManagement.UI.Core.Services;
+using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.Configuration;
+using Altinn.AMUI.Core.Enums;
+using Altinn.AMUI.Core.Models.Common.Frontend;
+using Altinn.AMUI.Core.Models.SystemUser;
+using Altinn.AMUI.Core.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using RegisterParty = Altinn.Register.Contracts.Party;
 
-namespace Altinn.AccessManagement.UI.Tests.Services
+namespace Altinn.AMUI.Tests.Services
 {
     /// <summary>
     /// Tests for <see cref="SystemUserRightsResolver"/>

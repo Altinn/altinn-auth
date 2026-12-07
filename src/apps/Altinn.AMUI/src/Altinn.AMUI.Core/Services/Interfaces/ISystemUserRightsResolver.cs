@@ -1,6 +1,6 @@
-using Altinn.AccessManagement.UI.Core.Models.Common.Frontend;
+using Altinn.AMUI.Core.Models.Common.Frontend;
 
-namespace Altinn.AccessManagement.UI.Core.Services.Interfaces
+namespace Altinn.AMUI.Core.Services.Interfaces
 {
     /// <summary>
     /// Resolves which system users have rights locked by the vendor
