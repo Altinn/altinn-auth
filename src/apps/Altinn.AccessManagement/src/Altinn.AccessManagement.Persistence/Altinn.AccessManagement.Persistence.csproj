@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
-        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors)</WarningsNotAsErrors>
         <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     </PropertyGroup>
 
