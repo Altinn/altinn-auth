@@ -137,17 +137,18 @@ export class EnduserConnection {
   /**
    * Delegerer enkelttjenesten `resource` fra `from` til `to`, med leserettigheter hvis ikke `action` er oppgitt.
    *
-   * @param action - Hvilken handling mottakeren skal få rettighet til (f.eks. 'Read', 'Write', 'Sign').
+   * @param action - Handlingen i tjenestens policy som mottakeren skal få rettighet til (f.eks. 'read', 'write', 'sign').
+   *   Vi matcher på handlingen og ikke på `right.name`, fordi navnet er en visningstekst som følger språket.
    */
   public async delegateSingleService(
     pid: string,
     from: string,
     to: string,
     resource: string,
-    action = 'Read',
+    action = 'read',
   ) {
     const { rights } = await this.getResourceDelegationcheck(pid, pid, resource);
-    const right = rights.find((element) => element.right.name === action);
+    const right = rights.find((element) => element.right.action?.value === action);
     if (!right) {
       throw new Error(`"${resource}" has no delegable right "${action}" for "${pid}".`);
     }
@@ -183,7 +184,9 @@ export class EnduserConnection {
 
   /** Hvilke rettigheter `party` har lov til å delegere for tjenesten `resource`. */
   public async getResourceDelegationcheck(pid: string, party: string, resource: string) {
-    return asUser<{ rights: { right: { name: string; key: string } }[] }>(
+    return asUser<{
+      rights: { right: { name: string; key: string; action?: { type: string; value: string } } }[];
+    }>(
       pid,
       'GET',
       platformUrl(`${ENDUSER}/connections/resources/delegationcheck`, {
