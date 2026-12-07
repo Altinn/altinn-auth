@@ -6,5 +6,6 @@
 
 .backButton {
   margin-bottom: var(--ds-spacing-2);
-  margin-top: -12px;
+  margin-top: -14px;
+  margin-left: -14px;
 }

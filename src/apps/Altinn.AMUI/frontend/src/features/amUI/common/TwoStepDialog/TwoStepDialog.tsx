@@ -98,6 +98,7 @@ export const TwoStepDialog = ({
             ref={backButtonRef}
             variant='tertiary'
             data-color='neutral'
+            data-size='md'
             onClick={onBack}
             className={classes.backButton}
           >
