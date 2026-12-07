@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿#nullable enable
+
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Altinn.AccessManagement.Api.Enduser;
@@ -161,7 +163,7 @@ internal static partial class AccessManagementHost
             .AddMeter(AuthorizedPartiesTelemetry.MeterName));
     }
 
-    private static (string AppSource, string MigrationSource, bool Valid) GetConnectionStrings(ConfigurationManager configuration)
+    private static (string? AppSource, string? MigrationSource, bool Valid) GetConnectionStrings(ConfigurationManager configuration)
     {
         var adminConnectionStringFmt = configuration.GetValue<string>("PostgreSQLSettings:AdminConnectionString");
         var connectionStringFmt = configuration.GetValue<string>("PostgreSQLSettings:ConnectionString");
@@ -301,12 +303,13 @@ internal static partial class AccessManagementHost
                 }
 
                 var chain = new List<string>();
+                Type? current = t;
                 do
                 {
-                    chain.Add(originalIdSelector(t));
-                    t = t.DeclaringType;
+                    chain.Add(originalIdSelector(current));
+                    current = current.DeclaringType;
                 }
-                while (t != null);
+                while (current != null);
                 chain.Reverse();
                 return string.Join(".", chain);
             };
@@ -343,10 +346,12 @@ internal static partial class AccessManagementHost
 
     private static void ConfigureAuthorization(this WebApplicationBuilder builder)
     {
-        PlatformSettings platformSettings = builder.Configuration.GetSection("PlatformSettings").Get<PlatformSettings>();
-        OidcProviderSettings oidcProviders = builder.Configuration.GetSection("OidcProviders").Get<OidcProviderSettings>();
+        PlatformSettings platformSettings = builder.Configuration.GetSection("PlatformSettings").Get<PlatformSettings>()
+            ?? throw new InvalidOperationException("PlatformSettings must be configured.");
+        OidcProviderSettings oidcProviders = builder.Configuration.GetSection("OidcProviders").Get<OidcProviderSettings>()
+            ?? throw new InvalidOperationException("OidcProviders must be configured.");
 
-        if (oidcProviders.TryGetValue("altinn", out OidcProvider altinnOidcProvder))
+        if (oidcProviders.TryGetValue("altinn", out OidcProvider? altinnOidcProvder))
         {
             builder.Services.AddAuthentication(JwtCookieDefaults.AuthenticationScheme)
             .AddJwtCookie(JwtCookieDefaults.AuthenticationScheme, options =>
@@ -490,6 +495,8 @@ internal static partial class AccessManagementHost
         var connectionStringFmt = builder.Configuration.GetValue<string>("PostgreSQLSettings:ConnectionString");
         var connectionStringPwd = builder.Configuration.GetValue<string>("PostgreSQLSettings:AuthorizationDbPwd");
 
+        ArgumentNullException.ThrowIfNull(adminConnectionStringFmt);
+        ArgumentNullException.ThrowIfNull(connectionStringFmt);
         var adminConnectionString = new NpgsqlConnectionStringBuilder(string.Format(adminConnectionStringFmt, adminConnectionStringPwd));
         var connectionString = new NpgsqlConnectionStringBuilder(string.Format(connectionStringFmt, connectionStringPwd))
         {
@@ -507,9 +514,9 @@ internal static partial class AccessManagementHost
         }
 
         builder.Configuration.AddInMemoryCollection([
-            KeyValuePair.Create($"ConnectionStrings:{serviceDescriptor.Name}_db", connectionString.ToString()),
-            KeyValuePair.Create($"ConnectionStrings:{serviceDescriptor.Name}_db_migrate", adminConnectionString.ToString()),
-            KeyValuePair.Create($"Altinn:Npgsql:{serviceDescriptor.Name}:Migrate:Enabled", runMigrations ? "true" : "false"),
+            new($"ConnectionStrings:{serviceDescriptor.Name}_db", connectionString.ToString()),
+            new($"ConnectionStrings:{serviceDescriptor.Name}_db_migrate", adminConnectionString.ToString()),
+            new($"Altinn:Npgsql:{serviceDescriptor.Name}:Migrate:Enabled", runMigrations ? "true" : "false"),
         ]);
     }
 
@@ -592,8 +599,8 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
                 baggageKeys.Add(b.Key);
                 sb.Append($";{b.Value}");
                 ++dbActivityCount;
-                var parts = b.Value.Split(':');
-                if (parts.Length == 2 && long.TryParse(parts[1], out var duration))
+                var parts = b.Value?.Split(':');
+                if (parts is { Length: 2 } && long.TryParse(parts[1], out var duration))
                 {
                     totalDbDuration += duration;
                 }
@@ -610,29 +617,34 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
                 activity.SetTag("db.stats", $"Count: {dbActivityCount}, tot dur: {totalDbDuration:N0}ms, avg dur: {totalDbDuration / dbActivityCount:N0}ms, hashes:duration: {sb.Remove(0, 1)}");
             }
 
-            LogClaims(httpContextAccessor, activity);
-        }
-    }
-
-    private static void LogClaims(IHttpContextAccessor httpContextAccessor, Activity activity)
-    {
-        foreach (var claim in httpContextAccessor.HttpContext.User.Claims)
-        {
-            switch (claim.Type)
+            if (httpContextAccessor.HttpContext is { } httpContext)
             {
-                case AltinnCoreClaimTypes.UserId:
-                case AltinnCoreClaimTypes.PartyID:
-                case AltinnCoreClaimTypes.PartyUuid:
-                case AltinnCoreClaimTypes.RepresentingPartyId:
-                case AltinnCoreClaimTypes.Org:
-                case AltinnCoreClaimTypes.OrgNumber:
-                    activity.SetTag(claim.Type, claim.Value);
-                    break;
-                case "authorization_details":
-                    SystemUserClaim claimValue = JsonSerializer.Deserialize<SystemUserClaim>(claim.Value);
-                    activity.SetTag("user.system.id", claimValue?.Systemuser_id[0] ?? null);
-                    activity.SetTag("user.system.owner.number", claimValue?.Systemuser_org.ID ?? null);
-                    break;
+                LogClaims(httpContext, activity);
+            }
+        }
+
+        static void LogClaims(HttpContext httpContext, Activity activity)
+        {
+            foreach (var claim in httpContext.User.Claims)
+            {
+                switch (claim.Type)
+                {
+                    case AltinnCoreClaimTypes.UserId:
+                    case AltinnCoreClaimTypes.PartyID:
+                    case AltinnCoreClaimTypes.PartyUuid:
+                    case AltinnCoreClaimTypes.RepresentingPartyId:
+                    case AltinnCoreClaimTypes.Org:
+                    case AltinnCoreClaimTypes.OrgNumber:
+                        // TODO: use conventional otel tag names
+                        activity.SetTag(claim.Type, claim.Value);
+                        break;
+
+                    case "authorization_details":
+                        SystemUserClaim? claimValue = JsonSerializer.Deserialize<SystemUserClaim>(claim.Value);
+                        activity.SetTag("user.system.id", claimValue?.Systemuser_id[0] ?? null);
+                        activity.SetTag("user.system.owner.number", claimValue?.Systemuser_org.ID ?? null);
+                        break;
+                }
             }
         }
     }
