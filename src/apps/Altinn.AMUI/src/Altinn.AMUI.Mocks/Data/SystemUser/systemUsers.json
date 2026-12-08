@@ -10,7 +10,6 @@
     "supplierOrgNo": "910493353",
     "externalRef": "",
     "userType": "standard",
-    "vendorLocked": true,
     "accessPackages": [
       {
         "urn": "urn:altinn:accesspackage:sjofart"

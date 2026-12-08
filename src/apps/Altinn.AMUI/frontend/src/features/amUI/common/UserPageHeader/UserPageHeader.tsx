@@ -5,6 +5,7 @@ import {
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
@@ -106,7 +107,7 @@ export const UserPageHeader = ({
         </DsParagraph>
       )}
       {displayRoles && <div className={classes.userRoles}>{<UserRoles />}</div>}
-      {user?.isRightsLocked && (
+      {isRightsLocked(user) && (
         <DsAlert
           className={classes.rights}
           data-color='info'
