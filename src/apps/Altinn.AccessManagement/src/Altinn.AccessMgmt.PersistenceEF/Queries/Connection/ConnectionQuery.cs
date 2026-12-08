@@ -17,7 +17,8 @@ namespace Altinn.AccessMgmt.PersistenceEF.Queries.Connection;
 /// Defaults to <c>false</c> (fully reversible) when not supplied.
 /// </param>
 /// <param name="excludeAltinn2Roles">
-/// Whether Altinn 2 roles (including rolemap-derived roles) should be excluded from all connection lookups.
+/// Whether Altinn 2 roles (including rolemap-derived roles) should be excluded from all connection lookups where the
+/// from-party is an organization. Altinn 2 roles on behalf of persons are kept.
 /// Resolved once at DI setup from the application lifecycle feature configuration rather than per request.
 /// Defaults to <c>false</c> when not supplied.
 /// </param>
@@ -70,7 +71,12 @@ public class ConnectionQuery(AppDbContext db, bool adosSubunitInheritanceEnabled
             return (false, null);
         }
 
-        var excludedRoleIds = excludeAltinn2Roles ? RoleConstants.Altinn2RoleIds.ToHashSet() : [];
+        // Altinn 2 roles are only excluded on behalf of organizations. The key role holder (a.ToId) in the key role
+        // lookup is always an organization, so its role is filtered whenever the toggle is on.
+        var keyRoleExcludedRoleIds = excludeAltinn2Roles ? RoleConstants.Altinn2RoleIds.ToHashSet() : [];
+        var excludedRoleIds = excludeAltinn2Roles && await ConnectionBaseQueryBuilder.IsOrganizationAsync(db, fromId, default)
+            ? keyRoleExcludedRoleIds
+            : [];
 
         if (reasons.Contains(ConnectionReason.Assignment))
         {
@@ -123,7 +129,7 @@ public class ConnectionQuery(AppDbContext db, bool adosSubunitInheritanceEnabled
                 kr.IsKeyRole == true &&
                 k.ToId == toId &&
                 !excludedRoleIds.Contains(a.RoleId) &&
-                !excludedRoleIds.Contains(k.RoleId) &&
+                !keyRoleExcludedRoleIds.Contains(k.RoleId) &&
                 (a.RoleId != RoleConstants.ParticipantSharedResponsibility.Id || a.From.VariantId != EntityVariantConstants.IKS.Id) &&
                 (k.RoleId != RoleConstants.ParticipantSharedResponsibility.Id || a.To.VariantId != EntityVariantConstants.IKS.Id)
             select 1;
@@ -162,7 +168,7 @@ public class ConnectionQuery(AppDbContext db, bool adosSubunitInheritanceEnabled
                         filter.IncludeSubConnections && !delayChildNesting,
                         !filter.IncludeSubConnections || !delayFromFilter,
                         ct)
-                : _baseQueryBuilder.ToOthers(db, filter);
+                : await _baseQueryBuilder.ToOthersAsync(db, filter, ct);
 
             var result = new List<ConnectionQueryExtendedRecord>();
             await foreach (var record in baseQuery.AsAsyncEnumerable().WithCancellation(ct))

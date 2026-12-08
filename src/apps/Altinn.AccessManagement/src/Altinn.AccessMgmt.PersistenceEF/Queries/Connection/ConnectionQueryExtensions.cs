@@ -1,4 +1,6 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
+﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Queries.Connection;
 
@@ -69,6 +71,25 @@ internal static class ConnectionQueryExtensions
         }
 
         return query.Where(t => !ids.Contains(t.RoleId));
+    }
+
+    /// <summary>
+    /// Excludes rows with an Altinn 2 role where the from-party is an organization. Altinn 2 roles on behalf of persons are kept.
+    /// The entity lookup only runs for rows that have an Altinn 2 role.
+    /// </summary>
+    internal static IQueryable<ConnectionQueryBaseRecord> ExcludeOrganizationAltinn2Roles(this IQueryable<ConnectionQueryBaseRecord> query, AppDbContext db, bool exclude)
+    {
+        if (!exclude)
+        {
+            return query;
+        }
+
+        var altinn2RoleIds = RoleConstants.Altinn2RoleIds.ToHashSet();
+        var organizationTypeId = EntityTypeConstants.Organization.Id;
+
+        return query.Where(t =>
+            !altinn2RoleIds.Contains(t.RoleId) ||
+            !db.Entities.Any(e => e.Id == t.FromId && e.TypeId == organizationTypeId));
     }
 
     internal static IQueryable<ConnectionQueryBaseRecord> RoleIdContains(this IQueryable<ConnectionQueryBaseRecord> query, HashSet<Guid>? ids)

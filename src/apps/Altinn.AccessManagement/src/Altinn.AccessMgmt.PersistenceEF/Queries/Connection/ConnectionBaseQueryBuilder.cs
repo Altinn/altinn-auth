@@ -33,7 +33,12 @@ internal class ConnectionBaseQueryBuilder
     /// <summary>
     /// Builds the common filter HashSets used by both query directions.
     /// </summary>
-    internal static (HashSet<Guid>? ViaSet, HashSet<Guid>? ViaRoleSet, HashSet<Guid>? RoleSet, HashSet<Guid> RoleSetExclude) BuildFilterSets(ConnectionQueryFilter filter)
+    /// <param name="filter">The connection query filter.</param>
+    /// <param name="excludeAltinn2RoleIds">
+    /// Whether all Altinn 2 roles should be added to the role exclusion set. Only valid when every from-party in the
+    /// result is known to be an organization; otherwise use <see cref="ConnectionQueryExtensions.ExcludeOrganizationAltinn2Roles"/>.
+    /// </param>
+    internal static (HashSet<Guid>? ViaSet, HashSet<Guid>? ViaRoleSet, HashSet<Guid>? RoleSet, HashSet<Guid> RoleSetExclude) BuildFilterSets(ConnectionQueryFilter filter, bool excludeAltinn2RoleIds)
     {
         var viaSet = filter.ViaIds?.Count > 0 ? new HashSet<Guid>(filter.ViaIds) : null;
         var viaRoleSet = filter.ViaRoleIds?.Count > 0 ? new HashSet<Guid>(filter.ViaRoleIds) : null;
@@ -45,13 +50,21 @@ internal class ConnectionBaseQueryBuilder
             roleSetExclude.Add(RoleConstants.AppControlledRightholder.Id); // App-controlled instance access should be excluded if not explicitly requested.
         }
 
-        if (filter.ExcludeAltinn2Roles)
+        if (excludeAltinn2RoleIds)
         {
             roleSetExclude.UnionWith(RoleConstants.Altinn2RoleIds);
         }
 
         return (viaSet, viaRoleSet, roleSet, roleSetExclude);
     }
+
+    /// <summary>
+    /// Returns whether the given party is an organization.
+    /// </summary>
+    internal static Task<bool> IsOrganizationAsync(AppDbContext db, Guid partyId, CancellationToken ct) =>
+        db.Entities
+            .AsNoTracking()
+            .AnyAsync(e => e.Id == partyId && e.TypeId == EntityTypeConstants.Organization.Id, ct);
 
     /// <summary>
     /// Builds the base query for connections from others to the to-party.
@@ -62,7 +75,9 @@ internal class ConnectionBaseQueryBuilder
         var toId = filter.ToIds.First();
         var fromSet = filter.FromIds?.Count > 0 ? new HashSet<Guid>(filter.FromIds) : null;
         var fromSetForDelegation = fromSet != null && filter.IncludeDelegation ? new HashSet<Guid>(fromSet) : [];
-        var (viaSet, viaRoleSet, roleSet, roleSetExclude) = BuildFilterSets(filter);
+
+        // The from-parties are mixed persons and organizations, so Altinn 2 roles are filtered per row instead of by role id alone.
+        var (viaSet, viaRoleSet, roleSet, roleSetExclude) = BuildFilterSets(filter, excludeAltinn2RoleIds: false);
 
         if (fromSet != null && filter.IncludeDelegation)
         {
@@ -233,12 +248,9 @@ internal class ConnectionBaseQueryBuilder
                     IsRoleMap = false,
                 });
 
-        // RoleMap is only relevant for Altinn 2 roles, so the lookup is skipped entirely when they are excluded.
-        var a1WithRoleMap = filter.ExcludeAltinn2Roles ? a1 : a1.Concat(rolemap);
-
         var a2 = filter.IncludeDelegation
-            ? a1WithRoleMap.Concat(delegations)
-            : a1WithRoleMap;
+            ? a1.Concat(rolemap).Concat(delegations)
+            : a1.Concat(rolemap);
 
         var fromChildren = !doChildNesting ? a2 :
         a2
@@ -298,10 +310,15 @@ internal class ConnectionBaseQueryBuilder
             .ViaIdContains(viaSet)
             .ViaRoleIdContains(viaRoleSet)
             .RoleIdContains(roleSet)
-            .RoleIdExcludes(roleSetExclude);
+            .RoleIdExcludes(roleSetExclude)
+            .ExcludeOrganizationAltinn2Roles(db, filter.ExcludeAltinn2Roles);
     }
 
-    internal IQueryable<ConnectionQueryBaseRecord> ToOthers(AppDbContext db, ConnectionQueryFilter filter)
+    /// <summary>
+    /// Builds the base query for connections from the from-party to others.
+    /// Asynchronous because excluding Altinn 2 roles needs the entity type of the from-party.
+    /// </summary>
+    internal async Task<IQueryable<ConnectionQueryBaseRecord>> ToOthersAsync(AppDbContext db, ConnectionQueryFilter filter, CancellationToken ct)
     {
         /* Scenario: Tilgangsstyrer i Bakerhansen Bergen BEDR (FromId) som er underenhet av Bakerhansen AS
 
@@ -326,7 +343,10 @@ internal class ConnectionBaseQueryBuilder
 
         var fromId = filter.FromIds.First();
         var toSet = filter.ToIds?.Count > 0 ? new HashSet<Guid>(filter.ToIds) : null;
-        var (viaSet, viaRoleSet, roleSet, roleSetExclude) = BuildFilterSets(filter);
+
+        // Every row has the same from-party (a subunit's main unit is also an organization), so one lookup decides for all rows.
+        var excludeAltinn2Roles = filter.ExcludeAltinn2Roles && await IsOrganizationAsync(db, fromId, ct);
+        var (viaSet, viaRoleSet, roleSet, roleSetExclude) = BuildFilterSets(filter, excludeAltinn2Roles);
 
         /*
         Direct Assignments
@@ -467,7 +487,7 @@ internal class ConnectionBaseQueryBuilder
                Reason = ConnectionReason.KeyRole
            };
 
-        var keyRoleAssignments = filter.ExcludeAltinn2Roles
+        var keyRoleAssignments = excludeAltinn2Roles
             ? keyRoleAssignmentsWithoutRoleMap
             : keyRoleAssignmentsWithoutRoleMap.Union(roleMapAssignmentsForKeyRoles);
 
@@ -475,7 +495,7 @@ internal class ConnectionBaseQueryBuilder
         Combine everything
         RoleMap is only relevant for Altinn 2 roles, so it is skipped entirely when they are excluded.
         */
-        IQueryable<ConnectionQueryBaseRecord> allCombined = filter.ExcludeAltinn2Roles
+        IQueryable<ConnectionQueryBaseRecord> allCombined = excludeAltinn2Roles
             ? allAssignments
             : allAssignments.Union(roleMapAssignments);
         if (filter.IncludeDelegation)

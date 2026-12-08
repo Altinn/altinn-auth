@@ -14,6 +14,10 @@ namespace Altinn.AccessMgmt.PersistenceEF.Queries;
 /// </summary>
 public static class ResourceDelegationCheckRoleQuery
 {
+    /// <summary>
+    /// Gets the roles <paramref name="toId"/> can delegate on behalf of <paramref name="fromId"/>.
+    /// When <paramref name="excludeAltinn2Roles"/> is set, Altinn 2 roles are excluded only if <paramref name="fromId"/> is an organization.
+    /// </summary>
     public static async Task<IReadOnlyList<RoleDelegationCheck>> GetRolesForResourceDelegationCheck(
         this AppDbContext dbContext,
         Guid fromId,
@@ -31,7 +35,8 @@ public static class ResourceDelegationCheckRoleQuery
                 new NpgsqlParameter("isMainAdmin", NpgsqlDbType.Boolean) { Value = toIsMainAdminForFrom },
                 new NpgsqlParameter("includeAdos", NpgsqlDbType.Boolean) { Value = includeAdosSubunitInheritance },
                 new NpgsqlParameter("excludeA2", NpgsqlDbType.Boolean) { Value = excludeAltinn2Roles },
-                new NpgsqlParameter("a2ProviderId", NpgsqlDbType.Uuid) { Value = ProviderConstants.Altinn2.Id }
+                new NpgsqlParameter("a2ProviderId", NpgsqlDbType.Uuid) { Value = ProviderConstants.Altinn2.Id },
+                new NpgsqlParameter("organizationTypeId", NpgsqlDbType.Uuid) { Value = EntityTypeConstants.Organization.Id }
             )
             .AsNoTracking()
             .ToListAsync(ct);
@@ -62,7 +67,14 @@ public static class ResourceDelegationCheckRoleQuery
     }
 
     private static readonly string QUERY = /* sql */ """
-        WITH mainUnit AS (  
+        WITH settings AS (
+            -- Altinn 2 roles are only excluded on behalf of organizations. Every row has @fromId or its main unit as from-party,
+            -- and a main unit is also an organization, so one lookup decides for the whole query.
+            SELECT @excludeA2 AND EXISTS (
+                SELECT 1 FROM dbo.entity e WHERE e.id = @fromId AND e.typeid = @organizationTypeId
+            ) AS excludea2
+        ),
+        mainUnit AS (  
             -- Get main unit of from-party if exists
             SELECT 
                 a.toid AS id,
@@ -85,7 +97,7 @@ public static class ResourceDelegationCheckRoleQuery
                 false AS isdelegable -- Roles does not have delegable property, only packages
             FROM dbo.role r
             WHERE r.isavailableforserviceowners = true      -- Unsure if this is sufficient filter for relevant roles
-                AND NOT (@excludeA2 AND r.providerid = @a2ProviderId)
+                AND NOT ((SELECT excludea2 FROM settings) AND r.providerid = @a2ProviderId)
         ),
         mainAdminRoles AS (
             -- Get all roles for main administrator
@@ -100,7 +112,7 @@ public static class ResourceDelegationCheckRoleQuery
                 JOIN dbo.role ar ON rm.hasroleid = ar.id
             WHERE ar.code = 'hovedadministrator'
                 AND @isMainAdmin = true
-                AND NOT (@excludeA2 AND r.providerid = @a2ProviderId)
+                AND NOT ((SELECT excludea2 FROM settings) AND r.providerid = @a2ProviderId)
         ),
         userRoles AS (
             -- Get direct assignment roles to user/party
