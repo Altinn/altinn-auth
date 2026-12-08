@@ -21,6 +21,15 @@ public static class AccessMgmtFeatureFlags
     public const string HostedServicesResourceRegistrySync = $"AccessMgmt.Core.HostedServices.ResourceRegistrySync";
 
     /// <summary>
+    /// Specifies if the resource registry sync should read resource metadata from the resource change feed
+    /// (<c>resource/changes</c>) before syncing subject relations from <c>resource/updated</c>. Subject relations
+    /// are then only linked to resources the change feed has synced, instead of fetching each resource again.
+    /// Requires <see cref="HostedServicesResourceRegistrySync"/>, and a resource registry where every page of the
+    /// change feed with items has a next link.
+    /// </summary>
+    public const string HostedServicesResourceRegistrySyncChangeFeed = $"AccessMgmt.Core.HostedServices.ResourceRegistrySync.ChangeFeed";
+
+    /// <summary>
     /// Represents the handler for proessing pending outbox messages.
     /// </summary>
     public const string HostedServicesOutboxHandler = $"AccessMgmt.Core.HostedServices.Outbox.Handler";
@@ -148,6 +157,13 @@ public static class AccessMgmtFeatureFlags
     public const string AdosSubunitInheritance = "AccessManagement.Subunit.AdosInheritance";
 
     /// <summary>
+    /// Excludes all Altinn 2 roles (roles provided by <c>ProviderConstants.Altinn2</c>) from connections,
+    /// authorized parties, the policy information point and resource delegation checks.
+    /// Read-side only; stored assignments are kept, so the behavior is fully reversible.
+    /// </summary>
+    public const string DisableAltinn2Roles = "AccessManagement.Roles.DisableAltinn2";
+
+    /// <summary>
     /// Enables the activity log endpoints under enduser/connections (assignment and
     /// delegation events).
     /// </summary>
@@ -159,8 +175,28 @@ public static class AccessMgmtFeatureFlags
     public const string EnableEnduserRequestActivityLogApi = "AccessManagement.Enduser.RequestActivityLogApi";
 
     /// <summary>
+    /// Enables the v2 request endpoints under enduser/request, where resource requests
+    /// can name the rights (right keys) being requested.
+    /// </summary>
+    public const string EnableEnduserRequestV2Api = "AccessManagement.Enduser.RequestV2Api";
+
+    /// <summary>
     /// Enables the activity log endpoints under enduser/maskinporten (Maskinporten schema
     /// delegation events — the Supplier-role slice of the log).
     /// </summary>
     public const string EnableEnduserMaskinportenActivityLogApi = "AccessManagement.Enduser.MaskinportenActivityLogApi";
+
+    /// <summary>
+    /// Includes who last changed each access and when (<c>auditInfo</c> on permissions) in the
+    /// enduser connections endpoints for access packages, resources and instances. Reading the audit columns turns
+    /// index-only scans into index scans with heap lookups, so turning the flag off removes that extra load at runtime;
+    /// <c>auditInfo</c> is then <c>null</c>.
+    /// </summary>
+    public const string EnableEnduserConnectionsChangeInfo = "AccessManagement.Enduser.ConnectionsChangeInfo";
+
+    /// <summary>
+    /// Checks the scope in a service owner's lookup on <c>maskinporten/delegations</c> against the prefixes
+    /// the organization owns in Samarbeidsportalen, instead of the <c>consumer_prefix</c> claims in the token.
+    /// </summary>
+    public const string MaskinportenValidateScopePrefixWithApi = "AccessManagement.Maskinporten.ValidateScopePrefixWithApi";
 }

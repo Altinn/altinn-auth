@@ -1,4 +1,6 @@
-﻿using System.Text;
+﻿#nullable enable
+
+using System.Text;
 using Altinn.Authorization.Integration.Platform;
 
 namespace Altinn.Authorization.Integration.Tests.Unit;

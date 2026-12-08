@@ -2,7 +2,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text.Json;
-using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Models.Consent;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.PersistenceEF.Audit;
@@ -10,6 +9,7 @@ using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Models.Claims;
+using Altinn.Authorization.Xacml.Constants;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,7 @@ public class AuditMiddleware : IMiddleware
         {
             if (endpoint.Metadata.GetMetadata<AuditJWTClaimToDbAttribute>() is var jwtClaimToDb && jwtClaimToDb != null)
             {
-                Claim claim = context.User?.Claims?
+                Claim? claim = context.User?.Claims?
                     .FirstOrDefault(c => c.Type.Equals(jwtClaimToDb.Claim, StringComparison.OrdinalIgnoreCase));
 
                 if (claim == null && jwtClaimToDb.AllowSystemUser)
@@ -51,7 +51,7 @@ public class AuditMiddleware : IMiddleware
             }
             else if (endpoint.Metadata.GetMetadata<AuditServiceOwnerConsumerAttribute>() is var serviceOwnerConsumer && serviceOwnerConsumer is { })
             {
-                ConsentPartyUrn party = OrgUtil.GetAuthenticatedParty(context.User);
+                ConsentPartyUrn? party = OrgUtil.GetAuthenticatedParty(context.User);
                 if (party is not null)
                 {
                     var db = context.RequestServices.GetRequiredService<AppDbContext>();
@@ -85,10 +85,10 @@ public class AuditMiddleware : IMiddleware
 
     private static string AppAndTraceId(HttpContext context)
     {
-        string appid = null;
+        string? appid = null;
         try
         {
-            string token = context.Request.Headers["PlatformAccessToken"];
+            string? token = context.Request.Headers["PlatformAccessToken"];
             if (!string.IsNullOrEmpty(token))
             {
                 var handler = new JwtSecurityTokenHandler();
@@ -115,7 +115,7 @@ public class AuditMiddleware : IMiddleware
         return TraceId(context);
     }
 
-    private static async Task<Entity> GetEntityFromConsumerClaim(AppDbContext db, HttpContext context, ConsentPartyUrn party)
+    private static async Task<Entity?> GetEntityFromConsumerClaim(AppDbContext db, HttpContext context, ConsentPartyUrn party)
     {
         if (party.IsOrganizationId(out var organizationIdentifier))
         {
@@ -135,7 +135,7 @@ public class AuditMiddleware : IMiddleware
         if (authorizationDetails != null)
         {
             JsonSerializerOptions jsonOptions = new(JsonSerializerDefaults.Web);
-            SystemUserClaim systemUserClaimCore = JsonSerializer.Deserialize<SystemUserClaim>(authorizationDetails.Value, jsonOptions);
+            SystemUserClaim? systemUserClaimCore = JsonSerializer.Deserialize<SystemUserClaim>(authorizationDetails.Value, jsonOptions);
 
             if (systemUserClaimCore?.Systemuser_id != null && systemUserClaimCore.Systemuser_id.Count > 0)
             {

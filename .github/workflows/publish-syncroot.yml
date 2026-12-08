@@ -11,6 +11,9 @@ on:
         options:
           - Altinn.AccessManagement
           - Altinn.Authorization
+          - Altinn.Authentication
+          - Altinn.ResourceRegistry
+          - RepoCtl.Daemon
 
       environment:
         description: "Environment"

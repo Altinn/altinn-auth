@@ -1,12 +1,13 @@
-﻿using Altinn.Authorization.ProblemDetails;
+﻿using Altinn.Authorization.Integration.Samarbeidsportalen;
+using Altinn.Authorization.ProblemDetails;
 using Altinn.Authorization.ServiceDefaults;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Events.Formatters;
 using Altinn.ResourceRegistry.Core.Constants;
 using Altinn.ResourceRegistry.Core.Errors;
 using Altinn.ResourceRegistry.Core.Extensions;
 using Altinn.ResourceRegistry.Core.Helpers;
 using Altinn.ResourceRegistry.Core.Models;
-using Altinn.ResourceRegistry.Core.ScopePrefixes;
 using Altinn.ResourceRegistry.Core.ServiceOwners;
 using Altinn.ResourceRegistry.Core.Services.Interfaces;
 using Altinn.ResourceRegistry.Extensions;
@@ -148,6 +149,8 @@ namespace Altinn.ResourceRegistry.Controllers
                 return ValidationProblem(ModelState);
             }
 
+            TrimOrganizationNumber(serviceResource);
+
             // Validate Resource
             if (!ServiceResourceHelper.ValidateResource(serviceResource, await GetServiceOwnerOrgCode(serviceResource, cancellationToken), true, out Dictionary<string, List<string>> message))
             {
@@ -232,6 +235,8 @@ namespace Altinn.ResourceRegistry.Controllers
                 return ValidationProblem(ModelState);
             }
 
+            TrimOrganizationNumber(serviceResource);
+
             // Validate Resource
             if (!ServiceResourceHelper.ValidateResource(serviceResource, await GetServiceOwnerOrgCode(serviceResource, cancellationToken), false, out Dictionary<string, List<string>> message))
             {
@@ -258,7 +263,12 @@ namespace Altinn.ResourceRegistry.Controllers
 
             try
             {
-                await _resourceRegistry.UpdateResource(serviceResource, cancellationToken);
+                // Null when the resource was deleted after it was read above.
+                if (await _resourceRegistry.UpdateResource(serviceResource, cancellationToken) is null)
+                {
+                    return NotFound();
+                }
+
                 return Ok();
             }
             catch (Exception e)
@@ -698,9 +708,21 @@ namespace Altinn.ResourceRegistry.Controllers
                 return null;
             }
 
-            var org = Core.Register.OrganizationNumber.Parse(serviceResource.HasCompetentAuthority.Organization);
+            if (!Core.Register.OrganizationNumber.TryParse(serviceResource.HasCompetentAuthority.Organization, null, out var org))
+            {
+                return null;
+            }
+
             ServiceOwnerLookup serviceOwners = await _serviceOwnerService.GetServiceOwners(cancellationToken);
             return serviceOwners.TryFind(org, out var owners) && owners.Length > 0 ? owners[0].OrgCode : null;
+        }
+
+        private static void TrimOrganizationNumber(ServiceResource serviceResource)
+        {
+            if (serviceResource.HasCompetentAuthority is { Organization: not null } competentAuthority)
+            {
+                competentAuthority.Organization = competentAuthority.Organization.Trim();
+            }
         }
     }
 

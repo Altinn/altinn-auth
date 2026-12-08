@@ -1,4 +1,7 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Utils;
+﻿using System.Security.Cryptography;
+using System.Text;
+using Altinn.AccessMgmt.PersistenceEF.Models;
+using Altinn.AccessMgmt.PersistenceEF.Utils;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 
@@ -12,7 +15,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 /// <list type="bullet">
 /// <item>Numeric literals map to the API contract enums and must stay in sync:
 /// type 1=Assignment 2=Delegation 3=Request; subtype 1=Package 2=Resource 3=Instance;
-/// trigger 1=Created 2=Updated 3=Deleted; status = <c>RequestStatus</c>.</item>
+/// trigger 1=Created 2=Updated 3=Deleted 4=RightsChanged; status = <c>RequestStatusV2</c>.</item>
 /// <item>Insert triggers read attribution from the <c>audit_*</c> columns stamped by the audit
 /// BEFORE-trigger; update triggers read the <c>app.*</c> GUCs directly (raw-SQL writers do not
 /// refresh the audit columns on UPDATE); delete triggers read the <c>session_audit_context</c>
@@ -22,6 +25,13 @@ namespace Altinn.AccessMgmt.PersistenceEF.Extensions;
 /// before any of these triggers fire.</item>
 /// <item>Every function no-ops until <c>dbo.activitylog</c> exists, so replaying old migrations
 /// on a fresh database cannot fail on data operations that run before the activity log migration.</item>
+/// <item>The scripts are not versioned: every migration that touches a table emits the current
+/// text, including the original activity log migration, which runs before later columns exist when
+/// a fresh database is built. A column added after that migration must be read through
+/// <c>to_jsonb(OLD)</c>/<c>to_jsonb(NEW)</c>, never as <c>OLD.column</c>/<c>NEW.column</c>, so the
+/// function also works before the column exists and after a rollback past it.</item>
+/// <item>An update function logs only when one of the columns given to <c>LogWhenChanged</c> has
+/// changed. The triggers themselves have no condition.</item>
 /// </list>
 /// </remarks>
 public static class ActivityLogTriggerScripts
@@ -42,6 +52,20 @@ public static class ActivityLogTriggerScripts
     }
 
     /// <summary>
+    /// Identifies the current text of a table's trigger scripts. <see cref="ActivityLogExtensions.EnableActivityLog"/>
+    /// stores it on the entity, so any edit to the scripts changes the model and the next migration
+    /// re-emits them for that table.
+    /// </summary>
+    public static string ScriptVersion(string schema, string table)
+    {
+        // The scripts are raw string literals, so their line endings follow the checkout.
+        // Normalised here, or a Windows checkout and CI would disagree on the model.
+        var text = string.Join('\n', ForTable(schema, table)).ReplaceLineEndings("\n");
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..16];
+    }
+
+    /// <summary>
     /// The tables that have registered trigger scripts.
     /// </summary>
     public static IReadOnlyCollection<string> Tables => Scripts.Keys;
@@ -53,12 +77,50 @@ public static class ActivityLogTriggerScripts
     // history row for the parent and log NULL parties. Deferral moves the lookup past that
     // window; the session_audit_context temp table (ON COMMIT DROP) is still alive when
     // deferred triggers fire.
-    private static string CreateTrigger(string table, string op, string? when = null) => $"""
+    //
+    // A trigger is created only if it does not exist and is never replaced, so its definition must
+    // not change: it has no WHEN condition and names no columns. Which updates are logged is decided
+    // by the function, which is replaced every time the scripts are emitted.
+    private static string CreateTrigger(string table, string op) => $"""
         DO $$ BEGIN IF NOT EXISTS (SELECT * FROM pg_trigger t WHERE t.tgname ILIKE 'activitylog_{table}_{op}_trg' AND t.tgrelid = to_regclass('dbo.{table}')) THEN
         CREATE {(op == "delete" ? "CONSTRAINT " : string.Empty)}TRIGGER activitylog_{table}_{op}_trg AFTER {op.ToUpperInvariant()} ON dbo.{table}
-        {(op == "delete" ? "DEFERRABLE INITIALLY DEFERRED " : string.Empty)}FOR EACH ROW {(when is null ? string.Empty : when + " ")}EXECUTE FUNCTION dbo.activitylog_{table}_{op}_fn();
+        {(op == "delete" ? "DEFERRABLE INITIALLY DEFERRED " : string.Empty)}FOR EACH ROW EXECUTE FUNCTION dbo.activitylog_{table}_{op}_fn();
         END IF; END $$;
         """;
+
+    // Stands in an update function for the statement LogWhenChanged generates.
+    internal const string ChangeGuardPlaceholder = "%RETURN_UNLESS_CHANGED%";
+
+    /// <summary>
+    /// Completes an update function so that it logs only when at least one of the given properties
+    /// has changed, and returns before doing anything else when none has.
+    /// </summary>
+    /// <remarks>
+    /// Pass the properties with <c>nameof</c>; the column is the property name in lower case, as
+    /// <c>UseLowerCaseNamingConvention</c> names it. The comparison reads the row through
+    /// <c>to_jsonb</c>, so a column added after the activity log can be listed like any other. What
+    /// is written for each kind of change is still decided by the function body.
+    /// </remarks>
+    private static string LogWhenChanged(string function, params string[] properties)
+    {
+        if (properties.Length == 0 || !function.Contains(ChangeGuardPlaceholder, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"LogWhenChanged needs at least one property and a function that contains {ChangeGuardPlaceholder}.");
+        }
+
+        var unchanged = properties
+            .Select(property => property.ToLowerInvariant())
+            .Select(column => $"v_old->'{column}' IS NOT DISTINCT FROM v_new->'{column}'");
+
+        // The row is converted once, in a block of its own: converting it for every column costs
+        // about three times as much with two columns.
+        var guard =
+            "DECLARE v_old jsonb := to_jsonb(OLD); v_new jsonb := to_jsonb(NEW); " +
+            $"BEGIN IF {string.Join(" AND ", unchanged)} THEN RETURN NULL; END IF; END;";
+
+        return function.Replace(ChangeGuardPlaceholder, guard, StringComparison.Ordinal);
+    }
 
     private static readonly Dictionary<string, IReadOnlyList<string>> Scripts = new(StringComparer.Ordinal)
     {
@@ -87,8 +149,8 @@ public static class ActivityLogTriggerScripts
         [
             AssignmentInstanceInsertFn,
             CreateTrigger("assignmentinstance", "insert"),
-            AssignmentInstanceUpdateFn,
-            CreateTrigger("assignmentinstance", "update", "WHEN (OLD.assignmentid IS DISTINCT FROM NEW.assignmentid)"),
+            LogWhenChanged(AssignmentInstanceUpdateFn, nameof(AssignmentInstance.AssignmentId)),
+            CreateTrigger("assignmentinstance", "update"),
             AssignmentInstanceDeleteFn,
             CreateTrigger("assignmentinstance", "delete"),
         ],
@@ -124,8 +186,8 @@ public static class ActivityLogTriggerScripts
         [
             RequestAssignmentPackageInsertFn,
             CreateTrigger("requestassignmentpackage", "insert"),
-            RequestAssignmentPackageUpdateFn,
-            CreateTrigger("requestassignmentpackage", "update", "WHEN (OLD.status IS DISTINCT FROM NEW.status)"),
+            LogWhenChanged(RequestAssignmentPackageUpdateFn, nameof(RequestAssignmentPackage.Status)),
+            CreateTrigger("requestassignmentpackage", "update"),
             RequestAssignmentPackageDeleteFn,
             CreateTrigger("requestassignmentpackage", "delete"),
         ],
@@ -133,8 +195,11 @@ public static class ActivityLogTriggerScripts
         [
             RequestAssignmentResourceInsertFn,
             CreateTrigger("requestassignmentresource", "insert"),
-            RequestAssignmentResourceUpdateFn,
-            CreateTrigger("requestassignmentresource", "update", "WHEN (OLD.status IS DISTINCT FROM NEW.status)"),
+            LogWhenChanged(
+                RequestAssignmentResourceUpdateFn,
+                nameof(RequestAssignmentResource.Status),
+                nameof(RequestAssignmentResource.RequestedRightKeys)),
+            CreateTrigger("requestassignmentresource", "update"),
             RequestAssignmentResourceDeleteFn,
             CreateTrigger("requestassignmentresource", "delete"),
         ],
@@ -345,6 +410,7 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
+        %RETURN_UNLESS_CHANGED%
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -711,6 +777,7 @@ public static class ActivityLogTriggerScripts
         v_from RECORD;
         v_to RECORD;
         BEGIN
+        %RETURN_UNLESS_CHANGED%
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -805,7 +872,16 @@ public static class ActivityLogTriggerScripts
         v_ra RECORD;
         v_from RECORD;
         v_to RECORD;
+        v_status_changed boolean;
         BEGIN
+        %RETURN_UNLESS_CHANGED%
+        -- A status change is logged as Updated (2), as before; a change of only the requested
+        -- right keys is logged as RightsChanged (4) with both key lists in details.
+        -- The keys are read through to_jsonb(OLD/NEW), since PostgreSQL resolves every
+        -- OLD/NEW field in a statement, even in a CASE branch that is not taken, and
+        -- requestedrightkeys does not exist on older schemas.
+        -- Both key lists are always written: null keys mean the whole resource, so a JSON null is kept.
+        v_status_changed := OLD.status IS DISTINCT FROM NEW.status;
         IF to_regclass('dbo.activitylog') IS NULL THEN RETURN NULL; END IF;
         SELECT current_setting('app.changed_by', false) INTO v_by;
         SELECT current_setting('app.changed_by_system', false) INTO v_bysystem;
@@ -818,12 +894,16 @@ public static class ActivityLogTriggerScripts
         fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
         resourceid, resourcename, itemid, parentid, details
         ) VALUES (
-        3, 2, 2, NEW.status, now(),
+        3, 2, CASE WHEN v_status_changed THEN 2 ELSE 4 END, NEW.status, now(),
         v_by, dbo.activitylog_entity_name(v_by), v_bysystem, v_operation,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
         v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
         NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.id, NEW.assignmentid,
-        NULLIF(jsonb_strip_nulls(jsonb_build_object('previousStatus', OLD.status, 'action', NEW.action, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
+        CASE WHEN v_status_changed
+        THEN NULLIF(jsonb_strip_nulls(jsonb_build_object('previousStatus', OLD.status, 'action', NEW.action, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
+        ELSE jsonb_build_object('previousRequestedRightKeys', to_jsonb(OLD)->'requestedrightkeys', 'requestedRightKeys', to_jsonb(NEW)->'requestedrightkeys')
+        || jsonb_strip_nulls(jsonb_build_object('action', NEW.action, 'requestedById', v_ra.o_byid))
+        END
         );
         RETURN NULL;
         END;

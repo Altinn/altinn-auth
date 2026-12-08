@@ -97,13 +97,13 @@ public interface IAuthorizedPartyRepoServiceEf
     /// Get all connections the to party has any access to in one query.
     /// </summary>
     /// <returns>List of connection records matching the provided filters</returns>
-    Task<List<ConnectionQueryExtendedRecord>> GetConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters filters = null, bool enrichEntities = false, CancellationToken ct = default);
+    Task<List<ConnectionQueryExtendedRecord>> GetConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters? filters = null, bool enrichEntities = false, CancellationToken ct = default);
 
     /// <summary>
     /// Get list of packages the to party has access to, on behalf of the from party
     /// </summary>
     /// <returns>Enumerable of package permissions</returns>
-    Task<List<ConnectionQueryExtendedRecord>> GetPipConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters filters = null, CancellationToken ct = default);
+    Task<List<ConnectionQueryExtendedRecord>> GetPipConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters? filters = null, CancellationToken ct = default);
 
     /// <summary>
     /// Gets the ids of the given client delegations that were received through the given via-party.

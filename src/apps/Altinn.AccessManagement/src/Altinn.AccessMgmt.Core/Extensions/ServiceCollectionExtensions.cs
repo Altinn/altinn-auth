@@ -49,7 +49,7 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
-    public static IServiceCollection AddAccessMgmtCore(this IServiceCollection services, IConfiguration configuration, Action<CoreAppsettings> configureAppsettings = null)
+    public static IServiceCollection AddAccessMgmtCore(this IServiceCollection services, IConfiguration configuration, Action<CoreAppsettings> configureAppsettings)
     {
         services.AddCoreOtel();
         services.AddSingleton<AppLifecycleFeatures>();
@@ -60,7 +60,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IIngestService, IngestService>();
         services.AddScoped(sp => new ConnectionQuery(
             sp.GetRequiredService<AppDbContext>(),
-            sp.GetRequiredService<AppLifecycleFeatures>().AdosSubunitInheritance));
+            sp.GetRequiredService<AppLifecycleFeatures>().AdosSubunitInheritance,
+            sp.GetRequiredService<AppLifecycleFeatures>().DisableAltinn2Roles));
         services.AddScoped<IConnectionService, ConnectionService>();
         services.AddScoped<IBankruptcyEstateDelegationService, BankruptcyEstateDelegationService>();
         services.AddScoped<IMaskinportenSupplierService, MaskinportenSupplierService>();

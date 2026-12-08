@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+      <Nullable>disable</Nullable>
+      <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
     <!-- Clear the singular TargetFramework inherited from src/Directory.Build.props so
          dotnet test routes to the Microsoft Testing Platform (required for xUnit v3). -->
     <TargetFramework></TargetFramework>

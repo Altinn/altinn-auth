@@ -9,13 +9,13 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class RoleValidation
 {
-    internal static RuleExpression RoleExists(Role party, string paramName) => () =>
+    internal static RuleExpression RoleExists(Role? party, string paramName) => () =>
     {
         if (party is { })
         {
             return null;
         }
 
-        return (ref ValidationErrorBuilder errors) => errors.Add(ValidationErrors.RoleNotExists, $"QUERY/{paramName}");
+        return (ref ValidationProblemBuilder errors) => errors.Add(ValidationErrors.RoleNotExists, $"QUERY/{paramName}");
     };
 }

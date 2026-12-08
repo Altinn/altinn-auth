@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
+    <PropertyGroup>
+        <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
+    </PropertyGroup>
+
 	<ItemGroup>
 		<InternalsVisibleTo Include="Altinn.AccessManagement.Enduser.Api.Tests" />
 	</ItemGroup>

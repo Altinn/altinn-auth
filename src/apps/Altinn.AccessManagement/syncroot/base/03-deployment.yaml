@@ -1,14 +1,19 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: access-management-deploy
+  name: deploy
 spec:
   interval: 60m
+  timeout: 10m
+  # Health-check all reconciled resources before reporting success, so deployment
+  # callbacks reflect readiness of the whole bundle rather than manifest application.
+  # Resources that do not become healthy within the timeout fail reconciliation.
+  wait: true
   path: ./fake
-  prune: true
+  prune: false
   targetNamespace: product-access-management
   sourceRef:
     kind: OCIRepository
     name: manifests
   dependsOn:
-    - name: 'access-management-pre-deploy'
+    - name: 'pre-deploy'
