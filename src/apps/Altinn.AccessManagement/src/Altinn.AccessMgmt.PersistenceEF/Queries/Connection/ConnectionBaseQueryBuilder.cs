@@ -191,8 +191,13 @@ internal class ConnectionBaseQueryBuilder
             ? direct.Concat(keyrole)
             : direct;
 
+        // With Altinn 2 roles excluded, only rolemap rows from persons can survive, and PRIV is the only rolemap source role
+        // given by a person (every other source role is given by an organization). Restricting the join here avoids building
+        // rolemap rows that ExcludeOrganizationAltinn2Roles would discard. This also drops MainAdministrator -> ManagingDirector,
+        // as before the Altinn 2 filter was limited to organizations.
         var rolemap =
             a1
+                .WhereIf(filter.ExcludeAltinn2Roles, dkr => dkr.RoleId == RoleConstants.PrivatePerson.Id)
                 .Join(
                     db.RoleMaps,
                     dkr => dkr.RoleId,
@@ -248,9 +253,12 @@ internal class ConnectionBaseQueryBuilder
                     IsRoleMap = false,
                 });
 
-        var a2 = filter.IncludeDelegation
+        // Altinn 2 roles are filtered here, while FromId is still the party that granted the role. Subunit and innehaver rows
+        // below replace FromId with the subunit or the innehaver person, and inherit the result from these rows.
+        var a2 = (filter.IncludeDelegation
             ? a1.Concat(rolemap).Concat(delegations)
-            : a1.Concat(rolemap);
+            : a1.Concat(rolemap))
+            .ExcludeOrganizationAltinn2Roles(db, filter.ExcludeAltinn2Roles);
 
         var fromChildren = !doChildNesting ? a2 :
         a2
@@ -310,8 +318,7 @@ internal class ConnectionBaseQueryBuilder
             .ViaIdContains(viaSet)
             .ViaRoleIdContains(viaRoleSet)
             .RoleIdContains(roleSet)
-            .RoleIdExcludes(roleSetExclude)
-            .ExcludeOrganizationAltinn2Roles(db, filter.ExcludeAltinn2Roles);
+            .RoleIdExcludes(roleSetExclude);
     }
 
     /// <summary>
