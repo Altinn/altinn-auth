@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
 using Altinn.Authorization.ServiceDefaults;
 using Altinn.Platform.Authentication;
 using Microsoft.AspNetCore.Builder;
@@ -90,18 +91,29 @@ public partial class Program
               Forwarded-Host: {XForwardedHost}
               Client-IP: {ClientIp}
               Host: {Host}
+              Known-Networks: {KnownNetworks}
+              Known-Proxies: {KnownProxies}
             """)]
-        private static partial void DebugForwardedHeaders(ILogger logger, string stage, string? xForwardedFor, string? xForwardedHost, string clientIp, string host);
+        private static partial void DebugForwardedHeaders(ILogger logger, string stage, string? xForwardedFor, string? xForwardedHost, string clientIp, string host, string knownNetworks, string knownProxies);
 
         public static void DebugForwardedHeaders(ILogger logger, string stage, HttpRequest request)
         {
+            var options = request.HttpContext.RequestServices.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+
             DebugForwardedHeaders(
                 logger,
                 stage,
                 string.Join(", ", request.Headers["X-Forwarded-For"].AsEnumerable()),
                 request.Headers["X-Forwarded-Host"].FirstOrDefault(),
-                request.HttpContext.Connection.RemoteIpAddress?.ToString() ?? "<null>",
-                request.Host.Value ?? "<null>");
+                FormatAddress(request.HttpContext.Connection.RemoteIpAddress),
+                request.Host.Value ?? "<null>",
+                options.KnownIPNetworks.Count == 0 ? "<none>" : string.Join(", ", options.KnownIPNetworks.Select(static network => $"{network.BaseAddress}/{network.PrefixLength}")),
+                options.KnownProxies.Count == 0 ? "<none>" : string.Join(", ", options.KnownProxies.Select(static proxy => FormatAddress(proxy))));
+        }
+
+        private static string FormatAddress(IPAddress? address)
+        {
+            return (address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4() : address)?.ToString() ?? "<null>";
         }
     }
 }

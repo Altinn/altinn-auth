@@ -1,4 +1,6 @@
-﻿using System.Security.Claims;
+﻿#nullable enable
+
+using System.Security.Claims;
 
 namespace Altinn.AccessManagement.Api.Internal.Utils
 {

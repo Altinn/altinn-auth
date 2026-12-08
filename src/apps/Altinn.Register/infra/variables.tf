@@ -58,6 +58,11 @@ variable "db_storage_tier" {
   default = "P10"
 }
 
+variable "db_postgres_version" {
+  type    = string
+  default = "16"
+}
+
 variable "use_pgbouncer" {
   type    = bool
   default = false

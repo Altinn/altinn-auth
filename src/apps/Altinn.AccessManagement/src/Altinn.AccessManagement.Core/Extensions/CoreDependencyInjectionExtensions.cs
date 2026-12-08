@@ -1,10 +1,8 @@
 ﻿using Altinn.AccessManagement.Core.Asserters;
 using Altinn.AccessManagement.Core.Models;
-using Altinn.AccessManagement.Core.Resolvers;
 using Altinn.AccessManagement.Core.Services;
 using Altinn.AccessManagement.Core.Services.Implementation;
 using Altinn.AccessManagement.Core.Services.Interfaces;
-using Altinn.AccessManagement.Resolvers;
 using Altinn.Common.AccessTokenClient.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,16 +22,6 @@ public static class CoreDependencyInjectionExtensions
     {
         builder.Services.AddTransient<IDelegationRequests, DelegationRequestService>();
         builder.Services.AddTransient<IAssert<AttributeMatch>, Asserter<AttributeMatch>>();
-        builder.Services.AddTransient<IAttributeResolver, UrnResolver>();
-
-        builder.Services.AddTransient<UrnResolver>();
-        builder.Services.AddTransient<AltinnEnterpriseUserResolver>();
-        builder.Services.AddTransient<AltinnResolver>();
-        builder.Services.AddTransient<AltinnResourceResolver>();
-        builder.Services.AddTransient<AltinnOrganizationResolver>();
-        builder.Services.AddTransient<AltinnPersonResolver>();
-        builder.Services.AddTransient<PartyAttributeResolver>();
-        builder.Services.AddTransient<UserAttributeResolver>();
         builder.Services.AddTransient<IConsent, ConsentService>();
         builder.Services.AddTransient<IIdPortenAuthorizationService, IdPortenAuthorizationService>();
         builder.Services.AddTransient<IAMPartyService, AMPartyService>();

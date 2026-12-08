@@ -82,6 +82,12 @@ internal partial class AccessListsRepository
             return result;
         }
 
+        /// <summary>
+        /// Creates a <see cref="ScopedRepository"/> that takes part in a transaction owned by the caller.
+        /// </summary>
+        public static ScopedRepository Enlist(AccessListsRepository repo, NpgsqlConnection conn, NpgsqlTransaction tx)
+            => new(repo, conn, tx);
+
         private readonly ILogger _logger;
         private readonly NpgsqlConnection _conn;
         private readonly NpgsqlTransaction _tx;
@@ -257,6 +263,49 @@ internal partial class AccessListsRepository
             }
 
             return accessLists;
+        }
+
+        public async Task RemoveResourceConnections(string resourceIdentifier, CancellationToken cancellationToken)
+        {
+            // Lock the connected lists before loading them, in a fixed order so two removals cannot
+            // deadlock. Every change to a list updates its state row, so nothing can change a locked
+            // list before this transaction ends, and the load below sees its latest version.
+            const string QUERY = /*strpsql*/"""
+                SELECT a.aggregate_id
+                FROM resourceregistry.access_list_state AS a
+                WHERE EXISTS (
+                    SELECT 1
+                    FROM resourceregistry.access_list_resource_connections_state AS c
+                    WHERE c.aggregate_id = a.aggregate_id
+                    AND c.resource_identifier = @resource_identifier)
+                ORDER BY a.aggregate_id
+                FOR UPDATE OF a;
+                """;
+
+            List<Guid> accessListIds;
+            {
+                await using var cmd = _conn.CreateCommand(QUERY);
+                cmd.Parameters.AddWithValue("resource_identifier", NpgsqlDbType.Text, resourceIdentifier);
+                await cmd.PrepareAsync(cancellationToken);
+                accessListIds = await cmd.ExecuteEnumerableAsync(cancellationToken)
+                    .Select(reader => reader.GetGuid(0))
+                    .ToListAsync(cancellationToken);
+            }
+
+            foreach (var accessListId in accessListIds)
+            {
+                // The connection may have been removed while this transaction waited for the lock.
+                var aggregate = await Load(new(accessListId), cancellationToken);
+                if (aggregate is null || !((IAccessListAggregate)aggregate).TryGetResourceConnections(resourceIdentifier, out _))
+                {
+                    continue;
+                }
+
+                // Go through the aggregate, so the removal is recorded as an event and bumps the list
+                // version like any other connection change.
+                aggregate.RemoveResourceConnection(resourceIdentifier);
+                await ApplyChanges(aggregate, cancellationToken);
+            }
         }
 
         public async Task<IReadOnlyList<AccessListInfo>> GetAccessListByMember(Guid memberParty, CancellationToken cancellationToken)

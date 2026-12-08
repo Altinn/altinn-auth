@@ -23,7 +23,7 @@ public class AccessRequest
     /// <summary>
     /// Type of request: resource or package
     /// </summary>
-    public string Type { get; set; }
+    public required string Type { get; set; }
 
     /// <summary>
     /// Last updated
@@ -60,15 +60,15 @@ public class AccessRequest
     /// <summary>
     /// Party that is requested to grant access
     /// </summary>
-    public PartyEntityDto From { get; set; }
+    public required PartyEntityDto From { get; set; }
 
     /// <summary>
     /// Party that access is requested for
     /// </summary>
-    public PartyEntityDto To { get; set; }
+    public required PartyEntityDto To { get; set; }
 
     /// <summary>
     /// Party that created the request
     /// </summary>
-    public PartyEntityDto By { get; set; }
+    public required PartyEntityDto By { get; set; }
 }

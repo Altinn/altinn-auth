@@ -69,7 +69,7 @@ public class RequestReviewedNotificationHandler(
                 Problem Instance: {response.ProblemDetails?.Instance}
                 Problem Type: {response.ProblemDetails?.Type}
                 Problem Error Code: {response.ProblemDetails?.ErrorCode}
-                Problem Extensions: {JsonSerializer.Serialize(response.ProblemDetails?.Extensions ?? new Dictionary<string, object>())}";
+                Problem Extensions: {JsonSerializer.Serialize(response.ProblemDetails?.Extensions ?? new Dictionary<string, object?>())}";
 
             db.OutboxMessageLogs.Add(
                 message,
@@ -328,7 +328,7 @@ public class RequestReviewNotificationMessageResponse<T>
     /// <summary>
     /// Package or Resource
     /// </summary>
-    public T Ref { get; set; }
+    public required T Ref { get; set; }
 
     public bool IsApproved { get; set; }
 

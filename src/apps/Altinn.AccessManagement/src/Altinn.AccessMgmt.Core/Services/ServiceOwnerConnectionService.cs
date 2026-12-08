@@ -20,7 +20,7 @@ namespace Altinn.AccessMgmt.Core.Services
         ISingleRightsService singleRightsService) : IServiceOwnerConnectionService
     {
         /// <inheritdoc />
-        public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+        public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
         {
             if (fromId == toId)
             {
@@ -38,7 +38,7 @@ namespace Altinn.AccessMgmt.Core.Services
             }
 
             // Look for existing direct rightholder assignment
-            Assignment assignment = await dbContext.Assignments
+            Assignment? assignment = await dbContext.Assignments
                 .Where(a => a.FromId == fromId)
                 .Where(a => a.ToId == toId)
                 .Where(a => a.RoleId == RoleConstants.Rightholder)
@@ -57,7 +57,7 @@ namespace Altinn.AccessMgmt.Core.Services
             }
 
             // Check if package already assigned
-            AssignmentPackage existingAssignmentPackage = await dbContext.AssignmentPackages
+            AssignmentPackage? existingAssignmentPackage = await dbContext.AssignmentPackages
                 .AsNoTracking()
                 .Where(a => a.AssignmentId == assignment.Id)
                 .Where(a => a.PackageId == packageId)
@@ -84,7 +84,7 @@ namespace Altinn.AccessMgmt.Core.Services
         public async Task<Result<bool>> RevokePackage(Guid fromId, Guid toId, Guid packageId, Guid autenticatedServiceOwnerId, CancellationToken cancellationToken = default)
         {
             // Look for existing direct rightholder assignment
-            Assignment assignment = await dbContext.Assignments
+            Assignment? assignment = await dbContext.Assignments
                 .Where(a => a.FromId == fromId)
                 .Where(a => a.ToId == toId)
                 .Where(a => a.RoleId == RoleConstants.Rightholder)
@@ -97,7 +97,7 @@ namespace Altinn.AccessMgmt.Core.Services
             }
 
             // Fetch assigned package
-            AssignmentPackage assignmentPackage = await dbContext.AssignmentPackages
+            AssignmentPackage? assignmentPackage = await dbContext.AssignmentPackages
                 .AsNoTracking()
                 .Where(a => a.AssignmentId == assignment.Id)
                 .Where(a => a.PackageId == packageId)
@@ -120,7 +120,7 @@ namespace Altinn.AccessMgmt.Core.Services
             if (packageId == PackageConstants.InnbyggerSkatteforholdPrivatpersoner.Id)
             {
                 // Look for existing direct PrivateTaxAffairs assignment delegated by the serviceowner
-                Assignment skatteforholdRole = await dbContext.Assignments
+                Assignment? skatteforholdRole = await dbContext.Assignments
                     .Where(a => a.FromId == fromId)
                     .Where(a => a.ToId == toId)
                     .Where(a => a.RoleId == RoleConstants.PrivateTaxAffairs)
@@ -145,7 +145,7 @@ namespace Altinn.AccessMgmt.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default)
+        public async Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
         {
             if (resource is null)
             {
@@ -183,7 +183,7 @@ namespace Altinn.AccessMgmt.Core.Services
                 return problem;
             }
 
-            Entity serviceOwner = await dbContext.Entities
+            Entity? serviceOwner = await dbContext.Entities
                 .AsNoTracking()
                 .FirstOrDefaultAsync(e => e.Id == authenticatedServiceOwnerId, cancellationToken);
 
@@ -213,7 +213,7 @@ namespace Altinn.AccessMgmt.Core.Services
             }
 
             // Look for existing direct rightholder assignment
-            Assignment assignment = await dbContext.Assignments
+            Assignment? assignment = await dbContext.Assignments
                 .Where(a => a.FromId == fromId)
                 .Where(a => a.ToId == toId)
                 .Where(a => a.RoleId == RoleConstants.Rightholder)
@@ -223,7 +223,7 @@ namespace Altinn.AccessMgmt.Core.Services
             {
                 // A service owner may only add to or change a resource delegation it wrote itself. Once anyone
                 // else has touched the delegation, that decision takes priority over the service owner.
-                AssignmentResource existingResource = await dbContext.AssignmentResources
+                AssignmentResource? existingResource = await dbContext.AssignmentResources
                     .AsNoTracking()
                     .Where(a => a.AssignmentId == assignment.Id)
                     .Where(a => a.ResourceId == resource.Id)
@@ -263,7 +263,7 @@ namespace Altinn.AccessMgmt.Core.Services
                 return Problems.DelegationPolicyRuleWriteFailed;
             }
 
-            AssignmentResource assignmentResource = await dbContext.AssignmentResources
+            AssignmentResource? assignmentResource = await dbContext.AssignmentResources
                 .AsNoTracking()
                 .Where(a => a.AssignmentId == assignment.Id)
                 .Where(a => a.ResourceId == resource.Id)
@@ -281,7 +281,7 @@ namespace Altinn.AccessMgmt.Core.Services
         public async Task<Result<bool>> RevokeResource(Guid fromId, Guid toId, Guid resourceId, Guid authenticatedServiceOwnerId, CancellationToken cancellationToken = default)
         {
             // Look for existing direct rightholder assignment
-            Assignment assignment = await dbContext.Assignments
+            Assignment? assignment = await dbContext.Assignments
                 .Where(a => a.FromId == fromId)
                 .Where(a => a.ToId == toId)
                 .Where(a => a.RoleId == RoleConstants.Rightholder)
@@ -294,7 +294,7 @@ namespace Altinn.AccessMgmt.Core.Services
             }
 
             // Fetch assigned resource
-            AssignmentResource assignmentResource = await dbContext.AssignmentResources
+            AssignmentResource? assignmentResource = await dbContext.AssignmentResources
                 .Where(a => a.AssignmentId == assignment.Id)
                 .Where(a => a.ResourceId == resourceId)
                 .FirstOrDefaultAsync(cancellationToken);
@@ -357,7 +357,7 @@ namespace Altinn.AccessMgmt.Core.Services
             return rights;
         }
 
-        private async Task<ValidationProblemInstance> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
+        private async Task<ValidationProblemInstance?> RemoveAssignment(Assignment assignment, CancellationToken cancellationToken = default)
         {
             // Altinn 2 role assignments between the same parties are deliberately not passed in as connected references.
             // They only block a removal that cascades, and a revoke made by a service owner never cascades.

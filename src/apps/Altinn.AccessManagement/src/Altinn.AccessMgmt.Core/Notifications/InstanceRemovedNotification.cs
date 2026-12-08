@@ -129,7 +129,8 @@ public static class InstanceRemovedNotification
             return;
         }
 
-        var data = JsonSerializer.Deserialize<InstanceRemovedNotificationMessage>(message.Data);
+        var data = JsonSerializer.Deserialize<InstanceRemovedNotificationMessage>(message.Data)
+            ?? throw new JsonException("Notification message data cannot be null.");
         var updatedData = RemoveUpdateValue(resourceId, instanceId, data);
         updatedData.Updated++;
         message.Data = JsonSerializer.Serialize(updatedData);

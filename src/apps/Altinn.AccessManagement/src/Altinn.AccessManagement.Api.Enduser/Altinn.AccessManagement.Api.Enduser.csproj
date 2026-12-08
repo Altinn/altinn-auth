@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
     </PropertyGroup>
 
 	<ItemGroup>

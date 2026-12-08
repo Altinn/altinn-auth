@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors)</WarningsNotAsErrors>
         <IsAppProject>true</IsAppProject>
         <ContainerName>altinn-authorization</ContainerName>
     </PropertyGroup>
