@@ -305,11 +305,8 @@
     }
   },
   "src/features/amUI/common/PageLayoutWrapper/useHeader.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 5
-    },
     "react-hooks/set-state-in-effect": {
-      "count": 3
+      "count": 2
     }
   },
   "src/features/amUI/common/PartyRepresentationContext/PartyRepresentationContext.test.tsx": {
@@ -654,11 +651,6 @@
   "src/resources/utils/debounce.ts": {
     "@typescript-eslint/no-unsafe-argument": {
       "count": 1
-    }
-  },
-  "src/resources/utils/sidebarConfig.tsx": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 14
     }
   },
   "src/rtk/app/baseQuery.test.ts": {

@@ -153,7 +153,10 @@
     "leave_beta": "Til gamle Altinn",
     "shortcuts": "Snarvegar",
     "all_forms": "Alle skjema og tenester",
-    "search": "Søk i Altinn",
+    "search": "Søk på altinn.no",
+    "profile_parties": "Aktørar og favorittar",
+    "profile_notifications": "Varslingsadresser",
+    "saved_searches": "Lagra søk",
     "start_business": "Starte og drive bedrift",
     "help": "Treng du hjelp?"
   },

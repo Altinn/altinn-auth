@@ -91,11 +91,11 @@ export const RequestPageLayout = ({
           accountSelector: accountSelector,
           desktopMenu: {
             ...header.desktopMenu,
-            items: [{ groupId: 'current-user', hidden: true }],
+            items: [{ groupId: 'profile', hidden: true }],
           },
           mobileMenu: {
             ...header.mobileMenu,
-            items: [{ groupId: 'current-user', hidden: true }],
+            items: [{ groupId: 'profile', hidden: true }],
           },
           globalMenu: {
             ...header.globalMenu,

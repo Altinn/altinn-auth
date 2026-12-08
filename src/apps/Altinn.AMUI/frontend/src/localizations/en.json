@@ -158,7 +158,10 @@
     "leave_beta": "Go to old Altinn",
     "shortcuts": "Shortcuts",
     "all_forms": "All forms and services",
-    "search": "Search in Altinn",
+    "search": "Search altinn.no",
+    "profile_parties": "Actors and favourites",
+    "profile_notifications": "Notifications",
+    "saved_searches": "Saved searches",
     "start_business": "Start and run business",
     "help": "Do you need help?"
   },

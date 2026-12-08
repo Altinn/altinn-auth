@@ -54,7 +54,12 @@ export const useHeader = ({
   const [removeFavoriteActorUuid] = useRemoveFavoriteActorUuidMutation();
   const [updateShowDeleted] = useUpdateShowDeletedMutation();
 
-  const { globalMenu, desktopMenu, mobileMenu } = useGlobalMenu({ hideSidebarItems });
+  const hasOnlySelfParty =
+    reporteeList?.length === 1 && reporteeList[0].partyUuid === userProfile?.uuid;
+  const { globalMenu, desktopMenu, mobileMenu } = useGlobalMenu({
+    hideSidebarItems,
+    hasOnlySelfParty,
+  });
   const [updateSelectedLanguage] = useUpdateSelectedLanguageMutation();
 
   useEffect(() => {
@@ -75,37 +80,32 @@ export const useHeader = ({
     }
   }, [isLoadingReporteeList, reporteeList, isLoadingUserProfile, userProfile]);
 
-  useEffect(() => {
-    if (
-      !isLoadingUserProfile &&
-      userProfile?.profileSettingPreference?.shouldShowDeletedEntities !== undefined
-    ) {
-      setShouldShowDeletedUnits(userProfile?.profileSettingPreference?.shouldShowDeletedEntities);
-    }
-  }, [isLoadingUserProfile, userProfile]);
-
   const onChangeLocale = (newLocale: string) => {
-    i18n.changeLanguage(newLocale);
+    void i18n.changeLanguage(newLocale);
     document.cookie = `selectedLanguage=${newLocale}; path=/; SameSite=Strict`;
-    updateSelectedLanguage(newLocale);
+    void updateSelectedLanguage(newLocale);
   };
 
   // TODO: Add optimistic updates and error handling
   const onToggleFavorite = (accountId: string) => {
     if (favoriteAccountUuids?.includes(accountId)) {
-      removeFavoriteActorUuid(accountId);
+      void removeFavoriteActorUuid(accountId);
     } else {
-      addFavoriteActorUuid(accountId);
+      void addFavoriteActorUuid(accountId);
     }
   };
 
   const onShowDeletedUnitsChange = (shouldShowDeleted: boolean) => {
-    updateShowDeleted(shouldShowDeleted)
+    void updateShowDeleted(shouldShowDeleted)
       .unwrap()
       .then((response) => {
         setShouldShowDeletedUnits(response.shouldShowDeletedEntities);
       });
   };
+
+  // A value toggled in this session takes precedence over the stored profile preference
+  const showDeletedUnits =
+    shouldShowDeletedUnits ?? userProfile?.profileSettingPreference?.shouldShowDeletedEntities;
 
   const languageCode = useLanguageCode();
 
@@ -127,7 +127,7 @@ export const useHeader = ({
       isLoadingReportee ||
       isLoadingFavoriteAccounts ||
       hideAccountSelector,
-    showDeletedUnits: shouldShowDeletedUnits ?? undefined,
+    showDeletedUnits: showDeletedUnits,
 
     onToggleFavorite: onToggleFavorite,
     onShowDeletedUnitsChange: onShowDeletedUnitsChange,
