@@ -53,4 +53,22 @@ public class TranslatedNameComparerTest
     {
         Assert.Same(TranslatedNameComparer.ForLanguage(expected), TranslatedNameComparer.ForLanguage(languageCode));
     }
+
+    [Fact]
+    public void CreateOrFallback_UnavailableCulture_FallsBackToInvariantIgnoreCase()
+    {
+        // An invalid culture name throws CultureNotFoundException, as every specific culture does without ICU.
+        var comparer = TranslatedNameComparer.CreateOrFallback("not a culture!");
+
+        Assert.Same(StringComparer.InvariantCultureIgnoreCase, comparer);
+    }
+
+    [Fact]
+    public void CreateOrFallback_AvailableCulture_UsesThatCulture()
+    {
+        var comparer = TranslatedNameComparer.CreateOrFallback("nb-NO");
+
+        Assert.NotSame(StringComparer.InvariantCultureIgnoreCase, comparer);
+        Assert.True(comparer.Compare("Zebra", "Ærlig") < 0);
+    }
 }

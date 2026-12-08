@@ -7,11 +7,16 @@ namespace Altinn.AccessMgmt.Core.Utils;
 /// Provides culture-aware, case-insensitive comparers for sorting translated names,
 /// so that the order follows the alphabet of the requested language (e.g. Æ, Ø and Å after Z in Norwegian).
 /// </summary>
+/// <remarks>
+/// Culture-aware sorting needs ICU. Without it (globalization-invariant mode, as in Alpine-based images),
+/// creating a specific culture throws, so each comparer falls back to <see cref="StringComparer.InvariantCultureIgnoreCase"/>.
+/// The sort then works as before this comparer existed, but not in the order of the language's alphabet.
+/// </remarks>
 public static class TranslatedNameComparer
 {
-    private static readonly StringComparer Bokmal = StringComparer.Create(new CultureInfo("nb-NO"), ignoreCase: true);
-    private static readonly StringComparer Nynorsk = StringComparer.Create(new CultureInfo("nn-NO"), ignoreCase: true);
-    private static readonly StringComparer English = StringComparer.Create(new CultureInfo("en-GB"), ignoreCase: true);
+    private static readonly StringComparer Bokmal = CreateOrFallback("nb-NO");
+    private static readonly StringComparer Nynorsk = CreateOrFallback("nn-NO");
+    private static readonly StringComparer English = CreateOrFallback("en-GB");
 
     /// <summary>
     /// Gets the comparer for a translation language code.
@@ -30,5 +35,22 @@ public static class TranslatedNameComparer
             "eng" => English,
             _ => Bokmal,
         };
+    }
+
+    /// <summary>
+    /// Creates a case-insensitive comparer for the culture, or returns
+    /// <see cref="StringComparer.InvariantCultureIgnoreCase"/> when the culture is not available.
+    /// </summary>
+    /// <param name="cultureName">The culture name, e.g. "nb-NO".</param>
+    internal static StringComparer CreateOrFallback(string cultureName)
+    {
+        try
+        {
+            return StringComparer.Create(new CultureInfo(cultureName), ignoreCase: true);
+        }
+        catch (CultureNotFoundException)
+        {
+            return StringComparer.InvariantCultureIgnoreCase;
+        }
     }
 }
