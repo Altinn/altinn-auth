@@ -14,6 +14,7 @@ import {
 } from '@/rtk/features/maskinportenApi';
 
 import { DelegationAction, EditModal } from '../common/DelegationModal/EditModal';
+import { ConfirmDialog } from '../common/ConfirmDialog/ConfirmDialog';
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { UserPageHeader } from '../common/UserPageHeader/UserPageHeader';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -27,7 +28,6 @@ import {
 
 import { ScopeInfo } from './ScopeInfo';
 import { useMaskinportenResourceActions } from './hooks/useMaskinportenResourceActions';
-import { MaskinportenDeleteDialog } from './MaskinportenDeleteDialog';
 import {
   DelegatedResourcesSection,
   MASKINPORTEN_RESOURCES_HEADING_ID,
@@ -172,15 +172,16 @@ const ConsumerPageContentInner = () => {
           }
         />
       </RestoreFocusFallback>
-      <MaskinportenDeleteDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
         onCancel={() => setIsDeleteDialogOpen(false)}
         heading={t('maskinporten_page.remove_consumer_heading')}
-        body={t('maskinporten_page.remove_consumer_body', { name: consumerName })}
         confirmLabel={t('maskinporten_page.remove_consumer_confirm')}
         onConfirm={handleConfirmDeleteConsumer}
         isLoading={isRemovingConsumer}
-      />
+      >
+        {t('maskinporten_page.remove_consumer_body', { name: consumerName })}
+      </ConfirmDialog>
     </PageContainer>
   );
 };

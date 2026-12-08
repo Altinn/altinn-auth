@@ -47,11 +47,6 @@ describe('ConfirmDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('uses a custom cancel label when given', () => {
-    renderDialog({ cancelLabel: 'No, keep it' });
-    expect(screen.getByRole('button', { name: 'No, keep it' })).toBeInTheDocument();
-  });
-
   // Esc, a backdrop click and the close button all close the native dialog, which fires "close".
   // jsdom implements none of those, so the event is dispatched directly.
   it('calls onCancel when the dialog is closed natively', () => {

@@ -15,6 +15,7 @@ import {
 
 import { DelegationAction, EditModal } from '../common/DelegationModal/EditModal';
 import { useDelegationModalContext } from '../common/DelegationModal/DelegationModalContext';
+import { ConfirmDialog } from '../common/ConfirmDialog/ConfirmDialog';
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { UserPageHeader } from '../common/UserPageHeader/UserPageHeader';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -29,7 +30,6 @@ import {
 import { ScopeInfo } from './ScopeInfo';
 import { ScopeDelegationModal } from './ScopeDelegationModal';
 import { useMaskinportenResourceActions } from './hooks/useMaskinportenResourceActions';
-import { MaskinportenDeleteDialog } from './MaskinportenDeleteDialog';
 import {
   DelegatedResourcesSection,
   MASKINPORTEN_RESOURCES_HEADING_ID,
@@ -194,15 +194,16 @@ const SupplierPageContentInner = () => {
           }
         />
       </RestoreFocusFallback>
-      <MaskinportenDeleteDialog
+      <ConfirmDialog
         open={isDeleteDialogOpen}
         onCancel={() => setIsDeleteDialogOpen(false)}
         heading={t('maskinporten_page.remove_supplier_heading')}
-        body={t('maskinporten_page.remove_supplier_body', { name: supplierName })}
         confirmLabel={t('maskinporten_page.remove_supplier_confirm')}
         onConfirm={handleConfirmDeleteSupplier}
         isLoading={isRemovingSupplier}
-      />
+      >
+        {t('maskinporten_page.remove_supplier_body', { name: supplierName })}
+      </ConfirmDialog>
     </PageContainer>
   );
 };

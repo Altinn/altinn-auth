@@ -12,13 +12,10 @@ export interface ConfirmDialogProps {
   children?: ReactNode;
   confirmLabel: string;
   confirmColor?: 'danger' | 'accent';
-  /** Defaults to "Cancel" */
-  cancelLabel?: string;
   /** Shows a spinner on the confirm button and disables the cancel button */
   isLoading?: boolean;
   /** Inline text shown in a danger alert above the buttons */
   error?: ReactNode;
-  className?: string;
   onConfirm: () => void;
   /** Called by the cancel button, the close button, Esc and a click on the backdrop */
   onCancel: () => void;
@@ -30,10 +27,8 @@ export const ConfirmDialog = ({
   children,
   confirmLabel,
   confirmColor = 'danger',
-  cancelLabel,
   isLoading = false,
   error,
-  className,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) => {
@@ -48,7 +43,6 @@ export const ConfirmDialog = ({
         closeButton={t('common.close')}
         onClose={onCancel}
         aria-labelledby={headingId}
-        className={className}
       >
         <div className={classes.content}>
           <DsHeading
@@ -56,7 +50,7 @@ export const ConfirmDialog = ({
             level={2}
             data-size='xs'
           >
-            TEST {heading}
+            {heading}
           </DsHeading>
           {children}
           {error && (
@@ -77,7 +71,7 @@ export const ConfirmDialog = ({
               onClick={onCancel}
               disabled={isLoading}
             >
-              {cancelLabel ?? t('common.cancel')}
+              {t('common.cancel')}
             </DsButton>
           </div>
         </div>
