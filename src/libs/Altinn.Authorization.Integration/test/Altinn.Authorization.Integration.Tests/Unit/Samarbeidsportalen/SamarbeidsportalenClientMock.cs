@@ -1,6 +1,6 @@
 ﻿#nullable enable
 
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 
 namespace Altinn.Authorization.Integration.Tests.Unit.Samarbeidsportalen;
 

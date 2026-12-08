@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries.Connection.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
@@ -98,17 +99,25 @@ public partial class DtoMapper
         });
     }
 
-    public static CompactEntityDto Convert(Entity entity, bool isConvertingParent = false)
+    [return: NotNullIfNotNull(nameof(entity))]
+    public static CompactEntityDto? Convert(Entity? entity, bool isConvertingParent = false)
     {
         if (entity is { })
         {
-            EntityTypeConstants.TryGetById(entity.TypeId, out var type);
-            EntityVariantConstants.TryGetById(entity.VariantId, out var variant);
+            if (!EntityTypeConstants.TryGetById(entity.TypeId, out var type))
+            {
+                throw new InvalidOperationException($"Entity type with ID {entity.TypeId} not found.");
+            }
+
+            if (!EntityVariantConstants.TryGetById(entity.VariantId, out var variant))
+            {
+                throw new InvalidOperationException($"Entity variant with ID {entity.VariantId} not found.");
+            }
 
             return new CompactEntityDto()
             {
                 Id = entity.Id,
-                Name = entity?.Name,
+                Name = entity.Name,
                 Type = type.Entity.Name,
                 Variant = variant.Entity.Name,
                 Parent = isConvertingParent ? null : Convert(entity.Parent, true),
@@ -128,7 +137,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactRoleDto ConvertCompactRole(Role role)
+    [return: NotNullIfNotNull(nameof(role))]
+    public static CompactRoleDto? ConvertCompactRole(Role? role)
     {
         if (role is { })
         {
@@ -145,7 +155,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactPackageDto ConvertCompactPackage(ConnectionQueryPackage package)
+    [return: NotNullIfNotNull(nameof(package))]
+    public static CompactPackageDto? ConvertCompactPackage(ConnectionQueryPackage? package)
     {
         if (package is { })
         {
@@ -160,7 +171,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactResourceDto ConvertCompactResource(Resource resource)
+    [return: NotNullIfNotNull(nameof(resource))]
+    public static CompactResourceDto? ConvertCompactResource(Resource? resource)
     {
         if (resource is { })
         {
@@ -174,7 +186,8 @@ public partial class DtoMapper
         return null;
     }
 
-    public static CompactPackageDto ConvertCompactPackage(Package package)
+    [return: NotNullIfNotNull(nameof(package))]
+    public static CompactPackageDto? ConvertCompactPackage(Package? package)
     {
         if (package is { })
         {

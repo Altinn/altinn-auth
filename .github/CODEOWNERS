@@ -14,5 +14,7 @@
 /src/apps/Altinn.Authentication/CLAUDE.md   @TheTechArch @simen-rekkedal @acn-dgopa @Alxandr
 /src/apps/Altinn.Mockporten/AGENTS.md       @TheTechArch @Alxandr @simen-rekkedal
 /src/apps/Altinn.Mockporten/CLAUDE.md       @TheTechArch @Alxandr @simen-rekkedal
+/src/apps/RepoCtl.Daemon/AGENTS.md          @Alxandr
+/src/apps/RepoCtl.Daemon/CLAUDE.md          @Alxandr
 /.agents/skills/                            @TheTechArch @howieandersen @Alxandr
 /.claude/skills/                            @TheTechArch @howieandersen @Alxandr

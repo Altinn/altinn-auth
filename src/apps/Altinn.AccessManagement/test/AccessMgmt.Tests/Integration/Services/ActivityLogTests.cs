@@ -1,6 +1,7 @@
 ﻿using Altinn.AccessManagement.TestUtils.Fixtures;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Data;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries;
@@ -21,6 +22,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     private static readonly AuditValues Seeder = new(SystemEntityConstants.StaticDataIngest, SystemEntityConstants.StaticDataIngest);
 
     private readonly EfDatabaseFixture _fixture;
+    private readonly DbContextOptions<AppDbContext> _options;
     private readonly AppDbContext _db;
     private readonly ActivityLogQuery _query;
 
@@ -28,11 +30,11 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     {
         _fixture = fixture;
 
-        var options = new DbContextOptionsBuilder<AppDbContext>()
+        _options = new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(fixture.Db.Admin.ToString())
             .Options;
 
-        _db = new AppDbContext(options);
+        _db = new AppDbContext(_options);
         _query = new ActivityLogQuery(_db);
     }
 
@@ -444,6 +446,110 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdatesThatChangeNothingLogged_ProduceNoEvent()
+    {
+        // The update triggers have no WHEN condition, so they fire on every update and the
+        // functions must filter. One update per table that touches only columns that are not logged.
+        var (from, to, assignment) = await SeedAssignment();
+        var package = await _db.Packages.AsNoTracking().OrderBy(p => p.Id).FirstAsync(TestContext.Current.CancellationToken);
+
+        var resourceType = new ResourceType { Id = Guid.CreateVersion7(), Name = $"activitylog-rt-{Guid.NewGuid():N}" };
+        var resource = new Resource
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Aktivitetslogg Ulogget Ressurs",
+            RefId = $"activitylog-resource-{Guid.NewGuid():N}",
+            Description = "Test resource for activity log",
+            TypeId = resourceType.Id,
+            ProviderId = ProviderConstants.Altinn3,
+        };
+        _db.Set<ResourceType>().Add(resourceType);
+        _db.Set<Resource>().Add(resource);
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        var instance = new AssignmentInstance
+        {
+            Id = Guid.CreateVersion7(),
+            AssignmentId = assignment.Id,
+            ResourceId = resource.Id,
+            InstanceId = $"urn:altinn:instance-id:{Guid.NewGuid():N}",
+        };
+        var request = new RequestAssignment { Id = Guid.CreateVersion7(), FromId = from.Id, ToId = to.Id, RoleId = RoleConstants.Rightholder, ById = from.Id };
+        var requestPackage = new RequestAssignmentPackage { Id = Guid.CreateVersion7(), AssignmentId = request.Id, PackageId = package.Id, Status = RequestStatusV2.Pending };
+        var requestResource = new RequestAssignmentResource
+        {
+            Id = Guid.CreateVersion7(),
+            AssignmentId = request.Id,
+            ResourceId = resource.Id,
+            Action = "read",
+            Status = RequestStatusV2.Pending,
+            RequestedRightKeys = ["key-read"],
+        };
+        _db.AssignmentInstances.Add(instance);
+        _db.RequestAssignments.Add(request);
+        _db.RequestAssignmentPackages.Add(requestPackage);
+        _db.RequestAssignmentResources.Add(requestResource);
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        instance.PolicyVersion = "2";
+        requestResource.Action = "write";
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        // A request package has no column besides its status to change. Raw SQL, since EF sends no UPDATE for an unchanged value.
+        await using (var transaction = await _db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken))
+        {
+            await _db.Database.ExecuteSqlAsync(
+                $"""
+                SELECT set_config('app.changed_by', {((Guid)SystemEntityConstants.StaticDataIngest).ToString()}, true),
+                    set_config('app.changed_by_system', {((Guid)SystemEntityConstants.StaticDataIngest).ToString()}, true),
+                    set_config('app.change_operation_id', {Guid.CreateVersion7().ToString()}, true);
+                UPDATE dbo.requestassignmentpackage SET status = status WHERE id = {requestPackage.Id};
+                """,
+                TestContext.Current.CancellationToken);
+
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+        }
+
+        // The updates reached the database, and each row still has only its Created event.
+        Assert.Equal("2", await _db.AssignmentInstances.AsNoTracking().Where(t => t.Id == instance.Id).Select(t => t.PolicyVersion).SingleAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("write", await _db.RequestAssignmentResources.AsNoTracking().Where(t => t.Id == requestResource.Id).Select(t => t.Action).SingleAsync(TestContext.Current.CancellationToken));
+
+        var itemIds = new[] { instance.Id, requestPackage.Id, requestResource.Id };
+        var events = await _db.ActivityLogs.AsNoTracking()
+            .Where(t => itemIds.Contains(t.ItemId))
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, events.Count);
+        Assert.All(events, e => Assert.Equal(ActivityLogTrigger.Created, e.Trigger));
+    }
+
+    [Fact]
+    public async Task ActivityLogTriggers_ExistForEveryScriptAndHaveNoCondition()
+    {
+        // tgqual holds a trigger's WHEN condition. A trigger is created only if it does not exist,
+        // so one with a condition could never follow a change to ActivityLogTriggerScripts.
+        var triggers = await _db.Database
+            .SqlQuery<string>($"""
+                SELECT t.tgname || CASE WHEN t.tgqual IS NULL THEN '' ELSE ' WHEN' END AS "Value"
+                FROM pg_trigger t
+                JOIN pg_class c ON c.oid = t.tgrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'dbo' AND NOT t.tgisinternal AND left(t.tgname, 12) = 'activitylog_'
+                """)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        var expected = ActivityLogTriggerScripts.Tables
+            .SelectMany(table => new[] { "insert", "update", "delete" }
+                .Select(op => $"activitylog_{table}_{op}_trg")
+                .Where(name => ActivityLogTriggerScripts.ForTable("dbo", table).Any(script => script.Contains(name))))
+            .Order()
+            .ToList();
+
+        Assert.Equal(23, expected.Count);
+        Assert.Equal(expected, triggers.Order());
+    }
+
+    [Fact]
     public async Task ActivityLogQuery_FiltersOnInvolvedPartyAndPaginatesWithoutOverlap()
     {
         var (from, to, assignment) = await SeedAssignment();
@@ -693,4 +799,171 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
             from.Id, direction: null, new ActivityLogQueryFilter(), 100, 0, TestContext.Current.CancellationToken);
         Assert.Contains(connections.Items, e => e.ItemId == assignment.Id);
     }
+
+    [Fact]
+    public async Task EnsureMonthPartitions_CreatesPartitionsAheadAndIsIdempotent()
+    {
+        // Further ahead than the migration's 24-month buffer, so the call has months to create.
+        const int monthsAhead = ActivityLogPartitionMaintenance.DefaultMonthsAhead + 6;
+
+        string partition;
+
+        // One transaction, so now() — and with it the horizon — is the same for every statement
+        // even if the test runs across a month boundary. Partition DDL is transactional, so the
+        // rollback leaves the shared database as it was.
+        await using (var transaction = await _db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken))
+        {
+            partition = await PartitionName(monthsAhead);
+            Assert.False(await PartitionExists(partition), $"{partition} should not exist before the call");
+            var missing = await MissingMonthPartitions(monthsAhead);
+            Assert.True(missing > 0);
+
+            var first = await ActivityLogPartitionMaintenance.EnsureMonthPartitions(_db, monthsAhead, TestContext.Current.CancellationToken);
+            Assert.Equal(new ActivityLogPartitionResult(missing, 0), first);
+            Assert.True(await PartitionExists(partition), $"{partition} should exist after the call");
+
+            var second = await ActivityLogPartitionMaintenance.EnsureMonthPartitions(_db, monthsAhead, TestContext.Current.CancellationToken);
+            Assert.Equal(new ActivityLogPartitionResult(0, 0), second);
+
+            await transaction.RollbackAsync(TestContext.Current.CancellationToken);
+        }
+
+        // The call ran in the caller's transaction, so nothing it created survives the rollback.
+        Assert.False(await PartitionExists(partition), $"{partition} should be gone after the rollback");
+    }
+
+    [Fact]
+    public async Task EnsureMonthPartitions_SkipsMonthWithRowsInDefaultPartition()
+    {
+        const int monthsAhead = ActivityLogPartitionMaintenance.DefaultMonthsAhead + 6;
+        const int blockedMonth = ActivityLogPartitionMaintenance.DefaultMonthsAhead + 4;
+
+        await using var transaction = await _db.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
+
+        var partition = await PartitionName(blockedMonth);
+        Assert.False(await PartitionExists(partition), $"{partition} should not exist before the call");
+
+        // With no partition for that month yet, the row is routed to the default partition.
+        var when = await _db.Database
+            .SqlQuery<DateTimeOffset>($"SELECT date_trunc('month', now() + make_interval(months => {blockedMonth})) + interval '1 day' AS \"Value\"")
+            .SingleAsync(TestContext.Current.CancellationToken);
+        _db.ActivityLogs.Add(new ActivityLog
+        {
+            Type = ActivityLogType.Assignment,
+            Trigger = ActivityLogTrigger.Created,
+            When = when,
+            ItemId = Guid.CreateVersion7(),
+        });
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        var result = await ActivityLogPartitionMaintenance.EnsureMonthPartitions(_db, monthsAhead, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, result.Skipped);
+        Assert.False(await PartitionExists(partition), $"{partition} should still be missing");
+    }
+
+    [Fact]
+    public async Task EnsureMonthPartitions_WithoutCallerTransaction_CommitsPartitions()
+    {
+        // Further ahead than the other partition tests, so their "missing before" checks are not
+        // affected should cleanup ever fail.
+        const int monthsAhead = ActivityLogPartitionMaintenance.DefaultMonthsAhead + 12;
+
+        Assert.Null(_db.Database.CurrentTransaction);
+        var before = await ChildPartitions(_db);
+
+        try
+        {
+            // No caller transaction: the method opens and commits its own, as Init() relies on.
+            var result = await ActivityLogPartitionMaintenance.EnsureMonthPartitions(_db, monthsAhead, TestContext.Current.CancellationToken);
+            Assert.Equal(0, result.Skipped);
+            Assert.True(result.Created > 0);
+
+            // A fresh context on its own connection only sees committed partitions.
+            await using var fresh = new AppDbContext(_options);
+            var created = (await ChildPartitions(fresh)).Except(before).ToList();
+            Assert.Equal(result.Created, created.Count);
+        }
+        finally
+        {
+            // Drop what the test committed, by comparing against the partitions that existed
+            // before, so the cleanup holds even if the call ran across a month boundary.
+            foreach (var partition in (await ChildPartitions(_db)).Except(before))
+            {
+                var sql = "DROP TABLE IF EXISTS dbo." + partition;
+                await _db.Database.ExecuteSqlRawAsync(sql, TestContext.Current.CancellationToken);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task EnsureMonthPartitions_GivesUpOnLockContention_AndRollsBack()
+    {
+        // Missing months in this horizon force an ATTACH, which needs ACCESS EXCLUSIVE on the
+        // default partition. Further ahead than the other partition tests, so they are unaffected.
+        const int monthsAhead = ActivityLogPartitionMaintenance.DefaultMonthsAhead + 18;
+
+        var before = await ChildPartitions(_db);
+
+        // A reader on another connection holds ACCESS SHARE on the default partition.
+        await using var blocker = new AppDbContext(_options);
+        await using var blockerTransaction = await blocker.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await blocker.Database.ExecuteSqlRawAsync("LOCK TABLE dbo.activitylog_default IN ACCESS SHARE MODE", TestContext.Current.CancellationToken);
+
+        try
+        {
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            var ex = await Assert.ThrowsAsync<Npgsql.PostgresException>(
+                () => ActivityLogPartitionMaintenance.EnsureMonthPartitions(_db, monthsAhead, TestContext.Current.CancellationToken));
+            stopwatch.Stop();
+
+            Assert.Equal(Npgsql.PostgresErrorCodes.LockNotAvailable, ex.SqlState);
+
+            // Bounded by lock_timeout, not by the statement or command timeout.
+            var lockTimeout = TimeSpan.FromSeconds(ActivityLogPartitionMaintenance.LockTimeoutSeconds);
+            Assert.InRange(stopwatch.Elapsed, lockTimeout - TimeSpan.FromSeconds(1), lockTimeout + TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            await blockerTransaction.RollbackAsync(TestContext.Current.CancellationToken);
+        }
+
+        // The method's own transaction was rolled back, and the context is usable again.
+        Assert.Null(_db.Database.CurrentTransaction);
+        var after = await ChildPartitions(_db);
+        var leaked = after.Except(before).ToList();
+        foreach (var partition in leaked)
+        {
+            var sql = "DROP TABLE IF EXISTS dbo." + partition;
+            await _db.Database.ExecuteSqlRawAsync(sql, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty(leaked);
+    }
+
+    private static Task<List<string>> ChildPartitions(AppDbContext db) => db.Database
+        .SqlQuery<string>($"""
+            SELECT c.relname AS "Value"
+            FROM pg_inherits i
+            JOIN pg_class c ON c.oid = i.inhrelid
+            WHERE i.inhparent = 'dbo.activitylog'::regclass
+            """)
+        .ToListAsync(TestContext.Current.CancellationToken);
+
+    private Task<string> PartitionName(int monthsAhead) => _db.Database
+        .SqlQuery<string>($"SELECT 'dbo.activitylog_p' || to_char(now() + make_interval(months => {monthsAhead}), 'YYYYMM') AS \"Value\"")
+        .SingleAsync(TestContext.Current.CancellationToken);
+
+    private Task<bool> PartitionExists(string partition) => _db.Database
+        .SqlQuery<bool>($"SELECT to_regclass({partition}) IS NOT NULL AS \"Value\"")
+        .SingleAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>Months from now up to the horizon that have no partition, as the function counts them.</summary>
+    private Task<int> MissingMonthPartitions(int monthsAhead) => _db.Database
+        .SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value"
+            FROM generate_series(date_trunc('month', now()), now() + make_interval(months => {monthsAhead}), interval '1 month') AS month
+            WHERE to_regclass('dbo.activitylog_p' || to_char(month, 'YYYYMM')) IS NULL
+            """)
+        .SingleAsync(TestContext.Current.CancellationToken);
 }

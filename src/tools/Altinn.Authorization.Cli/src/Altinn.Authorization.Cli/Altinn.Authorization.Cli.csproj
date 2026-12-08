@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
         <OutputType>Exe</OutputType>
         <AssemblyName>altinn-authorization</AssemblyName>
         <PackAsTool>true</PackAsTool>

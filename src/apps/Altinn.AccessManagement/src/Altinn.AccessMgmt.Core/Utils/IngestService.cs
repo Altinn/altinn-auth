@@ -51,7 +51,7 @@ public class IngestService : IIngestService
     }
 
     /// <inheritdoc />
-    public async Task<int> MergeTempData<T>(Guid ingestId, AuditValues auditValues, IEnumerable<string> matchColumns = null, IEnumerable<string> ignoreColumnsToUpdate = null, IEnumerable<string> ignoreColumnsToInsert = null, CancellationToken cancellationToken = default)
+    public async Task<int> MergeTempData<T>(Guid ingestId, AuditValues auditValues, IEnumerable<string>? matchColumns = null, IEnumerable<string>? ignoreColumnsToUpdate = null, IEnumerable<string>? ignoreColumnsToInsert = null, CancellationToken cancellationToken = default)
     {
         if (matchColumns == null || matchColumns.Count() == 0)
         {
@@ -159,7 +159,7 @@ public class IngestService : IIngestService
     }
 
     /// <inheritdoc />
-    public async Task<int> IngestAndMergeData<T>(List<T> data, AuditValues auditValues, IEnumerable<string> matchColumns = null, IEnumerable<string> ignoreColumnsToUpdate = null, IEnumerable<string> ignoreColumnsToInsert = null, CancellationToken cancellationToken = default)
+    public async Task<int> IngestAndMergeData<T>(List<T> data, AuditValues auditValues, IEnumerable<string>? matchColumns = null, IEnumerable<string>? ignoreColumnsToUpdate = null, IEnumerable<string>? ignoreColumnsToInsert = null, CancellationToken cancellationToken = default)
     {
         var ingestId = Guid.CreateVersion7();
         await IngestTempData(data, ingestId, cancellationToken);
@@ -236,9 +236,9 @@ public class IngestService : IIngestService
         var table = GetTableName<T>(entityModel);
 
         var entityTypes = entityModel.GetEntityTypes();
-        if (entityTypes is null || !entityTypes.Any())
+        if (!entityTypes.Any())
         {
-            return null;
+            throw new InvalidOperationException("The entity model contains no entity types.");
         }
 
         var et = entityTypes.FirstOrDefault(x => x.GetTableName() == table.TableName && x.GetSchema() == BaseConfiguration.BaseSchema);
@@ -246,15 +246,15 @@ public class IngestService : IIngestService
 
         if (et is null)
         {
-            return null;
+            throw new InvalidOperationException($"No entity mapping found for {table.SchemaName}.{table.TableName}.");
         }
 
         return et.GetProperties()
             .Where(n => (!n.Name.StartsWith("audit_", StringComparison.OrdinalIgnoreCase)) || n.Name.Equals("audit_validfrom", StringComparison.OrdinalIgnoreCase))
             .Select(p => new IngestColumnDefinition()
             {
-                Name = p.GetColumnName(storeObject),
-                Property = p.PropertyInfo,
+                Name = p.GetColumnName(storeObject) ?? throw new InvalidOperationException($"Property '{p.Name}' has no column mapping for {table.SchemaName}.{table.TableName}."),
+                Property = p.PropertyInfo ?? throw new InvalidOperationException($"Property '{p.Name}' on {table.SchemaName}.{table.TableName} has no CLR property and cannot be ingested."),
                 DbTypeName = p.GetColumnType(),
                 IsFK = p.IsForeignKey(),
                 IsPK = p.IsPrimaryKey()
@@ -297,7 +297,7 @@ public interface IIngestService
     /// <summary>
     /// Merge data from temp table to original
     /// </summary>
-    Task<int> MergeTempData<T>(Guid ingestId, AuditValues auditValues, IEnumerable<string> matchColumns = null, IEnumerable<string> ignoreColumnsToUpdate = null, IEnumerable<string> ignoreColumnsToInsert = null, CancellationToken cancellationToken = default);
+    Task<int> MergeTempData<T>(Guid ingestId, AuditValues auditValues, IEnumerable<string>? matchColumns = null, IEnumerable<string>? ignoreColumnsToUpdate = null, IEnumerable<string>? ignoreColumnsToInsert = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Drop the temp table for the given ingest id, if it exists. Safe to call even when the
@@ -308,7 +308,7 @@ public interface IIngestService
     /// <summary>
     /// Ingest data to temp table, using original table as template
     /// </summary>
-    Task<int> IngestAndMergeData<T>(List<T> data, AuditValues auditValues, IEnumerable<string> matchColumns = null, IEnumerable<string> ignoreColumnsToUpdate = null, IEnumerable<string> ignoreColumnsToInsert = null, CancellationToken cancellationToken = default);
+    Task<int> IngestAndMergeData<T>(List<T> data, AuditValues auditValues, IEnumerable<string>? matchColumns = null, IEnumerable<string>? ignoreColumnsToUpdate = null, IEnumerable<string>? ignoreColumnsToInsert = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -319,17 +319,17 @@ internal class IngestColumnDefinition
     /// <summary>
     /// Column name
     /// </summary>
-    internal string Name { get; set; }
+    internal required string Name { get; set; }
 
     /// <summary>
     /// Db data type
     /// </summary>
-    internal string DbTypeName { get; set; }
+    internal required string DbTypeName { get; set; }
 
     /// <summary>
     /// PropertyInfo
     /// </summary>
-    internal PropertyInfo Property { get; set; }
+    internal required PropertyInfo Property { get; set; }
 
     /// <summary>
     /// Is column part of the primary key
