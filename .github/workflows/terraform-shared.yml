@@ -34,6 +34,6 @@ jobs:
     uses: ./.github/workflows/terraform-template.yml
     with:
       environment: ${{ inputs.environment == 'hub' && 'prod' || inputs.environment }}
-      tf_state: ${{ inputs.environment == 'hub' && 'hub' || 'spoke' }}.tfstate
-      working_dir: infra/deploy/${{ inputs.environment == 'hub' && 'hub' || 'spoke' }}
+      tf_state: ${{ inputs.environment == 'hub' && 'hub' || 'spokes' }}.tfstate
+      working_dir: infra/deploy/${{ inputs.environment == 'hub' && 'hub' || 'spokes' }}
       tf_args: ${{ inputs.tf_args }}
