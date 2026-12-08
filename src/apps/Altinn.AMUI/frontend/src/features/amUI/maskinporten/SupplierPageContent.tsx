@@ -49,7 +49,7 @@ const SupplierPageContentInner = () => {
   const supplier = toParty?.organizationIdentifier ?? undefined;
   const supplierName = toParty?.name ? formatEntityDisplayName(toParty) : '';
 
-  const deleteDialogRef = React.useRef<HTMLDialogElement>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const scopeModalRef = React.useRef<HTMLDialogElement>(null);
   const [selectedResource, setSelectedResource] = React.useState<ServiceResource | null>(null);
   const { setActionError } = useDelegationModalContext();
@@ -113,7 +113,7 @@ const SupplierPageContentInner = () => {
     if (!party || !supplier) return;
     try {
       await removeSupplier({ party, supplier, cascade: true }).unwrap();
-      deleteDialogRef.current?.close();
+      setIsDeleteDialogOpen(false);
       openSnackbar({
         message: t('maskinporten_page.remove_supplier_success', { name: supplierName }),
         color: 'success',
@@ -135,7 +135,7 @@ const SupplierPageContentInner = () => {
           key='delete'
           size='sm'
           variant='tertiary'
-          onClick={() => deleteDialogRef.current?.showModal()}
+          onClick={() => setIsDeleteDialogOpen(true)}
         >
           <TrashIcon aria-hidden='true' />
           {t('maskinporten_page.remove_supplier_confirm')}
@@ -195,7 +195,8 @@ const SupplierPageContentInner = () => {
         />
       </RestoreFocusFallback>
       <MaskinportenDeleteDialog
-        ref={deleteDialogRef}
+        open={isDeleteDialogOpen}
+        onCancel={() => setIsDeleteDialogOpen(false)}
         heading={t('maskinporten_page.remove_supplier_heading')}
         body={t('maskinporten_page.remove_supplier_body', { name: supplierName })}
         confirmLabel={t('maskinporten_page.remove_supplier_confirm')}

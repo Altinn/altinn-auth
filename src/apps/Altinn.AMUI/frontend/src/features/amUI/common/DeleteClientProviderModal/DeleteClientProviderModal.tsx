@@ -1,16 +1,9 @@
-import React, { useCallback, useRef, useState } from 'react';
-import {
-  DsAlert,
-  DsButton,
-  DsDialog,
-  DsHeading,
-  DsParagraph,
-  DsSpinner,
-} from '@altinn/altinn-components';
+import React, { useCallback, useState } from 'react';
+import { DsButton, DsParagraph } from '@altinn/altinn-components';
 import { TrashIcon } from '@navikt/aksel-icons';
 import { useTranslation } from 'react-i18next';
 
-import classes from './DeleteClientProviderModal.module.css';
+import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog';
 
 interface DeleteClientProviderModalProps {
   triggerLabel: string;
@@ -35,7 +28,7 @@ export const DeleteClientProviderModal = ({
   triggerIcon = <TrashIcon aria-hidden='true' />,
 }: DeleteClientProviderModalProps) => {
   const { t } = useTranslation();
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasError, setHasError] = useState(false);
 
@@ -48,7 +41,7 @@ export const DeleteClientProviderModal = ({
 
     try {
       await onConfirm();
-      dialogRef.current?.close();
+      setOpen(false);
     } catch {
       setHasError(true);
     } finally {
@@ -57,56 +50,30 @@ export const DeleteClientProviderModal = ({
   }, [isSubmitting, onConfirm]);
 
   return (
-    <DsDialog.TriggerContext>
-      <DsDialog.Trigger
+    <>
+      <DsButton
         variant='tertiary'
         data-size='sm'
         disabled={disabled}
         onClick={() => {
           setHasError(false);
-          dialogRef.current?.showModal();
+          setOpen(true);
         }}
       >
         {triggerIcon}
         {triggerLabel}
-      </DsDialog.Trigger>
-      <DsDialog
-        ref={dialogRef}
-        closedby='any'
-        className={classes.modal}
+      </DsButton>
+      <ConfirmDialog
+        open={open}
+        heading={heading}
+        confirmLabel={confirmLabel}
+        isLoading={isSubmitting}
+        error={hasError ? (errorMessage ?? t('common.general_error_paragraph')) : undefined}
+        onConfirm={onConfirmDelete}
+        onCancel={() => setOpen(false)}
       >
-        <div className={classes.content}>
-          <DsHeading data-size='sm'>{heading}</DsHeading>
-          <DsParagraph>{body}</DsParagraph>
-          {hasError && (
-            <DsAlert data-color='danger'>
-              <DsParagraph>{errorMessage ?? t('common.general_error_paragraph')}</DsParagraph>
-            </DsAlert>
-          )}
-          <div className={classes.buttons}>
-            <DsButton
-              data-color='danger'
-              onClick={onConfirmDelete}
-            >
-              {isSubmitting ? (
-                <DsSpinner
-                  aria-label={t('common.loading')}
-                  data-size='sm'
-                />
-              ) : (
-                confirmLabel
-              )}
-            </DsButton>
-            <DsButton
-              variant='secondary'
-              onClick={() => dialogRef.current?.close()}
-              disabled={isSubmitting}
-            >
-              {t('common.cancel')}
-            </DsButton>
-          </div>
-        </div>
-      </DsDialog>
-    </DsDialog.TriggerContext>
+        <DsParagraph>{body}</DsParagraph>
+      </ConfirmDialog>
+    </>
   );
 };

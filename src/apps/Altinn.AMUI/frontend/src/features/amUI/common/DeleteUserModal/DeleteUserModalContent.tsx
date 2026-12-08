@@ -1,6 +1,7 @@
 import {
   Button,
   DsAlert,
+  DsButton,
   DsDialog,
   DsHeading,
   DsParagraph,
@@ -368,23 +369,22 @@ export const DeleteUserModalContent = ({
             </div>
             {!isDeletionNotAllowed && (
               <div className={classes.buttons}>
-                <Button
-                  color='danger'
+                <DsButton
+                  data-color='danger'
                   onClick={onDeleteUser}
                   disabled={isLoading || !!isPartyRepresentationLoading}
                 >
                   {t('delete_user.yes_button')}
-                </Button>
-                <Button
-                  color='neutral'
-                  variant='tertiary'
+                </DsButton>
+                <DsButton
+                  variant='secondary'
                   onClick={() => {
                     setIsSuccess(false);
                     setDialogVisible(false);
                   }}
                 >
                   {t('common.cancel')}
-                </Button>
+                </DsButton>
               </div>
             )}
           </div>

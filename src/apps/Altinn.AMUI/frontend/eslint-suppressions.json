@@ -382,11 +382,6 @@
       "count": 2
     }
   },
-  "src/features/amUI/maskinporten/MaskinportenDeleteDialog.tsx": {
-    "react/display-name": {
-      "count": 1
-    }
-  },
   "src/features/amUI/maskinporten/ScopeInfo.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2

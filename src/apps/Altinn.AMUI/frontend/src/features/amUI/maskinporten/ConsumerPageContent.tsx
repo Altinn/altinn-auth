@@ -40,7 +40,7 @@ const ConsumerPageContentInner = () => {
   const navigate = useNavigate();
   const { openSnackbar } = useSnackbar();
   const { fromParty, actingParty } = usePartyRepresentation();
-  const deleteDialogRef = React.useRef<HTMLDialogElement>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const scopeModalRef = React.useRef<HTMLDialogElement>(null);
   const [selectedResource, setSelectedResource] = React.useState<ServiceResource | null>(null);
   const [removeConsumer, { isLoading: isRemovingConsumer }] =
@@ -102,7 +102,7 @@ const ConsumerPageContentInner = () => {
         consumer: consumerOrgNumber,
         cascade: true,
       }).unwrap();
-      deleteDialogRef.current?.close();
+      setIsDeleteDialogOpen(false);
       openSnackbar({
         message: t('maskinporten_page.remove_consumer_success', { name: consumerName }),
         color: 'success',
@@ -124,7 +124,7 @@ const ConsumerPageContentInner = () => {
           key='delete'
           size='sm'
           variant='tertiary'
-          onClick={() => deleteDialogRef.current?.showModal()}
+          onClick={() => setIsDeleteDialogOpen(true)}
         >
           <TrashIcon aria-hidden='true' />
           {t('maskinporten_page.remove_consumer_confirm')}
@@ -173,7 +173,8 @@ const ConsumerPageContentInner = () => {
         />
       </RestoreFocusFallback>
       <MaskinportenDeleteDialog
-        ref={deleteDialogRef}
+        open={isDeleteDialogOpen}
+        onCancel={() => setIsDeleteDialogOpen(false)}
         heading={t('maskinporten_page.remove_consumer_heading')}
         body={t('maskinporten_page.remove_consumer_body', { name: consumerName })}
         confirmLabel={t('maskinporten_page.remove_consumer_confirm')}
