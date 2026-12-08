@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { DsHeading } from '@altinn/altinn-components';
 
 import { isGuardianshipUrn } from '@/resources/utils';
+import { isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { useCanGiveAccess } from '@/resources/hooks/useCanGiveAccess';
 import { useCanRequestAccess } from '@/resources/hooks/useCanRequestAccess';
 import { useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
@@ -36,7 +37,7 @@ export const AccessPackageSection = ({ isReportee = false }: { isReportee?: bool
   const availableActions = getAvailableActions({
     canGiveAccess,
     canRequestAccess,
-    isRightsLocked: toParty?.isRightsLocked,
+    isRightsLocked: isRightsLocked(toParty),
   });
 
   const { data: accesses, isLoading: loadingAccesses } = useGetUserDelegationsQuery(

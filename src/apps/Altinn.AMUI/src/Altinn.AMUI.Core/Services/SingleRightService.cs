@@ -2,7 +2,6 @@ using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.AccessPackage.Frontend;
 using Altinn.AMUI.Core.Models.Common;
-using Altinn.AMUI.Core.Models.Common.Frontend;
 using Altinn.AMUI.Core.Models.ResourceRegistry.Frontend;
 using Altinn.AMUI.Core.Models.SingleRight;
 using Altinn.AMUI.Core.Models.SingleRight.Frontend;
@@ -17,7 +16,6 @@ namespace Altinn.AMUI.Core.Services
         private readonly IResourceRegistryClient _resourceRegistryClient;
         private readonly ISingleRightClient _singleRightClient;
         private readonly IAltinnCdnService _altinnCdnService;
-        private readonly ISystemUserRightsResolver _systemUserRightsResolver;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SingleRightService"/> class.
@@ -26,14 +24,12 @@ namespace Altinn.AMUI.Core.Services
         /// <param name="resourceRegistryClient">The resource registry client.</param>
         /// <param name="singleRightClient">The single rights client.</param>
         /// <param name="altinnCdnService">The Altinn CDN service, used to look up resource owner logos.</param>
-        /// <param name="systemUserRightsResolver">Resolves which system users have rights locked by the vendor.</param>
-        public SingleRightService(IResourceService resourceService, IResourceRegistryClient resourceRegistryClient, ISingleRightClient singleRightClient, IAltinnCdnService altinnCdnService, ISystemUserRightsResolver systemUserRightsResolver)
+        public SingleRightService(IResourceService resourceService, IResourceRegistryClient resourceRegistryClient, ISingleRightClient singleRightClient, IAltinnCdnService altinnCdnService)
         {
             _resourceService = resourceService;
             _resourceRegistryClient = resourceRegistryClient;
             _singleRightClient = singleRightClient;
             _altinnCdnService = altinnCdnService;
-            _systemUserRightsResolver = systemUserRightsResolver;
         }
 
         /// <inheritdoc />
@@ -79,7 +75,6 @@ namespace Altinn.AMUI.Core.Services
                 }
             }
 
-            await _systemUserRightsResolver.ApplyRightsLocks(party, delegationsFE.SelectMany(d => d.Permissions).FlattenParties());
             return delegationsFE;
         }
 

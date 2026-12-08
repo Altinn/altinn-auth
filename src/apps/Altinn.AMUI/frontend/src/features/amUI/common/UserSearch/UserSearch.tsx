@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DsSearch, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { SEARCH_PARAM, useDebouncedValue, useUrlSearchParam } from '@/resources/hooks';
 import { PartyType } from '@/dataObjects/dtos/Party';
 
@@ -83,7 +83,7 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
 
   const indirectUsers = useMemo(
-    () => filterAvailableUserTypes(initialIndirectUsers).filter((x) => !x.isRightsLocked),
+    () => filterAvailableUserTypes(initialIndirectUsers).filter((x) => !isRightsLocked(x)),
     [initialIndirectUsers],
   );
 

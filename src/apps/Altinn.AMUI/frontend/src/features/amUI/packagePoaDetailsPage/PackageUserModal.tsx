@@ -3,6 +3,7 @@ import { DsDialog } from '@altinn/altinn-components';
 
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 import type { ActionError } from '@/resources/hooks/useActionError';
+import { isRightsLocked } from '@/resources/utils/reporteeUtils';
 
 import type { UserActionTarget } from '../common/UserSearch/types';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -71,7 +72,7 @@ export const PackageUserModal = forwardRef<PackageUserModalHandle, PackageUserMo
 
     const selectedUserHasAccess = selectedUserPermissions.length > 0;
     // Inherited access and locked rights (system users locked by the vendor) can't be changed here
-    const selectedUserIsEditable = !selectedUser?.isInherited && !selectedUser?.isRightsLocked;
+    const selectedUserIsEditable = !selectedUser?.isInherited && !isRightsLocked(selectedUser);
 
     const selectedUserInheritedStatus = useMemo(
       () =>

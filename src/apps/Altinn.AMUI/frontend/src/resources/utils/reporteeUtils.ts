@@ -4,6 +4,7 @@ import { t } from 'i18next';
 import { PartyType, type AuthorizedPartyEntity, type PartyEntity } from '@/dataObjects/dtos/Party';
 
 const SUBUNIT_TYPES = ['BEDR', 'AAFY', 'ADOS'];
+const STANDARD_SYSTEM_USER_TYPE = 'StandardSystem';
 
 /** The parts of a PartyEntity needed to format its name. */
 type NamedEntity = Pick<PartyEntity, 'name' | 'type'>;
@@ -20,6 +21,13 @@ export const isSystemUser = (entity: TypedEntity | null | undefined): boolean =>
 
 export const isPerson = (reportee?: AuthorizedPartyEntity): boolean => {
   return reportee?.type === PartyType.Person;
+};
+
+/** Standard system users have their rights set by the vendor, so they can't be added or revoked. */
+export const isRightsLocked = (
+  entity: Partial<Pick<PartyEntity, 'type' | 'unitType'>> | null | undefined,
+): boolean => {
+  return isSystemUser(entity) && entity?.unitType === STANDARD_SYSTEM_USER_TYPE;
 };
 
 export const isSubUnitByType = (unitType?: string | null): boolean => {

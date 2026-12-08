@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError, type ActionError } from '@/resources/hooks/useActionError';
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
 import {
   useDelegateRightsMutation,
@@ -319,7 +319,7 @@ export const ServiceUsersSection = ({ resource, isLoading }: ServiceUsersSection
             user={selectedUser}
             partyUuid={fromParty?.id ?? ''}
             availableActions={
-              selectedUser.isRightsLocked
+              isRightsLocked(selectedUser)
                 ? []
                 : [DelegationAction.DELEGATE, DelegationAction.REVOKE]
             }

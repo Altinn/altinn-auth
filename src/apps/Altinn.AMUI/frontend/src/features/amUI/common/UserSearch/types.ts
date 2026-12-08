@@ -3,14 +3,7 @@ import type { RoleInfo } from '@/rtk/features/connectionApi';
 
 export interface UserSearchNode extends Pick<
   PartyEntity,
-  | 'id'
-  | 'name'
-  | 'type'
-  | 'unitType'
-  | 'organizationIdentifier'
-  | 'dateOfBirth'
-  | 'isDeleted'
-  | 'isRightsLocked'
+  'id' | 'name' | 'type' | 'unitType' | 'organizationIdentifier' | 'dateOfBirth' | 'isDeleted'
 > {
   children: UserSearchNode[] | null;
   roles: RoleInfo[];
