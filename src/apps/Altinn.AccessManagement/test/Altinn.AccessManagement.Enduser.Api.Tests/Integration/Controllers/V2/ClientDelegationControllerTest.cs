@@ -1034,11 +1034,21 @@ public class ClientDelegationControllerTest
                     RoleId = RoleConstants.Rightholder,
                 };
 
+                // A subunit that has the party as its main unit. The role has no role packages and
+                // carries no delegations, so it can never give the party access and is no client.
+                var mainUnitFromSubunitKarlstadToVerdiq = new Assignment()
+                {
+                    FromId = TestEntities.SubunitKarlstad.Id,
+                    ToId = TestEntities.OrganizationVerdiqAS.Id,
+                    RoleId = RoleConstants.HasAsRegistrationUnitBEDR,
+                };
+
                 db.Assignments.Add(rightholderFromNordisToVerdiq);
                 db.Assignments.Add(accountantFromNordisToVerdiq);
                 db.Assignments.Add(rightholderFromOrstaToVerdiq);
                 db.Assignments.Add(rightholderFromKasperToVerdiq);
                 db.Assignments.Add(rightholderFromKarlstadToVerdiq);
+                db.Assignments.Add(mainUnitFromSubunitKarlstadToVerdiq);
 
                 db.AssignmentPackages.Add(new() { AssignmentId = rightholderFromNordisToVerdiq.Id, PackageId = PackageConstants.Customs });
                 db.AssignmentPackages.Add(new() { AssignmentId = accountantFromNordisToVerdiq.Id, PackageId = PackageConstants.Customs });
@@ -1064,6 +1074,8 @@ public class ClientDelegationControllerTest
         private static string OrstaOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.OrganizationOrsta.Entity.OrganizationIdentifier}";
 
         private static string KarlstadOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.MainUnitKarlstad.Entity.OrganizationIdentifier}";
+
+        private static string SubunitKarlstadOrgUrn => $"urn:altinn:organization:identifier-no:{TestEntities.SubunitKarlstad.Entity.OrganizationIdentifier}";
 
         private static string KasperPersonUrn => $"urn:altinn:person:identifier-no:{TestEntities.PersonKasper.Entity.PersonIdentifier}";
 
@@ -1481,12 +1493,25 @@ public class ClientDelegationControllerTest
         }
 
         [Fact]
+        public async Task LookupClients_PartyWithRoleThatCannotGiveAccess_Returns200WithEmptyList()
+        {
+            // A role without role packages, other than rightholder, never makes the party a client,
+            // also not with empty access.
+            var response = await Lookup(CreateClient(), new { clients = new[] { SubunitKarlstadOrgUrn } });
+            Assert.Empty(await ReadClients(response));
+
+            var byRole = await Lookup(CreateClient(), new { clients = new[] { SubunitKarlstadOrgUrn }, roles = new[] { RoleConstants.HasAsRegistrationUnitBEDR.Entity.Urn } });
+            Assert.Empty(await ReadClients(byRole));
+        }
+
+        [Fact]
         public async Task GetClients_WithoutFilters_Returns200WithEveryClientIncludingClientWithoutPackagesOrResources()
         {
             var response = await CreateClient().GetAsync($"{Route}/clients?party={TestEntities.OrganizationVerdiqAS.Id}", TestContext.Current.CancellationToken);
 
             var clients = await ReadClients(response);
             Assert.Equal(4, clients.Count);
+            Assert.DoesNotContain(clients, c => c.Client.Id == TestEntities.SubunitKarlstad.Id);
 
             var karlstadClient = Assert.Single(clients, c => c.Client.Id == TestEntities.MainUnitKarlstad.Id);
             var access = Assert.Single(karlstadClient.Access);

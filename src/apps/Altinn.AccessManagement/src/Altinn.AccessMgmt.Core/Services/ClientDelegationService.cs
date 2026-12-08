@@ -622,9 +622,14 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         // assignment gives any package or resource. Without a packages or resources filter those
         // clients are listed too, with empty access lists, so that a caller can tell a client that has
         // given nothing from a party that is not a client. With such a filter set a client has to
-        // hold a match, so the bare assignments add nothing and are left out.
+        // hold a match, so the bare assignments add nothing and are left out. Only roles that can
+        // give access count: a role with role packages, or the rightholder role, which carries
+        // delegated packages and resources. Other roles, such as the main unit role of a subunit or
+        // the ER address roles, never give the party anything and are left out.
         var assignmentRows = packageFilter.Count == 0 && resourceFilter.Count == 0
             ? await clientAssignments
+                .Where(a => a.RoleId == RoleConstants.Rightholder.Id
+                    || db.RolePackages.Any(rp => rp.RoleId == a.RoleId))
                 .Select(a => new { a.From, a.Role })
                 .ToListAsync(cancellationToken)
             : [];
