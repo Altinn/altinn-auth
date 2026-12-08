@@ -20,6 +20,7 @@ interface UserPageHeaderProps {
   direction: 'to' | 'from';
   displayDirection?: boolean;
   displayRoles?: boolean;
+  displayLockedSystemuserAlert?: boolean;
 }
 
 const getUserHeadline = (userName: string, user?: PartyEntity) => {
@@ -39,6 +40,7 @@ export const UserPageHeader = ({
   direction = 'to',
   displayDirection = false,
   displayRoles = true,
+  displayLockedSystemuserAlert = false,
 }: UserPageHeaderProps) => {
   const { toParty, fromParty, isLoading: loadingPartyRepresentation } = usePartyRepresentation();
   const toPartyName = formatEntityDisplayName(toParty);
@@ -107,7 +109,7 @@ export const UserPageHeader = ({
         </DsParagraph>
       )}
       {displayRoles && <div className={classes.userRoles}>{<UserRoles />}</div>}
-      {isRightsLocked(user) && (
+      {displayLockedSystemuserAlert && isRightsLocked(user) && (
         <DsAlert
           className={classes.rights}
           data-color='info'
