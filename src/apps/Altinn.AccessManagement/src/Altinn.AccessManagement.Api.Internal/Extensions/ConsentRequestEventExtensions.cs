@@ -1,4 +1,6 @@
-﻿using Altinn.AccessManagement.Core.Models.Consent;
+﻿#nullable enable
+
+using Altinn.AccessManagement.Core.Models.Consent;
 using Altinn.Authorization.Api.Contracts.Consent;
 using Altinn.Authorization.Api.Contracts.Register;
 
