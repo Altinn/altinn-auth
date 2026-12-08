@@ -9,6 +9,7 @@
     (see #488). Suppress it centrally so each project doesn't have to.
   -->
   <PropertyGroup>
+    <XUnitVersion>v2</XUnitVersion>
     <NoWarn>$(NoWarn);NU1510</NoWarn>
 
     <!--

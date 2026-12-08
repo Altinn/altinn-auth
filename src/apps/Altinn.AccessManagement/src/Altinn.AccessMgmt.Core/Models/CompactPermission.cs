@@ -10,10 +10,10 @@ public class CompactPermission
     /// <summary>
     /// From party
     /// </summary>
-    public Entity From { get; set; }
+    public required Entity From { get; set; }
 
     /// <summary>
     /// To party
     /// </summary>
-    public Entity To { get; set; }
+    public required Entity To { get; set; }
 }

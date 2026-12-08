@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 
@@ -10,13 +11,14 @@ public partial class DtoMapperEntityVariant : IDtoMapper
     public static EntityVariantDto Convert(EntityVariant obj)
     {
         EntityTypeConstants.TryGetById(obj.TypeId, out var type);
+        Debug.Assert(obj.Type is not null || type is not null);
         return new EntityVariantDto()
         {
             Id = obj.Id,
             Name = obj.Name,
             Description = obj.Description,
             TypeId = obj.TypeId,
-            Type = Convert(obj.Type == null ? type.Entity : obj.Type),
+            Type = Convert(obj.Type == null ? type!.Entity : obj.Type),
         };
     }
 

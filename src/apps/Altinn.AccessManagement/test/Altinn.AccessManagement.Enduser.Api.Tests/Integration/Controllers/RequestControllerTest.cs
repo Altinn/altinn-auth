@@ -4,17 +4,22 @@ using System.Security.Claims;
 using System.Text.Json;
 using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Errors;
+using Altinn.AccessManagement.Core.Repositories.Interfaces;
+using Altinn.AccessManagement.Core.Services.Interfaces;
 using Altinn.AccessManagement.TestUtils;
 using Altinn.AccessManagement.TestUtils.Data;
 using Altinn.AccessManagement.TestUtils.Fixtures;
+using Altinn.AccessManagement.TestUtils.Mocks;
 using Altinn.AccessMgmt.Core;
 using Altinn.AccessMgmt.Core.Notifications;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers.RequestApprovalTestData;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
@@ -74,6 +79,8 @@ public class RequestControllerTest
         private static readonly Guid TestResourceId = Guid.Parse("0196b001-0000-7000-8000-000000000002");
         private const string TestResourceRefId = "create-resource-test-1";
         private const string TestMaskinportenSchemaResourceRefId = "create-resource-test-2";
+        private const string TestNonDelegableResourceRefId = "create-resource-test-not-delegable";
+        private static readonly Guid PendingWithRightKeysId = Guid.Parse("0196b001-0000-7000-8000-000000000003");
 
         public CreateResourceRequest(ApiFixture fixture)
         {
@@ -104,6 +111,39 @@ public class RequestControllerTest
                     TypeId = TestData.MaskinportenSchemaResourceType.Id,
                 });
 
+                db.Resources.Add(new Resource
+                {
+                    Id = Guid.CreateVersion7(),
+                    Name = "CreateResourceTestNotDelegable",
+                    Description = "Test resource that is not delegable",
+                    RefId = TestNonDelegableResourceRefId,
+                    ProviderId = ProviderConstants.ResourceRegistry,
+                    TypeId = TestResourceType.Id,
+                    Delegable = false,
+                });
+
+                db.SaveChanges();
+
+                // A pending request for specific rights, which only version 2 can create.
+                // HildeStrand is chair of the board of BakerJohnsen (seeded via TestData.Assignments).
+                var assignment = new RequestAssignment
+                {
+                    FromId = TestData.HildeStrand.Id,
+                    ToId = TestData.BakerJohnsen.Id,
+                    ById = TestData.HildeStrand.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+                db.RequestAssignments.Add(assignment);
+                db.SaveChanges();
+
+                db.RequestAssignmentResources.Add(new RequestAssignmentResource
+                {
+                    Id = PendingWithRightKeysId,
+                    AssignmentId = assignment.Id,
+                    ResourceId = TestResourceId,
+                    Status = RequestStatusV2.Pending,
+                    RequestedRightKeys = ["read"],
+                });
                 db.SaveChanges();
             });
         }
@@ -125,6 +165,11 @@ public class RequestControllerTest
 
             var obj = await response.Content.ReadFromJsonAsync<RequestDto>(TestContext.Current.CancellationToken);
             Assert.Equal(RequestStatus.Pending, obj.Status);
+
+            // v1 cannot store right keys, so its responses must not contain the field added for v2
+            var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            using var json = JsonDocument.Parse(content);
+            Assert.False(json.RootElement.TryGetProperty("requestedRightKeys", out _));
         }
 
         [Fact]
@@ -142,6 +187,53 @@ public class RequestControllerTest
         }
 
         [Fact]
+        public async Task WhilePendingWithRightKeys_Returns409_AndKeepsPendingRequest()
+        {
+            // v1 always asks for the whole resource, so the seeded pending request for specific rights makes it
+            // return 409 instead of the pending request.
+            var ct = TestContext.Current.CancellationToken;
+            var client = CreateSystemClient(Fixture, TestData.HildeStrand.Id);
+            var response = await client.PostAsync(
+                $"{Route}/resource?party={TestData.HildeStrand.Id}&to={TestData.BakerJohnsen.Id}&resource={TestResourceRefId}",
+                null,
+                ct);
+
+            var content = await response.Content.ReadAsStringAsync(ct);
+            Assert.True(response.StatusCode == HttpStatusCode.Conflict, $"Expected Conflict but got {response.StatusCode}. Response body: {content}");
+            var problem = JsonSerializer.Deserialize<AltinnProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.Equal(Problems.PendingRequestWithOtherRightKeys.ErrorCode, problem.ErrorCode);
+
+            await Fixture.QueryDb(async db =>
+            {
+                var stored = await db.RequestAssignmentResources
+                    .Where(r => r.Assignment.FromId == TestData.HildeStrand.Id && r.ResourceId == TestResourceId)
+                    .ToListAsync(ct);
+                var pending = Assert.Single(stored);
+                Assert.Equal(PendingWithRightKeysId, pending.Id);
+                Assert.Equal(RequestStatusV2.Pending, pending.Status);
+                Assert.Equal(["read"], pending.RequestedRightKeys);
+            });
+        }
+
+        [Fact]
+        public async Task CreateRequest_WithNonDelegableResource_Returns400ResourceIsNotDelegable()
+        {
+            // KnutVik er styremedlem i BakerJohnsen (seeded via TestData.Assignments)
+            var client = CreateSystemClient(Fixture, TestData.KnutVik.Id);
+
+            var response = await client.PostAsync(
+                $"{Route}/resource?party={TestData.KnutVik.Id}&to={TestData.BakerJohnsen.Id}&resource={TestNonDelegableResourceRefId}",
+                null,
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+            var problem = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(TestContext.Current.CancellationToken);
+            Assert.NotNull(problem);
+            Assert.Contains(problem.Errors, e => e.ErrorCode == ValidationErrors.ResourceIsNotDelegable.ErrorCode);
+        }
+
+        [Fact]
         public async Task CreateResourceRequest_ToSystemUser_ReturnsSystemUserRequestNotAllowed()
         {
             using var scope = Fixture.Server.Services.CreateScope();
@@ -153,6 +245,7 @@ public class RequestControllerTest
                 byId: TestData.KnutVik.Id,
                 roleId: RoleConstants.Rightholder.Id,
                 resourceId: TestResourceId,
+                requestedRightKeys: null,
                 ct: TestContext.Current.CancellationToken);
 
             Assert.True(result.IsProblem);
@@ -256,7 +349,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -267,7 +360,7 @@ public class RequestControllerTest
         [Fact]
         public async Task Sender_GetSentRequests_ContainsSeededRequest()
         {
-            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+            var client = CreateSystemClient(Fixture, TestData.LarsBakke.Id);
 
             var response = await client.GetAsync(
                 $"{Route}/sent?party={TestData.LarsBakke.Id}&to={TestData.BakerJohnsen.Id}",
@@ -343,7 +436,7 @@ public class RequestControllerTest
                     Id = PendingResourceRequestId,
                     AssignmentId = reqAssignment.Id,
                     ResourceId = TestResourceId,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -430,7 +523,7 @@ public class RequestControllerTest
                     Id = PendingResourceRequestId,
                     AssignmentId = reqAssignment.Id,
                     ResourceId = TestResourceId,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -485,7 +578,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -540,7 +633,7 @@ public class RequestControllerTest
                     Id = DraftPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Draft,
+                    Status = RequestStatusV2.Draft,
                 });
                 db.SaveChanges();
             });
@@ -595,7 +688,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -684,7 +777,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -695,7 +788,7 @@ public class RequestControllerTest
         [Fact]
         public async Task Sender_GetSentRequestsCount_ReturnsAtLeastOne()
         {
-            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+            var client = CreateSystemClient(Fixture, TestData.MaritEriksen.Id);
 
             var response = await client.GetAsync(
                 $"{Route}/sent/count?party={TestData.MaritEriksen.Id}&to={TestData.BakerJohnsen.Id}",
@@ -739,7 +832,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -816,7 +909,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -907,7 +1000,7 @@ public class RequestControllerTest
                     Id = PendingResourceRequestId,
                     AssignmentId = reqAssignment.Id,
                     ResourceId = TestResourceId,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -933,6 +1026,98 @@ public class RequestControllerTest
             Assert.True(
                 (int)response.StatusCode >= 400 || response.IsSuccessStatusCode,
                 $"Expected a client-error, server-error or success status, got {response.StatusCode}");
+        }
+    }
+
+    /// <summary>
+    /// Version 1 approves exactly what was requested: the requested rights when the request names them,
+    /// otherwise every right the user can delegate. A body is ignored, and the request is never ApprovedWithAdjustments.
+    /// See <see cref="RequestApprovalTestData"/> for the setup.
+    /// </summary>
+    [IntegrationTest]
+    public class ApproveResourceRequestWithRightKeysTest : IClassFixture<ApiFixture>
+    {
+        private static readonly Guid RequestedRightsId = Guid.Parse("0196b0d3-0000-7000-8000-000000000001");
+        private static readonly Guid RequestedRightsWithBodyId = Guid.Parse("0196b0d3-0000-7000-8000-000000000002");
+        private static readonly Guid WholeResourceId = Guid.Parse("0196b0d3-0000-7000-8000-000000000003");
+
+        public ApproveResourceRequestWithRightKeysTest(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            Fixture.ConfigureServices(services =>
+            {
+                services.AddSingleton<IPolicyRetrievalPoint, PolicyRetrievalPointMock>();
+                services.AddSingleton<IPolicyFactory, PolicyFactoryMock>();
+            });
+            EnableFeatureFlags(fixture);
+            Fixture.EnsureSeedOnce<ApproveResourceRequestWithRightKeysTest>(db =>
+            {
+                var (roleKeys, _) = GetAppPolicyKeys();
+                AddResourceRequest(db, RequestedRightsId, TestData.BakerJohnsen.Id, [roleKeys[0]]);
+                AddResourceRequest(db, RequestedRightsWithBodyId, TestData.SvendsenAutomobil.Id, [roleKeys[0]]);
+                AddResourceRequest(db, WholeResourceId, TestData.FredriksonsFabrikk.Id, null);
+            });
+        }
+
+        public ApiFixture Fixture { get; }
+
+        private static string ApproveUrl(Guid id) => $"{Route}/received/approve?party={TestData.DumboAdventures.Id}&id={id}";
+
+        private static async Task<(RequestDto Request, JsonDocument Json)> ReadRequest(HttpResponseMessage response)
+        {
+            var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
+            var request = JsonSerializer.Deserialize<RequestDto>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            return (request, JsonDocument.Parse(content));
+        }
+
+        [Fact]
+        public async Task WithRequestedRights_GivesOnlyThose_AndIsApproved()
+        {
+            var (roleKeys, _) = GetAppPolicyKeys();
+            var client = CreateSystemClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsync(ApproveUrl(RequestedRightsId), null, TestContext.Current.CancellationToken);
+
+            var (request, json) = await ReadRequest(response);
+            using (json)
+            {
+                Assert.Equal(RequestStatus.Approved, request.Status);
+                Assert.Equal(RequestStatusV2.Approved, request.StatusV2.Value);
+                Assert.False(json.RootElement.GetProperty("resource").TryGetProperty("approvedRightKeys", out _));
+            }
+
+            Assert.Equal([roleKeys[0]], GetDelegatedRightKeys(Fixture, TestData.BakerJohnsen));
+        }
+
+        [Fact]
+        public async Task WithBody_IgnoresBody_AndGivesRequestedRights()
+        {
+            var (roleKeys, _) = GetAppPolicyKeys();
+            var client = CreateSystemClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsJsonAsync(ApproveUrl(RequestedRightsWithBodyId), new[] { roleKeys[1] }, TestContext.Current.CancellationToken);
+
+            var (request, json) = await ReadRequest(response);
+            json.Dispose();
+            Assert.Equal(RequestStatusV2.Approved, request.StatusV2.Value);
+            Assert.Equal([roleKeys[0]], GetDelegatedRightKeys(Fixture, TestData.SvendsenAutomobil));
+        }
+
+        [Fact]
+        public async Task ForWholeResource_GivesEveryRightTheUserCanDelegate_AndIsApproved()
+        {
+            var (roleKeys, orgOnlyKeys) = GetAppPolicyKeys();
+            var client = CreateSystemClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsync(ApproveUrl(WholeResourceId), null, TestContext.Current.CancellationToken);
+
+            var (request, json) = await ReadRequest(response);
+            json.Dispose();
+            Assert.Equal(RequestStatusV2.Approved, request.StatusV2.Value);
+            var delegated = GetDelegatedRightKeys(Fixture, TestData.FredriksonsFabrikk);
+            Assert.Subset(roleKeys.ToHashSet(), delegated);
+            Assert.DoesNotContain(delegated, orgOnlyKeys.Contains);
         }
     }
 
@@ -966,7 +1151,7 @@ public class RequestControllerTest
                     Id = PendingPackageRequestId,
                     AssignmentId = reqAssignment.Id,
                     PackageId = PackageConstants.Agriculture.Id,
-                    Status = RequestStatus.Pending,
+                    Status = RequestStatusV2.Pending,
                 });
                 db.SaveChanges();
             });
@@ -1047,12 +1232,12 @@ public class RequestControllerTest
                 db.SaveChanges();
 
                 db.RequestAssignmentPackages.AddRange(
-                    new RequestAssignmentPackage { AssignmentId = fromGeirToA.Id, PackageId = PackageConstants.Agriculture.Id, Status = RequestStatus.Pending },
-                    new RequestAssignmentPackage { AssignmentId = fromGeirToA.Id, PackageId = PackageConstants.Fishing.Id, Status = RequestStatus.Approved },
-                    new RequestAssignmentPackage { AssignmentId = fromAstridToA.Id, PackageId = PackageConstants.Forestry.Id, Status = RequestStatus.Pending },
-                    new RequestAssignmentPackage { AssignmentId = fromGeirToMain.Id, PackageId = PackageConstants.Agriculture.Id, Status = RequestStatus.Pending });
+                    new RequestAssignmentPackage { AssignmentId = fromGeirToA.Id, PackageId = PackageConstants.Agriculture.Id, Status = RequestStatusV2.Pending },
+                    new RequestAssignmentPackage { AssignmentId = fromGeirToA.Id, PackageId = PackageConstants.Fishing.Id, Status = RequestStatusV2.Approved },
+                    new RequestAssignmentPackage { AssignmentId = fromAstridToA.Id, PackageId = PackageConstants.Forestry.Id, Status = RequestStatusV2.Pending },
+                    new RequestAssignmentPackage { AssignmentId = fromGeirToMain.Id, PackageId = PackageConstants.Agriculture.Id, Status = RequestStatusV2.Pending });
                 db.RequestAssignmentResources.Add(
-                    new RequestAssignmentResource { AssignmentId = fromGeirToA.Id, ResourceId = TestResourceId, Status = RequestStatus.Pending });
+                    new RequestAssignmentResource { AssignmentId = fromGeirToA.Id, ResourceId = TestResourceId, Status = RequestStatusV2.Pending });
                 db.SaveChanges();
             });
         }
@@ -1166,6 +1351,254 @@ public class RequestControllerTest
             var response = await client.GetAsync($"{Route}/received/count/subunits?party={MainUnitId}", TestContext.Current.CancellationToken);
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+    }
+
+    #endregion
+
+    #region ApprovedWithAdjustments — v1 reports it as Approved, StatusV2 carries it
+
+    /// <summary>
+    /// v1 clients may check <see cref="RequestDto.Status"/> exhaustively, so a request stored as
+    /// <see cref="RequestStatus.ApprovedWithAdjustments"/> is reported as Approved there, and as ApprovedWithAdjustments in StatusV2.
+    /// Own fixture, so the seeded request does not change counts in the shared read-only collection.
+    /// </summary>
+    [IntegrationTest]
+    public class ApprovedWithAdjustmentsRequest : IClassFixture<ApiFixture>
+    {
+        private static readonly Guid ApprovedWithAdjustmentsRequestId = Guid.Parse("0196b0d0-0000-7000-8000-000000000001");
+
+        public ApprovedWithAdjustmentsRequest(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            EnableFeatureFlags(fixture);
+            fixture.EnsureSeedOnce<ApprovedWithAdjustmentsRequest>(db =>
+            {
+                var reqAssignment = new RequestAssignment
+                {
+                    FromId = TestData.TrondLarsen.Id,
+                    ToId = TestData.BakerJohnsen.Id,
+                    ById = TestData.TrondLarsen.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+                db.RequestAssignments.Add(reqAssignment);
+                db.SaveChanges();
+
+                db.RequestAssignmentPackages.Add(new RequestAssignmentPackage
+                {
+                    Id = ApprovedWithAdjustmentsRequestId,
+                    AssignmentId = reqAssignment.Id,
+                    PackageId = PackageConstants.Agriculture.Id,
+                    Status = RequestStatusV2.ApprovedWithAdjustments,
+                });
+                db.SaveChanges();
+            });
+        }
+
+        public ApiFixture Fixture { get; }
+
+        private async Task<JsonElement?> FindReceived(string statusQuery)
+        {
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+            var response = await client.GetAsync(
+                $"{Route}/received?party={TestData.BakerJohnsen.Id}&from={TestData.TrondLarsen.Id}{statusQuery}",
+                TestContext.Current.CancellationToken);
+
+            var json = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {json}");
+
+            using var doc = JsonDocument.Parse(json);
+            foreach (var item in doc.RootElement.GetProperty("data").EnumerateArray())
+            {
+                if (item.GetProperty("id").GetGuid() == ApprovedWithAdjustmentsRequestId)
+                {
+                    return item.Clone();
+                }
+            }
+
+            return null;
+        }
+
+        [Fact]
+        public async Task GetRequest_StatusIsApprovedAndStatusV2IsApprovedWithAdjustments()
+        {
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+
+            var response = await client.GetAsync(
+                $"{Route}?party={TestData.BakerJohnsen.Id}&id={ApprovedWithAdjustmentsRequestId}",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("Approved", doc.RootElement.GetProperty("status").GetString());
+            Assert.Equal("ApprovedWithAdjustments", doc.RootElement.GetProperty("statusV2").GetString());
+        }
+
+        [Fact]
+        public async Task GetReceived_WithoutStatusFilter_IncludesRequestAsApproved()
+        {
+            var item = await FindReceived(string.Empty);
+
+            Assert.NotNull(item);
+            Assert.Equal("Approved", item.Value.GetProperty("status").GetString());
+            Assert.Equal("ApprovedWithAdjustments", item.Value.GetProperty("statusV2").GetString());
+        }
+
+        [Fact]
+        public async Task GetReceived_FilterOnApproved_IncludesRequest()
+        {
+            var item = await FindReceived("&status=Approved");
+
+            Assert.NotNull(item);
+        }
+
+        [Fact]
+        public async Task GetReceived_FilterOnPending_ExcludesRequest()
+        {
+            var item = await FindReceived("&status=Pending");
+
+            Assert.Null(item);
+        }
+
+        [Fact]
+        public async Task GetReceived_FilterOnApprovedWithAdjustments_Returns400()
+        {
+            // ApprovedWithAdjustments is not a version 1 status, so version 1 does not accept it as a filter
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+
+            var response = await client.GetAsync(
+                $"{Route}/received?party={TestData.BakerJohnsen.Id}&status=ApprovedWithAdjustments",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    #endregion
+
+    #region Requested right keys — only in v2, never in v1
+
+    /// <summary>
+    /// A request created through v2 with right keys is also visible in v1, but v1 does not expose the keys.
+    /// </summary>
+    [IntegrationTest]
+    public class RequestWithRequestedRightKeys : IClassFixture<ApiFixture>
+    {
+        private static readonly ResourceType TestResourceType = new()
+        {
+            Id = Guid.Parse("0196b0d2-0000-7000-8000-000000000001"),
+            Name = "RequestedRightKeysTestType",
+        };
+
+        private static readonly Guid TestResourceId = Guid.Parse("0196b0d2-0000-7000-8000-000000000002");
+        private static readonly Guid RequestId = Guid.Parse("0196b0d2-0000-7000-8000-000000000003");
+
+        public RequestWithRequestedRightKeys(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            EnableFeatureFlags(fixture);
+            fixture.EnsureSeedOnce<RequestWithRequestedRightKeys>(db =>
+            {
+                db.ResourceTypes.Add(TestResourceType);
+                db.SaveChanges();
+                db.Resources.Add(new Resource
+                {
+                    Id = TestResourceId,
+                    Name = "RequestedRightKeysTest",
+                    Description = "Test resource for a request with requested right keys",
+                    RefId = "requested-right-keys-test-1",
+                    ProviderId = ProviderConstants.ResourceRegistry,
+                    TypeId = TestResourceType.Id,
+                });
+                db.SaveChanges();
+
+                var reqAssignment = new RequestAssignment
+                {
+                    FromId = TestData.TrondLarsen.Id,
+                    ToId = TestData.BakerJohnsen.Id,
+                    ById = TestData.TrondLarsen.Id,
+                    RoleId = RoleConstants.Rightholder,
+                };
+                db.RequestAssignments.Add(reqAssignment);
+                db.SaveChanges();
+
+                db.RequestAssignmentResources.Add(new RequestAssignmentResource
+                {
+                    Id = RequestId,
+                    AssignmentId = reqAssignment.Id,
+                    ResourceId = TestResourceId,
+                    Status = RequestStatusV2.Pending,
+                    RequestedRightKeys = ["key-read"],
+                });
+                db.SaveChanges();
+            });
+        }
+
+        public ApiFixture Fixture { get; }
+
+        [Fact]
+        public async Task GetRequest_DoesNotExposeRequestedRightKeys()
+        {
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+
+            var response = await client.GetAsync(
+                $"{Route}?party={TestData.BakerJohnsen.Id}&id={RequestId}",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.False(doc.RootElement.TryGetProperty("requestedRightKeys", out _));
+            Assert.False(doc.RootElement.TryGetProperty("rightKeys", out _));
+            Assert.False(doc.RootElement.GetProperty("resource").TryGetProperty("requestedRightKeys", out _));
+        }
+    }
+
+    #endregion
+
+    #region Deprecation headers
+
+    /// <summary>
+    /// Version 1 is deprecated in favour of version 2, which responses announce with the
+    /// <c>Deprecation</c> header (RFC 9745) and a <c>successor-version</c> link (RFC 8288).
+    /// </summary>
+    [IntegrationTest]
+    public class DeprecationHeaders : IClassFixture<ApiFixture>
+    {
+        // 2027-05-31T00:00:00Z as an RFC 9745 date: @ followed by seconds since the Unix epoch.
+        private const string ExpectedDeprecation = "@1811721600";
+
+        private const string ExpectedLink = "</accessmanagement/api/v2/enduser/request>; rel=\"successor-version\"";
+
+        public DeprecationHeaders(ApiFixture fixture)
+        {
+            Fixture = fixture;
+            EnableFeatureFlags(fixture);
+        }
+
+        public ApiFixture Fixture { get; }
+
+        [Fact]
+        public async Task SuccessfulResponse_HasDeprecationAndSuccessorLink()
+        {
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+
+            var response = await client.GetAsync($"{Route}/received?party={TestData.BakerJohnsen.Id}", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(ExpectedDeprecation, Assert.Single(response.Headers.GetValues("Deprecation")));
+            Assert.Equal(ExpectedLink, Assert.Single(response.Headers.GetValues("Link")));
+        }
+
+        [Fact]
+        public async Task ForbiddenResultFromAction_HasDeprecationAndSuccessorLink()
+        {
+            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+
+            var response = await client.GetAsync($"{Route}?party={TestData.BakerJohnsen.Id}&id={Guid.NewGuid()}", TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal(ExpectedDeprecation, Assert.Single(response.Headers.GetValues("Deprecation")));
+            Assert.Equal(ExpectedLink, Assert.Single(response.Headers.GetValues("Link")));
         }
     }
 

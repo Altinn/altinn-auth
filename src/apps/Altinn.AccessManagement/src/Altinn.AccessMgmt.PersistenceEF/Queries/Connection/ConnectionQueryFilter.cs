@@ -89,6 +89,13 @@ public sealed class ConnectionQueryFilter
     public bool EnrichPackageResources { get; init; } = false;
 
     /// <summary>
+    /// Gets or sets a value indicating whether to read who last changed each assignment package, resource and instance, and when.
+    /// The values come from the audit columns on the assignment tables themselves, never from the history tables.
+    /// Off by default because reading them turns index-only scans into index scans with heap lookups.
+    /// </summary>
+    public bool IncludeChangeInfo { get; init; } = false;
+
+    /// <summary>
     /// Gets or sets a value indicating whether to include or exclude deleted entities. ToDo: Implementation for this in the ConnectionQuery (see issue #3786).
     /// </summary>
     public bool ExcludeDeleted { get; init; } = false;
@@ -120,6 +127,13 @@ public sealed class ConnectionQueryFilter
     /// reversible via feature toggle without clearing stored parent references.
     /// </summary>
     public bool IncludeAdosSubunitInheritance { get; set; } = false;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether Altinn 2 roles should be excluded from the result.
+    /// When <c>true</c>, assignments of Altinn 2 roles and rolemap-derived roles (which are all Altinn 2 roles)
+    /// are excluded. Set by <see cref="ConnectionQuery"/> from the application lifecycle feature configuration.
+    /// </summary>
+    public bool ExcludeAltinn2Roles { get; set; } = false;
 
     /// <summary>
     /// Returns true if at least one filter is provided.

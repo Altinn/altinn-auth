@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+    <PropertyGroup>
+        <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors)</WarningsNotAsErrors>
+    </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="Altinn.ApiClients.Maskinporten" />
     <PackageReference Include="JWTCookieAuthentication" />
