@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Data;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Altinn.ResourceRegistry.Core.AccessLists;
 using Altinn.ResourceRegistry.Persistence.Aggregates;
@@ -49,6 +50,20 @@ internal partial class AccessListsRepository
         Guid memberParty,
         CancellationToken cancellationToken = default)
     => InTransaction(repo => repo.GetAccessListByMember(memberParty, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Removes all access list connections to a resource, in a transaction owned by the caller.
+    /// </summary>
+    /// <remarks>
+    /// The transaction must be <see cref="IsolationLevel.ReadCommitted"/>. The lists are locked before
+    /// they are loaded, so a list changed by another transaction is loaded as it is after that change.
+    /// </remarks>
+    /// <param name="conn">The caller's connection.</param>
+    /// <param name="tx">The caller's transaction.</param>
+    /// <param name="resourceIdentifier">The resource identifier.</param>
+    /// <param name="cancellationToken">A <see cref="CancellationToken"/>.</param>
+    internal Task RemoveResourceConnections(NpgsqlConnection conn, NpgsqlTransaction tx, string resourceIdentifier, CancellationToken cancellationToken)
+        => ScopedRepository.Enlist(this, conn, tx).RemoveResourceConnections(resourceIdentifier, cancellationToken);
 
     /// <inheritdoc/>
     public Task<AccessListInfo?> LookupInfo(Guid id, AccessListIncludes includes = default, CancellationToken cancellationToken = default)
