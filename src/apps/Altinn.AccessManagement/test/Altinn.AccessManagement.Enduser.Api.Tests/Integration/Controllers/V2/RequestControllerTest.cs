@@ -1052,14 +1052,15 @@ public class RequestControllerTest
         }
 
         [Fact]
-        public async Task WithTheSameRightKeysInOtherOrderAndWithDuplicates_Returns200_AndLeavesTheRequestUnchanged()
+        public async Task WithTheSameRightKeysInOtherOrderAndWithDuplicates_StoresTheGivenOrderWithoutDuplicates()
         {
+            // The keys are stored in the order given, as when a request is created
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var updated = await ReadRequest(await Update(TestData.EinarBerg, SameKeysId, [roleKeys[1], roleKeys[0], roleKeys[1]]));
 
-            Assert.Equal([roleKeys[0], roleKeys[1]], updated.Resource.RequestedRightKeys);
-            Assert.Equal([roleKeys[0], roleKeys[1]], await GetStoredRightKeys(SameKeysId));
+            Assert.Equal([roleKeys[1], roleKeys[0]], updated.Resource.RequestedRightKeys);
+            Assert.Equal([roleKeys[1], roleKeys[0]], await GetStoredRightKeys(SameKeysId));
         }
 
         [Fact]
@@ -1073,7 +1074,7 @@ public class RequestControllerTest
         }
 
         [Fact]
-        public async Task ByAnotherParty_Returns400_AndLeavesTheRequestUnchanged()
+        public async Task ByAnotherParty_Returns400RequestNotFound_AndLeavesTheRequestUnchanged()
         {
             // The recipient cannot change the request either, only the requester
             var (roleKeys, _) = GetAppPolicyKeys();
@@ -1084,29 +1085,47 @@ public class RequestControllerTest
                 new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
                 TestContext.Current.CancellationToken);
 
-            await AssertValidationError(response, ValidationErrors.RequestUnauthorizedStatusUpdate);
+            await AssertValidationError(response, ValidationErrors.RequestNotFound);
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(OtherRequesterId));
         }
 
         [Fact]
-        public async Task ForApprovedRequest_Returns400RequestNotPending_AndLeavesTheRequestUnchanged()
+        public async Task ByAnotherParty_ForApprovedRequest_DoesNotRevealTheStatus()
+        {
+            // A party that did not send the request gets the same answer whatever the status of the request is
+            var (roleKeys, _) = GetAppPolicyKeys();
+            var client = CreateClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsJsonAsync(
+                UpdateUrl(TestData.DumboAdventures.Id, ApprovedId),
+                new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = Assert.Single((await ReadProblem(response)).Errors);
+            Assert.Equal(ValidationErrors.RequestNotFound.ErrorCode, error.ErrorCode);
+        }
+
+        [Fact]
+        public async Task ForApprovedRequest_Returns400_AndLeavesTheRequestUnchanged()
         {
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var response = await Update(TestData.RandiLie, ApprovedId, [roleKeys[1]]);
 
-            await AssertValidationError(response, ValidationErrors.RequestNotPending);
+            await AssertValidationError(response, ValidationErrors.RequestUnsupportedStatusUpdate);
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(ApprovedId));
         }
 
         [Fact]
-        public async Task ForPackageRequest_Returns400RightKeysNotAllowedForRequestType()
+        public async Task ForPackageRequest_Returns400RequestNotFound()
         {
+            // Only resource requests are looked up, so the id of a package request is not found
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var response = await Update(TestData.AstridJohansen, PackageRequestId, [roleKeys[0]]);
 
-            await AssertValidationError(response, ValidationErrors.RightKeysNotAllowedForRequestType);
+            await AssertValidationError(response, ValidationErrors.RequestNotFound);
         }
 
         [Fact]
@@ -1117,9 +1136,9 @@ public class RequestControllerTest
             var client = CreateClient(Fixture, TestData.VegardSolberg.Id);
 
             var noBody = await client.PutAsync(UpdateUrl(TestData.VegardSolberg.Id, NoKeysId), null, TestContext.Current.CancellationToken);
-            await AssertValidationError(noBody, ValidationErrors.Required);
+            await AssertValidationError(noBody, ValidationErrors.EmptyList);
 
-            await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, "{}"), ValidationErrors.Required);
+            await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, "{}"), ValidationErrors.EmptyList);
             await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, """{ "requestedRightKeys": [] }"""), ValidationErrors.EmptyList);
 
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(NoKeysId));
