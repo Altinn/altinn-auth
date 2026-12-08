@@ -1,5 +1,6 @@
 import type { Permissions } from '@/dataObjects/dtos/accessPackage';
 import type { PartyEntity } from '@/dataObjects/dtos/Party';
+import { isRightsLocked } from '@/resources/utils/reporteeUtils';
 
 import { addRole, mapPartyToUserSearchNode } from './mapperUtils';
 import type { UserSearchNode } from './types';
@@ -74,7 +75,7 @@ export const mapPermissionsToUserSearchNodes = (
 
   for (const permission of sortedPermissions) {
     // System users locked by the vendor have rights that cannot be changed, so they are shown read-only like inherited ones
-    const isLocked = !!permission.to.isRightsLocked;
+    const isLocked = isRightsLocked(permission.to);
     const inherited = isInherited(permission);
 
     if (hasViaEntity(permission)) {

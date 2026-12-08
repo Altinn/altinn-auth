@@ -2,7 +2,7 @@ import { DsButton, DsSkeleton } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 import { MinusCircleIcon, PlusCircleIcon } from '@navikt/aksel-icons';
 
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 
 import type { UserSearchNode } from '../UserSearch/types';
@@ -31,7 +31,7 @@ export const UserListActions = ({
   // An action is offered when its handler is passed. Inherited access and locked rights
   // (system users locked by the vendor) can't be given, requested or revoked.
   const hasAction = !!(onDelegate || onRequest || onRevoke);
-  if (!hasAction || isSmall || user.isInherited || user.isRightsLocked) {
+  if (!hasAction || isSmall || user.isInherited || isRightsLocked(user)) {
     return null;
   }
   if (isLoading) {

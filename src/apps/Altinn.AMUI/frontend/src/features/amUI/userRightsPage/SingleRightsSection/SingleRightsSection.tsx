@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { DsHeading } from '@altinn/altinn-components';
 
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 import { useGetSingleRightsForRightholderQuery } from '@/rtk/features/singleRights/singleRightsApi';
 import {
@@ -61,7 +61,7 @@ const SingleRightsSectionContent = ({ isReportee }: { isReportee: boolean }) => 
   const availableActions = getAvailableActions({
     canGiveAccess,
     canRequestAccess,
-    isRightsLocked: toParty?.isRightsLocked,
+    isRightsLocked: isRightsLocked(toParty),
   });
 
   const modalRef = React.useRef<HTMLDialogElement>(null);

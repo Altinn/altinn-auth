@@ -1,6 +1,6 @@
 ﻿using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Helpers;
-using Altinn.AMUI.Core.Models.Common.Frontend;
+using Altinn.AMUI.Core.Models.AccessManagement;
 using Altinn.AMUI.Core.Models.Connections;
 using Altinn.AMUI.Core.Models.User;
 using Altinn.AMUI.Core.Models.User.Frontend;
@@ -17,7 +17,6 @@ namespace Altinn.AMUI.Core.Services
     {
         private readonly IConnectionClient _connectionClient;
         private readonly IRegisterClient _registerClient;
-        private readonly ISystemUserRightsResolver _systemUserRightsResolver;
         private readonly ILogger<ConnectionService> _logger;
 
         /// <summary>
@@ -25,17 +24,14 @@ namespace Altinn.AMUI.Core.Services
         /// </summary>
         /// <param name="registerClient">handler for register client</param>
         /// <param name="connectionClient">handler for right holder client</param>
-        /// <param name="systemUserRightsResolver">resolves which system users have rights locked by the vendor</param>
         /// <param name="logger">logger for logging messages</param>
         public ConnectionService(
             IRegisterClient registerClient,
             IConnectionClient connectionClient,
-            ISystemUserRightsResolver systemUserRightsResolver,
             ILogger<ConnectionService> logger)
         {
             _registerClient = registerClient;
             _connectionClient = connectionClient;
-            _systemUserRightsResolver = systemUserRightsResolver;
             _logger = logger;
         }
 
@@ -105,9 +101,7 @@ namespace Altinn.AMUI.Core.Services
                     includeClientDelegations,
                     includeAgentConnections,
                     cancellationToken);
-                List<ConnectionFE> result = connections?.Select(ConnectionFE.FromConnection).ToList();
-                await _systemUserRightsResolver.ApplyRightsLocks(party, result.FlattenParties());
-                return result;
+                return connections?.Select(ConnectionFE.FromConnection).ToList();
             }
             catch (Exception ex)
             {
