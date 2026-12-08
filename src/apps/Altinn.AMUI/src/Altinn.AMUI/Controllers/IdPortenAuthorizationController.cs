@@ -41,9 +41,11 @@ namespace Altinn.AMUI.Controllers
         [Route("")]
         public async Task<ActionResult> GetIdPortenAuthorizations(CancellationToken cancellationToken)
         {
+            var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext);
+
             try
             {
-                var returnVal = await _idPortenAuthorizationService.GetIdPortenAuthorizations(cancellationToken);
+                var returnVal = await _idPortenAuthorizationService.GetIdPortenAuthorizations(languageCode, cancellationToken);
                 return Ok(returnVal);
             }
             catch (HttpStatusException statusEx)

@@ -10,9 +10,10 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <summary>
         /// Get ID-porten authorizations for logged in user
         /// </summary>
+        /// <param name="languageCode">The language code.</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>ID-porten authorizations</returns>
-        Task<IEnumerable<IdPortenAuthorizationFE>> GetIdPortenAuthorizations(CancellationToken cancellationToken);
+        Task<IEnumerable<IdPortenAuthorizationFE>> GetIdPortenAuthorizations(string languageCode, CancellationToken cancellationToken);
 
         /// <summary>
         /// Withdraw an ID-porten authorizations by id

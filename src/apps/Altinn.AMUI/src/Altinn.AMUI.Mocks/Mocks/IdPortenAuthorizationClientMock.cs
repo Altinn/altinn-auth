@@ -24,7 +24,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<IdPortenAuthorization>> GetIdPortenAuthorizations(CancellationToken cancellationToken)
+        public async Task<IEnumerable<IdPortenAuthorization>> GetIdPortenAuthorizations(string languageCode, CancellationToken cancellationToken)
         {
             string dataPath = Path.Combine(dataFolder, "IdPortenAuthorization", "idPortenAuthorizations.json");
             return await Task.FromResult(Util.GetMockData<IEnumerable<IdPortenAuthorization>>(dataPath));

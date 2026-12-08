@@ -42,14 +42,14 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<IdPortenAuthorization>> GetIdPortenAuthorizations(CancellationToken cancellationToken)
+        public async Task<IEnumerable<IdPortenAuthorization>> GetIdPortenAuthorizations(string languageCode, CancellationToken cancellationToken)
         {
             try
             {
                 string endpointUrl = "bff/idportenauthorization";
                 string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
 
-                var httpResponse = await _client.GetAsync(token, endpointUrl, cancellationToken);
+                var httpResponse = await _client.GetAsync(token, endpointUrl, cancellationToken, languageCode: languageCode);
                 return await ClientUtils.DeserializeIfSuccessfullStatusCode<IEnumerable<IdPortenAuthorization>>(httpResponse);
             }
             catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)

@@ -26,9 +26,9 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<IEnumerable<IdPortenAuthorizationFE>> GetIdPortenAuthorizations(CancellationToken cancellationToken)
+        public async Task<IEnumerable<IdPortenAuthorizationFE>> GetIdPortenAuthorizations(string languageCode, CancellationToken cancellationToken)
         {
-            IEnumerable<IdPortenAuthorization> response = await _idPortenAuthorizationClient.GetIdPortenAuthorizations(cancellationToken);
+            IEnumerable<IdPortenAuthorization> response = await _idPortenAuthorizationClient.GetIdPortenAuthorizations(languageCode, cancellationToken);
             List<IdPortenAuthorizationFE> authorizationFEs = [];
 
             foreach (var auth in response)
