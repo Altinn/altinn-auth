@@ -23,6 +23,11 @@ public static class TranslatedNameComparer
     /// </summary>
     /// <param name="languageCode">The three-letter language code used by the translation service ("nob", "nno" or "eng").</param>
     /// <returns>A comparer for the language, or the Norwegian Bokmål comparer when the code is unknown or empty.</returns>
+    /// <remarks>
+    /// The translation middleware already maps an unsupported Accept-Language, such as German, to "nob",
+    /// so the names come back in bokmål. Sorting them with the bokmål comparer keeps the order in step
+    /// with the text that is returned. The fallback here only covers callers that pass a code directly.
+    /// </remarks>
     public static StringComparer ForLanguage(string languageCode)
     {
         var code = string.IsNullOrWhiteSpace(languageCode)

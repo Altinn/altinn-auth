@@ -130,13 +130,10 @@ public class PackagesController : ControllerBase
                 continue;
             }
 
-            group.Areas = group.Areas.OrderBy(a => a?.Name, comparer).ToList();
+            group.Areas.Sort((x, y) => comparer.Compare(x?.Name, y?.Name));
             foreach (var area in group.Areas)
             {
-                if (area?.Packages is not null)
-                {
-                    area.Packages = area.Packages.OrderBy(p => p?.Name, comparer).ToList();
-                }
+                area?.Packages?.Sort((x, y) => comparer.Compare(x?.Name, y?.Name));
             }
         }
 
