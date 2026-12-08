@@ -1,0 +1,52 @@
+meta {
+  name: 07_AND_AccessManagerCanDelegateTheConsentRight
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{party}}&resource={{resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  resource: {{resource}}
+}
+
+docs {
+  AND the access manager can delegate the consent right on behalf of the person.
+
+  GET /accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={party}&resource={resource}
+
+  Control step. ConsentService authorizes a user for a request with the same delegation
+  check. A true result here shows the access manager passes it, so the refusals of read,
+  accept and reject below come from altinn_access_management_consent.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("resource", td.consentResource.id);
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  test("AND the access manager checks the delegable rights, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the access manager can delegate the consent action", function() {
+    const rights = res.getBody().rights;
+    const consent = rights.find(r => r.right.action && r.right.action.value === td.consentResource.action);
+    expect(consent, "expected a right for the consent action").to.not.equal(undefined);
+    expect(consent.result).to.equal(true);
+  });
+}
