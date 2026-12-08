@@ -3,6 +3,7 @@ using Altinn.AccessManagement.Api.Internal.Utils;
 using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Models.IdPortenAuthorization;
 using Altinn.AccessManagement.Core.Services.Interfaces;
+using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,7 +34,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return Unauthorized();
             }
 
-            Result<List<IdPortenAuthorization>> result = await idPortenAuthorizationService.GetIdPortenAuthorizations(userUuid.Value, cancellationToken);
+            Result<List<IdPortenAuthorization>> result = await idPortenAuthorizationService.GetIdPortenAuthorizations(userUuid.Value, this.GetLanguageCode(), cancellationToken);
             if (result.IsProblem)
             {
                 return result.Problem.ToActionResult();
