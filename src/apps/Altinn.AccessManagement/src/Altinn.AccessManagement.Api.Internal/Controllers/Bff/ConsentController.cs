@@ -30,7 +30,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         /// Get a specific consent request.
         /// Requires the following.
         /// User is authenticated
-        /// User is authorized to delegate the rights that are requested, or is the required delegator when one is set
+        /// User is authorized to delegate the rights that are requested, and is the required delegator when one is set
         /// User has read access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpGet]
@@ -167,7 +167,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         /// <summary>
         /// Endpoint to approve a consent request
         /// The authenticated user must fulfill the requirements to approve the request.
-        /// - Be authorized to delegate the requested rights, or be the required delegator when one is set
+        /// - Be authorized to delegate the requested rights, and be the required delegator when one is set
         /// - Have write access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpPost]
@@ -229,7 +229,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         /// <summary>
         /// Endpoint to reject a consent request
         /// The authenticated user must fulfill the requirements to reject the request.
-        /// - Be authorized to delegate the requested rights, or be the required delegator when one is set
+        /// - Be authorized to delegate the requested rights, and be the required delegator when one is set
         /// - Have write access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpPost]
