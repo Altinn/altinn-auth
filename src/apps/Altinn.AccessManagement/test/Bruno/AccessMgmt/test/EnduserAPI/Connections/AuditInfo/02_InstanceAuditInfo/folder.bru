@@ -1,0 +1,20 @@
+meta {
+  name: 02_InstanceAuditInfo
+  seq: 2
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: An app instance given directly carries who gave it and when
+
+    Given the delegator has no connection to the receiver
+    And the delegator makes the receiver a rightholder
+    And the delegator checks which rights on the instance can be delegated
+    When the delegator gives the first right on the instance
+    Then the delegator sees auditInfo naming the delegator, from just now
+    And the receiver sees the same auditInfo
+    And the instance and the connection are cleaned up
+}

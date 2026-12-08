@@ -1,0 +1,44 @@
+meta {
+  name: 04_WHEN_DelegatorGivesRead
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/rights?party={{party}}&to={{to}}&resource={{resource}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+}
+
+body:json {
+  {
+    "directRightKeys": ["{{ai_readKey}}"]
+  }
+}
+
+docs {
+  WHEN the delegator gives read on the resource to the receiver.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.resource.refId);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("the rights update returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -1,0 +1,48 @@
+meta {
+  name: 05_AND_ReceiverSeesTheSameAuditInfoFromTheSubunit
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{party}}&from={{from}}&to={{party}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{from}}
+  to: {{party}}
+}
+
+docs {
+  AND the receiver holds the package from the subunit through the main unit (reason
+  parent), with the main unit's auditInfo.
+}
+
+script:pre-request {
+  const { loginAs, orgs } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const o = orgs();
+
+  bru.setVar("party", o.giver.partyUuid);
+  bru.setVar("from", o.mainUnit.subunit.partyUuid);
+
+  await loginAs(o.giver.dagligleder);
+}
+
+tests {
+  const { orgs, packagePermissions, withReason } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const { expectAuditInfo, savedAuditInfo } = require("./utils/auditInfoHelper.js");
+  const o = orgs();
+
+  test("AND the receiver's list from the subunit returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the inherited permission carries the main unit's auditInfo", function() {
+    const perm = withReason(packagePermissions(res.getBody(), o.package), "parent");
+    expect(perm, "expected a parent permission on the package").to.not.be.undefined;
+    expect(perm.auditInfo).to.deep.equal(savedAuditInfo("ai_mainUnitAuditInfo"));
+  });
+}
