@@ -90,6 +90,15 @@ namespace Altinn.Platform.Authentication.Tests.Helpers
         }
 
         [Fact]
+        public void Select_NoCertificates_ThrowsPointingAtKeyVault()
+        {
+            InvalidOperationException ex = Assert.Throws<InvalidOperationException>(() => Select());
+
+            Assert.StartsWith("No JWT signing certificate found", ex.Message);
+            Assert.Contains("Key Vault", ex.Message);
+        }
+
+        [Fact]
         public void Select_NoRolloverDelay_SignsWithTheNewestUnexpired()
         {
             using X509Certificate2 old = CreateCertificate(Now.AddDays(-300), Now.AddDays(65));

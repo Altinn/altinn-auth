@@ -27,13 +27,24 @@ namespace Altinn.Platform.Authentication.Helpers
         /// <param name="now">The current time.</param>
         /// <returns>The certificate to sign with.</returns>
         /// <exception cref="InvalidOperationException">
-        /// No certificate with a private key has started its validity, or every one of them has expired.
+        /// There is no certificate at all, no certificate with a private key has started its validity, or every one
+        /// of them has expired.
         /// </exception>
         public static X509Certificate2 Select(IEnumerable<X509Certificate2> certificates, int rolloverDelayHours, DateTimeOffset now)
         {
             DateTime nowUtc = now.UtcDateTime;
 
-            List<X509Certificate2> started = certificates
+            List<X509Certificate2> available = certificates.ToList();
+            if (available.Count == 0)
+            {
+                // JwtSigningCertificateProvider leaves out disabled and expired Key Vault versions, so an expired
+                // certificate usually shows up here as an empty list rather than as one past its NotAfter.
+                throw new InvalidOperationException(
+                    "No JWT signing certificate found. It has probably expired or been disabled in Key Vault; "
+                    + "rotate the signing certificate.");
+            }
+
+            List<X509Certificate2> started = available
                 .Where(c => c.HasPrivateKey && c.NotBefore.ToUniversalTime() <= nowUtc)
                 .ToList();
 

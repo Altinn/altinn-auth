@@ -911,10 +911,21 @@ namespace Altinn.Platform.Authentication.Controllers
 
             DateTimeOffset now = _timeProvider.GetUtcNow();
 
-            X509Certificate2 certificate = SigningCertificateSelector.Select(
-                certificates,
-                _generalSettings.JwtSigningCertificateRolloverDelayHours,
-                now);
+            X509Certificate2 certificate;
+            try
+            {
+                certificate = SigningCertificateSelector.Select(
+                    certificates,
+                    _generalSettings.JwtSigningCertificateRolloverDelayHours,
+                    now);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // The exchange endpoints turn every failure into a 401 with a warning, so log this as an error
+                // here: without a signing certificate no token can be issued at all.
+                _logger.LogError(ex, "No JWT signing certificate can sign: {Reason}", ex.Message);
+                throw;
+            }
 
             var lifetime = TimeSpan.FromMinutes(_generalSettings.JwtValidityMinutes);
             var exp = (expires ?? now.Add(lifetime)).UtcDateTime;
