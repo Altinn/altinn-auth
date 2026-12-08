@@ -4,7 +4,7 @@ import { t } from 'i18next';
 import { PartyType, type AuthorizedPartyEntity, type PartyEntity } from '@/dataObjects/dtos/Party';
 
 const SUBUNIT_TYPES = ['BEDR', 'AAFY', 'ADOS'];
-const STANDARD_SYSTEM_USER_TYPE = 'StandardSystem';
+const LOCKED_SYSTEM_USER_TYPE = 'SystemUserLocked';
 
 /** The parts of a PartyEntity needed to format its name. */
 type NamedEntity = Pick<PartyEntity, 'name' | 'type'>;
@@ -27,7 +27,7 @@ export const isPerson = (reportee?: AuthorizedPartyEntity): boolean => {
 export const isRightsLocked = (
   entity: Partial<Pick<PartyEntity, 'type' | 'unitType'>> | null | undefined,
 ): boolean => {
-  return isSystemUser(entity) && entity?.unitType === STANDARD_SYSTEM_USER_TYPE;
+  return isSystemUser(entity) && entity?.unitType === LOCKED_SYSTEM_USER_TYPE;
 };
 
 export const isSubUnitByType = (unitType?: string | null): boolean => {
