@@ -2,7 +2,6 @@ import { DsAlert, DsButton, DsHeading, DsParagraph } from '@altinn/altinn-compon
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { PartyType } from '@/dataObjects/dtos/Party';
 import type { ActionError } from '@/resources/hooks/useActionError';
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 
@@ -86,12 +85,7 @@ export const ClientPackageInfo = ({
               {error.details?.detail || error.details?.errorCode ? (
                 <ValidationErrorMessage
                   errorCode={error.details?.errorCode ?? error.details?.detail ?? ''}
-                  translationValues={{
-                    entity_type:
-                      recipient.type === PartyType.Person
-                        ? t('common.persons_lowercase')
-                        : t('common.organizations_lowercase'),
-                  }}
+                  entityType={recipient.type}
                 />
               ) : (
                 <TechnicalErrorParagraphs

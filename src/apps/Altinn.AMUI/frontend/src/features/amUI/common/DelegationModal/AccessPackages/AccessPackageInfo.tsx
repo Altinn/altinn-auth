@@ -2,7 +2,6 @@ import * as React from 'react';
 import { DsAlert, DsHeading, DsButton } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
-import { PartyType } from '@/dataObjects/dtos/Party';
 import { TechnicalErrorParagraphs } from '@/features/amUI/common/TechnicalErrorParagraphs';
 import { useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
 import { useAccessPackageActions } from '@/features/amUI/common/AccessPackageList/useAccessPackageActions';
@@ -139,12 +138,7 @@ export const AccessPackageInfo = ({ accessPackage, availableActions = [] }: Pack
               {actionError.details?.detail || actionError.details?.errorCode ? (
                 <ValidationErrorMessage
                   errorCode={actionError.details?.errorCode ?? actionError.details?.detail ?? ''}
-                  translationValues={{
-                    entity_type:
-                      toParty?.type === PartyType.Person
-                        ? t('common.persons_lowercase')
-                        : t('common.organizations_lowercase'),
-                  }}
+                  entityType={toParty?.type}
                 />
               ) : (
                 <TechnicalErrorParagraphs

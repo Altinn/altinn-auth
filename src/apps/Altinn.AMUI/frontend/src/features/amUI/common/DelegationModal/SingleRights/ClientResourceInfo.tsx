@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { DsAlert, DsButton, DsHeading, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 import type { ActionError } from '@/resources/hooks/useActionError';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
@@ -84,7 +85,7 @@ export const ClientResourceInfo = ({
                 {error.details?.detail || error.details?.errorCode ? (
                   <ValidationErrorMessage
                     errorCode={error.details?.errorCode ?? error.details?.detail ?? ''}
-                    translationValues={{ entity_type: t('common.persons_lowercase') }}
+                    entityType={PartyType.Person}
                   />
                 ) : (
                   <TechnicalErrorParagraphs

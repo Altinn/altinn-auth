@@ -3,7 +3,7 @@ import { XMarkIcon } from '@navikt/aksel-icons';
 import { useTranslation } from 'react-i18next';
 import type { ComponentProps } from 'react';
 
-import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
+import { type PartyEntity } from '@/dataObjects/dtos/Party';
 import { type ActionError } from '@/resources/hooks/useActionError';
 
 import { ValidationErrorMessage } from '../common/ValidationErrorMessage';
@@ -28,11 +28,6 @@ export const DelegateErrorAlert = ({
 }: DelegateErrorAlertProps) => {
   const { t } = useTranslation();
   if (!error) return null;
-
-  const entityType =
-    targetParty?.type === PartyType.Person
-      ? t('common.persons_lowercase')
-      : t('common.organizations_lowercase');
 
   return (
     <DsAlert
@@ -69,7 +64,7 @@ export const DelegateErrorAlert = ({
           {error.details?.detail || error.details?.errorCode ? (
             <ValidationErrorMessage
               errorCode={error.details?.errorCode ?? error.details?.detail ?? ''}
-              translationValues={{ entity_type: entityType }}
+              entityType={targetParty?.type}
             />
           ) : (
             <TechnicalErrorParagraphs

@@ -153,12 +153,7 @@ export const PartyInfo = ({
               {error.details?.detail || error.details?.errorCode ? (
                 <ValidationErrorMessage
                   errorCode={error.details?.errorCode ?? error.details?.detail ?? ''}
-                  translationValues={{
-                    entity_type:
-                      party.type === PartyType.Person
-                        ? t('common.persons_lowercase')
-                        : t('common.organizations_lowercase'),
-                  }}
+                  entityType={party.type}
                 />
               ) : (
                 <TechnicalErrorParagraphs
