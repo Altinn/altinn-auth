@@ -79,7 +79,8 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
           !isPhaseOutDialogClosed &&
           !window.featureFlags?.showRolesRemovedAlert
         }
-        closeButton={t('common.close')}
+        closeButton={false}
+        closedby='none'
         onClose={closePhaseOutDialog}
         aria-labelledby={phaseOutHeadingId}
       >
@@ -92,6 +93,13 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
             {t('landing_page.phase_out_dialog_heading')}
           </DsHeading>
           <DsParagraph>{t('landing_page.phase_out_dialog_body')}</DsParagraph>
+          <DsLink
+            href={t('landing_page.alert_link_href')}
+            target='_blank'
+            rel='noreferrer'
+          >
+            {t('landing_page.phase_out_dialog_link')}
+          </DsLink>
           <DsButton
             className={classes.phaseOutDialogButton}
             onClick={closePhaseOutDialog}

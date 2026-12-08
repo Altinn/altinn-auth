@@ -1249,6 +1249,7 @@
     "alert_link_href": "https://info.altinn.no/hjelp/tilgang-og-fullmakt/",
     "phase_out_dialog_heading": "Altinn-rollene fases ut. Sørg for at rette personer har fullmakt før 31. desember",
     "phase_out_dialog_body": "Roller du tidligere har gitt eller fått i gamle Altinn, må så snart som mulig erstattes med tilgangspakker eller enkelttjenester.",
+    "phase_out_dialog_link": "Les hvordan du ber om fullmakt til tilgangspakker eller enkelttjenester",
     "phase_out_dialog_button": "Ok, skjønner",
     "your_content_heading": "Dine fullmakter",
     "shortcut_links_heading": "Andre fullmakter",

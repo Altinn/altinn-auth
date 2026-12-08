@@ -58,6 +58,7 @@ export const PageLayoutWrapper = ({
               label: t('info_banner.link'),
               href: getBannerLink(languageCode),
             },
+            color: 'warning',
           }}
           skipLink={{
             href: '#main-content',
