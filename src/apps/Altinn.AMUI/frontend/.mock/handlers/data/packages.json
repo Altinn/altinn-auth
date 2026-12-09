@@ -1,0 +1,124 @@
+[
+  {
+    "id": "e4ae823f-41db-46ed-873f-8a5d1378fff8",
+    "name": "Administrere tilganger",
+    "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til administrere tilganger.",
+    "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Altinn_Administrere-tilganger_PersonLock.svg",
+    "typeName": "Organisasjon",
+    "accessPackages": [
+      {
+        "id": "0195efb8-7c80-7e82-9b4f-7d63e773bbca",
+        "name": "Klientadministrator",
+        "urn": "urn:altinn:accesspackage:klientadministrator",
+        "description": "Gir mulighet til å administrere tilgang til tjenester videre til ansatte på vegne av deres kunder",
+        "isAssignable": true,
+        "isDelegable": false,
+        "area": {
+          "id": "e4ae823f-41db-46ed-873f-8a5d1378fff8",
+          "name": "Administrere tilganger",
+          "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til administrere tilganger.",
+          "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Altinn_Administrere-tilganger_PersonLock.svg",
+          "groupId": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+          "urn": "accesspackage:area:administrere_tilganger",
+          "group": {
+            "id": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+            "name": "Allment",
+            "description": "Standard gruppe",
+            "entityTypeId": "8c216e2f-afdd-4234-9ba2-691c727bb33d",
+            "urn": null
+          }
+        },
+        "resources": [
+          {
+            "identifier": "altinn_client_administration",
+            "title": "Klientadministrering",
+            "description": "System ressurs for autorisasjon av brukere som skal ha tilgang til brukergrensesnitt og informasjon knytt til klientadministrering i Altinn.",
+            "rightDescription": null,
+            "resourceOwnerName": "Digitaliseringsdirektoratet",
+            "resourceOwnerOrgNumber": "991825827",
+            "resourceOwnerOrgcode": "digdir",
+            "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+            "resourceReferences": null,
+            "resourceType": "Systemresource",
+            "delegable": true,
+            "visible": true,
+            "keywords": []
+          }
+        ]
+      },
+      {
+        "id": "0195efb8-7c80-7a95-ad36-900c3d8ad300",
+        "name": "Tilgangsstyrer",
+        "urn": "urn:altinn:accesspackage:tilgangsstyrer",
+        "description": "Gir mulighet til å gi videre tilganger for virksomheten som man selv har mottatt",
+        "isAssignable": true,
+        "isDelegable": false,
+        "area": {
+          "id": "e4ae823f-41db-46ed-873f-8a5d1378fff8",
+          "name": "Administrere tilganger",
+          "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til administrere tilganger.",
+          "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Altinn_Administrere-tilganger_PersonLock.svg",
+          "groupId": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+          "urn": "accesspackage:area:administrere_tilganger",
+          "group": {
+            "id": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+            "name": "Allment",
+            "description": "Standard gruppe",
+            "entityTypeId": "8c216e2f-afdd-4234-9ba2-691c727bb33d",
+            "urn": null
+          }
+        },
+        "resources": [
+          {
+            "identifier": "altinn_access_management",
+            "title": "Tilgangsstyring",
+            "description": "System ressurs for autorisasjon av brukere som skal ha tilgang til brukergrensesnitt og informasjon knytt til tilgangsstyring i Altinn.",
+            "rightDescription": null,
+            "resourceOwnerName": "Digitaliseringsdirektoratet",
+            "resourceOwnerOrgNumber": "991825827",
+            "resourceOwnerOrgcode": "digdir",
+            "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+            "resourceReferences": null,
+            "resourceType": "Systemresource",
+            "delegable": true,
+            "visible": true,
+            "keywords": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "6f938de8-34f2-4bab-a0c6-3a3eb64aad3b",
+    "name": "Post og arkiv",
+    "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til post og arkiv.",
+    "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Aksel_Interface_EnvelopeClosed.svg",
+    "typeName": "Organisasjon",
+    "accessPackages": [
+      {
+        "id": "bb0569a6-2268-49b5-9d38-8158b26124c3",
+        "name": "Post til virksomheten med taushetsbelagt innhold",
+        "urn": "urn:altinn:accesspackage:post-til-virksomheten-med-taushetsbelagt-innhold",
+        "description": "Denne fullmakten gir tilgang til all mottatt post som innholder sensitiv/taushetsbelagt informasjon som sendes virksomheten. Fullmakten gis normalt til de i virksomheten som håndterer mottak av post som har taushetsbelagt innhold. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+        "isAssignable": true,
+        "isDelegable": true,
+        "area": {
+          "id": "6f938de8-34f2-4bab-a0c6-3a3eb64aad3b",
+          "name": "Post og arkiv",
+          "description": "Dette fullmaktsområdet omfatter tilgangspakker knyttet til post og arkiv.",
+          "iconUrl": "https://altinncdn.no/authorization/accesspackageicons/Aksel_Interface_EnvelopeClosed.svg",
+          "groupId": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+          "urn": "accesspackage:area:post_og_arkiv",
+          "group": {
+            "id": "7e2a3af8-08cb-43a9-bdd7-7d5c7e377145",
+            "name": "Allment",
+            "description": "Standard gruppe",
+            "entityTypeId": "8c216e2f-afdd-4234-9ba2-691c727bb33d",
+            "urn": null
+          }
+        },
+        "resources": []
+      }
+    ]
+  }
+]

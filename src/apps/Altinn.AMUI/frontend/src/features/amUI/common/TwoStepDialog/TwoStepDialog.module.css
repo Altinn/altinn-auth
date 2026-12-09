@@ -1,0 +1,11 @@
+.modalDialog {
+  max-width: 992px;
+  max-height: calc(100vh - var(--ds-spacing-8));
+  overflow-y: auto;
+}
+
+.backButton {
+  margin-bottom: var(--ds-spacing-2);
+  margin-top: -14px;
+  margin-left: -14px;
+}

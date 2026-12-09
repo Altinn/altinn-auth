@@ -4,7 +4,7 @@ Guidance for AI agents, and a useful first page for anyone new to this repositor
 
 ## What this is
 
-Authorization and access management for Altinn 3: the Policy Decision Point and Policy Enforcement Point, the Access Management services that administer rights and delegations, and the Resource Registry. This is becoming the monorepo for the whole domain; register and the Access Management frontend are still being moved in ([#4049](https://github.com/Altinn/altinn-auth/issues/4049)).
+Authorization and access management for Altinn 3: the Policy Decision Point and Policy Enforcement Point, the Access Management services that administer rights and delegations, and the Resource Registry. This is becoming the monorepo for the whole domain; register is still being moved in ([#4049](https://github.com/Altinn/altinn-auth/issues/4049)).
 
 ## Commands
 
@@ -46,7 +46,7 @@ Code sits in verticals. A vertical always has its own `.slnx`, `src/` and `conf.
 | Path | Contents |
 | --- | --- |
 | `src/apps/RepoCtl.Daemon` | [RepoCtl deployment reporting daemon](src/apps/RepoCtl.Daemon/AGENTS.md) |
-| `src/apps` | Deployable services: [`Altinn.Authorization`](src/apps/Altinn.Authorization/AGENTS.md) (PDP), [`Altinn.AccessManagement`](src/apps/Altinn.AccessManagement/AGENTS.md), [`Altinn.ResourceRegistry`](src/apps/Altinn.ResourceRegistry/AGENTS.md), [`Altinn.Authentication`](src/apps/Altinn.Authentication/AGENTS.md), [`Altinn.Mockporten`](src/apps/Altinn.Mockporten/AGENTS.md), `Altinn.Register` |
+| `src/apps` | Deployable services: [`Altinn.Authorization`](src/apps/Altinn.Authorization/AGENTS.md) (PDP), [`Altinn.AccessManagement`](src/apps/Altinn.AccessManagement/AGENTS.md), [`Altinn.ResourceRegistry`](src/apps/Altinn.ResourceRegistry/AGENTS.md), [`Altinn.Authentication`](src/apps/Altinn.Authentication/AGENTS.md), [`Altinn.Mockporten`](src/apps/Altinn.Mockporten/AGENTS.md), [`Altinn.AMUI`](src/apps/Altinn.AMUI/AGENTS.md) (Access Management frontend and its BFF; [Playwright tests](src/apps/Altinn.AMUI/frontend/playwright/AGENTS.md)), `Altinn.Register` |
 | `src/libs` | Shared libraries: `Api.Contracts`, `Host`, `Integration`, `Testing`, and `Xacml` for the Altinn XACML constants and the policy helpers used by Authorization, Access Management and Resource Registry |
 | `src/pkgs` | Published NuGet packages: `Altinn.Authorization.ABAC`, `Altinn.Authorization.PEP` (ships as `Altinn.Common.PEP`) and `JWTCookieAuthentication` |
 | `src/tools` | `Altinn.Authorization.Cli` and the [`Altinn.AccessMgmt.FFB`](src/tools/Altinn.AccessMgmt.FFB/AGENTS.md) admin tool, which has its own guidance |

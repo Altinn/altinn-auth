@@ -1,0 +1,57 @@
+{
+    "resource": {
+        "identifier": "appid-502",
+        "title": "Det magiske klesskapet",
+        "description": "The Magic Closet",
+        "resourceOwnerName": "NARNIA",
+        "resourceOwnerOrgcode": "NRNA",
+        "resourceOwnerOrgNumber": "777777777",
+        "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/nrna/nrna.png",
+        "resourceType": "Default",
+        "delegable": true,
+        "visible": true,
+        "keywords": []
+    },
+    "directRights": [
+        {
+            "right": {
+                "key": "urn:altinn:resource:appid-502:urn:oasis:names:tc:xacml:1.0:action:action-id:read",
+                "name": "Read"
+            },
+            "reason": null,
+            "permissions": [
+                {
+                    "from": {
+                        "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+                        "partyId": 51329012,
+                        "name": "DISKRET NÆR TIGER AS",
+                        "type": "Organization",
+                        "unitType": "AS",
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "to": {
+                        "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+                        "partyId": 50789533,
+                        "name": "SITRONGUL MEDALJONG",
+                        "type": "Person",
+                        "unitType": null,
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "via": null,
+                    "role": null,
+                    "viaRole": null,
+                    "reason": null
+                }
+            ]
+        }
+    ],
+    "indirectRights": []
+}
