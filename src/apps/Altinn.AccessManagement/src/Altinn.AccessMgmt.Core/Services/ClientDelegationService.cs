@@ -61,14 +61,14 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .SelectMany(d => d.Delegations.DefaultIfEmpty(), (a, d) => new { a.Provider, Delegation = d, })
             .GroupJoin(
                 db.Assignments,
-                x => x.Delegation.FromId,
+                x => x.Delegation!.FromId,
                 a => a.Id,
                 (x, a) => new { x.Provider, x.Delegation, FromAssignments = a, }
             )
-            .SelectMany(x => x.FromAssignments.DefaultIfEmpty(), (x, a) => new { x.Provider, x.Delegation, a.Role, Client = a.From })
+            .SelectMany(x => x.FromAssignments.DefaultIfEmpty(), (x, a) => new { x.Provider, x.Delegation, a!.Role, Client = a.From })
             .GroupJoin(
                 db.DelegationPackages,
-                x => x.Delegation.Id,
+                x => x.Delegation!.Id,
                 dp => dp.DelegationId,
                 (x, dp) => new
                 {
@@ -164,18 +164,18 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .SelectMany(d => d.Delegations.DefaultIfEmpty(), (a, d) => new { a.Provider, Delegation = d, })
             .GroupJoin(
                 db.Assignments,
-                x => x.Delegation.FromId,
+                x => x.Delegation!.FromId,
                 a => a.Id,
                 (x, a) => new { x.Provider, x.Delegation, FromAssignments = a, }
             )
-            .SelectMany(x => x.FromAssignments.DefaultIfEmpty(), (x, a) => new { x.Provider, x.Delegation, a.Role, Client = a.From });
+            .SelectMany(x => x.FromAssignments.DefaultIfEmpty(), (x, a) => new { x.Provider, x.Delegation, a!.Role, Client = a.From });
 
         // Packages and resources are fetched as separate row sets to avoid a
         // packages x resources product per delegation.
         var packageRows = connectionsQuery
             .GroupJoin(
                 db.DelegationPackages,
-                x => x.Delegation.Id,
+                x => x.Delegation!.Id,
                 dp => dp.DelegationId,
                 (x, dp) => new
                 {
@@ -190,7 +190,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         var resourceRows = connectionsQuery
             .Join(
                 db.DelegationResources,
-                x => x.Delegation.Id,
+                x => x.Delegation!.Id,
                 dr => dr.DelegationId,
                 (x, dr) => new { x.Client, x.Provider, x.Role, dr.ResourceId }
             );
@@ -317,9 +317,10 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
     }
 
     /// <inheritdoc/>
-    public async Task<Result<ValidationProblemInstance>> DeleteMyProvider(Guid partyUuid, Guid providerUuid, CancellationToken cancellationToken = default)
+    public async Task<Result> DeleteMyProvider(Guid partyUuid, Guid providerUuid, CancellationToken cancellationToken = default)
     {
-        return await RemoveAgent(providerUuid, partyUuid, true, cancellationToken);
+        var problem = await RemoveAgent(providerUuid, partyUuid, true, cancellationToken);
+        return problem is null ? Result.Success : problem;
     }
 
     /// <inheritdoc/>
@@ -396,8 +397,8 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     x.Assignment.To,
                     x.Assignment.From,
                     x.Assignment.Role,
-                    AssignmentPackage = x.AssignmentPackage.Package,
-                    RolePackage = rp.Package,
+                    AssignmentPackage = x.AssignmentPackage!.Package,
+                    RolePackage = rp!.Package,
                     RolePackageEntityVariantId = rp.EntityVariantId
                 }
             )
@@ -429,7 +430,49 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
     }
 
     /// <inheritdoc/>
-    public async Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken = default)
+    public Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken = default)
+        => GetClientsV2(partyUuid, clientFilter: null, roles, packages, resources, filterMatch, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<Result<List<ContractsV2.ClientDto>>> LookupClientsV2(Guid partyUuid, ContractsV2.ClientLookupInputDto input, CancellationToken cancellationToken = default)
+    {
+        ValidationProblemBuilder errorBuilder = default;
+        ClientLookupFilter.TryCreate(input.Clients, ref errorBuilder, out var clientFilter);
+
+        // The filters arrive in the request body, so nothing but this check bounds their size.
+        RejectTooManyFilterValues(input.Roles, "roles", ref errorBuilder);
+        RejectTooManyFilterValues(input.Packages, "packages", ref errorBuilder);
+        RejectTooManyFilterValues(input.Resources, "resources", ref errorBuilder);
+
+        // The JSON converter also accepts numbers, so a number outside the enum binds to a value
+        // that is neither any nor all. The query below would then mix the two modes.
+        if (!Enum.IsDefined(input.Match))
+        {
+            errorBuilder.Add(ValidationErrors.ValueNotAllowed, "/match", [new("match", "Allowed values are 'any' and 'all'.")]);
+        }
+
+        if (errorBuilder.TryBuild(out var problem))
+        {
+            return problem;
+        }
+
+        return await GetClientsV2(partyUuid, clientFilter, input.Roles, input.Packages, input.Resources, input.Match, cancellationToken);
+    }
+
+    private static void RejectTooManyFilterValues(List<string>? values, string name, ref ValidationProblemBuilder errorBuilder)
+    {
+        if (values is { Count: > ContractsV2.ClientLookupInputDto.MaxFilterValues })
+        {
+            errorBuilder.Add(ValidationErrors.TooManyValues, $"/{name}", [new(name, $"At most {ContractsV2.ClientLookupInputDto.MaxFilterValues} values are allowed.")]);
+        }
+    }
+
+    /// <summary>
+    /// Gets the clients of the party. <paramref name="clientFilter"/> narrows the list to specific
+    /// clients before the role, package and resource filters are applied; without it every client
+    /// is a candidate.
+    /// </summary>
+    private async Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, ClientLookupFilter? clientFilter, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken)
     {
         roles ??= [];
         packages ??= [];
@@ -454,13 +497,28 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         }
 
         // Filter values are resource registry ids matched exactly against Resource.RefId.
-        List<Guid> resourceFilter = resources.Count > 0
+        var resolvedResources = resources.Count > 0
             ? await db.Resources
                 .AsNoTracking()
                 .Where(r => resources.Contains(r.RefId))
-                .Select(r => r.Id)
+                .Select(r => new { r.Id, r.RefId })
                 .ToListAsync(cancellationToken)
             : [];
+        List<Guid> resourceFilter = resolvedResources.Select(r => r.Id).ToList();
+
+        // In all mode a client has to hold every requested value, and no client holds a value that
+        // does not exist. Without this check the unknown values would be dropped above and the
+        // client only measured against the values that did resolve.
+        if (filterMatch == FilterMatch.All)
+        {
+            var resolvedRefIds = resolvedResources.Select(r => r.RefId).ToHashSet();
+            if (roleFilter.Count < roles.Count
+                || packageFilter.Count < packages.Count
+                || resources.Any(r => !resolvedRefIds.Contains(r)))
+            {
+                return new List<ContractsV2.ClientDto>();
+            }
+        }
 
         if (roleFilter.Count == 0 && roles.Count > 0)
         {
@@ -484,6 +542,19 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .AsNoTracking()
             .Where(a => a.ToId == partyUuid && !ExcludeClientRoles.Contains(a.RoleId))
             .WhereIf(roleFilter.Count > 0, r => roleFilter.Contains(r.RoleId));
+
+        // The client filter is an OR across its identifiers, and is applied before the match logic
+        // below so that logic only ever sees the looked up clients.
+        if (clientFilter is not null)
+        {
+            var clientUuids = clientFilter.PartyUuids;
+            var clientOrganizationIdentifiers = clientFilter.OrganizationIdentifiers;
+            var clientPersonIdentifiers = clientFilter.PersonIdentifiers;
+            clientAssignments = clientAssignments.Where(a =>
+                clientUuids.Contains(a.FromId)
+                || (a.From.OrganizationIdentifier != null && clientOrganizationIdentifiers.Contains(a.From.OrganizationIdentifier))
+                || (a.From.PersonIdentifier != null && clientPersonIdentifiers.Contains(a.From.PersonIdentifier)));
+        }
 
         // In all mode a client also has to carry an assignment for every filter role. The row sets
         // below only hold assignments that have packages or resources, so role coverage is counted
@@ -526,8 +597,8 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                 {
                     x.Assignment.From,
                     x.Assignment.Role,
-                    AssignmentPackage = x.AssignmentPackage.Package,
-                    RolePackage = rp.Package,
+                    AssignmentPackage = x.AssignmentPackage!.Package,
+                    RolePackage = rp!.Package,
                     RolePackageEntityVariantId = rp.EntityVariantId
                 }
             )
@@ -547,13 +618,29 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .WhereIf(resourceFilter.Count > 0, x => resourceFilter.Contains(x.Resource.Id))
             .ToListAsync(cancellationToken);
 
+        // A party is a client from the moment it has assigned the party a role, also before that
+        // assignment gives any package or resource. Without a packages or resources filter those
+        // clients are listed too, with empty access lists, so that a caller can tell a client that has
+        // given nothing from a party that is not a client. With such a filter set a client has to
+        // hold a match, so the bare assignments add nothing and are left out. Only roles that can
+        // give access count: a role with role packages, or the rightholder role, which carries
+        // delegated packages and resources. Other roles, such as the main unit role of a subunit or
+        // the ER address roles, never give the party anything and are left out.
+        var assignmentRows = packageFilter.Count == 0 && resourceFilter.Count == 0
+            ? await clientAssignments
+                .Where(a => a.RoleId == RoleConstants.Rightholder.Id
+                    || db.RolePackages.Any(rp => rp.RoleId == a.RoleId))
+                .Select(a => new { a.From, a.Role })
+                .ToListAsync(cancellationToken)
+            : [];
+
         // A client is included when it matches every active filter: a matching package somewhere in
         // its assignments when the packages filter is set, and a matching delegated resource when
         // the resources filter is set. The row sets are already trimmed to the matches, so in any
         // mode the client sets fall out of them directly. In all mode the client also has to cover
         // every value of each filter, counting role packages and directly delegated packages as one
         // set across all of its assignments.
-        HashSet<Guid> packageClientIds = packageFilter.Count switch
+        HashSet<Guid>? packageClientIds = packageFilter.Count switch
         {
             0 => null,
             _ when filterMatch == FilterMatch.Any => packageRows.Select(x => x.From.Id).ToHashSet(),
@@ -563,7 +650,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                 .Select(g => g.Key)
                 .ToHashSet()
         };
-        HashSet<Guid> resourceClientIds = resourceFilter.Count switch
+        HashSet<Guid>? resourceClientIds = resourceFilter.Count switch
         {
             0 => null,
             _ when filterMatch == FilterMatch.Any => resourceRows.Select(x => x.From.Id).ToHashSet(),
@@ -575,8 +662,9 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         };
 
         var query = packageRows
-            .Select(x => new { x.From, x.Role, x.AssignmentPackage, x.RolePackage, x.RolePackageEntityVariantId, Resource = (Resource)null })
-            .Concat(resourceRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package)null, RolePackage = (Package)null, RolePackageEntityVariantId = (Guid?)null, x.Resource }))
+            .Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)x.AssignmentPackage, RolePackage = (Package?)x.RolePackage, x.RolePackageEntityVariantId, Resource = (Resource?)null })
+            .Concat(resourceRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)null, RolePackage = (Package?)null, RolePackageEntityVariantId = (Guid?)null, Resource = (Resource?)x.Resource }))
+            .Concat(assignmentRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)null, RolePackage = (Package?)null, RolePackageEntityVariantId = (Guid?)null, Resource = (Resource?)null }))
             .GroupBy(x => x.From.Id)
             .Where(g => roleClientIds is null || roleClientIds.Contains(g.Key))
             .Where(g => packageClientIds is null || packageClientIds.Contains(g.Key))
@@ -593,17 +681,17 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     Role = DtoMapper.ConvertCompactRole(r.First().Role),
                     Packages = [
                         .. r.Where(p => p.AssignmentPackage is { } && p.AssignmentPackage.IsDelegable)
-                            .Where(p => packageFilter.Count == 0 || packageFilter.Contains(p.AssignmentPackage.Id))
-                            .Select(p => DtoMapper.ConvertCompactPackage(p.AssignmentPackage))
+                            .Where(p => packageFilter.Count == 0 || packageFilter.Contains(p.AssignmentPackage!.Id))
+                            .Select(p => DtoMapper.ConvertCompactPackage(p.AssignmentPackage!))
                             .DistinctBy(p => p.Id),
                         .. r.Where(p => p.RolePackage is { } && p.RolePackage.IsDelegable)
                             .Where(p => p.RolePackageEntityVariantId == null || p.RolePackageEntityVariantId == p.From.VariantId)
-                            .Where(p => packageFilter.Count == 0 || packageFilter.Contains(p.RolePackage.Id))
-                            .Select(p => DtoMapper.ConvertCompactPackage(p.RolePackage))
+                            .Where(p => packageFilter.Count == 0 || packageFilter.Contains(p.RolePackage!.Id))
+                            .Select(p => DtoMapper.ConvertCompactPackage(p.RolePackage!))
                             .DistinctBy(p => p.Id),
                     ],
                     Resources = [
-                        .. r.Where(p => p.Resource is { }).Select(p => DtoMapper.ConvertCompactResource(p.Resource)).DistinctBy(x => x.Id)
+                        .. r.Where(p => p.Resource is { }).Select(p => DtoMapper.ConvertCompactResource(p.Resource!)).DistinctBy(x => x.Id)
                     ]
                 }).ToList(),
             }).ToList();
@@ -1218,6 +1306,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     continue;
                 }
 
+                Debug.Assert(inputPackage.Package is not null);
                 if (!inputPackage.Package.Entity.IsDelegable)
                 {
                     errorBuilder.Add(
@@ -1263,7 +1352,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
 
         if (agentAssignment is null)
         {
-            entities.TryGetValue(toId, out var toEntity);
+            var toEntity = entities[toId];
             if (toEntity.TypeId != EntityTypeConstants.SystemUser)
             {
                 errorBuilder.Add(
@@ -1316,10 +1405,12 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         // packages are tracked locally to keep repeated entries idempotent instead of colliding with
         // the unique indexes at save time.
         var createdDelegations = new Dictionary<Guid, Delegation>();
+        Debug.Assert(agentAssignment is not null);
         var addedDelegationPackages = new HashSet<(Guid DelegationId, Guid PackageId)>();
         foreach (var input in inputs)
         {
-            var pkgIds = input.Packages.Select(p => p.Package).Select(p => p.Id).Distinct().ToList();
+            Debug.Assert(input.Role is not null);
+            var pkgIds = input.Packages.Select(p => p.Package!.Id).Distinct().ToList();
             var clientAssignment = await db.Assignments.AsNoTracking().FirstOrDefaultAsync(t => t.FromId == fromId && t.ToId == partyId && t.RoleId == input.Role.Id, cancellationToken);
 
             if (clientAssignment is null)
@@ -1371,6 +1462,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     .ToListAsync(cancellationToken);
             foreach (var pkg in input.Packages)
             {
+                Debug.Assert(pkg.Package is not null);
                 var rolePackage = rolePackages
                     .Where(rp => rp.PackageId == pkg.Package.Id && (rp.EntityVariantId == null || rp.EntityVariantId == entities[fromId].VariantId))
                     .OrderBy(rp => rp.EntityVariantId != null)
@@ -1578,7 +1670,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
 
         if (agentAssignment is null)
         {
-            entities.TryGetValue(toId, out var toEntity);
+            var toEntity = entities[toId];
             if (toEntity.TypeId != EntityTypeConstants.SystemUser)
             {
                 errorBuilder.Add(
@@ -1631,9 +1723,11 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         // resources are tracked locally to keep repeated entries idempotent instead of colliding with
         // the unique indexes at save time.
         var createdDelegations = new Dictionary<Guid, Delegation>();
+        Debug.Assert(agentAssignment is not null);
         var addedDelegationResources = new HashSet<(Guid DelegationId, Guid ResourceId)>();
         foreach (var input in inputs)
         {
+            Debug.Assert(input.Role is not null);
             var resourceIds = input.Resources.Select(r => r.ResourceId).Distinct().ToList();
             var clientAssignment = await db.Assignments.AsNoTracking().FirstOrDefaultAsync(t => t.FromId == fromId && t.ToId == partyId && t.RoleId == input.Role.Id, cancellationToken);
 
@@ -1852,7 +1946,8 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         var scheduledDeletedPackagesByDelegation = new Dictionary<Guid, HashSet<Guid>>();
         foreach (var input in inputs)
         {
-            var pkgIds = input.Packages.Select(p => p.Package).Select(p => p.Id).Distinct();
+            Debug.Assert(input.Role is not null);
+            var pkgIds = input.Packages.Select(p => p.Package!.Id).Distinct();
             var clientAssignment = await db.Assignments.AsNoTracking().FirstOrDefaultAsync(t => t.FromId == fromUuid && t.ToId == partyUuid && t.RoleId == input.Role.Id, cancellationToken);
 
             if (clientAssignment is null)
@@ -1910,7 +2005,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         }
 
         // Get all delegation from client to agent via party.
-        var uniqueRoleIds = inputs.Select(p => p.Role.Id).Distinct();
+        var uniqueRoleIds = inputs.Select(p => p.Role!.Id).Distinct();
         var delegations = await db.Delegations
             .Where(d => d.FacilitatorId == partyUuid)
             .Where(d => d.From.FromId == fromUuid && d.From.ToId == partyUuid && uniqueRoleIds.Contains(d.From.RoleId))
@@ -1944,16 +2039,19 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
                     .AsTracking()
                     .FirstOrDefaultAsync(d => d.Id == delegation.DelegationId, cancellationToken);
 
-                await ClientRemovedNotification.Upsert(
-                    db,
-                    partyUuid,
-                    fromUuid,
-                    toUuid,
-                    appsettings?.Value?.Notifications?.AgentRemovedNotifyInSeconds ?? ClientRemovedNotification.DefaultNotifyInSeconds,
-                    cancellationToken
-                );
+                if (deleteDelegation is not null)
+                {
+                    await ClientRemovedNotification.Upsert(
+                        db,
+                        partyUuid,
+                        fromUuid,
+                        toUuid,
+                        appsettings?.Value?.Notifications?.AgentRemovedNotifyInSeconds ?? ClientRemovedNotification.DefaultNotifyInSeconds,
+                        cancellationToken
+                    );
 
-                db.Delegations.Remove(deleteDelegation);
+                    db.Delegations.Remove(deleteDelegation);
+                }
             }
         }
 
@@ -2091,6 +2189,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         var scheduledDeletedResourcesByDelegation = new Dictionary<Guid, HashSet<Guid>>();
         foreach (var input in inputs)
         {
+            Debug.Assert(input.Role is not null);
             var clientAssignment = await db.Assignments.AsNoTracking().FirstOrDefaultAsync(t => t.FromId == fromUuid && t.ToId == partyUuid && t.RoleId == input.Role.Id, cancellationToken);
 
             if (clientAssignment is null)
@@ -2144,7 +2243,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         }
 
         // Get all delegation from client to agent via party.
-        var uniqueRoleIds = inputs.Select(p => p.Role.Id).Distinct();
+        var uniqueRoleIds = inputs.Select(p => p.Role!.Id).Distinct();
         var delegations = await db.Delegations
             .Where(d => d.FacilitatorId == partyUuid)
             .Where(d => d.From.FromId == fromUuid && d.From.ToId == partyUuid && uniqueRoleIds.Contains(d.From.RoleId))
@@ -2237,7 +2336,7 @@ public interface IClientDelegationService
     /// <summary>
     /// Removes an agent assignment from the specified provider to the user.
     /// </summary>
-    Task<Result<ValidationProblemInstance?>> DeleteMyProvider(
+    Task<Result> DeleteMyProvider(
         Guid partyUuid,
         Guid providerUuid,
         CancellationToken cancellationToken = default);
@@ -2280,7 +2379,8 @@ public interface IClientDelegationService
 
     /// <summary>
     /// Gets clients that have assigned roles to the party,
-    /// including delegable packages and delegated resources.
+    /// including delegable packages and delegated resources. Without a packages or resources filter,
+    /// a client whose roles give no packages or resources is listed with empty access lists.
     /// Optional role, package and resource filters can be applied.
     /// <paramref name="filterMatch"/> decides whether a client has to match any or every value in
     /// each of those filters.
@@ -2291,6 +2391,18 @@ public interface IClientDelegationService
         List<string>? packages,
         List<string>? resources,
         FilterMatch filterMatch,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks up specific clients of the party by party uuid, organization number or person
+    /// identifier. Returns the same as <see cref="GetClientsV2"/>, narrowed to the clients that match
+    /// any of the identifiers. The role, package and resource filters and the match mode of
+    /// <paramref name="input"/> then work as in <see cref="GetClientsV2"/>. An identifier that is
+    /// unknown or not a client of the party matches nothing; an invalid one is a validation problem.
+    /// </summary>
+    Task<Result<List<ContractsV2.ClientDto>>> LookupClientsV2(
+        Guid partyUuid,
+        ContractsV2.ClientLookupInputDto input,
         CancellationToken cancellationToken = default);
 
     /// <summary>

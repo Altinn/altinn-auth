@@ -11,7 +11,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class PackageValidation
 {
-    internal static RuleExpression PackageExists(Package package, string packageName, string paramName = "package") => () =>
+    internal static RuleExpression PackageExists(Package? package, string packageName, string paramName = "package") => () =>
     {
         if (package is { })
         {

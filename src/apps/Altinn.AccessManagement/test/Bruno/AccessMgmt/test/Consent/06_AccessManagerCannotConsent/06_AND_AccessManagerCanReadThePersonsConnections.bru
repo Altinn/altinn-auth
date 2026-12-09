@@ -1,0 +1,42 @@
+meta {
+  name: 06_AND_AccessManagerCanReadThePersonsConnections
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+}
+
+docs {
+  AND the access manager can read the person's connections.
+
+  GET /accessmanagement/api/v1/enduser/connections?party={party}&from={party}
+
+  Control step. The endpoint authorizes against altinn_access_management, which the
+  package gives. A 200 here shows the delegation is in place, so the refusals in the
+  following steps come from altinn_access_management_consent and not from a missing
+  delegation.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+
+  await loginAs(td.accessManager);
+}
+
+tests {
+  test("AND the access manager reads the person's connections, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

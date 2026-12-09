@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
@@ -48,6 +49,8 @@ namespace Altinn.AccessManagement.Api.Metadata.Controllers
                 translationService,
                 this.GetLanguageCode(),
                 this.AllowPartialTranslation());
+
+            Debug.Assert(translated is not null);
 
             return Ok(translated.ToList());
         }

@@ -9,7 +9,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentResourceValidation
 {
-    internal static RuleExpression HasAssignedResources(IEnumerable<AssignmentResource> resources, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedResources(IEnumerable<AssignmentResource>? resources, string paramName = "cascade") => () =>
     {
         if (resources is { } && resources.Any())
         {

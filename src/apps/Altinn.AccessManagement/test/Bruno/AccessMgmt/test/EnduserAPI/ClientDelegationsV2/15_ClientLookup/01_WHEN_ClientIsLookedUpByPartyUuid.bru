@@ -1,0 +1,55 @@
+meta {
+  name: 01_WHEN_ClientIsLookedUpByPartyUuid
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "clients": ["urn:altinn:party:uuid:{{clientA}}"]
+  }
+}
+
+docs {
+  WHEN the facilitator looks up the CCR client by party uuid,
+  THEN only that client is returned, with the same access as in GET clients.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+  bru.setVar("clientA", td.REGN_Organisasjon.REGN_Org_Clients.client_A.partyUuid);
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+
+  test("WHEN the client is looked up by party uuid, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN only the looked up client is returned", function() {
+    const data = res.getBody().data;
+    const clientA = td.REGN_Organisasjon.REGN_Org_Clients.client_A.partyUuid.toLowerCase();
+    expect(data, "expected exactly the looked up client").to.have.lengthOf(1);
+    expect(data[0].client.id.toLowerCase()).to.equal(clientA);
+  });
+
+  test("AND the client is returned with its access", function() {
+    expect(res.getBody().data[0].access, "expected at least one role access").to.not.be.empty;
+  });
+}

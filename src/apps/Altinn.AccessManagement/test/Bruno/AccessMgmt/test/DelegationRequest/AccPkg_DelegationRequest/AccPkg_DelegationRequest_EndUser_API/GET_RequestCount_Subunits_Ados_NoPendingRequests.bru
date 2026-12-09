@@ -1,0 +1,66 @@
+meta {
+  name: GET_RequestCount_Subunits_Ados_NoPendingRequests
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/received/count/subunits?party={{party}}&status=Pending
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  status: Pending
+}
+
+script:pre-request {
+  // Version 2 is behind the feature flag AccessManagement.Enduser.RequestV2Api, which is off in TT02.
+  const { skipOutsideEnabledEnvironments } = require("./test/DelegationRequest/ResourceRequestRightKeysV2/helpers.js");
+  if (skipOutsideEnabledEnvironments()) {
+    return;
+  }
+
+  const sharedtestdata = require(`./testdata/sharedtestdata.js`);
+    const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
+    bru.setVar("party", testdata.Bot_Org_SubUnits_Ados.partyuuid);
+    var getTokenParameters = {
+      auth_userId: testdata.Bot_Org_SubUnits_Ados.dagligleder.userid,
+      auth_partyId: testdata.Bot_Org_SubUnits_Ados.dagligleder.partyid,
+      auth_partyUuid: testdata.Bot_Org_SubUnits_Ados.dagligleder.partyuuid,
+      auth_ssn: testdata.Bot_Org_SubUnits_Ados.dagligleder.pid,
+      auth_tokenType: sharedtestdata.authTokenType.personal,
+      auth_scopes: sharedtestdata.auth_scopes.sluttbrukerdelegationrequestread
+    }
+    const testTokenGenerator = require(`./TestToolsTokenGenerator.js`);
+    const token = await testTokenGenerator.getToken(getTokenParameters);
+    bru.setVar("bearerToken", token)
+}
+
+tests {
+  // Filters on Pending, for the same reason as GET_RequestCount_Subunits_HaveSubUnits_NoRequests.
+  const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
+    test("GET received request count subunits includes ADOS and BEDR subunits", function() {
+      const data = res.getBody();
+      expect(res.status).to.equal(200);
+      expect(data).to.be.an("array");
+  
+      const variants = data.map(b => b.party.variant);
+      expect(variants).to.include("ADOS");
+      expect(variants).to.include("BEDR");
+  
+      const ados = testdata.Bot_Org_SubUnits_Ados.adosSubunit;
+      const match = data.find(b => b.party.id === ados.partyuuid);
+      expect(match).to.be.an("object");
+      expect(match.party.variant).to.equal("ADOS");
+      expect(match.party.organizationIdentifier).to.equal(ados.org_no);
+  
+      data.forEach(b => expect(b.count, b.party.name).to.equal(0));
+    });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,46 @@
+meta {
+  name: 08_WHEN_ClientsListExceedsMaximumThenRequestFails
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+docs {
+  WHEN the clients list has more than 100 values, the request fails with 400. The
+  body is built in the pre-request script: 101 random party uuids.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+  const crypto = require("crypto");
+  req.setBody({
+    clients: Array.from({ length: 101 }, () => `urn:altinn:party:uuid:${crypto.randomUUID()}`),
+  });
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  test("WHEN the clients list exceeds the maximum, the request returns 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("THEN the validation error points at clients", function() {
+    const body = res.getBody();
+    expect(body.code).to.equal("STD-00000");
+    expect(body.validationErrors[0].code).to.equal("AM.VLD-00065");
+    expect(body.validationErrors[0].paths).to.include("/clients");
+  });
+}
