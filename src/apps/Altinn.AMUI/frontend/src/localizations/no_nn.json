@@ -108,6 +108,7 @@
     "none": "ingen",
     "digdir": "Digitaliseringsdirektoratet",
     "skiplink": "Hopp til hovudinnhaldet",
+    "change_party_failed": "Vi klarte ikkje å byte til aktøren førespurnaden gjeld.",
     "no_access_to_page": "Du har ikkje tilgang til denne sida for vald aktør",
     "see_details": "Sjå detaljar",
     "yes_delete": "Ja, slett",

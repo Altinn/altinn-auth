@@ -2,11 +2,12 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import cn from 'classnames';
-import { DsButton, DsSpinner, Layout, RootProvider } from '@altinn/altinn-components';
+import { DsAlert, DsButton, DsSpinner, Layout, RootProvider } from '@altinn/altinn-components';
 import { ArrowLeftIcon } from '@navikt/aksel-icons';
 
 import { useRedirectToRequestParty } from '@/resources/hooks/useRedirectToRequestParty';
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
+import { isSamePartyUuid } from '@/resources/utils/changeReporteeUtils';
 
 import { useHeader } from '../PageLayoutWrapper/useHeader';
 import { NavigationFocus } from '../PageLayoutWrapper/NavigationFocus';
@@ -50,12 +51,21 @@ export const RequestPageLayout = ({
 
   const languageCode = useLanguageCode();
 
-  const partyUuid = useRedirectToRequestParty(!skipPartyRedirect ? requestPartyUuid : undefined);
-  // While a reportee switch is pending, keep showing the loading state so the
-  // page content isn't shown for the wrong party before the redirect happens.
-  const isChangingParty =
-    !!requestPartyUuid && !skipPartyRedirect && requestPartyUuid !== partyUuid;
-  const showLoading = isLoading || isChangingParty;
+  // With skipPartyRedirect the hook gets no party, so it never redirects and reports no mismatch.
+  const { partyUuid, hasPartySwitchFailed } = useRedirectToRequestParty(
+    !skipPartyRedirect ? requestPartyUuid : undefined,
+  );
+  // If the switch was attempted but didn't take effect, show an error instead of the
+  // request, so it is never shown or acted on for the wrong party.
+  const pageError = hasPartySwitchFailed ? (
+    <DsAlert data-color='danger'>{t('common.change_party_failed')}</DsAlert>
+  ) : (
+    error
+  );
+  // Request content is only shown once the active party is confirmed to be the request party.
+  const isPartyConfirmed = !!skipPartyRedirect || isSamePartyUuid(requestPartyUuid, partyUuid);
+  const hasContent = !!heading && !!body;
+  const showLoading = isLoading || (!pageError && hasContent && !isPartyConfirmed);
 
   const { header } = useHeader({
     openAccountMenu: false,
@@ -65,8 +75,8 @@ export const RequestPageLayout = ({
   let accountSelector = header.accountSelector;
   if (skipPartyRedirect) {
     const currentAccount =
-      header.accountSelector?.accountMenu?.items.find(
-        (item) => item.id.toLowerCase() === requestPartyUuid?.toLocaleLowerCase(),
+      header.accountSelector?.accountMenu?.items.find((item) =>
+        isSamePartyUuid(item.id, requestPartyUuid),
       ) ?? header.accountSelector?.accountMenu.currentAccount;
 
     accountSelector = {
@@ -111,8 +121,8 @@ export const RequestPageLayout = ({
         content={{ color: account.color }}
       >
         {showLoading && <LoadingState />}
-        {!showLoading && error && <div className={classes.centerBlock}>{error}</div>}
-        {!showLoading && heading && body && (
+        {!showLoading && pageError && <div className={classes.centerBlock}>{pageError}</div>}
+        {!showLoading && !hasPartySwitchFailed && isPartyConfirmed && hasContent && (
           <div className={classes.centerBlock}>
             {backToPage && (
               <DsButton
