@@ -1,0 +1,67 @@
+meta {
+  name: GIVEN_Reset_open_request_create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/package
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+  "from": "urn:altinn:person:identifier-no:{{from}}",
+    "to": "urn:altinn:organization:identifier-no:{{toOrg}}",
+    "package": "{{package}}"
+  }
+
+}
+
+docs {
+  GIVEN no open request for the package exists. Creating a request returns the open
+  draft or pending request when there is one (#5214), so a request confirmed by an
+  earlier or crashed run would make the confirm step fail. This step creates or
+  fetches the open request, and the next step withdraws it.
+}
+
+script:pre-request {
+  const sharedtestdata = require(`./testdata/sharedtestdata.js`);
+    const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
+
+    bru.setVar("from", testdata.Bot_person_serviceowner.pid);
+    bru.setVar("toOrg", testdata.Bot_package_Org.org_no);
+    bru.setVar("package", testdata.package_to_delegate.package_id_virksomhet);
+
+    var getTokenParameters = {
+      auth_org: sharedtestdata.serviceOwners.ttd.org,
+      auth_orgNo: sharedtestdata.serviceOwners.ttd.orgno,
+      auth_tokenType: sharedtestdata.authTokenType.enterprise,
+      auth_scopes: sharedtestdata.auth_scopes.serviceownerDelegationRequestWrite
+    }
+
+    const testTokenGenerator = require(`./TestToolsTokenGenerator.js`);
+    const token = await testTokenGenerator.getToken(getTokenParameters);
+    bru.setVar("bearerToken", token);
+}
+
+tests {
+  test("GIVEN the open request is created or returned, the request returns 202", function() {
+    const data = res.getBody();
+
+    expect(res.status).to.equal(202);
+    expect(data).to.have.property("id");
+    bru.setVar("tilgangspakkeserviceowner_resetRequestId", data.id);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
