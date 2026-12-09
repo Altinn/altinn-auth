@@ -1,0 +1,27 @@
+.searchResults {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 500px;
+}
+
+.toolbarContainer {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--ds-spacing-2);
+  margin: var(--ds-spacing-3) 0 var(--ds-spacing-6);
+}
+
+.toolbarContainer ul {
+  max-height: 30rem;
+}
+
+.pagination {
+  margin-top: 16px;
+  margin: auto;
+}
+
+.spinner {
+  padding-top: 100px;
+  margin: auto;
+}

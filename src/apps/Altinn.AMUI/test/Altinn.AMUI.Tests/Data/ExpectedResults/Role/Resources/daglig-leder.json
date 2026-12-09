@@ -1,0 +1,40 @@
+[
+  {
+    "identifier": "altinn-studio",
+    "title": "Altinn Studio",
+    "description": "Administrere apper og tildele roller",
+    "rightDescription": null,
+    "homepage": null,
+    "status": null,
+    "contactPoints": null,
+    "delegable": true,
+    "visible": true,
+    "resourceOwnerName": "Digitaliseringsdirektoratet",
+    "resourceOwnerOrgNumber": "991825827",
+    "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+    "resourceOwnerOrgcode": "digdir",
+    "resourceReferences": null,
+    "priorityCounter": null,
+    "resourceType": "Default",
+    "keywords": []
+  },
+  {
+    "identifier": "altinn-authorization",
+    "title": "Altinn Autorisasjon",
+    "description": "Full oversikt over roller og rettigheter",
+    "rightDescription": null,
+    "homepage": null,
+    "status": null,
+    "contactPoints": null,
+    "delegable": true,
+    "visible": true,
+    "resourceOwnerName": "Digitaliseringsdirektoratet",
+    "resourceOwnerOrgNumber": "991825827",
+    "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+    "resourceOwnerOrgcode": "digdir",
+    "resourceReferences": null,
+    "priorityCounter": null,
+    "resourceType": "Default",
+    "keywords": []
+  }
+]
