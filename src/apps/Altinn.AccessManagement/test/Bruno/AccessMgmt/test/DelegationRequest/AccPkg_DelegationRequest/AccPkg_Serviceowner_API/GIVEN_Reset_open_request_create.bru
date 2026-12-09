@@ -28,7 +28,9 @@ docs {
   GIVEN no open request for the package exists. Creating a request returns the open
   draft or pending request when there is one (#5214), so a request confirmed by an
   earlier or crashed run would make the confirm step fail. This step creates or
-  fetches the open request, and the next step withdraws it.
+  fetches the open request, and the next step withdraws it. Duplicates created before
+  #5214 can leave several open requests, so the two steps repeat until creating
+  returns a new draft.
 }
 
 script:pre-request {
@@ -58,6 +60,7 @@ tests {
     expect(res.status).to.equal(202);
     expect(data).to.have.property("id");
     bru.setVar("tilgangspakkeserviceowner_resetRequestId", data.id);
+    bru.setVar("tilgangspakkeserviceowner_resetStatus", data.status);
   });
 }
 

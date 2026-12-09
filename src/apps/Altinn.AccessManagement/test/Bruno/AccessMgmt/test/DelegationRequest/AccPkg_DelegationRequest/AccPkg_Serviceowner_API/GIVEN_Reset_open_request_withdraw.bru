@@ -35,6 +35,15 @@ script:pre-request {
     bru.setVar("bearerToken", token);
 }
 
+script:post-response {
+  // Repeat the reset while creating returned an older open request instead of a new draft.
+  const attempts = (bru.getVar("tilgangspakkeserviceowner_resetAttempts") || 0) + 1;
+  bru.setVar("tilgangspakkeserviceowner_resetAttempts", attempts);
+  if (bru.getVar("tilgangspakkeserviceowner_resetStatus") !== "Draft" && attempts < 50) {
+    bru.runner.setNextRequest("GIVEN_Reset_open_request_create");
+  }
+}
+
 tests {
   test("GIVEN the open request is withdrawn, the request returns 200", function() {
     expect(res.status).to.equal(200);
