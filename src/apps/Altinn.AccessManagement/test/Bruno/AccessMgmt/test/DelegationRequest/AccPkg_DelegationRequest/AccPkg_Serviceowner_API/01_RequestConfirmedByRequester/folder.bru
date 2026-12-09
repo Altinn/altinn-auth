@@ -1,0 +1,23 @@
+meta {
+  name: 01_RequestConfirmedByRequester
+  seq: 1
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: A service owner asks a person to grant an organization a package, and the person confirms
+
+    Given no open requests exist between the person and the organization
+    When the service owner creates a request for the package
+    Then the request status is Draft
+    When the person confirms the draft
+    Then the request status is Pending
+    And every open request between the parties is withdrawn
+
+  Creating a request returns the open request between the same parties (#5214), so a
+  pending request left by an earlier run would make the confirm step fail. The GIVEN and
+  CLEANUP steps withdraw every open request between the parties.
+}

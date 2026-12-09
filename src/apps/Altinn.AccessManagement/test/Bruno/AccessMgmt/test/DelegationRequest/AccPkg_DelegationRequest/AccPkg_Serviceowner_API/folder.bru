@@ -6,3 +6,27 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # Delegation requests for access packages: service owner API
+
+  BDD scenarios for `POST /accessmanagement/api/v1/serviceowner/delegationrequests/package`:
+  a service owner asks a party to grant another party an access package. The party
+  confirms the draft in the portal (end-user API), or the service owner withdraws it.
+
+  Each subfolder is one scenario. The files inside are the scenario steps, named
+  `NN_GIVEN|WHEN|THEN|CLEANUP_...` and ordered by `seq`. A scenario that creates a
+  request starts by withdrawing every open request between its parties and ends by doing
+  it again, so it can run standalone, repeatedly, and after a crashed run.
+
+  ## Tokens and fixtures
+
+  `helpers.js` mints the tokens: an enterprise token for ttd (`loginAsServiceOwner`)
+  and a personal token for the person who confirms (`loginAsPerson`). The parties and
+  packages come from `testdata/be-om-tilgang/<env>.js`, and `td()` names the request
+  each scenario makes. The cleanup is `test/DelegationRequest/serviceOwnerRequestCleanup.js`.
+
+  ## Environments
+
+  Verified on AT22 and TT02.
+}

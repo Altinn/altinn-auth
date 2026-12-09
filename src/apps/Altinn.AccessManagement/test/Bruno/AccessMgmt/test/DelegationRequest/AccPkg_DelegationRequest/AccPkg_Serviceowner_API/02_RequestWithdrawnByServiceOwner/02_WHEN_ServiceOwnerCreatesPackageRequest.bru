@@ -1,0 +1,77 @@
+meta {
+  name: 02_WHEN_ServiceOwnerCreatesPackageRequest
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/package
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "from": "{{requestFrom}}",
+    "to": "{{requestTo}}",
+    "package": "{{requestPackage}}"
+  }
+}
+
+docs {
+  WHEN the service owner creates a request for the package.
+
+  POST /accessmanagement/api/v1/serviceowner/delegationrequests/package
+
+  Scope `altinn:serviceowner/delegationrequests.write`. Body: `from` is the party
+  asked to grant access and `to` the party that would receive it, as
+  `urn:altinn:person:identifier-no:<pid>` or
+  `urn:altinn:organization:identifier-no:<orgno>`, and `package` is the
+  package urn.
+
+  Returns 202 with the request in status Draft. The party confirms the draft in the
+  portal, which makes it pending.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  h.useRequest(data.withdrawnRequest);
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsWrite);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.status === 202 && body) {
+    bru.setVar("soPkgWithdrawn_requestId", body.id);
+  }
+}
+
+tests {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  test("WHEN the package request is created, the request returns 202", function() {
+    expect(res.status).to.equal(202);
+  });
+
+  test("THEN the request is a new draft for the package", function() {
+    const body = res.getBody();
+    expect(body.id).to.exist;
+    expect(body.status).to.equal("Draft");
+    expect(body.type).to.equal("package");
+    expect(body.package.referenceId).to.equal(data.withdrawnRequest.value);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

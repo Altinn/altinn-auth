@@ -1,0 +1,16 @@
+meta {
+  name: 03_PackageRequestValidation
+  seq: 3
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: The service owner package request endpoint rejects packages the recipient cannot be assigned
+
+    When the Hovedadministrator package is requested for an organization the request fails
+
+  No step creates a request, so the scenario needs no cleanup.
+}
