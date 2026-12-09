@@ -5,9 +5,11 @@ A synthetic-only OpenID Connect provider ("Test-IDP") that Altinn Authentication
 ## Commands
 
 ```bash
-dotnet build src/apps/Altinn.Mockporten/Altinn.Mockporten.slnx
-dotnet test src/apps/Altinn.Mockporten/Altinn.Mockporten.slnx
-dotnet run --project src/apps/Altinn.Mockporten/src/Mockporten   # appsettings.Development.json enables it locally
+cd src/apps/Altinn.Mockporten
+dotnet build Altinn.Mockporten.slnx
+dotnet test Altinn.Mockporten.slnx
+dotnet test Altinn.Mockporten.slnx -- --filter-trait "Category=Unit"
+dotnet run --project src/Mockporten   # appsettings.Development.json enables it locally
 ```
 
 ## Where things live
@@ -19,4 +21,5 @@ dotnet run --project src/apps/Altinn.Mockporten/src/Mockporten   # appsettings.D
 - **The synthetic-only gate is load-bearing.** `NorwegianIdentityNumber.IsSyntheticTenorPid` must stay fail-closed: only month 81–92 with valid mod11 passes. Altinn Authentication enforces the same rule independently with `RequireSyntheticPid`. Read [SECURITY.md](SECURITY.md) before touching either.
 - **The shared password is checked before the `pid`**, so the endpoint reveals nothing until the password is proven. Keep that order; it is what stops the service being used as an oracle.
 - **`GeneralSettings:TestIdpEnabled` defaults to `false` in code** and is switched on per environment. Do not change the code default.
-- **This vertical is a build island** with its own build files. It inherits the repository's `.editorconfig` settings. Do not merge it into the shared build files.
+- **Build and test defaults are inherited** from `src/Directory.Build.props`, `src/Directory.Build.targets` and `src/Directory.Packages.props`. Keep test packages, usings and category guards there. Local overrides preserve Application Insights 3.2.0 and the existing StyleCop, service nullable and documentation settings until separate cleanup.
+- **Tests use the shared xUnit v3 defaults.** Every test class has `[UnitTest]`; linked shared guards enforce categories and `HasIntegrationTests=false`. SDK and runner selection come from the root `global.json`.
