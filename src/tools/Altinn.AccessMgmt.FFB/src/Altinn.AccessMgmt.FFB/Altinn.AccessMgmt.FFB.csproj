@@ -3,7 +3,6 @@
   <PropertyGroup>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);SA1600;CS1591</WarningsNotAsErrors>
     <NoWarn Condition="'$(FormatTimeBuild)' == 'true'">$(NoWarn);SA1600;CS1591</NoWarn>
-    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>

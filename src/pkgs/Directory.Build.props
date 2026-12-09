@@ -3,7 +3,6 @@
     <Import Project="..\Directory.Build.props" />
 
     <PropertyGroup>
-        <TargetFramework></TargetFramework>
         <IsPublishable>true</IsPublishable>
         <CopyArtifactsAfterTargets>Pack</CopyArtifactsAfterTargets>
         <DefaultArtifactsFileMatch>*nupkg</DefaultArtifactsFileMatch>
