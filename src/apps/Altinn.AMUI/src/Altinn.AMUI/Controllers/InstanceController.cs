@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Common.Frontend;
@@ -124,7 +125,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("delegation/instances/rights")]
-        public async Task<ActionResult<string>> DelegateInstanceRights([FromQuery] Guid party, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<string>> DelegateInstanceRights([FromQuery] Guid party, [FromQuery] Guid? to, [FromQuery] string resource, [FromQuery] string instance, [Required][FromBody] InstanceRightsDelegationDto input, CancellationToken cancellationToken = default)
         {
             if (!to.HasValue && input?.To == null)
             {
@@ -213,7 +214,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPut]
         [Authorize]
         [Route("delegation/instances/rights")]
-        public async Task<ActionResult<string>> EditInstanceAccess([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<string>> EditInstanceAccess([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, [Required][FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -288,6 +289,7 @@ namespace Altinn.AMUI.Controllers
         [HttpDelete]
         [Authorize]
         [Route("delegation/instances")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RemoveInstance([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resource, [FromQuery] string instance, CancellationToken cancellationToken = default)
         {
             try

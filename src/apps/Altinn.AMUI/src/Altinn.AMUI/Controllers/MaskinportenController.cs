@@ -192,9 +192,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="resource">The resource identifier.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("suppliers/resources")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveSupplierResource(
             [Required][FromQuery] Guid party,
             [Required][FromQuery] string supplier,
@@ -332,9 +334,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="supplier">The supplier organization number.</param>
         /// <param name="cascade">Whether to also remove resources delegated to the supplier.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("suppliers")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RemoveSupplier([FromQuery] Guid party, [Required][FromQuery] string supplier, [FromQuery] bool cascade = false, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -366,9 +370,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="consumer">The consumer organization number.</param>
         /// <param name="cascade">Whether to also remove resources received from the consumer.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("consumers")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RemoveConsumer([FromQuery] Guid party, [Required][FromQuery] string consumer, [FromQuery] bool cascade = false, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -437,9 +443,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="consumer">The consumer organization number.</param>
         /// <param name="resource">The resource identifier.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("consumers/resources")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveConsumerResource(
             [Required][FromQuery] Guid party,
             [Required][FromQuery] string consumer,

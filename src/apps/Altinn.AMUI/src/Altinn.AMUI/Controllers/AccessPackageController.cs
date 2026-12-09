@@ -41,9 +41,13 @@ namespace Altinn.AMUI.Controllers
         /// <param name="resourceProviderCode">Service owner org codes. Only packages with resources from these service owners are returned.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>All search results, sorted into areas</returns>
+        /// <response code="200">OK</response>
+        /// <response code="204">No Content</response>
         [HttpGet]
         [Authorize]
         [Route("search")]
+        [ProducesResponseType(typeof(List<AccessAreaFE>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult<List<AccessAreaFE>>> Search([FromQuery] string searchString, [FromQuery] string typeName = null, [FromQuery] List<string> resourceProviderCode = null, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -71,9 +75,13 @@ namespace Altinn.AMUI.Controllers
         /// <param name="to">The uuid of the party the accesses have been granted to</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>A dictionary of lists (sorted by access area-id) containing all access package delegations that the right holder has on behalf of the specified right owner</returns>
+        /// <response code="200">OK</response>
+        /// <response code="204">No Content</response>
         [HttpGet]
         [Authorize]
         [Route("delegations/")]
+        [ProducesResponseType(typeof(Dictionary<Guid, List<PackagePermissionFE>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult<Dictionary<Guid, List<PackagePermissionFE>>>> GetDelegations([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] Guid? to, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -167,6 +175,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("delegations")]
+        [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
         public async Task<ActionResult> CreateAccessPackageDelegation([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] Guid from, [FromQuery] string packageId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -236,6 +245,7 @@ namespace Altinn.AMUI.Controllers
         [HttpDelete]
         [Authorize]
         [Route("delegations")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RevokeAccessPackageAccess([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string packageId, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid || (party != to && party != from))

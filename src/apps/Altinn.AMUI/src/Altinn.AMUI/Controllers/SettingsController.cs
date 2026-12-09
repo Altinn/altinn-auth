@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel.DataAnnotations;
 using Altinn.AMUI.Core.Configuration;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Profile;
@@ -103,11 +104,15 @@ namespace Altinn.AMUI.Controllers
         /// </summary>
         /// <param name="orgNumber">The organization number of the organization</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="200">OK</response>
+        /// <response code="204">No Content</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpGet]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses")]
+        [ProducesResponseType(typeof(List<NotificationAddressResponse>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult<List<NotificationAddressResponse>>> GetOrganisationNotificationAddresses([FromRoute] string orgNumber, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -151,7 +156,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses")]
-        public async Task<ActionResult<NotificationAddressResponse>> PostNewOrganisationNotificationAddress([FromRoute] string orgNumber, [FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<NotificationAddressResponse>> PostNewOrganisationNotificationAddress([FromRoute] string orgNumber, [Required][FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
@@ -224,7 +229,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPut]
         [Authorize]
         [Route("org/{orgNumber}/notificationaddresses/{notificationAddressId}")]
-        public async Task<ActionResult<NotificationAddressResponse>> UpdateOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId, [FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<NotificationAddressResponse>> UpdateOrganisationNotificationAddress([FromRoute] string orgNumber, [FromRoute] int notificationAddressId, [Required][FromBody] NotificationAddressModel notificationAddress, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {

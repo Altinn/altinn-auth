@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.SystemUser;
 using Altinn.AMUI.Core.Models.SystemUser.Frontend;
@@ -47,6 +48,7 @@ namespace Altinn.AMUI.Controllers
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet("{partyId}")]
+        [ProducesResponseType(typeof(List<SystemUserFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetSystemUserListForLoggedInUser([FromRoute] int partyId, CancellationToken cancellationToken)
         {
             Result<List<SystemUserFE>> list = await _systemUserService.GetAllSystemUsersForParty(partyId, cancellationToken);
@@ -68,6 +70,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{partyId}/{systemUserGuid}")]
+        [ProducesResponseType(typeof(SystemUserFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetSystemUserDetailsById([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -90,6 +93,7 @@ namespace Altinn.AMUI.Controllers
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet("agent/{partyId}")]
+        [ProducesResponseType(typeof(List<SystemUserFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetAgentSystemUsersForParty([FromRoute] int partyId, CancellationToken cancellationToken)
         {
             Result<List<SystemUserFE>> list = await _systemUserService.GetAgentSystemUsersForParty(partyId, cancellationToken);
@@ -111,6 +115,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns>A single agent system user</returns>
         [Authorize]
         [HttpGet("agent/{partyId}/{systemUserGuid}")]
+        [ProducesResponseType(typeof(SystemUserFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetAgentSystemUserDetailsById([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -132,9 +137,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="partyUuid">Party uuid of party user represents</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns></returns>
+        /// <response code="202">Accepted</response>
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpDelete("agent/{partyId}/{systemUserGuid}")]
+        [ProducesResponseType(StatusCodes.Status202Accepted)]
         public async Task<ActionResult> DeleteAgentSystemUser([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<bool> result = await _systemUserService.DeleteAgentSystemUser(partyId, systemUserGuid, partyUuid, cancellationToken);
@@ -158,7 +165,8 @@ namespace Altinn.AMUI.Controllers
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpPost("{partyId}")]
-        public async Task<ActionResult> Post([FromRoute] int partyId, [FromBody] NewSystemUserRequest newSystemUser, CancellationToken cancellationToken)
+        [ProducesResponseType(typeof(SystemUserCreateResponseFE), StatusCodes.Status200OK)]
+        public async Task<ActionResult> Post([FromRoute] int partyId, [Required][FromBody] NewSystemUserRequest newSystemUser, CancellationToken cancellationToken)
         {
             Result<SystemUser> systemUserResult = await _systemUserService.CreateSystemUser(partyId, newSystemUser, cancellationToken);
 
@@ -183,9 +191,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="systemUserGuid">System user id to delete</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns></returns>
+        /// <response code="202">Accepted</response>
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpDelete("{partyId}/{systemUserGuid}")]
+        [ProducesResponseType(StatusCodes.Status202Accepted)]
         public async Task<ActionResult> Delete([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, CancellationToken cancellationToken)
         {
             bool result = await _systemUserService.DeleteSystemUser(partyId, systemUserGuid, cancellationToken);
@@ -207,6 +217,7 @@ namespace Altinn.AMUI.Controllers
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet("{partyUuid}/pending")]
+        [ProducesResponseType(typeof(List<SystemUserFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetPendingSystemUserRequests([FromRoute] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<List<SystemUserFE>> list = await _systemUserService.GetPendingSystemUserRequests(partyUuid, cancellationToken);

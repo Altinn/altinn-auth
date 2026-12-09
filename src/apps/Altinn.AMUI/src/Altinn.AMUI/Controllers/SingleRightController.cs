@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.SingleRight;
 using Altinn.AMUI.Core.Models.SingleRight.Frontend;
@@ -112,7 +113,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("delegate")]
-        public async Task<ActionResult<string>> DelegateResource([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string resourceId, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<string>> DelegateResource([FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] Guid party, [FromQuery] string resourceId, [Required][FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -217,6 +218,7 @@ namespace Altinn.AMUI.Controllers
         [HttpDelete]
         [Authorize]
         [Route("revoke")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RevokeResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, CancellationToken cancellationToken = default)
         {
             try
@@ -250,7 +252,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPut]
         [Authorize]
         [Route("update")]
-        public async Task<ActionResult<string>> EditResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, [FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<string>> EditResourceAccess([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, [FromQuery] string resourceId, [Required][FromBody] List<string> actionKeys, CancellationToken cancellationToken = default)
         {
             try
             {

@@ -30,6 +30,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{requestId}")]
+        [ProducesResponseType(typeof(SystemUserRequestFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetRequestByRequestId([FromRoute] Guid requestId, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -48,6 +49,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{requestId}/approve")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> ApproveSystemUserRequest([FromRoute] int partyId, [FromRoute] Guid requestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserRequestService.ApproveSystemUserRequest(partyId, requestId, cancellationToken);
@@ -65,6 +67,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{requestId}/reject")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RejectSystemUserRequest([FromRoute] int partyId, [FromRoute] Guid requestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserRequestService.RejectSystemUserRequest(partyId, requestId, cancellationToken);
@@ -82,6 +85,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{requestId}/escalate")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> EscalateSystemUserRequest([FromRoute] int partyId, [FromRoute] Guid requestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserRequestService.EscalateSystemUserRequest(partyId, requestId, cancellationToken);

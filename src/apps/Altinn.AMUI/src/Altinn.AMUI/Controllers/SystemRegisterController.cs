@@ -37,6 +37,7 @@ namespace Altinn.AMUI.Controllers
         [Authorize]
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet]
+        [ProducesResponseType(typeof(List<RegisteredSystemFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetListOfRegisteredSystems(CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -53,6 +54,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("rights/{systemId}")]
+        [ProducesResponseType(typeof(RegisteredSystemRightsFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetSystemRights(string systemId, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);

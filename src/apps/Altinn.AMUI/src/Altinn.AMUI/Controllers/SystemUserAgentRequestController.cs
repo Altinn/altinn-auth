@@ -30,6 +30,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{agentRequestId}")]
+        [ProducesResponseType(typeof(SystemUserAgentRequestFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetRequestByRequestId([FromRoute] Guid agentRequestId, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -48,6 +49,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{agentRequestId}/approve")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> ApproveSystemUserAgentRequest([FromRoute] int partyId, [FromRoute] Guid agentRequestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserAgentRequestService.ApproveSystemUserAgentRequest(partyId, agentRequestId, cancellationToken);
@@ -65,6 +67,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{agentRequestId}/reject")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RejectSystemUserAgentRequest([FromRoute] int partyId, [FromRoute] Guid agentRequestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserAgentRequestService.RejectSystemUserAgentRequest(partyId, agentRequestId, cancellationToken);
@@ -82,6 +85,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{requestId}/escalate")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> EscalateSystemUserAgentRequest([FromRoute] int partyId, [FromRoute] Guid requestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserAgentRequestService.EscalateSystemUserAgentRequest(partyId, requestId, cancellationToken);

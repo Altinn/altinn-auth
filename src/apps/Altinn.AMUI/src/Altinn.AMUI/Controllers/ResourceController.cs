@@ -88,9 +88,13 @@ namespace Altinn.AMUI.Controllers
         /// <param name="parameters">The search string, filters and page to return</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Paginated search results</returns>
+        /// <response code="200">OK</response>
+        /// <response code="204">No Content</response>
         [HttpGet]
         [Authorize]
         [Route("search")]
+        [ProducesResponseType(typeof(PaginatedList<ServiceResourceFE>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult<PaginatedList<ServiceResourceFE>>> PaginatedSearch([FromQuery] PaginatedSearchParams parameters, CancellationToken cancellationToken = default)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);

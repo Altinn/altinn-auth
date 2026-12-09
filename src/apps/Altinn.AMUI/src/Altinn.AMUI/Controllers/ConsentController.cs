@@ -48,6 +48,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("request/{consentRequestId}")]
+        [ProducesResponseType(typeof(ConsentRequestFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetConsentRequest([FromRoute] Guid consentRequestId, CancellationToken cancellationToken)
         {
             Result<ConsentRequestFE> consentRequest = await _consentService.GetConsentRequest(consentRequestId, cancellationToken);
@@ -69,6 +70,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("request/{consentRequestId}/approve")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> ApproveConsent([FromRoute] Guid consentRequestId, ApproveConsentContext context, CancellationToken cancellationToken)
         {
             Result<bool> approveResponse = await _consentService.ApproveConsentRequest(consentRequestId, context, cancellationToken);
@@ -89,6 +91,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("request/{consentRequestId}/reject")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RejectConsent([FromRoute] Guid consentRequestId, CancellationToken cancellationToken)
         {
             Result<bool> rejectResponse = await _consentService.RejectConsentRequest(consentRequestId, cancellationToken);
@@ -110,6 +113,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("count/{party}")]
+        [ProducesResponseType(typeof(int), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetConsentRequestCount([FromRoute] Guid party, [FromQuery] ConsentRequestStatusType status, CancellationToken cancellationToken)
         {
             Result<int> count = await _consentService.GetConsentRequestCount(party, status, cancellationToken);
@@ -130,6 +134,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("active/{party}")]
+        [ProducesResponseType(typeof(List<ActiveConsentItemFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetActiveConsents([FromRoute] Guid party, CancellationToken cancellationToken)
         {
             Result<List<ActiveConsentItemFE>> activeConsents = await _consentService.GetActiveConsents(party, cancellationToken);
@@ -150,6 +155,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("log/{party}")]
+        [ProducesResponseType(typeof(List<ConsentLogItemFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetConsentLog([FromRoute] Guid party, CancellationToken cancellationToken)
         {
             Result<List<ConsentLogItemFE>> consentLog = await _consentService.GetConsentLog(party, cancellationToken);
@@ -170,6 +176,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{consentId}")]
+        [ProducesResponseType(typeof(ConsentFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetConsent([FromRoute] Guid consentId, CancellationToken cancellationToken)
         {
             Result<ConsentFE> consent = await _consentService.GetConsent(consentId, cancellationToken);
@@ -190,6 +197,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{consentId}/revoke")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RevokeConsent([FromRoute] Guid consentId, CancellationToken cancellationToken)
         {
             Result<bool> revokeResponse = await _consentService.RevokeConsent(consentId, cancellationToken);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.ClientDelegation;
@@ -72,9 +73,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="provider">The provider party uuid.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content on success.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("my/clientproviders")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveMyClientProvider(
             [FromQuery] Guid provider,
             CancellationToken cancellationToken = default)
@@ -104,13 +107,15 @@ namespace Altinn.AMUI.Controllers
         /// <param name="payload">Delegation payload.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content on success.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("my/clients")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveMyClientAccessPackages(
             [FromQuery] Guid provider,
             [FromQuery] Guid from,
-            [FromBody] DelegationBatchInputDto payload,
+            [Required][FromBody] DelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -269,7 +274,7 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] Guid party,
             [FromQuery] Guid from,
             [FromQuery] Guid to,
-            [FromBody] DelegationBatchInputDto payload,
+            [Required][FromBody] DelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -303,14 +308,16 @@ namespace Altinn.AMUI.Controllers
         /// <param name="payload">Delegation payload.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content on success.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("agents/accesspackages")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveAgentAccessPackages(
             [FromQuery] Guid party,
             [FromQuery] Guid from,
             [FromQuery] Guid to,
-            [FromBody] DelegationBatchInputDto payload,
+            [Required][FromBody] DelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -412,7 +419,7 @@ namespace Altinn.AMUI.Controllers
             [FromQuery] Guid party,
             [FromQuery] Guid from,
             [FromQuery] Guid to,
-            [FromBody] ResourceDelegationBatchInputDto payload,
+            [Required][FromBody] ResourceDelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -447,14 +454,16 @@ namespace Altinn.AMUI.Controllers
         /// <param name="payload">Resource delegation payload, holding resource registry ids.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content on success.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("agents/resources")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveAgentResources(
             [FromQuery] Guid party,
             [FromQuery] Guid from,
             [FromQuery] Guid to,
-            [FromBody] ResourceDelegationBatchInputDto payload,
+            [Required][FromBody] ResourceDelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -488,13 +497,15 @@ namespace Altinn.AMUI.Controllers
         /// <param name="payload">Resource delegation payload, holding resource registry ids.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>No content on success.</returns>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("my/clients/resources")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveMyClientResources(
             [FromQuery] Guid provider,
             [FromQuery] Guid from,
-            [FromBody] ResourceDelegationBatchInputDto payload,
+            [Required][FromBody] ResourceDelegationBatchInputDto payload,
             CancellationToken cancellationToken = default)
         {
             if (payload == null)
@@ -555,7 +566,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("agents/person")]
-        public async Task<ActionResult<AssignmentDto>> AddPersonAgent([FromQuery] Guid party, [FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<AssignmentDto>> AddPersonAgent([FromQuery] Guid party, [Required][FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
         {
             return await AddAgent(() => _clientService.AddPersonAgent(party, personInput, cancellationToken));
         }
@@ -594,9 +605,11 @@ namespace Altinn.AMUI.Controllers
         /// <param name="party">The uuid for the party.</param>
         /// <param name="to">The uuid for the agent party.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         [HttpDelete]
         [Authorize]
         [Route("agents")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveAgent([FromQuery] Guid party, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
             try

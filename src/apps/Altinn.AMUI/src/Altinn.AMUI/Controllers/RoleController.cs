@@ -145,8 +145,10 @@ namespace Altinn.AMUI.Controllers
         /// <param name="to">The right holder (the party the role is assigned to).</param>
         /// <param name="roleCode">The role code to remove.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         [HttpDelete("roles")]
         [Authorize]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> DeleteRole(
             [FromQuery] Guid party,
             [FromQuery] Guid from,

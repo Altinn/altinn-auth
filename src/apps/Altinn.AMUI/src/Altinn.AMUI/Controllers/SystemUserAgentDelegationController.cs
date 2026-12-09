@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Altinn.AMUI.Core.Models.SystemUser;
 using Altinn.AMUI.Core.Models.SystemUser.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
@@ -36,6 +37,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns>List of customer party</returns>
         [Authorize]
         [HttpGet("{partyId}/{systemUserGuid}/customers")]
+        [ProducesResponseType(typeof(List<CustomerPartyFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetSystemUserCustomers([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<List<CustomerPartyFE>> result = await _systemUserAgentDelegationService.GetSystemUserCustomers(partyId, systemUserGuid, partyUuid, cancellationToken);
@@ -57,6 +59,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{partyId}/{systemUserGuid}/delegation")]
+        [ProducesResponseType(typeof(List<AgentDelegationFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetSystemUserAgentDelegations([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<List<AgentDelegationFE>> result = await _systemUserAgentDelegationService.GetSystemUserAgentDelegations(partyId, systemUserGuid, partyUuid, cancellationToken);
@@ -79,7 +82,8 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{systemUserGuid}/delegation")]
-        public async Task<ActionResult> AddClient([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, [FromBody] AgentDelegationRequestFE delegationRequestFe, CancellationToken cancellationToken)
+        [ProducesResponseType(typeof(AgentDelegationFE), StatusCodes.Status200OK)]
+        public async Task<ActionResult> AddClient([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, [Required][FromBody] AgentDelegationRequestFE delegationRequestFe, CancellationToken cancellationToken)
         {
             Result<AgentDelegationFE> result = await _systemUserAgentDelegationService.AddClient(partyId, systemUserGuid, partyUuid, delegationRequestFe, cancellationToken);
 
@@ -102,6 +106,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpDelete("{partyId}/{systemUserGuid}/delegation/{delegationId}")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RemoveClient([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromRoute] Guid delegationId, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<bool> result = await _systemUserAgentDelegationService.RemoveClient(partyId, delegationId, partyUuid, systemUserGuid, cancellationToken);
@@ -124,6 +129,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{systemUserGuid}/self")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> AddSelf([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<bool> result = await _systemUserAgentDelegationService.AddSelf(partyId, systemUserGuid, partyUuid, cancellationToken);
@@ -146,6 +152,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpDelete("{partyId}/{systemUserGuid}/self")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RemoveSelf([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<bool> result = await _systemUserAgentDelegationService.RemoveSelf(partyId, systemUserGuid, partyUuid, cancellationToken);
@@ -168,6 +175,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{partyId}/{systemUserGuid}/self")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> IsSelfAdded([FromRoute] int partyId, [FromRoute] Guid systemUserGuid, [FromQuery] Guid partyUuid, CancellationToken cancellationToken)
         {
             Result<bool> result = await _systemUserAgentDelegationService.IsSelfAdded(partyId, systemUserGuid, partyUuid, cancellationToken);

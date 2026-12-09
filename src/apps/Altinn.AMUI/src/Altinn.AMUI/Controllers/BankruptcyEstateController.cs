@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Net;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.BankruptcyEstate.Frontend;
 using Altinn.AMUI.Core.Models.ClientDelegation;
@@ -123,7 +124,7 @@ namespace Altinn.AMUI.Controllers
         [Route("administrators")]
         public async Task<ActionResult<AssignmentDto>> AddAdministrator(
             [FromQuery] Guid party,
-            [FromBody] PersonInput personInput,
+            [Required][FromBody] PersonInput personInput,
             CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
@@ -169,6 +170,7 @@ namespace Altinn.AMUI.Controllers
         [HttpDelete]
         [Authorize]
         [Route("administrators")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<IActionResult> RemoveAdministrator(
             [FromQuery] Guid party,
             [FromQuery] Guid user,

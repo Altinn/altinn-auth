@@ -30,6 +30,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpGet("{changeRequestId}")]
+        [ProducesResponseType(typeof(SystemUserChangeRequestFE), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetChangeRequestByRequestId([FromRoute] Guid changeRequestId, CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(_httpContextAccessor.HttpContext);
@@ -48,6 +49,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{changeRequestId}/approve")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> ApproveSystemUserChangeRequest([FromRoute] int partyId, [FromRoute] Guid changeRequestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserChangeRequestService.ApproveSystemUserChangeRequest(partyId, changeRequestId, cancellationToken);
@@ -65,6 +67,7 @@ namespace Altinn.AMUI.Controllers
         /// <returns></returns>
         [Authorize]
         [HttpPost("{partyId}/{changeRequestId}/reject")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> RejectSystemUserChangeRequest([FromRoute] int partyId, [FromRoute] Guid changeRequestId, CancellationToken cancellationToken)
         {
             Result<bool> req = await _systemUserChangeRequestService.RejectSystemUserChangeRequest(partyId, changeRequestId, cancellationToken);

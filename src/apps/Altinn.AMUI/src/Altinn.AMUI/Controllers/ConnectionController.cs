@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Net;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Connections;
 using Altinn.AMUI.Core.Models.User;
@@ -43,11 +44,13 @@ namespace Altinn.AMUI.Controllers
         /// <param name="from">The uuid identifying the party the authenticated user is acting for.</param>
         /// <param name="to">The uuid identifying the target party to which the assignment should be deleted.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
         /// <response code="400">Bad Request</response>
         /// <response code="500">Internal Server Error</response>
         [HttpDelete]
         [Authorize]
         [Route("reportee")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         public async Task<ActionResult> RevokeRightHolder([FromQuery] Guid party, [FromQuery] Guid from, [FromQuery] Guid to, CancellationToken cancellationToken = default)
         {
             try
@@ -81,7 +84,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("reportee/{partyUuid}/rightholder/validateperson")]
-        public async Task<ActionResult<Guid>> ValidatePerson([FromBody] ValidatePersonInput validationInput, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<Guid>> ValidatePerson([Required][FromBody] ValidatePersonInput validationInput, CancellationToken cancellationToken = default)
         {
             try
             {
@@ -150,7 +153,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPost]
         [Authorize]
         [Route("reportee/{partyUuid}/rightholder/person")]
-        public async Task<ActionResult<Guid>> AddReporteePersonRightHolder([FromRoute] Guid partyUuid, [FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<Guid>> AddReporteePersonRightHolder([FromRoute] Guid partyUuid, [Required][FromBody] PersonInput personInput, CancellationToken cancellationToken = default)
         {
             return await AddReporteeRightHolder(() => _connectionService.AddReporteePersonRightHolderConnection(partyUuid, personInput, cancellationToken), cancellationToken);
         }

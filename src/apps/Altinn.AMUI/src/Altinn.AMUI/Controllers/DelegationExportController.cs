@@ -55,6 +55,7 @@ namespace Altinn.AMUI.Controllers
         [HttpGet]
         [Authorize]
         [Route("")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK, "application/zip")]
         public async Task<ActionResult> ExportReporteeDelegations(
             [FromQuery] Guid partyUuid,
             [FromQuery] bool includeSubunits = false,

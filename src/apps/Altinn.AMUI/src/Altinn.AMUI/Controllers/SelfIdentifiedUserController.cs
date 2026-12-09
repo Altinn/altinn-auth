@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.SelfIdentifiedUser;
@@ -37,7 +38,7 @@ namespace Altinn.AMUI.Controllers
         /// <param name="request">The legacy account username and password.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost("altinn2account")]
-        public async Task<ActionResult> AddAltinn2Account([FromBody] Altinn2AccountRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> AddAltinn2Account([Required][FromBody] Altinn2AccountRequest request, CancellationToken cancellationToken)
         {
             try
             {
@@ -62,7 +63,8 @@ namespace Altinn.AMUI.Controllers
         /// <param name="request">The legacy account username</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost("altinn2account/forgotpassword")]
-        public async Task<ActionResult> SendForgotPasswordEmail([FromBody] Altinn2ForgotPasswordRequest request, CancellationToken cancellationToken)
+        [ProducesResponseType(typeof(Altinn2ForgotPasswordResponse), StatusCodes.Status200OK)]
+        public async Task<ActionResult> SendForgotPasswordEmail([Required][FromBody] Altinn2ForgotPasswordRequest request, CancellationToken cancellationToken)
         {
             try
             {
@@ -86,7 +88,7 @@ namespace Altinn.AMUI.Controllers
         /// <param name="request">The token from email.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         [HttpPost("altinn2account/token")]
-        public async Task<ActionResult> AddAltinn2AccountFromToken([FromBody] Altinn2AccountFromTokenRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult> AddAltinn2AccountFromToken([Required][FromBody] Altinn2AccountFromTokenRequest request, CancellationToken cancellationToken)
         {
             try
             {

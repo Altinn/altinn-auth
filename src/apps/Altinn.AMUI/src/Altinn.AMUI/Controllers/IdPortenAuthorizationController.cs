@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Altinn.AMUI.Core.Helpers;
+using Altinn.AMUI.Core.Models.IdPortenAuthorization;
 using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.AMUI.Filters;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +40,7 @@ namespace Altinn.AMUI.Controllers
         [HttpGet]
         [Authorize]
         [Route("")]
+        [ProducesResponseType(typeof(IEnumerable<IdPortenAuthorizationFE>), StatusCodes.Status200OK)]
         public async Task<ActionResult> GetIdPortenAuthorizations(CancellationToken cancellationToken)
         {
             var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext);
@@ -68,6 +70,7 @@ namespace Altinn.AMUI.Controllers
         [HttpDelete]
         [Authorize]
         [Route("{id}")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
         public async Task<ActionResult> WithdrawIdPortenAuthorization([FromRoute] string id, CancellationToken cancellationToken)
         {
             try

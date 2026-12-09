@@ -307,6 +307,17 @@ void ConfigureServices(IServiceCollection services, IConfiguration config)
         // default schema id is the plain type name, which makes those collide and fails generation.
         options.CustomSchemaIds(SwaggerSchemaId);
 
+        // Summaries, parameter descriptions and the <response> codes come from the XML
+        // documentation of the controllers and of the models in Core.
+        foreach (string xmlFile in new[] { "Altinn.AMUI.xml", "Altinn.AMUI.Core.xml" })
+        {
+            string xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+            if (File.Exists(xmlPath))
+            {
+                options.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+            }
+        }
+
         options.AddSecurityDefinition("oauth2", new OpenApiSecurityScheme
         {
             Description = "Standard Authorization header using the Bearer scheme. Example: \"bearer {token}\"",
@@ -337,8 +348,15 @@ void ConfigureServices(IServiceCollection services, IConfiguration config)
 // Unique swagger schema id for a model type. Non-generic top-level types keep their plain name,
 // and generics keep Swashbuckle's "XOfY" shape, so existing schema names are unchanged. Nested
 // types are prefixed with their declaring type to keep them distinct from same-named models.
+// The system user agent delegation shares its name with the client delegation one, which keeps
+// the plain name.
 static string SwaggerSchemaId(Type type)
 {
+    if (type == typeof(Altinn.AMUI.Core.Models.SystemUser.Frontend.AgentDelegationFE))
+    {
+        return "SystemUserAgentDelegationFE";
+    }
+
     string name = type.Name;
 
     if (type.IsGenericType)

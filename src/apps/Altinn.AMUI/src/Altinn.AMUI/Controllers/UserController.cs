@@ -1,4 +1,5 @@
-﻿using Altinn.AccessManagement.Core.Constants;
+﻿using System.ComponentModel.DataAnnotations;
+using Altinn.AccessManagement.Core.Constants;
 using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models;
 using Altinn.AMUI.Core.Models.AccessManagement;
@@ -75,7 +76,7 @@ namespace Altinn.AMUI.Controllers
         [HttpPut]
         [Authorize]
         [Route("profile/settingspreferences/showdeleted")]
-        public async Task<ActionResult<ProfileSettingPreference>> UpdateShouldShowDeletedPreference([FromBody] bool shouldShowDeleted, CancellationToken cancellationToken = default)
+        public async Task<ActionResult<ProfileSettingPreference>> UpdateShouldShowDeletedPreference([Required][FromBody] bool shouldShowDeleted, CancellationToken cancellationToken = default)
         {
             if (!ModelState.IsValid)
             {
