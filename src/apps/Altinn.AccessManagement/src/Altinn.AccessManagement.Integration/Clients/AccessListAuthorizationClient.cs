@@ -67,12 +67,11 @@ namespace Altinn.AccessManagement.Integration.Clients
                 {
                     return await response.Content.ReadFromJsonAsync<AccessListAuthorizationResponse>(cancellationToken);
                 }
-                else
-                {
-                    string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
-                    _logger.LogError("AccessManagement // AccessListAuthorizationClient // AuthorizePartyForAccessList  // Unexpected HttpStatusCode: {StatusCode}\n {ResponseContent}", response.StatusCode, responseContent);
-                    return new() { Result = AccessListAuthorizationResult.NotAuthorized };
-                }
+
+                // Authorization answers a denial with 200 and the result in the body, so any other status is a failure.
+                // Reporting it as NotAuthorized would tell callers the party is missing from the access list.
+                string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+                throw new HttpRequestException($"Unexpected HttpStatusCode: {response.StatusCode}\n {responseContent}", null, response.StatusCode);
             }
             catch (Exception ex)
             {
