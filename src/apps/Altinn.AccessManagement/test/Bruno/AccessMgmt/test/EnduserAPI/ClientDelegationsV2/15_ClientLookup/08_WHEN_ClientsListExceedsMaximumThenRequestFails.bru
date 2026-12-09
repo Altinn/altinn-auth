@@ -24,9 +24,9 @@ script:pre-request {
   const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
 
   bru.setVar("party", td.REGN_Organisasjon.partyUuid);
-  const crypto = require("crypto");
+  const { v4: uuidv4 } = require("uuid");
   req.setBody({
-    clients: Array.from({ length: 101 }, () => `urn:altinn:party:uuid:${crypto.randomUUID()}`),
+    clients: Array.from({ length: 101 }, () => `urn:altinn:party:uuid:${uuidv4()}`),
   });
 
   await loginAs(td.REGN_Organisasjon.dagligleder);

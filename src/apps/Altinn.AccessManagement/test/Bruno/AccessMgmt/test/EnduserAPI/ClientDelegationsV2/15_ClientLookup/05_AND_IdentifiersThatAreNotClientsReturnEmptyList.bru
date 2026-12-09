@@ -35,7 +35,7 @@ script:pre-request {
 
   bru.setVar("party", td.REGN_Organisasjon.partyUuid);
   bru.setVar("facilitatorOrgNo", td.REGN_Organisasjon.orgno);
-  bru.setVar("unknownParty", require("crypto").randomUUID());
+  bru.setVar("unknownParty", require("uuid").v4());
 
   await loginAs(td.REGN_Organisasjon.dagligleder);
 }
