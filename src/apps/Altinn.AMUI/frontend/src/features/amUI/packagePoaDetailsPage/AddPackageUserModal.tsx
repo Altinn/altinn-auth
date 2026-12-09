@@ -1,7 +1,5 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DsButton, DsDialog } from '@altinn/altinn-components';
-import { PlusIcon } from '@navikt/aksel-icons';
 
 import { getActionError, type ActionError } from '@/resources/hooks/useActionError';
 import { useAddRightHolderMutation } from '@/rtk/features/connectionApi';
@@ -9,6 +7,7 @@ import { useDelegatePackageMutation, type AccessPackage } from '@/rtk/features/a
 import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
 
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
+import { AddUserDialog } from '../common/AddUserForm/AddUserDialog';
 import { AddUserForm } from '../common/AddUserForm/AddUserForm';
 import { toAddRightHolderArgs, type Recipient } from '../common/AddUserForm/recipient';
 import { SubmitErrorAlert, type SubmitError } from '../common/AddUserForm/SubmitErrorAlert';
@@ -60,10 +59,6 @@ const toRecipientParty = (recipient: Recipient): PartyEntity => ({
 export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageUserButtonProps) => {
   const { t } = useTranslation();
   const { actingParty, fromParty } = usePartyRepresentation();
-  const modalRef = useRef<HTMLDialogElement>(null);
-  const headingId = useId();
-  // jsdom's close() does not dispatch a close event, so this is not read off the dialog element.
-  const [isOpen, setIsOpen] = useState(false);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
   const [delegateError, setDelegateError] = useState<DelegateError | null>(null);
   // Held across both requests: between them neither mutation reports itself as loading.
@@ -78,13 +73,7 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
     setDelegateError(null);
   };
 
-  const close = () => {
-    setIsOpen(false);
-    clearErrors();
-    modalRef.current?.close();
-  };
-
-  const addAndDelegate = async (recipient: Recipient) => {
+  const addAndDelegate = async (recipient: Recipient, close: () => void) => {
     if (!accessPackage || !actingParty || !fromParty) return;
     clearErrors();
     setIsSubmitting(true);
@@ -122,33 +111,21 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
     }
   };
 
-  const handleSubmit = (recipient: Recipient) => {
+  const handleSubmit = (recipient: Recipient, close: () => void) => {
     if (!accessPackage || !fromParty) return;
     confirmPackageAction(
       { action: 'delegate', accessPackage, fromParty, toParty: toRecipientParty(recipient) },
-      () => void addAndDelegate(recipient),
+      () => void addAndDelegate(recipient, close),
     );
   };
 
   return (
     <>
-      <DsButton
-        variant='primary'
-        onClick={() => {
-          setIsOpen(true);
-          modalRef.current?.showModal();
-        }}
+      <AddUserDialog
+        triggerLabel={t('new_user_modal.trigger_button')}
+        onClose={clearErrors}
       >
-        <PlusIcon aria-hidden='true' />
-        {t('new_user_modal.trigger_button')}
-      </DsButton>
-      <DsDialog
-        ref={modalRef}
-        closedby='any'
-        aria-labelledby={headingId}
-        onClose={close}
-      >
-        {isOpen && (
+        {({ headingId, close }) => (
           <AddUserForm
             heading={t('package_poa_details_page.add_user_modal.heading')}
             headingId={headingId}
@@ -159,7 +136,7 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
             isSubmitDisabled={!accessPackage || !actingParty?.id || !fromParty?.id}
             onKindChange={clearErrors}
             isSubmitting={isSubmitting}
-            onSubmit={handleSubmit}
+            onSubmit={(recipient) => handleSubmit(recipient, close)}
           >
             <div aria-live='assertive'>
               {delegateError && (
@@ -173,7 +150,7 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
             <SubmitErrorAlert submitError={submitError} />
           </AddUserForm>
         )}
-      </DsDialog>
+      </AddUserDialog>
       {packageWarningDialog}
     </>
   );
