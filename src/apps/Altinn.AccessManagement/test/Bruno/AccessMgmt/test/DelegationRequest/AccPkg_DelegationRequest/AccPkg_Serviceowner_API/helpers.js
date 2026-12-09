@@ -32,14 +32,7 @@ function td() {
       to: orgUrn(data.Bot_package_Org.org_no),
       value: data.package_to_delegate.package_id_virksomhet,
     },
-    // 02_RequestWithdrawnByServiceOwner: an organization is asked to grant the person a package.
-    withdrawnRequest: {
-      type: "package",
-      from: orgUrn(data.Bot_Org_2.org_no),
-      to: personUrn(person.pid),
-      value: data.package_to_delegate.package_id_privatperson,
-    },
-    // 03_PackageRequestValidation: an organization is asked to grant another organization
+    // 02_PackageRequestValidation: an organization is asked to grant another organization
     // the Hovedadministrator package, which cannot be assigned to an organization.
     mainAdministratorRequest: {
       type: "package",

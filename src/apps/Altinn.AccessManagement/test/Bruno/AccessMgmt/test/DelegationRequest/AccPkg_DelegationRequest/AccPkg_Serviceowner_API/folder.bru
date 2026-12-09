@@ -12,7 +12,10 @@ docs {
 
   BDD scenarios for `POST /accessmanagement/api/v1/serviceowner/delegationrequests/package`:
   a service owner asks a party to grant another party an access package. The party
-  confirms the draft in the portal (end-user API), or the service owner withdraws it.
+  confirms the draft in the portal (end-user API).
+
+  A draft the service owner withdraws, and the status endpoint, are covered by
+  `ServiceOwnerDelegationRequests` and `DraftAndCounts`, so they have no scenario here.
 
   Each subfolder is one scenario. The files inside are the scenario steps, named
   `NN_GIVEN|WHEN|THEN|CLEANUP_...` and ordered by `seq`. A scenario that creates a
