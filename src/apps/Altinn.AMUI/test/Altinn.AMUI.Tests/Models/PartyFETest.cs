@@ -4,6 +4,7 @@ using Altinn.AMUI.Core.Models.AccessManagement;
 using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Common.Frontend;
 using Altinn.AMUI.Core.Models.User;
+using Altinn.AMUI.Core.Models.User.Frontend;
 using RegisterParty = Altinn.Register.Contracts.Party;
 using RegisterV1Party = Altinn.Register.Contracts.V1.Party;
 using RegisterV1PartyType = Altinn.Register.Contracts.V1.PartyType;
@@ -86,6 +87,61 @@ namespace Altinn.AMUI.Tests.Models
             Assert.Equal(PartyTypeFE.Person, actual.Type);
             Assert.Null(actual.UnitType);
             Assert.Equal("1981-03-20", actual.DateOfBirth);
+        }
+
+        /// <summary>
+        /// The variant of a system user (standard or agent system) becomes its unit type
+        /// </summary>
+        [Theory]
+        [InlineData("Systembruker", "StandardSystem")]
+        [InlineData("SystemUser", "AgentSystem")]
+        public void FromEntity_SystemUser_MapsVariantAsUnitType(string type, string variant)
+        {
+            PartyFE actual = PartyFE.FromEntity(new Entity { Id = Guid.NewGuid(), Name = "SYSTEMBRUKER", Type = type, Variant = variant });
+
+            Assert.Equal(PartyTypeFE.SystemUser, actual.Type);
+            Assert.Equal(variant, actual.UnitType);
+        }
+
+        /// <summary>
+        /// A connection to a system user carries the system user variant as unit type, also on nested connections
+        /// </summary>
+        [Fact]
+        public void FromConnection_SystemUser_MapsVariantAsUnitType()
+        {
+            var connection = new Connection
+            {
+                Party = new Entity { Id = Guid.NewGuid(), Name = "SYSTEMBRUKER", Type = "Systembruker", Variant = "AgentSystem" },
+                Connections = new List<Connection>
+                {
+                    new Connection { Party = new Entity { Id = Guid.NewGuid(), Name = "STANDARD SYSTEMBRUKER", Type = "Systembruker", Variant = "StandardSystem" } },
+                },
+            };
+
+            ConnectionFE actual = ConnectionFE.FromConnection(connection);
+
+            Assert.Equal(PartyTypeFE.SystemUser, actual.Party.Type);
+            Assert.Equal("AgentSystem", actual.Party.UnitType);
+            ConnectionFE nested = Assert.Single(actual.Connections);
+            Assert.Equal(PartyTypeFE.SystemUser, nested.Party.Type);
+            Assert.Equal("StandardSystem", nested.Party.UnitType);
+        }
+
+        /// <summary>
+        /// A simplified connection to a system user carries the system user variant as unit type
+        /// </summary>
+        [Fact]
+        public void FromSimplifiedConnection_SystemUser_MapsVariantAsUnitType()
+        {
+            var connection = new SimplifiedConnection
+            {
+                Party = new SimplifiedParty { Id = Guid.NewGuid(), Name = "SYSTEMBRUKER", Type = "SystemUser", Variant = "StandardSystem" },
+            };
+
+            SimplifiedConnectionFE actual = SimplifiedConnectionFE.FromSimplifiedConnection(connection);
+
+            Assert.Equal(PartyTypeFE.SystemUser, actual.Party.Type);
+            Assert.Equal("StandardSystem", actual.Party.UnitType);
         }
 
         /// <summary>
@@ -206,6 +262,24 @@ namespace Altinn.AMUI.Tests.Models
             Assert.Null(actual.UnitType);
             Assert.Null(actual.OrganizationIdentifier);
             Assert.True(actual.IsDeleted);
+        }
+
+        /// <summary>
+        /// A Register system user maps its system user type to the same unit type as the access management variant
+        /// </summary>
+        [Theory]
+        [InlineData("first-party-system-user", "StandardSystem")]
+        [InlineData("client-party-system-user", "AgentSystem")]
+        public void FromRegisterParty_SystemUser_MapsSystemUserTypeAsUnitType(string systemUserType, string expectedUnitType)
+        {
+            string json = $$"""{ "partyType": "system-user", "systemUserType": "{{systemUserType}}", "partyUuid": "f4b3a0e1-4f6c-4a49-9a3c-2f8d6a3b9c11", "displayName": "SYSTEMBRUKER", "isDeleted": false, "versionId": 1 }""";
+            RegisterParty party = JsonSerializer.Deserialize<RegisterParty>(json, _webOptions);
+
+            PartyFE actual = PartyFE.FromRegisterParty(party);
+
+            Assert.Equal(PartyTypeFE.SystemUser, actual.Type);
+            Assert.Equal(expectedUnitType, actual.UnitType);
+            Assert.Null(actual.OrganizationIdentifier);
         }
 
         /// <summary>

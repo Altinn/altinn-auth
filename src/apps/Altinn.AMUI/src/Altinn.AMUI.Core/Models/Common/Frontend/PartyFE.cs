@@ -35,7 +35,8 @@ namespace Altinn.AMUI.Core.Models.Common.Frontend
         public PartyTypeFE Type { get; set; }
 
         /// <summary>
-        /// Gets or sets the unit type (AS, BEDR, AAFY …). Only set for organizations; subunits are recognized by it.
+        /// Gets or sets the unit type: the organization form (AS, BEDR, AAFY …) for organizations, where subunits are recognized by it,
+        /// or the system user variant (StandardSystem, AgentSystem) for system users. Null for other party types.
         /// </summary>
         public string UnitType { get; set; }
 
@@ -81,7 +82,7 @@ namespace Altinn.AMUI.Core.Models.Common.Frontend
                 PartyId = entity.PartyId,
                 Name = entity.Name,
                 Type = type,
-                UnitType = type == PartyTypeFE.Organization ? entity.Variant : null,
+                UnitType = type == PartyTypeFE.Organization || type == PartyTypeFE.SystemUser ? entity.Variant : null,
                 OrganizationIdentifier = entity.OrganizationIdentifier,
                 DateOfBirth = entity.DateOfBirth,
                 IsDeleted = entity.IsDeleted,
@@ -106,7 +107,7 @@ namespace Altinn.AMUI.Core.Models.Common.Frontend
                 Id = party.Id,
                 Name = party.Name,
                 Type = type,
-                UnitType = type == PartyTypeFE.Organization ? party.Variant : null,
+                UnitType = type == PartyTypeFE.Organization || type == PartyTypeFE.SystemUser ? party.Variant : null,
                 OrganizationIdentifier = party.OrganizationIdentifier,
                 IsDeleted = party.IsDeleted,
             };
@@ -177,6 +178,15 @@ namespace Altinn.AMUI.Core.Models.Common.Frontend
             else if (party is Altinn.Register.Contracts.Person person && person.DateOfBirth.HasValue)
             {
                 partyFE.DateOfBirth = person.DateOfBirth.Value.ToString("yyyy-MM-dd");
+            }
+            else if (party is Altinn.Register.Contracts.SystemUser systemUser && systemUser.SystemUserType.HasValue && systemUser.SystemUserType.Value.IsWellKnown)
+            {
+                partyFE.UnitType = systemUser.SystemUserType.Value.Value switch
+                {
+                    Altinn.Register.Contracts.SystemUserType.FirstPartySystemUser => "StandardSystem",
+                    Altinn.Register.Contracts.SystemUserType.ClientPartySystemUser => "AgentSystem",
+                    _ => null,
+                };
             }
 
             return partyFE;
