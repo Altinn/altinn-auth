@@ -1,16 +1,25 @@
-import { useGetRolePermissionsQuery } from '@/rtk/features/roleApi';
-import { useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
+import { useEffect, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { DsDialog } from '@altinn/altinn-components';
+import { TrashIcon } from '@navikt/aksel-icons';
+import { useTranslation } from 'react-i18next';
+
+import { roleApi, useGetRolePermissionsQuery } from '@/rtk/features/roleApi';
+import { accessPackageApi, useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
 import { useGetSingleRightsForRightholderQuery } from '@/rtk/features/singleRights/singleRightsApi';
+import { PartyType } from '@/dataObjects/dtos/Party';
 
 import { usePartyRepresentation } from '../PartyRepresentationContext/PartyRepresentationContext';
 
 import {
   AGENT_ROLE,
+  getDeleteUserDialogModelFromStatus,
   getDeletionStatus,
   getNonDeletableReasons,
   getViaParties,
 } from './deletionModalUtils';
 import { DeleteUserModalContent } from './DeleteUserModalContent';
+import { DeleteSystemUserModal } from './DeleteSystemUserModal';
 
 export type DeleteUserDirection = 'to' | 'from';
 
@@ -19,14 +28,33 @@ export interface DeleteUserModalProps {
 }
 
 export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
-  const { fromParty, toParty, actingParty, selfParty } = usePartyRepresentation();
+  const {
+    fromParty,
+    toParty,
+    actingParty,
+    selfParty,
+    isLoading: isPartyRepresentationLoading,
+  } = usePartyRepresentation();
+  const { t } = useTranslation();
+  const dispatch = useDispatch();
+  const [dialogVisible, setDialogVisible] = useState(false);
 
   const targetPartyUuid = direction === 'to' ? toParty?.id : fromParty?.id;
+  const targetParty = direction === 'to' ? toParty : fromParty;
   // The "yourself" texts only fit when the logged-in user is the one losing access
   const viewingYourself =
     !!selfParty?.id && targetPartyUuid === selfParty.id && toParty?.id === selfParty.id;
 
-  const skip = !fromParty?.id || !toParty?.id || !actingParty?.id;
+  const isSystemUser =
+    targetParty?.type === PartyType.SystemUser && window.featureFlags.showSystemUsersAsRightHolders;
+  const skip = !fromParty?.id || !toParty?.id || !actingParty?.id || isSystemUser;
+
+  useEffect(() => {
+    if (dialogVisible) {
+      dispatch(roleApi.util.invalidateTags(['role-permissions', 'roles']));
+      dispatch(accessPackageApi.util.invalidateTags(['AccessPackages']));
+    }
+  }, [dialogVisible, dispatch]);
 
   const { data: rolePermissions, isLoading: isRolePermissionsLoading } = useGetRolePermissionsQuery(
     {
@@ -73,12 +101,49 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
   const nonDeletableReasons = getNonDeletableReasons(rolePermissions, hasClientDelegation);
   const viaParties = getViaParties(rolePermissions, clientDelegationPermissions);
 
+  const dialogModel = useMemo(
+    () => getDeleteUserDialogModelFromStatus({ status, nonDeletableReasons }),
+    [nonDeletableReasons, status],
+  );
+
   return (
-    <DeleteUserModalContent
-      status={status}
-      nonDeletableReasons={nonDeletableReasons}
-      viaParties={viaParties}
-      isRolePermissionsLoading={isRolePermissionsLoading || isPackagesLoading || isResourcesLoading}
-    />
+    <DsDialog.TriggerContext>
+      <DsDialog.Trigger
+        onClick={() => {
+          setDialogVisible(true);
+        }}
+        data-size='sm'
+        variant='tertiary'
+        disabled={!!isPartyRepresentationLoading}
+      >
+        <TrashIcon
+          style={{ fontSize: '1.4rem' }}
+          aria-hidden='true'
+        />
+        {isSystemUser ? 'Slett systembruker' : t(dialogModel.textKeys.triggerButtonKey)}
+      </DsDialog.Trigger>
+      <DsDialog
+        open={dialogVisible}
+        onClose={() => setDialogVisible(false)}
+        closedby='any'
+        closeButton={t('common.close')}
+      >
+        {isSystemUser ? (
+          <DeleteSystemUserModal
+            onClose={() => setDialogVisible(false)}
+            party={targetParty}
+          />
+        ) : (
+          <DeleteUserModalContent
+            dialogModel={dialogModel}
+            viaParties={viaParties}
+            isRolePermissionsLoading={
+              isRolePermissionsLoading || isPackagesLoading || isResourcesLoading
+            }
+            onClose={() => setDialogVisible(false)}
+          />
+        )}
+      </DsDialog>
+    </DsDialog.TriggerContext>
   );
 };
