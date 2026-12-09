@@ -15,7 +15,7 @@ using Altinn.ResourceRegistry.TestUtils;
 using Microsoft.Extensions.DependencyInjection;
 using Altinn.ResourceRegistry.Core;
 using Altinn.ResourceRegistry.Tests.Mocks;
-using Altinn.ResourceRegistry.Core.Services;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.ResourceRegistry.Core.Services.Interfaces;
 using Microsoft.Extensions.Caching.Hybrid;
 using Moq;
