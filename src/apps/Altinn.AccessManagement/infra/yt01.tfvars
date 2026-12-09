@@ -1,8 +1,5 @@
-environment = "yt01"
-platform_workflow_principal_ids = [
-  "05ca3a17-bfc2-432e-aea2-81176c47f176", # altinn-access-management-app-yt01-aks01
-  "0abd3bf5-4c0c-432a-8475-f977adc816c8"  # altinn-access-management-app-yt01-aks02
-]
+environment                     = "yt01"
+platform_workflow_principal_ids = []
 configuration = {
   consent = {
     events_page_size = 1000
