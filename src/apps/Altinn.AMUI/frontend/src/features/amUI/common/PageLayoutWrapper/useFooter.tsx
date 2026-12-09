@@ -1,23 +1,20 @@
 import { type MenuItemProps, useConsent } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
-import { getAltinnStartPageUrl } from '@/resources/utils/pathUtils';
+import { getInfoPortalLink } from '@/resources/utils/pathUtils';
 
 export const useFooter = () => {
   const { t, i18n } = useTranslation();
   const { clear } = useConsent();
-  const infoPortalUrl = getAltinnStartPageUrl(i18n.language);
-  const langSpecificUrls = getLangSpecificUrls(i18n.language, infoPortalUrl);
-
   const footerLinks = [
-    { href: langSpecificUrls.help, resourceId: 'footer.help' },
+    { href: getInfoPortalLink('help', i18n.language), resourceId: 'footer.help' },
+    { href: getInfoPortalLink('aboutAltinn', i18n.language), resourceId: 'footer.about_altinn' },
     {
-      href: langSpecificUrls.about,
-      resourceId: 'footer.about_altinn',
+      href: getInfoPortalLink('serviceAnnouncements', i18n.language),
+      resourceId: 'footer.service_announcement',
     },
-    { href: langSpecificUrls.serviceAnnouncements, resourceId: 'footer.service_announcement' },
-    { href: langSpecificUrls.privacy, resourceId: 'footer.privacy_policy' },
-    { href: langSpecificUrls.accessibility, resourceId: 'footer.accessibility' },
+    { href: getInfoPortalLink('privacy', i18n.language), resourceId: 'footer.privacy_policy' },
+    { href: getInfoPortalLink('accessibility', i18n.language), resourceId: 'footer.accessibility' },
   ];
 
   const footer = {
@@ -49,34 +46,4 @@ export const useFooter = () => {
   };
 
   return footer;
-};
-
-const getLangSpecificUrls = (languageCode: string, baseUrl: string) => {
-  switch (languageCode) {
-    case 'en':
-      return {
-        help: baseUrl + 'help/',
-        about: baseUrl + 'about-altinn/',
-        serviceAnnouncements: baseUrl + 'about-altinn/service-announcements/',
-        privacy: baseUrl + 'about-altinn/privacy/',
-        accessibility: baseUrl + 'about-altinn/tilgjengelighet/',
-      };
-    case 'no_nn':
-      return {
-        help: baseUrl + 'hjelp/',
-        about: baseUrl + 'om-altinn/',
-        serviceAnnouncements: baseUrl + 'om-altinn/driftsmeldingar/',
-        privacy: baseUrl + 'om-altinn/personvern/',
-        accessibility: baseUrl + 'om-altinn/tilgjengelighet/',
-      };
-    case 'no':
-    default:
-      return {
-        help: baseUrl + 'hjelp/',
-        about: baseUrl + 'om-altinn/',
-        serviceAnnouncements: baseUrl + 'om-altinn/driftsmeldinger/',
-        privacy: baseUrl + 'om-altinn/personvern/',
-        accessibility: baseUrl + 'om-altinn/tilgjengelighet/',
-      };
-  }
 };

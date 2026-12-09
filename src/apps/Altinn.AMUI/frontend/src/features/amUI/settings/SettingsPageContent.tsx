@@ -12,6 +12,7 @@ import {
 import { ChatIcon, PaperplaneIcon, QuestionmarkCircleIcon } from '@navikt/aksel-icons';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { getInfoPortalLink } from '@/resources/utils/pathUtils';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
 import { useGetOrgNotificationAddressesQuery } from '@/rtk/features/settingsApi';
 import { useGetIsCompanyProfileAdminQuery, useGetReporteeQuery } from '@/rtk/features/userInfoApi';
@@ -31,7 +32,7 @@ import { SettingsServiceAnnouncement } from './SettingsServiceAnnouncement';
 import { OrganizationNotInErAlert } from './OrganizationNotInErAlert';
 
 export const SettingsPageContent = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   useDocumentTitle(t('settings_page.page_title'));
 
   const [openModal, setOpenModal] = React.useState(false);
@@ -121,7 +122,7 @@ export const SettingsPageContent = () => {
               components={{
                 a: (
                   <a
-                    href='https://info.altinn.no/hjelp/'
+                    href={getInfoPortalLink('help', i18n.language)}
                     target='_blank'
                     rel='noopener noreferrer'
                   />

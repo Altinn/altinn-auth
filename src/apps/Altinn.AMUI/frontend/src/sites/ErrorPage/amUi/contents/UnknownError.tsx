@@ -2,12 +2,12 @@ import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { DsHeading, DsParagraph, DsLink } from '@altinn/altinn-components';
 
-import { getAltinnStartPageUrl } from '@/resources/utils/pathUtils';
+import { getInfoPortalLink } from '@/resources/utils/pathUtils';
 
 import classes from '../ErrorPage.module.css';
 
 export const UnknownError = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <div className={classes.errorContent}>
@@ -23,7 +23,9 @@ export const UnknownError = () => {
       <DsParagraph>{t('error_page.if_persistent_contact_service')}</DsParagraph>
 
       <DsParagraph>
-        <DsLink href={getAltinnStartPageUrl() + 'hjelp'}>{t('error_page.go_to_help')}</DsLink>
+        <DsLink href={getInfoPortalLink('help', i18n.language)}>
+          {t('error_page.go_to_help')}
+        </DsLink>
       </DsParagraph>
     </div>
   );

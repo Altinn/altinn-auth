@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next';
 import * as React from 'react';
 import { DsHeading, DsParagraph, DsLink, DsListItem } from '@altinn/altinn-components';
 
-import { getAfUrl, getAltinnStartPageUrl } from '@/resources/utils/pathUtils';
+import { getAfUrl, getInfoPortalLink } from '@/resources/utils/pathUtils';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
 
 import classes from '../ErrorPage.module.css';
 
 export const PageNotFound = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   useDocumentTitle(t('error_page.page_title'));
 
   return (
@@ -32,7 +32,7 @@ export const PageNotFound = () => {
 
         <DsListItem>
           <DsParagraph>
-            <DsLink href={getAltinnStartPageUrl() + 'skjemaoversikt'}>
+            <DsLink href={getInfoPortalLink('formsOverview', i18n.language)}>
               {t('error_page.find_a_form')}
             </DsLink>
           </DsParagraph>
@@ -40,7 +40,7 @@ export const PageNotFound = () => {
 
         <DsListItem>
           <DsParagraph>
-            <DsLink href={getAltinnStartPageUrl() + 'starte-og-drive'}>
+            <DsLink href={getInfoPortalLink('startNewBusiness', i18n.language)}>
               {t('error_page.start_or_run_business')}
             </DsLink>
           </DsParagraph>

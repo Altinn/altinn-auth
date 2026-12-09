@@ -19,7 +19,7 @@ import { Link } from 'react-router';
 
 import ApiIcon from '@/assets/Api.svg?react';
 import { amUIPath, ConsentPath, SystemUserPath } from '@/routes/paths';
-import { getAltinnStartPageUrl } from '@/resources/utils/pathUtils';
+import { getInfoPortalLink } from '@/resources/utils/pathUtils';
 
 const getMenuLinkAs = (
   props: ComponentProps<typeof Link>,
@@ -289,8 +289,7 @@ export const getBankruptcyEstateAdministrationMenuItem = (
 };
 
 export const getShortcutsMenuItem = (pathname?: string, isLoading = false): MenuItemProps[] => {
-  const infoPortalUrl = getAltinnStartPageUrl(i18next.language);
-  const helpPageUrl = infoPortalUrl + 'hjelp/ny-tilgangsstyring/';
+  const helpPageUrl = getInfoPortalLink('accessManagementHelp', i18next.language);
   const items: MenuItemProps[] = [
     {
       groupId: 'shortcuts',

@@ -13,7 +13,7 @@ const addressesQuery = vi.fn();
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'no_nb' } }),
   Trans: () => null,
 }));
 
