@@ -123,12 +123,12 @@ resource "azurerm_postgresql_flexible_server_configuration" "use_pgbouncer" {
 }
 
 
-resource "azurerm_management_lock" "postgres" {
-  name       = "Terraform Managed Lock"
-  scope      = azurerm_postgresql_flexible_server.postgres_server.id
-  lock_level = "CanNotDelete"
-  notes      = "Prevents unauthorized users from deleting the Postgres server."
-}
+# resource "azurerm_management_lock" "postgres" {
+#   name       = "Terraform Managed Lock"
+#   scope      = azurerm_postgresql_flexible_server.postgres_server.id
+#   lock_level = "CanNotDelete"
+#   notes      = "Prevents unauthorized users from deleting the Postgres server."
+# }
 
 # sleep for 20 seconds in order for admin change(s) to propegates.
 # Bootstrap may fail if ran too fast.
