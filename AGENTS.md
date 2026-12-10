@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents, and a useful first page for anyone new to this repository. Verticals have their own `AGENTS.md`, and the guidance closest to the code wins. The contract behind this file is [ADR-0002](docs/adr/0002-tool-neutral-agent-contract.md).
+Guidance for AI agents, and a first page for anyone new to this repository. Verticals have their own `AGENTS.md`, and the guidance closest to the code wins. The contract behind this file is [ADR-0002](docs/adr/0002-tool-neutral-agent-contract.md).
 
 ## What this is
 
@@ -30,14 +30,14 @@ pwsh eng/testing/run-coverage.ps1                      # coverage, installs dotn
 - **Update affected documentation and agent guidance in the same PR.** Require ADRs only for significant architectural decisions or lasting trade-offs; see [the threshold](CONTRIBUTING.md#when-an-adr-is-required). Validate the [guidance contract](docs/adr/0002-tool-neutral-agent-contract.md) with `node .github/scripts/agents-docs-validate.mjs`.
 - **Issues: a type and one or more `area/*`** ([guide](CONTRIBUTING.md#issues-and-labels)).
 - **Issues, comments, docs and PR descriptions start with a TL;DR** of at most five bullets (bugs: what happened). Text drafted with a tool says so near the top, and says the reader is unspecified until a person confirms they have read it.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) is the working agreement, including the rules for AI assistance, and [`docs/ai/data-policy.md`](docs/ai/data-policy.md) says what may go into a tool at all. Read both before using an assistant here.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) is the working agreement, including the rules for AI assistance, and [`docs/ai/data-policy.md`](docs/ai/data-policy.md) says what may go into a tool. Read both before using an assistant here.
 
 **Write a PR description by these rules, with or without a GitHub template.**
 
 - The TL;DR states the problem, change and purpose. Close issues primarily through the PR description: `Resolves: #<issue>`, only when the PR completes it.
-- State what you verified: the commands or checks, their results, and what you did not run or could not test locally, with the reason. Distinguish skipped tests from passed ones. Never claim a check you did not run.
+- State what you verified: the commands or checks, their results, and what you did not run or could not test, with the reason. Distinguish skipped tests from passed ones. Never claim a check you did not run.
 - Say what an assistant did and how you verified its output.
-- Keep it proportional, with longer background in a `<details>` block. Check the description against the final diff before publishing, and correct it if the scope moved.
+- Keep it proportional, with longer background in a `<details>` block. Check the description against the final diff before publishing.
 
 ## Where things live
 
