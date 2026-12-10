@@ -1,6 +1,7 @@
 ﻿<Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
     <GlobalPackageReference Include="Microsoft.SourceLink.GitHub" Version="10.0.404" PrivateAssets="all" />
@@ -25,7 +26,7 @@
     <PackageVersion Include="Altinn.Swashbuckle.Abstractions" Version="3.1.0" />
     <PackageVersion Include="Altinn.Swashbuckle" Version="2.4.1" />
     <PackageVersion Include="Altinn.Urn.Swashbuckle" Version="2.7.0" />
-    <PackageVersion Include="Altinn.Urn" Version="3.0.0" />
+    <PackageVersion Include="Altinn.Urn" Version="4.3.0" />
     <PackageVersion Include="Asp.Versioning.Mvc.ApiExplorer" Version="8.1.1" />
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
     <PackageVersion Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="12.0.1" />
@@ -66,6 +67,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.Routing.Abstractions" Version="2.3.13" />
     <PackageVersion Include="Microsoft.Azure.AppConfiguration.AspNetCore" Version="8.6.1" />
     <PackageVersion Include="Microsoft.Azure.Services.AppAuthentication" Version="1.6.2" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Build.Artifacts" Version="6.2.1" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="6.1.8" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
