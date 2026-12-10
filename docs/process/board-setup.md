@@ -5,7 +5,7 @@
 **TL;DR**
 
 - Labels first, since the forms and the views depend on the names.
-- Two fields to create, Iteration and Test phase; one to trim, Status.
+- Two fields to create, Sprint and Test phase; one to trim, Status.
 - Eight views, each a filter and a column field, nothing else.
 - Done when one feature has been walked through the board by hand and every card ended in Done.
 
@@ -30,7 +30,7 @@ In `.github/ISSUE_TEMPLATE/`. A form applies a label only if the label exists, s
 ## Project fields
 
 - Status: remove the Test column. Keep Backlog, Ready, In progress, In review, Done. Set each column's description from the ADR, Decision 4.
-- New iteration field `Iteration`: two weeks, first iteration starting Monday 2026-11-09. Create at least six ahead.
+- New sprint field `Sprint`: two weeks, first sprint starting Monday 2026-11-09. Create at least six ahead.
 - New single select `Test phase`: Preparing, Executing, Retest. Only test tasks use it.
 - Priority: single select with `urgent`, `high`, `normal`, `low`, the values ADR-0005 uses. Replace any other option set.
 - Hide Estimate from all views. No area field, no horizon field.
@@ -41,10 +41,10 @@ Not a board setting, but a precondition the ADR names: before the first planning
 
 ## Views
 
-Filter and column field, nothing else. Iteration is the project default. Remove views not in this list.
+Filter and column field, nothing else. Sprint is the project default. Remove views not in this list.
 
-1. Iteration, board by Status: `iteration:@current`
-2. Developers, board by Status: `type:Task,Bug,Enhancement -label:skill/test iteration:@current`
+1. Sprint, board by Status: `sprint:@current`
+2. Developers, board by Status: `type:Task,Bug,Enhancement -label:skill/test sprint:@current`
 3. Test board, board by Test phase: `label:skill/test is:open`
 4. Design, board by Status: `label:skill/design is:open`
 5. Features, table with Sub-issues progress: `type:Epic,Feature is:open`
@@ -69,7 +69,7 @@ With test issues that are deleted afterwards:
 
 1. Create a feature; set a milestone. It shows in the Features view.
 2. From it, create sub-issues with the forms: two backend tasks, a frontend task with `skill/design`, a designer and a developer assigned, a test task. Each shows in its role's view, the frontend task in both the Developers and the Design view; the feature reads 0 of 4.
-3. Set the Iteration on the tasks; move the backend tasks and the frontend task to Ready. They show on the Iteration board.
+3. Set the Sprint on the tasks; move the backend tasks and the frontend task to Ready. They show on the Sprint board.
 4. Close the backend tasks and the frontend task. The feature reads 3 of 4; drag the test task to Executing.
 5. Close the test task, then the feature. Every card is in Done.
 6. Reopen the feature. Its Status is In progress.
