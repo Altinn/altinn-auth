@@ -66,6 +66,12 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc/>
+        public async Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            await _connectionClient.DeleteSystemUser(party, systemUser, cancellationToken);
+        }
+
+        /// <inheritdoc/>
         public async Task<Guid> AddReporteeRightHolderConnection(Guid partyUuid, Guid rightholderPartyUuid, CancellationToken cancellationToken = default)
         {
             return await _connectionClient.PostNewRightHolderConnection(partyUuid, rightholderPartyUuid, cancellationToken: cancellationToken);

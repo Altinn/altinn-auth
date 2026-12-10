@@ -29,6 +29,14 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<HttpResponseMessage> RevokeRightHolderConnection(Guid party, Guid? from, Guid? to, CancellationToken cancellationToken = default);
 
         /// <summary>
+        ///     Deletes a system user owned by the party, together with all its assignments and client delegations.
+        /// </summary>
+        /// <param name="party">The GUID identifying the party that owns the system user.</param>
+        /// <param name="systemUser">The GUID identifying the system user to delete.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// Adds an existing party (typically an organization) as a right holder to the reportee party.
         /// </summary>
         /// <param name="partyUuid">The uuid of the reportee party</param>

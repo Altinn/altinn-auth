@@ -87,6 +87,23 @@ namespace Altinn.AMUI.Integration.Clients
             return httpResponse;
         }
 
+        /// <inheritdoc/>
+        public async Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            string endpointUrl = $"enduser/connections/systemuser?party={party}&systemUser={systemUser}";
+            string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+
+            HttpResponseMessage httpResponse = await _client.DeleteAsync(token, endpointUrl, cancellationToken);
+            if (httpResponse.IsSuccessStatusCode)
+            {
+                return;
+            }
+
+            string responseContent = await httpResponse.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogError("AccessManagement.UI // ConnectionClient.DeleteSystemUser // Unexpected HttpStatusCode: {StatusCode}\n {ResponseBody}", httpResponse.StatusCode, responseContent);
+            throw new HttpStatusException("Unexpected http response.", "Unexpected http response.", httpResponse.StatusCode, _httpContextAccessor.HttpContext?.TraceIdentifier, responseContent);
+        }
+
         /// <inheritdoc />
         public async Task<List<Connection>> GetConnections(
             Guid party,

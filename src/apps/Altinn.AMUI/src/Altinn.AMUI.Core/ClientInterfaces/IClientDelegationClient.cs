@@ -156,5 +156,14 @@ namespace Altinn.AMUI.Core.ClientInterfaces
         /// <param name="payload">Resource delegation payload, holding resource registry ids.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         Task RemoveMyClientResources(Guid provider, Guid from, ResourceDelegationBatchInputDto payload, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Deletes a system user owned by the party, together with all its assignments and client delegations.
+        /// Used from client administration, where Access Management requires write access to altinn_client_administration.
+        /// </summary>
+        /// <param name="party">The party uuid that owns the system user.</param>
+        /// <param name="systemUser">The system user uuid.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default);
     }
 }

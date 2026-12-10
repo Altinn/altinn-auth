@@ -274,6 +274,23 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
+        public async Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            string endpointUrl = $"enduser/clientdelegations/systemuser?party={party}&systemUser={systemUser}";
+            string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+
+            HttpResponseMessage response = await _client.DeleteAsync(token, endpointUrl, cancellationToken);
+            if (response.IsSuccessStatusCode)
+            {
+                return;
+            }
+
+            string responseContent = await response.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogError("AccessManagement.UI // ClientDelegationClient.DeleteSystemUser // Unexpected HttpStatusCode: {StatusCode}\n {ResponseBody}", response.StatusCode, responseContent);
+            throw new HttpStatusException(StatusErrorTitle, StatusErrorMessage, response.StatusCode, _httpContextAccessor.HttpContext?.TraceIdentifier, responseContent);
+        }
+
+        /// <inheritdoc />
         public async Task<IEnumerable<ClientDelegation>> GetAgentResources(Guid party, Guid to, CancellationToken cancellationToken = default)
         {
             string endpointUrl = $"enduser/clientdelegations/agents/resources?party={party}&agent={to}";

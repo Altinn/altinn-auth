@@ -246,6 +246,19 @@ export const clientApi = createApi({
       }),
       invalidatesTags: ['agents'],
     }),
+    /** Deletes the system user itself, with all its client delegations and rights. Used from client administration. */
+    deleteSystemUser: builder.mutation<void, { systemUser: string; party?: string }>({
+      query: ({ systemUser, party = getCookie('AltinnPartyUuid') }) => ({
+        url: `systemuser?party=${party}&systemUser=${systemUser}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['agents'],
+      transformErrorResponse: (response: {
+        status: string | number;
+      }): { status: string | number; data: string } => {
+        return { status: response.status, data: new Date().toISOString() };
+      },
+    }),
   }),
 });
 
@@ -266,6 +279,7 @@ export const {
   useRemoveMyClientProviderMutation,
   useAddAgentMutation,
   useRemoveAgentMutation,
+  useDeleteSystemUserMutation: useDeleteSystemUserFromClientAdministrationMutation,
 } = clientApi;
 
 export type AddAgentAccessPackagesFn = ReturnType<typeof useAddAgentAccessPackagesMutation>[0];

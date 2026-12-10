@@ -71,6 +71,38 @@ namespace Altinn.AMUI.Controllers
         }
 
         /// <summary>
+        ///     Endpoint for deleting a system user from the users page. Deletes the system user itself,
+        ///     together with all its rights for the party and all its client delegations.
+        /// </summary>
+        /// <param name="party">The uuid identifying the party that owns the system user.</param>
+        /// <param name="systemUser">The uuid identifying the system user to delete.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpDelete]
+        [Authorize]
+        [Route("systemuser")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<ActionResult> DeleteSystemUser([FromQuery] Guid party, [FromQuery] Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                await _connectionService.DeleteSystemUser(party, systemUser, cancellationToken);
+                return NoContent();
+            }
+            catch (HttpStatusException ex)
+            {
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)ex.StatusCode, "Unexpected HttpStatus response", detail: ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "DeleteSystemUser failed unexpectedly");
+                return StatusCode((int)HttpStatusCode.InternalServerError);
+            }
+        }
+
+        /// <summary>
         /// Endpoint for validating a new rightholder through a person identifier (ssn or username) and last name combination.
         /// If the ssn and last name does not match, the endpoint will return 404. Usernames cannot be validated and will return 404.
         /// If the endpont is called with unmatching input too many times, the user calling the endpoint will be blocked for an hour and the request will return 429.
