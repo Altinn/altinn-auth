@@ -10,7 +10,7 @@ RUN corepack enable && \
     yarn build
 
 # Building the backend
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:d8ee39817ca03a3757288e83c37ed73cc969a286c603b827c7cbe33add1c2d1c AS generate-accessmanagement-backend
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e AS generate-accessmanagement-backend
 
 WORKDIR /build
 COPY src/apps/Altinn.AMUI/Directory.* src/apps/Altinn.AMUI/stylecop.json src/apps/Altinn.AMUI/.editorconfig ./
@@ -18,7 +18,7 @@ COPY src/apps/Altinn.AMUI/src/ src/
 RUN dotnet publish src/Altinn.AMUI/Altinn.AMUI.csproj -c Release -o /app_output
 
 # Building the final image
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:27b6b84beeede74fd16886177d360799c8e4299ceadfbd64eef57bafead7878a AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a AS final
 
 WORKDIR /app
 EXPOSE 80
