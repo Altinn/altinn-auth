@@ -1,0 +1,16 @@
+meta {
+	name: 12_ClientDelegationAndKeyRole_ViaPartyFilter
+	seq: 12
+}
+
+auth {
+	mode: inherit
+}
+
+docs {
+	GIVEN the managing director of the accounting firm ULASTELIG RETTFERDIG TIGER AS inherits the firm's access to the client
+		HUMAN TOPP KATT BIL through a keyrole, and the system user (Fiken) has a client delegation from client
+		USENSUELL UVIRKSOM TIGER AS via the same accounting firm
+	WHEN they are authorized with access-restriction ClientDelegationAndKeyRole
+	THEN both the keyrole-inherited and the client-delegated access permit only when the via-party matches the accounting firm
+}

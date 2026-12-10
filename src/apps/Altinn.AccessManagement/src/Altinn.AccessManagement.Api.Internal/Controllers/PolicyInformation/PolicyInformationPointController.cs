@@ -54,7 +54,7 @@ public class PolicyInformationPointController(
     /// <param name="from">The uuid of the party to lookup if the to-party has access packages for</param>
     /// <param name="to">The uuid of the party to lookup access packages on behalf of the from-party</param>
     /// <param name="accessRestriction">The access restriction limiting which kinds of access are considered</param>
-    /// <param name="viaParty">The organization number of the via-party (required for <see cref="AccessRestriction.ClientDelegation"/>)</param>
+    /// <param name="viaParty">The organization number of the via-party (required for <see cref="AccessRestriction.ClientDelegation"/> and <see cref="AccessRestriction.ClientDelegationAndKeyRole"/>)</param>
     /// <param name="cancellationToken">CancellationToken</param>
     /// <returns>Lists of all roles and access package urns to-party has access to on behalf of the from-party</returns>
     [ApiExplorerSettings(IgnoreApi = true)]
@@ -93,11 +93,17 @@ public class PolicyInformationPointController(
     /// - None: every connection
     /// - DirectAndHierarchy: excludes keyrole (org-to-org) inheritance and client delegations.
     /// - ClientDelegation: only client delegations received through the given via-party organization.
+    /// - ClientDelegationAndKeyRole: client delegations received through the given via-party organization, and
+    ///   access inherited through a keyrole in the given via-party organization.
+    /// Access given by the main unit of the from-party is included for its subunits in all modes.
     /// </summary>
     private async Task<List<ConnectionQueryExtendedRecord>> GetConnections(Guid from, Guid to, AccessRestriction accessRestriction, string viaParty, CancellationToken cancellationToken)
     {
+        bool isViaPartyScoped = accessRestriction is AccessRestriction.ClientDelegation or AccessRestriction.ClientDelegationAndKeyRole;
+        bool includeKeyRole = accessRestriction is AccessRestriction.None or AccessRestriction.ClientDelegationAndKeyRole;
+
         Guid? viaPartyId = null;
-        if (accessRestriction == AccessRestriction.ClientDelegation)
+        if (isViaPartyScoped)
         {
             if (string.IsNullOrWhiteSpace(viaParty))
             {
@@ -116,13 +122,13 @@ public class PolicyInformationPointController(
         var filter = new AuthorizedPartiesFilters
         {
             IncludeAccessPackages = true,
-            IncludePartiesViaKeyRoles = accessRestriction == AccessRestriction.None ? AuthorizedPartiesIncludeFilter.True : AuthorizedPartiesIncludeFilter.False,
+            IncludePartiesViaKeyRoles = includeKeyRole ? AuthorizedPartiesIncludeFilter.True : AuthorizedPartiesIncludeFilter.False,
             IncludeClientDelegations = accessRestriction != AccessRestriction.DirectAndHierarchy,
             PartyFilter = new SortedDictionary<Guid, Guid> { { from, from } }
         };
 
         var connections = await authorizedPartyRepoService.GetPipConnectionsFromOthers(to, filters: filter, ct: cancellationToken);
-        if (connections == null || accessRestriction != AccessRestriction.ClientDelegation)
+        if (connections == null || !isViaPartyScoped)
         {
             return connections;
         }
@@ -135,8 +141,24 @@ public class PolicyInformationPointController(
 
         var delegationIdsViaParty = await authorizedPartyRepoService.GetDelegationIdsViaParty(clientDelegations.Select(c => c.DelegationId.Value), viaPartyId.Value, cancellationToken);
 
-        return clientDelegations
+        var result = clientDelegations
             .Where(c => delegationIdsViaParty.Contains(c.DelegationId.Value))
             .ToList();
+
+        if (accessRestriction == AccessRestriction.ClientDelegationAndKeyRole)
+        {
+            // Keyrole connections carry the assignment given to the keyrole party. Keyrole connections inherited from a main unit
+            // are projected as Reason.Hierarchy with the via-party replaced by the main unit, so the keyrole party is resolved
+            // from the assignment itself.
+            var keyRoleConnections = connections
+                .Where(c => c.IsKeyRoleAccess && c.AssignmentId.HasValue && !c.DelegationId.HasValue)
+                .ToList();
+
+            var assignmentIdsToViaParty = await authorizedPartyRepoService.GetAssignmentIdsToParty(keyRoleConnections.Select(c => c.AssignmentId.Value), viaPartyId.Value, cancellationToken);
+
+            result.AddRange(keyRoleConnections.Where(c => assignmentIdsToViaParty.Contains(c.AssignmentId.Value)));
+        }
+
+        return result;
     }
 }
