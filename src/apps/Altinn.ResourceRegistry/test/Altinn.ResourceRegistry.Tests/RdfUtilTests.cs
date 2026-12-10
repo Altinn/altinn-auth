@@ -10,6 +10,7 @@ namespace Altinn.ResourceRegistry.Tests;
 /// <summary>
 /// Tests for the CPSV-AP-NO export in <see cref="RdfUtil"/>, covering cv:contactPoint (issue #4269).
 /// </summary>
+[UnitTest]
 public class RdfUtilTests
 {
     private const string Id = "test-resource";

@@ -14,6 +14,7 @@ using Altinn.ResourceRegistry.Core.Models;
 
 namespace Altinn.ResourceRegistry.Tests.Results;
 
+[UnitTest]
 public class VersionTaggedObjectResultTests
 {
     [Fact]

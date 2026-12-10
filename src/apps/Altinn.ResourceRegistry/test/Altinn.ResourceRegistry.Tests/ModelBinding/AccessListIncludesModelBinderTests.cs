@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.ResourceRegistry.Tests.ModelBinding;
 
+[UnitTest]
 public class AccessListIncludesModelBinderTests
     : IClassFixture<AccessListIncludesModelBinderTests.Factory>
 {
@@ -31,10 +32,10 @@ public class AccessListIncludesModelBinderTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync($"/query?{query}");
+        var response = await client.GetAsync($"/query?{query}", TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadAsStringAsync();
+        var result = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         result.Should().Be(((uint)expected).ToString());
     }
 

@@ -31,6 +31,8 @@ namespace Altinn.ResourceRegistry.Tests;
 public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private const string ORG_NR = "974761076";
 
     private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
@@ -56,8 +58,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetResourceForSubjects()
     {
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_mva", ["urn:altinn:rolecode:utinn"], "skd"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_flyttemelding", ["urn:altinn:rolecode:utinn", "urn:altinn:rolecode:dagl"], "skd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_mva", ["urn:altinn:rolecode:utinn"], "skd"), cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_flyttemelding", ["urn:altinn:rolecode:utinn", "urn:altinn:rolecode:dagl"], "skd"), cancellationToken: CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
@@ -74,10 +76,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Paginated<SubjectResources>? subjectResourcesPaginated = await response.Content.ReadFromJsonAsync<Paginated<SubjectResources>>();
+        Paginated<SubjectResources>? subjectResourcesPaginated = await response.Content.ReadFromJsonAsync<Paginated<SubjectResources>>(cancellationToken: CancellationToken);
         Assert.NotNull(subjectResourcesPaginated);
         List<SubjectResources> subjectResources = subjectResourcesPaginated.Items.ToList();
 
@@ -94,8 +96,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetSubjectsForPolicy()
     {
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_mva", ["urn:altinn:rolecode:utinn"], "skd"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_flyttemelding", ["urn:altinn:rolecode:utinn", "urn:altinn:rolecode:dagl"], "skd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_mva", ["urn:altinn:rolecode:utinn"], "skd"), cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:skd_flyttemelding", ["urn:altinn:rolecode:utinn", "urn:altinn:rolecode:dagl"], "skd"), cancellationToken: CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
@@ -107,8 +109,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -118,7 +120,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     public async Task SetResourcePolicy_OK()
     {
         // Add one that should be marked as deleted when updating with policy
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:altinn_access_management", ["urn:altinn:rolecode:tobedeleted"], "skd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:altinn_access_management", ["urn:altinn:rolecode:tobedeleted"], "skd"), cancellationToken: CancellationToken);
 
         ServiceResource resource = new ServiceResource()
         {
@@ -129,7 +131,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
                 Orgcode = "skd"
             }
         };
-        await Repository.CreateResource(resource);
+        await Repository.CreateResource(resource, CancellationToken);
 
         using var client = CreateClient();
         string token = PrincipalUtil.GetOrgToken("skd", "974761076", "altinn:resourceregistry/resource.write");
@@ -150,7 +152,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Post, RequestUri = requestUri, Content = content };
         httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
@@ -162,8 +164,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response2 = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await response2.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage response2 = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await response2.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response2.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -177,13 +179,13 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetUpdatedResourceSubjects_Paginates()
     {
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r002"], "ttd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r002"], "ttd"), cancellationToken: CancellationToken);
 
         using var client = CreateClient();
         string requestUri = "resourceregistry/api/v1/resource/updated/?limit=1";
 
-        HttpResponseMessage response = await client.GetAsync(requestUri);
-        Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+        Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(subjectResources);
         Assert.Single(subjectResources.Items);
@@ -194,8 +196,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         Assert.True(Uri.TryCreate(subjectResources.Links.Next, UriKind.Absolute, out Uri? nextUri));
         Assert.NotNull(nextUri);
-        response = await client.GetAsync(nextUri.PathAndQuery);
-        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        response = await client.GetAsync(nextUri.PathAndQuery, CancellationToken);
+        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(subjectResources);
         Assert.Single(subjectResources.Items);
@@ -206,18 +208,18 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetResourceChanges_Paginates()
     {
-        await Repository.CreateResource(CreateTestResource("changes_res1"));
-        await Repository.CreateResource(CreateTestResource("changes_res2"));
-        await Repository.CreateResource(CreateTestResource("changes_res3"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res1", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res2", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res3", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource("changes_res1"), CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_res2"), CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_res3"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res1", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res2", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_res3", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=2");
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=2", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Equal(2, changes.Items.Count());
@@ -230,8 +232,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         Assert.True(Uri.TryCreate(changes.Links.Next, UriKind.Absolute, out Uri? nextUri));
         Assert.NotNull(nextUri);
-        response = await client.GetAsync(nextUri.PathAndQuery);
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        response = await client.GetAsync(nextUri.PathAndQuery, CancellationToken);
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
@@ -240,8 +242,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         // The last page with items still links on, so the consumer keeps its position
         Assert.True(Uri.TryCreate(changes.Links.Next, UriKind.Absolute, out nextUri));
         Assert.NotNull(nextUri);
-        response = await client.GetAsync(nextUri.PathAndQuery);
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        response = await client.GetAsync(nextUri.PathAndQuery, CancellationToken);
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Empty(changes.Items);
@@ -252,36 +254,36 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     public async Task GetResourceChanges_ResumesFromLastPageAfterNewChange()
     {
         ServiceResource resource1 = CreateTestResource("changes_resume_res1");
-        await Repository.CreateResource(resource1);
-        await Repository.CreateResource(CreateTestResource("changes_resume_res2"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_resume_res1", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_resume_res2", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(resource1, CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_resume_res2"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_resume_res1", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_resume_res2", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
         // Drain the feed in one page, which is also the last page
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Equal(2, changes.Items.Count());
         Assert.True(Uri.TryCreate(changes.Links.Next, UriKind.Absolute, out Uri? savedNextUri));
         Assert.NotNull(savedNextUri);
 
         // Check that the next page before update returns no next link, and empty content
-        response = await client.GetAsync(savedNextUri.PathAndQuery);
+        response = await client.GetAsync(savedNextUri.PathAndQuery, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Empty(changes.Items);
         Assert.Null(changes.Links.Next);
 
         // A change made after the consumer caught up is the only item when resuming from the saved link
-        await Repository.UpdateResource(resource1);
+        await Repository.UpdateResource(resource1, CancellationToken);
 
-        response = await client.GetAsync(savedNextUri.PathAndQuery);
+        response = await client.GetAsync(savedNextUri.PathAndQuery, CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
@@ -292,15 +294,15 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetResourceChanges_ExcludesResourcesWithoutPolicy()
     {
-        await Repository.CreateResource(CreateTestResource("changes_with_policy"));
-        await Repository.CreateResource(CreateTestResource("changes_without_policy"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_with_policy", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource("changes_with_policy"), CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_without_policy"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_with_policy", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
@@ -311,19 +313,19 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     public async Task GetResourceChanges_ListsResourceOnceAtItsLatestChange()
     {
         ServiceResource resource1 = CreateTestResource("changes_updated_res");
-        await Repository.CreateResource(resource1);
-        await Repository.CreateResource(CreateTestResource("changes_other_res"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_updated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_other_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(resource1, CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_other_res"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_updated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_other_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         // Update the first resource - it should move to the end of the feed and still appear only once
-        await Repository.UpdateResource(resource1);
+        await Repository.UpdateResource(resource1, CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Equal(2, changes.Items.Count());
@@ -344,16 +346,16 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
                 Orgcode = "skd"
             }
         };
-        var original = await Repository.CreateResource(resource);
+        var original = await Repository.CreateResource(resource, CancellationToken);
 
         // Resource with policy - in the feed
-        await Repository.CreateResource(CreateTestResource("changes_baseline_res"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_baseline_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource("changes_baseline_res"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_baseline_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
         Assert.Equal("changes_baseline_res", changes.Items.First().ResourceId);
@@ -372,17 +374,17 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Post, RequestUri = requestUri, Content = content };
         httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-        HttpResponseMessage policyResponse = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage policyResponse = await client.SendAsync(httpRequestMessage, CancellationToken);
         Assert.Equal(HttpStatusCode.Created, policyResponse.StatusCode);
-        var afterPolicy = await Repository.GetResource(resource.Identifier!, null);
+        var afterPolicy = await Repository.GetResource(resource.Identifier!, null, CancellationToken);
         Assert.NotNull(afterPolicy);
         Assert.Equal(original.CreatedAt, afterPolicy.CreatedAt);
         Assert.Equal(original.UpdatedAt, afterPolicy.UpdatedAt);
         Assert.Equal(original.VersionId, afterPolicy.VersionId);
 
         // The policy update should have bumped the resource into the feed, after the baseline resource
-        response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Equal(2, changes.Items.Count());
         Assert.Equal("changes_baseline_res", changes.Items.First().ResourceId);
@@ -393,14 +395,14 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     public async Task GetResourceChanges_EmptyPolicyResourceIsListed()
     {
         // A policy may be empty on purpose - the resource must still be listed in the feed
-        await Repository.CreateResource(CreateTestResource("changes_empty_policy_res"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_empty_policy_res", [], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource("changes_empty_policy_res"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_empty_policy_res", [], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
@@ -410,22 +412,22 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetResourceChanges_DeletedResourceIsExcluded()
     {
-        await Repository.CreateResource(CreateTestResource("changes_deleted_res"));
-        await Repository.CreateResource(CreateTestResource("changes_kept_res"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_deleted_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_kept_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource("changes_deleted_res"), CancellationToken);
+        await Repository.CreateResource(CreateTestResource("changes_kept_res"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_deleted_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_kept_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Equal(2, changes.Items.Count());
 
-        await Repository.DeleteResource("changes_deleted_res");
+        await Repository.DeleteResource("changes_deleted_res", CancellationToken);
 
-        response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
         Assert.Equal("changes_kept_res", changes.Items.First().ResourceId);
@@ -434,24 +436,24 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task GetResourceChanges_RecreatedResourceIsListedAfterPolicyUpload()
     {
-        await Repository.CreateResource(CreateTestResource("changes_recreated_res"));
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_recreated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
-        await Repository.DeleteResource("changes_recreated_res");
+        await Repository.CreateResource(CreateTestResource("changes_recreated_res"), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_recreated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
+        await Repository.DeleteResource("changes_recreated_res", CancellationToken);
 
-        await Repository.CreateResource(CreateTestResource("changes_recreated_res"));
+        await Repository.CreateResource(CreateTestResource("changes_recreated_res"), CancellationToken);
 
         using var client = CreateClient();
 
         // The policy was deleted with the resource, so the recreated resource has none yet.
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Empty(changes.Items);
 
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_recreated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_recreated_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
-        response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Single(changes.Items);
         Assert.Equal("changes_recreated_res", changes.Items.First().ResourceId);
@@ -460,22 +462,22 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [Fact]
     public async Task SetResourceSubjects_DeletedResource_KeepsDeletionTimeAndLeavesPolicyFlagUnset()
     {
-        await Repository.CreateResource(CreateTestResource("changes_late_upload_res"));
-        Assert.NotNull(await Repository.DeleteResource("changes_late_upload_res"));
+        await Repository.CreateResource(CreateTestResource("changes_late_upload_res"), CancellationToken);
+        Assert.NotNull(await Repository.DeleteResource("changes_late_upload_res", CancellationToken));
         DateTimeOffset? deletedAt = await DeletedAt("changes_late_upload_res");
         Assert.NotNull(deletedAt);
 
         // A policy upload that started before the deletion can finish after it.
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_late_upload_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:changes_late_upload_res", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         Assert.Equal(deletedAt, await DeletedAt("changes_late_upload_res"));
 
-        await Repository.CreateResource(CreateTestResource("changes_late_upload_res"));
+        await Repository.CreateResource(CreateTestResource("changes_late_upload_res"), CancellationToken);
 
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes");
-        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+        HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes", CancellationToken);
+        Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
         Assert.NotNull(changes);
         Assert.Empty(changes.Items);
     }
@@ -487,7 +489,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         using var client = CreateClient();
 
-        HttpResponseMessage response = await client.GetAsync($"resourceregistry/api/v1/resource/changes?limit={limit}");
+        HttpResponseMessage response = await client.GetAsync($"resourceregistry/api/v1/resource/changes?limit={limit}", CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -511,10 +513,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         }
 
         // 1: First add some resources
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r002", "urn:altinn:rolecode:r003"], "ttd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r002", "urn:altinn:rolecode:r003"], "ttd"), cancellationToken: CancellationToken);
 
-        response = await client.GetAsync(requestUri);
-        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        response = await client.GetAsync(requestUri, CancellationToken);
+        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         // Check that all pairs are returned, each with a updatedAt timestamp and deleted = false
         Assert.NotNull(subjectResources);
@@ -526,10 +528,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         var role003Timestamp = UpdatedAtFor("r003");
 
         // 2: Now update the resource to delete subject r002, and add subject r004
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r003", "urn:altinn:rolecode:r004"], "ttd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r003", "urn:altinn:rolecode:r004"], "ttd"), cancellationToken: CancellationToken);
 
-        response = await client.GetAsync(requestUri);
-        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        response = await client.GetAsync(requestUri, CancellationToken);
+        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         // There should be four pairs, but the item with rolecode:r002 should be marked as deleted with a higher timestamp. r001 and r003 should have the same timestamp as before
         // r004 should have the same timestamp as r002
@@ -543,10 +545,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         role002Timestamp = UpdatedAtFor("r002");
 
         // 3: Now update the resource to have no subjects
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", [], "ttd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", [], "ttd"), cancellationToken: CancellationToken);
 
-        response = await client.GetAsync(requestUri);
-        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        response = await client.GetAsync(requestUri, CancellationToken);
+        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         // There should be four pairs, all marked as deleted. r001, r003 and r004 should have new, identical timestamps. r002, which was already deleted, should have the same timestamp as before
         Assert.NotNull(subjectResources);
@@ -557,10 +559,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         Assert.True(UpdatedAtFor("r001") == UpdatedAtFor("r003") && UpdatedAtFor("r003") == UpdatedAtFor("r004"));
 
         // 4. Reenable the resource with r001 and r003
-        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r003"], "ttd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects("urn:altinn:resource:foo", ["urn:altinn:rolecode:r001", "urn:altinn:rolecode:r003"], "ttd"), cancellationToken: CancellationToken);
 
-        response = await client.GetAsync(requestUri);
-        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+        response = await client.GetAsync(requestUri, CancellationToken);
+        subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
         // There should be four pairs, but r001 and r003 should no longer be marked as deleted. They should have new, identical timestamps
         Assert.NotNull(subjectResources);
@@ -587,8 +589,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -611,9 +613,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
-        List<PolicyRule>? subjectMatch = await response.Content.ReadFromJsonAsync<List<PolicyRule>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
+        List<PolicyRule>? subjectMatch = await response.Content.ReadFromJsonAsync<List<PolicyRule>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -636,9 +638,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
-        List<PolicyRight>? policyRights = await response.Content.ReadFromJsonAsync<List<PolicyRight>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
+        List<PolicyRight>? policyRights = await response.Content.ReadFromJsonAsync<List<PolicyRight>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(policyRights);
@@ -670,7 +672,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             }
         };
 
-        await Repository.CreateResource(resource);
+        await Repository.CreateResource(resource, CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
@@ -682,8 +684,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -709,7 +711,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             }
         };
 
-        await Repository.CreateResource(resource);
+        await Repository.CreateResource(resource, CancellationToken);
         using var client = CreateAuthenticatedClient();
 
         string requestUri = "resourceregistry/api/v1/resource/altinn_access_management/policy/subjects?reloadFromXacml=true";
@@ -721,8 +723,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -762,7 +764,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -789,7 +791,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         await AssertOrganizationNumberFormatResult(response, expected, resource.Identifier!, organization);
     }
@@ -801,7 +803,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     [InlineData("991 825 827", "ttd", HttpStatusCode.BadRequest)]
     public async Task UpdateResource_OrganizationNumberFormat(string organization, string orgCode, HttpStatusCode expected)
     {
-        await Repository.CreateResource(CreateOrganizationNumberFormatResource(organization.Replace(" ", string.Empty), orgCode));
+        await Repository.CreateResource(CreateOrganizationNumberFormatResource(organization.Replace(" ", string.Empty), orgCode), CancellationToken);
 
         var client = CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GetOrganizationNumberFormatToken(orgCode));
@@ -818,7 +820,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         await AssertOrganizationNumberFormatResult(response, expected, resource.Identifier!, organization);
     }
@@ -833,18 +835,18 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         ServiceResource resource = CreateValidResource("recreated_after_delete");
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
-        ServiceResource? original = await Repository.GetResource(resource.Identifier!, null);
+        ServiceResource? original = await Repository.GetResource(resource.Identifier!, null, CancellationToken);
         Assert.NotNull(original);
 
         // Delete through the repository; the API refuses deletes in the integrationtest environment.
-        await Repository.DeleteResource(resource.Identifier!);
-        Assert.Null(await Repository.GetResource(resource.Identifier!, null));
+        await Repository.DeleteResource(resource.Identifier!, CancellationToken);
+        Assert.Null(await Repository.GetResource(resource.Identifier!, null, CancellationToken));
 
         resource.Title!["en"] = "Recreated";
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
 
-        ServiceResource? recreated = await Repository.GetResource(resource.Identifier!, null);
+        ServiceResource? recreated = await Repository.GetResource(resource.Identifier!, null, CancellationToken);
         Assert.NotNull(recreated);
         Assert.Equal("Recreated", recreated.Title!["en"]);
         Assert.NotEqual(original.VersionId, recreated.VersionId);
@@ -859,21 +861,21 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         const string ResourceId = "deleted_with_access_list";
         Guid party = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
         Guid accessListId = await ConnectAccessList("deleted-list", ResourceId, party);
 
-        await ResourceRegistry.Delete(ResourceId);
+        await ResourceRegistry.Delete(ResourceId, CancellationToken);
 
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], CancellationToken));
         Assert.Empty(await ActiveSubjects(ResourceId));
 
         // The removal went through the access list, so the list is still consistent and can be changed.
-        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId);
+        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId, CancellationToken);
         Assert.NotNull(accessList);
         Assert.False(accessList.TryGetResourceConnections(ResourceId, out _));
         accessList.AddMembers([Guid.NewGuid()]);
-        await accessList.SaveChanges();
+        await accessList.SaveChanges(CancellationToken);
     }
 
     [Fact]
@@ -885,17 +887,17 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         Guid second = Guid.NewGuid();
         Guid other = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.CreateResource(CreateTestResource(OtherResourceId));
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.CreateResource(CreateTestResource(OtherResourceId), CancellationToken);
         await ConnectAccessList("many-lists-first", ResourceId, first);
         await ConnectAccessList("many-lists-second", ResourceId, second);
         await ConnectAccessList("many-lists-other", OtherResourceId, other);
 
-        await ResourceRegistry.Delete(ResourceId);
+        await ResourceRegistry.Delete(ResourceId, CancellationToken);
 
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([first], [ResourceId], default));
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([second], [ResourceId], default));
-        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([other], [OtherResourceId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([first], [ResourceId], CancellationToken));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([second], [ResourceId], CancellationToken));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([other], [OtherResourceId], CancellationToken));
     }
 
     [Fact]
@@ -912,20 +914,20 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
         await ConnectAccessList("old-list", resourceId, oldParty);
-        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r001"], "skd"), logPolicyChange: true);
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r001"], "skd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
-        await ResourceRegistry.Delete(resourceId);
+        await ResourceRegistry.Delete(resourceId, CancellationToken);
 
         // Subjects written after the deletion, as by a policy upload that was in flight during it.
-        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r002"], "skd"));
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{resourceId}", ["urn:altinn:rolecode:r002"], "skd"), cancellationToken: CancellationToken);
 
         // Connected after the deletion, so it is set up for the new resource and is kept.
         await ConnectAccessList("new-list", resourceId, newParty);
 
         Assert.Equal(HttpStatusCode.Created, (await PostResource(client, resource)).StatusCode);
 
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([oldParty], [resourceId], default));
-        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([newParty], [resourceId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([oldParty], [resourceId], CancellationToken));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([newParty], [resourceId], CancellationToken));
         Assert.Empty(await ActiveSubjects(resourceId));
     }
 
@@ -935,7 +937,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         const string ResourceId = "created_during_delete";
         Guid oldParty = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
         await ConnectAccessList("create-race-old-list", ResourceId, oldParty);
 
         // Start a create while the delete is running. It has to wait for the delete to commit.
@@ -947,15 +949,15 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             createFinishedDuringDelete = await FinishesWithin(create, TimeSpan.FromSeconds(1));
         }));
 
-        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        Assert.NotNull(await repository.DeleteResource(ResourceId, CancellationToken));
 
         Assert.NotNull(create);
         Assert.False(createFinishedDuringDelete);
 
         // The create revives the identifier after the delete, with the old connections gone.
         await create;
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([oldParty], [ResourceId], default));
+        Assert.NotNull(await Repository.GetResource(ResourceId, null, CancellationToken));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([oldParty], [ResourceId], CancellationToken));
     }
 
     [Fact]
@@ -963,7 +965,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "updated_during_delete";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
 
         // A PUT that read the resource before the deletion writes while the delete is still running.
         Task<ServiceResource>? update = null;
@@ -974,13 +976,13 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             updateFinishedDuringDelete = await FinishesWithin(update, TimeSpan.FromSeconds(1));
         }));
 
-        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        Assert.NotNull(await repository.DeleteResource(ResourceId, CancellationToken));
         DateTimeOffset? deletedAt = await DeletedAt(ResourceId);
 
         Assert.NotNull(update);
         Assert.False(updateFinishedDuringDelete);
         Assert.Null(await update);
-        Assert.Null(await Repository.GetResource(ResourceId, null));
+        Assert.Null(await Repository.GetResource(ResourceId, null, CancellationToken));
         Assert.NotNull(deletedAt);
         Assert.Equal(deletedAt, await DeletedAt(ResourceId));
     }
@@ -990,12 +992,12 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "updated_after_delete";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.DeleteResource(ResourceId);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.DeleteResource(ResourceId, CancellationToken);
         DateTimeOffset? deletedAt = await DeletedAt(ResourceId);
 
-        Assert.Null(await Repository.UpdateResource(CreateTestResource(ResourceId)));
-        Assert.Null(await Repository.GetResource(ResourceId, null));
+        Assert.Null(await Repository.UpdateResource(CreateTestResource(ResourceId), CancellationToken));
+        Assert.Null(await Repository.GetResource(ResourceId, null, CancellationToken));
         Assert.NotNull(deletedAt);
         Assert.Equal(deletedAt, await DeletedAt(ResourceId));
     }
@@ -1006,8 +1008,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         const string ResourceId = "policy_delete_fails";
         Guid party = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects($"urn:altinn:resource:{ResourceId}", ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
         await ConnectAccessList("policy-delete-fails-list", ResourceId, party);
 
         var failing = new Mock<IPolicyRepository>();
@@ -1015,20 +1017,20 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).DeleteResource(ResourceId));
+        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).DeleteResource(ResourceId, CancellationToken));
 
         // The policy delete runs after the connections are removed. The whole deletion was rolled
         // back, so the resource still has its connections and its subjects.
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
+        Assert.NotNull(await Repository.GetResource(ResourceId, null, CancellationToken));
         Assert.Null(await DeletedAt(ResourceId));
-        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], CancellationToken));
         Assert.Single(await ActiveSubjects(ResourceId));
 
         // Retrying the delete completes it.
-        await ResourceRegistry.Delete(ResourceId);
+        await ResourceRegistry.Delete(ResourceId, CancellationToken);
 
-        Assert.Null(await Repository.GetResource(ResourceId, null));
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Null(await Repository.GetResource(ResourceId, null, CancellationToken));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], CancellationToken));
         Assert.Empty(await ActiveSubjects(ResourceId));
     }
 
@@ -1037,16 +1039,16 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "delete_deletes_policy";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
 
         Mock<IPolicyRepository> policies = Policies();
         IResourceRegistryRepository repository = RepositoryWith(policies.Object);
 
-        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        Assert.NotNull(await repository.DeleteResource(ResourceId, CancellationToken));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
 
         // Nothing is left to delete, so the policy is not touched again.
-        Assert.Null(await repository.DeleteResource(ResourceId));
+        Assert.Null(await repository.DeleteResource(ResourceId, CancellationToken));
         policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -1055,16 +1057,16 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "recreated_deletes_leftover_policy";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.DeleteResource(ResourceId);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.DeleteResource(ResourceId, CancellationToken);
 
         // A policy upload that was in flight during the deletion can write the blob after the
         // deletion removed it, so the create removes it again.
         Mock<IPolicyRepository> policies = Policies();
 
-        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId));
+        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId), CancellationToken);
 
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
+        Assert.NotNull(await Repository.GetResource(ResourceId, null, CancellationToken));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -1077,10 +1079,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         IResourceRegistryRepository repository = RepositoryWith(policies.Object);
 
         // A new identifier has no policy to remove.
-        await repository.CreateResource(CreateTestResource(ResourceId));
+        await repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
 
         // Creating a live resource again is a conflict, and must not remove the live resource's policy.
-        PostgresException conflict = await Assert.ThrowsAsync<PostgresException>(() => repository.CreateResource(CreateTestResource(ResourceId)));
+        PostgresException conflict = await Assert.ThrowsAsync<PostgresException>(() => repository.CreateResource(CreateTestResource(ResourceId), CancellationToken));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, conflict.SqlState);
 
         policies.Verify(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -1091,25 +1093,25 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
     {
         const string ResourceId = "recreate_policy_delete_fails";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.DeleteResource(ResourceId);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.DeleteResource(ResourceId, CancellationToken);
 
         var failing = new Mock<IPolicyRepository>();
         failing
             .Setup(r => r.TryDeletePolicyAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
-        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).CreateResource(CreateTestResource(ResourceId)));
+        await Assert.ThrowsAsync<AccessManagementUpdateException>(() => RepositoryWith(failing.Object).CreateResource(CreateTestResource(ResourceId), CancellationToken));
 
         // The creation was rolled back, so the old policy is never served for a live resource.
-        Assert.Null(await Repository.GetResource(ResourceId, null));
+        Assert.Null(await Repository.GetResource(ResourceId, null, CancellationToken));
         Assert.NotNull(await DeletedAt(ResourceId));
 
         Mock<IPolicyRepository> policies = Policies();
 
-        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId));
+        await RepositoryWith(policies.Object).CreateResource(CreateTestResource(ResourceId), CancellationToken);
 
-        Assert.NotNull(await Repository.GetResource(ResourceId, null));
+        Assert.NotNull(await Repository.GetResource(ResourceId, null, CancellationToken));
         policies.Verify(r => r.TryDeletePolicyAsync(ResourceId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -1121,22 +1123,21 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         string resourceUrn = $"urn:altinn:resource:{ResourceId}";
         string otherResourceUrn = $"urn:altinn:resource:{OtherResourceId}";
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
-        await Repository.CreateResource(CreateTestResource(OtherResourceId));
-        await Repository.SetResourceSubjects(CreateResourceSubjects(resourceUrn, ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true);
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
+        await Repository.CreateResource(CreateTestResource(OtherResourceId), CancellationToken);
+        await Repository.SetResourceSubjects(CreateResourceSubjects(resourceUrn, ["urn:altinn:rolecode:r001"], "ttd"), logPolicyChange: true, cancellationToken: CancellationToken);
 
         // Another resource's subjects change and commit while the delete is running.
         IResourceRegistryRepository repository = RepositoryWith(PoliciesRunning(async () =>
             await Repository.SetResourceSubjects(CreateResourceSubjects(otherResourceUrn, ["urn:altinn:rolecode:r002"], "ttd"), logPolicyChange: true)));
 
-        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        Assert.NotNull(await repository.DeleteResource(ResourceId, CancellationToken));
 
         // A reader that has paged up to that change must still find the tombstones after it.
         UpdatedResourceSubject otherChange = Assert.Single(
-            await Repository.FindUpdatedResourceSubjects(DateTimeOffset.MinValue, 1000),
+            await Repository.FindUpdatedResourceSubjects(DateTimeOffset.MinValue, 1000, cancellationToken: CancellationToken),
             s => s.ResourceUrn.ToString() == otherResourceUrn);
-        List<UpdatedResourceSubject> afterOtherChange = await Repository.FindUpdatedResourceSubjects(
-            otherChange.UpdatedAt, 1000, (otherChange.ResourceUrn, otherChange.SubjectUrn));
+        List<UpdatedResourceSubject> afterOtherChange = await Repository.FindUpdatedResourceSubjects(otherChange.UpdatedAt, 1000, (otherChange.ResourceUrn, otherChange.SubjectUrn), CancellationToken);
 
         UpdatedResourceSubject tombstone = Assert.Single(afterOtherChange, s => s.ResourceUrn.ToString() == resourceUrn);
         Assert.True(tombstone.Deleted);
@@ -1148,7 +1149,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         const string ResourceId = "list_changed_during_delete";
         Guid party = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(ResourceId));
+        await Repository.CreateResource(CreateTestResource(ResourceId), CancellationToken);
         Guid accessListId = await ConnectAccessList("changed-during-delete", ResourceId, party);
 
         // Another change to the list is saved while the delete is running. The delete has locked the
@@ -1163,7 +1164,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             changeFinishedDuringDelete = await FinishesWithin(change, TimeSpan.FromSeconds(1));
         }));
 
-        Assert.NotNull(await repository.DeleteResource(ResourceId));
+        Assert.NotNull(await repository.DeleteResource(ResourceId, CancellationToken));
 
         Assert.NotNull(change);
         Assert.False(changeFinishedDuringDelete);
@@ -1172,10 +1173,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         // rather than written on top of the removal.
         await Assert.ThrowsAnyAsync<Exception>(() => change);
 
-        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId);
+        IAccessListAggregate? accessList = await AccessListsRepository.LoadAccessList(accessListId, CancellationToken);
         Assert.NotNull(accessList);
         Assert.False(accessList.TryGetResourceConnections(ResourceId, out _));
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([party], [ResourceId], CancellationToken));
     }
 
     [Fact]
@@ -1187,8 +1188,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         Guid laterParty = Guid.NewGuid();
         Guid liveParty = Guid.NewGuid();
 
-        await Repository.CreateResource(CreateTestResource(DeletedId));
-        await Repository.CreateResource(CreateTestResource(LiveId));
+        await Repository.CreateResource(CreateTestResource(DeletedId), CancellationToken);
+        await Repository.CreateResource(CreateTestResource(LiveId), CancellationToken);
 
         // Connected well before the deletion, so the test does not depend on the app and database clocks agreeing.
         TimeProvider.Advance(TimeSpan.FromHours(-1));
@@ -1205,7 +1206,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             """))
         {
             delete.Parameters.AddWithValue("identifier", DeletedId);
-            await delete.ExecuteNonQueryAsync();
+            await delete.ExecuteNonQueryAsync(CancellationToken);
         }
 
         // Connected after the deletion, so it is kept for a resource created later.
@@ -1213,19 +1214,19 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         await using (NpgsqlCommand migration = db.CreateCommand(await ReadMigration("01-remove-connections-to-deleted-resources.sql")))
         {
-            await migration.ExecuteNonQueryAsync();
+            await migration.ExecuteNonQueryAsync(CancellationToken);
         }
 
-        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([staleParty], [DeletedId], default));
-        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([laterParty], [DeletedId], default));
-        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([liveParty], [LiveId], default));
+        Assert.Empty(await AccessListsRepository.GetMembershipsForPartiesAndResources([staleParty], [DeletedId], CancellationToken));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([laterParty], [DeletedId], CancellationToken));
+        Assert.Single(await AccessListsRepository.GetMembershipsForPartiesAndResources([liveParty], [LiveId], CancellationToken));
 
         // The removal is recorded as an event, so the list loads without the connection and can still be changed.
-        IAccessListAggregate? staleList = await AccessListsRepository.LoadAccessList(staleListId);
+        IAccessListAggregate? staleList = await AccessListsRepository.LoadAccessList(staleListId, CancellationToken);
         Assert.NotNull(staleList);
         Assert.False(staleList.TryGetResourceConnections(DeletedId, out _));
         staleList.AddMembers([Guid.NewGuid()]);
-        await staleList.SaveChanges();
+        await staleList.SaveChanges(CancellationToken);
     }
 
     private IAccessListsRepository AccessListsRepository => Services.GetRequiredService<IAccessListsRepository>();
@@ -1339,9 +1340,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resource);
@@ -1360,9 +1361,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resources);
@@ -1382,9 +1383,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resources);
@@ -1403,9 +1404,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resources);
@@ -1425,9 +1426,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resources);
@@ -1452,9 +1453,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? matchingResources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(matchingResources);
@@ -1474,8 +1475,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         HttpRequestMessage httpRequestMessageAllResources = new HttpRequestMessage(HttpMethod.Get, requestUriAllResources)
         {
         };
-        HttpResponseMessage responseAllResources = await client.SendAsync(httpRequestMessageAllResources);
-        string responseContentAllResources = await responseAllResources.Content.ReadAsStringAsync();
+        HttpResponseMessage responseAllResources = await client.SendAsync(httpRequestMessageAllResources, CancellationToken);
+        string responseContentAllResources = await responseAllResources.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? allResources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContentAllResources, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(allResources);
@@ -1497,9 +1498,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage responseSearch = await client.SendAsync(httpRequestMessageSearch);
+        HttpResponseMessage responseSearch = await client.SendAsync(httpRequestMessageSearch, CancellationToken);
 
-        string responseContentSearch = await responseSearch.Content.ReadAsStringAsync();
+        string responseContentSearch = await responseSearch.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? matchingResources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContentSearch, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(matchingResources);
@@ -1514,9 +1515,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         ServiceResource? resource = JsonSerializer.Deserialize<ServiceResource>(responseContent, _jsonOptions) as ServiceResource;
 
         Assert.NotNull(resource);
@@ -1529,8 +1530,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         HttpRequestMessage httpRequestMessageWithVersion = new HttpRequestMessage(HttpMethod.Get, requestUriWithVersion)
         {
         };
-        HttpResponseMessage responseWithVersion = await client.SendAsync(httpRequestMessageWithVersion);
-        string responseContentWithVersion = await responseWithVersion.Content.ReadAsStringAsync();
+        HttpResponseMessage responseWithVersion = await client.SendAsync(httpRequestMessageWithVersion, CancellationToken);
+        string responseContentWithVersion = await responseWithVersion.Content.ReadAsStringAsync(CancellationToken);
         ServiceResource? resourceWithVersion = JsonSerializer.Deserialize<ServiceResource>(responseContentWithVersion, _jsonOptions) as ServiceResource;
         Assert.NotNull(resourceWithVersion);
         Assert.Equal("skd-migrert-4628-1", resourceWithVersion.Identifier);
@@ -1541,7 +1542,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         HttpRequestMessage httpRequestMessageWithNonExistingVersion = new HttpRequestMessage(HttpMethod.Get, requestUriWithNonExistingVersion)
         {
         };
-        HttpResponseMessage responseWithNonExistingVersion = await client.SendAsync(httpRequestMessageWithNonExistingVersion);
+        HttpResponseMessage responseWithNonExistingVersion = await client.SendAsync(httpRequestMessageWithNonExistingVersion, CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, responseWithNonExistingVersion.StatusCode);
     }
 
@@ -1585,7 +1586,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
 
@@ -1596,11 +1597,11 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage responseGet = await client.SendAsync(httpGetRequestMessage);
+        HttpResponseMessage responseGet = await client.SendAsync(httpGetRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, responseGet.StatusCode);
 
-        ServiceResource? createdResource = JsonSerializer.Deserialize<ServiceResource>(await responseGet.Content.ReadAsStringAsync(), _jsonOptions) as ServiceResource;
+        ServiceResource? createdResource = JsonSerializer.Deserialize<ServiceResource>(await responseGet.Content.ReadAsStringAsync(CancellationToken), _jsonOptions) as ServiceResource;
 
         Assert.NotNull(createdResource);
         Assert.NotNull(createdResource.CreatedAt);
@@ -1636,7 +1637,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpupdateRequestMessage.Headers.Add("Accept", "application/json");
         httpupdateRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage responseUpdate = await client.SendAsync(httpupdateRequestMessage);
+        HttpResponseMessage responseUpdate = await client.SendAsync(httpupdateRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, responseUpdate.StatusCode);
 
@@ -1645,11 +1646,11 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage responseGetUpdated = await client.SendAsync(httpGetUpdatedResource);
+        HttpResponseMessage responseGetUpdated = await client.SendAsync(httpGetUpdatedResource, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, responseGetUpdated.StatusCode);
 
-        ServiceResource? updatedResource = JsonSerializer.Deserialize<ServiceResource>(await responseGetUpdated.Content.ReadAsStringAsync(), _jsonOptions) as ServiceResource;
+        ServiceResource? updatedResource = JsonSerializer.Deserialize<ServiceResource>(await responseGetUpdated.Content.ReadAsStringAsync(CancellationToken), _jsonOptions) as ServiceResource;
 
         Assert.NotNull(updatedResource);
 
@@ -1669,9 +1670,9 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         {
         };
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, _jsonOptions) as List<ServiceResource>;
 
         Assert.NotNull(resource);
@@ -1723,10 +1724,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        string content = await response.Content.ReadAsStringAsync();
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Contains("Invalid id. Only a-z and 0-9 is allowed", content);
     }
 
@@ -1762,10 +1763,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        string content = await response.Content.ReadAsStringAsync();
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Contains("Invalid id. Only a-z and 0-9 is allowed", content);
     }
 
@@ -1802,7 +1803,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -1840,7 +1841,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("Accept", "application/json");
         httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -1858,10 +1859,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
 
         httpRequestMessage.Headers.Add("Accept", "application/text");
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         Assert.True(response.IsSuccessStatusCode);
-        string responseContent = await response.Content.ReadAsStringAsync();
+        string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.NotNull(responseContent);
         Assert.Contains("Skattegrunnlag latest version", responseContent);
     }
@@ -1873,10 +1874,10 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         var client = CreateClient();
         string requestUri = "resourceregistry/api/v1/Resource/export";
 
-        HttpResponseMessage response = await client.GetAsync(requestUri);
+        HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        IGraph graph = RdfTestHelper.ParseTurtle(await response.Content.ReadAsStringAsync());
+        IGraph graph = RdfTestHelper.ParseTurtle(await response.Content.ReadAsStringAsync(CancellationToken));
 
         // A single contact point with a category and an email, other fields stored as ""
         INode dsbContactPoint = Assert.Single(RdfTestHelper.GetContactPoints(graph, "korrespondanse-fra-sivilforsvaret"));
@@ -1932,7 +1933,7 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
             }
         };
 
-        await Repository.CreateResource(resource);
+        await Repository.CreateResource(resource, CancellationToken);
 
         // Arrange - Prepare policy file upload
         using var client = CreateClient();
@@ -1954,12 +1955,12 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
         // Act - Store the policy (this should succeed with org/app attributes)
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         // Assert - Policy should be stored successfully
         if (response.StatusCode != HttpStatusCode.Created)
         {
-            string errorContent = await response.Content.ReadAsStringAsync();
+            string errorContent = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Fail($"Expected Created but got {response.StatusCode}. Error: {errorContent}");
         }
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -1970,8 +1971,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage subjectsResponse = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await subjectsResponse.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage subjectsResponse = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await subjectsResponse.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, subjectsResponse.StatusCode);
         Assert.NotNull(subjectMatch);
@@ -2031,12 +2032,12 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
         // Act - Store the policy (this should succeed with org/app attributes)
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
         // Assert - Policy should be stored successfully
         if (response.StatusCode != HttpStatusCode.Created)
         {
-            string errorContent = await response.Content.ReadAsStringAsync();
+            string errorContent = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Fail($"Expected Created but got {response.StatusCode}. Error: {errorContent}");
         }
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -2047,8 +2048,8 @@ public class ResourceControllerWithDbTests(DbFixture dbFixture, WebApplicationFi
         httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage subjectsResponse = await client.SendAsync(httpRequestMessage);
-        Paginated<AttributeMatchV2>? subjectMatch = await subjectsResponse.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+        HttpResponseMessage subjectsResponse = await client.SendAsync(httpRequestMessage, CancellationToken);
+        Paginated<AttributeMatchV2>? subjectMatch = await subjectsResponse.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, subjectsResponse.StatusCode);
         Assert.NotNull(subjectMatch);

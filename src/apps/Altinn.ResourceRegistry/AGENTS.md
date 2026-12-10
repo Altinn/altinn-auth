@@ -9,7 +9,7 @@ The registry of resources and access lists that authorization decisions are made
 ```bash
 dotnet build src/apps/Altinn.ResourceRegistry/Altinn.ResourceRegistry.slnx
 dotnet test src/apps/Altinn.ResourceRegistry/Altinn.ResourceRegistry.slnx
-dotnet run --project src/apps/Altinn.ResourceRegistry/src/Altinn.ResourceRegistry   # http://localhost:5100, opens Swagger
+dotnet run --project src/apps/Altinn.ResourceRegistry/src/Altinn.ResourceRegistry -f net10.0   # http://localhost:5100, opens Swagger
 ```
 
 Routes are under `resourceregistry/api/v1/`, except `ResourceV2Controller` at `resourceregistry/api/v2/resource`. Use this vertical's own solution rather than the repository-wide commands, for the reasons below.
@@ -29,15 +29,11 @@ Decisions for this vertical are in [`docs/adr/`](docs/adr/README.md). Read [ADR-
 ## Landmines
 
 - **Build settings and test dependencies are inherited** from `src/Directory.Build.props`, `src/Directory.Build.targets` and `src/Directory.Packages.props`. Vertical-specific package versions stay in the local `Directory.Packages.props`. Core and the host retain nullable checking disabled; the other projects inherit it enabled. The imported EditorConfig and Debug-only source analyzer baseline remain local.
-- **Tests still use xUnit v2.** The vertical explicitly selects `XUnitVersion=v2`. Tests have no category markers or category guard yet, so run this vertical through its own solution; a repository-wide unit filter also runs these integration tests.
+- **Tests use the shared xUnit v3 configuration.** Every test inherits or declares `[UnitTest]` or `[IntegrationTest]`; `TestCategoryGuard` validates the categories. Database-backed tests inherit `[IntegrationTest]` from `WebApplicationTests` or `DbTests`.
 - **Its integration tests start a real database rather than skipping.** `DbFixture` builds and starts a PostgreSQL container through Testcontainers, with no skip path when no runtime is available, so without one these tests fail when the container does not start.
 
 - **xUnit package versions are shared** from `src/Directory.Packages.props`.
 
 ## Test gotchas
 
-Run this vertical through its own solution. A repository-wide `dotnet test` with the unit-lane filter will pull these tests in and start a database, which is slow and looks like the unit lane misbehaving when it is really this vertical having no lanes at all.
-
-## Known tech debt
-
-The remaining test migration is xUnit v3 with the shared category markers.
+Run every test through this vertical's solution. For the unit lane use `dotnet test src/apps/Altinn.ResourceRegistry/Altinn.ResourceRegistry.slnx -- --filter-trait "Category=Unit"`; the integration lane requires Docker or Podman.
