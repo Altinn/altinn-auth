@@ -33,7 +33,12 @@ const filterUserNode = (userNode: UserSearchNode, searchString: string): UserSea
   // UserItem only shows persons and organizations as children.
   const matchingChildren =
     userNode.children
-      ?.filter((child) => child.type === PartyType.Person || child.type === PartyType.Organization)
+      ?.filter(
+        (child) =>
+          child.type === PartyType.Person ||
+          child.type === PartyType.Organization ||
+          child.type === PartyType.SystemUser,
+      )
       .map((child) => filterUserNode(child, searchString))
       .filter((child) => child !== null) ?? [];
 
