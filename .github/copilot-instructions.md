@@ -7,7 +7,7 @@ The full guidance for this repository is in [`AGENTS.md`](../AGENTS.md). Read it
 - Build with `dotnet build Altinn.Authorization.slnx` and test with `dotnet test`. The unit lane is `--filter-trait "Category=Unit"` after `--`, run per vertical solution.
 - CI runs `repoctl check`: `dotnet format --verify-no-changes`, and generated `.slnx` files that must be current.
 - A green local test run is not proof: without a container runtime, integration tests that need a database fail. CI is the gate.
-- Every test must be marked `[UnitTest]` or `[IntegrationTest]`, or the run fails. This applies to the xUnit v3 verticals. `src/apps/Altinn.ResourceRegistry` is an xUnit v2 island: no categories, the trait filter does not exclude its tests, and they start a real database.
-- `src/apps/Altinn.Register` is a placeholder and `src/apps/Altinn.ResourceRegistry` is an intentional build island. Do not "tidy" either.
+- Every test must be marked `[UnitTest]` or `[IntegrationTest]`, or the run fails. This applies to the xUnit v3 verticals. `src/apps/Altinn.ResourceRegistry` still uses xUnit v2: no categories, the trait filter does not exclude its tests, and they start a real database.
+- `src/apps/Altinn.Register` is a placeholder; do not build on it. Imported build islands are temporary, with a unified build process as the intended end state. Resource Registry inherits shared build settings; preserve its documented local compatibility exceptions while migrating the remaining islands deliberately.
 - Update affected documentation and agent guidance in the same PR. Require an ADR only for significant architectural decisions or lasting trade-offs; follow the [ADR threshold](../CONTRIBUTING.md#when-an-adr-is-required). Routine API/model extensions and bug fixes do not automatically require one.
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md) is the working agreement, including the rules for AI assistance.
