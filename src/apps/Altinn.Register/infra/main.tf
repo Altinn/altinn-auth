@@ -77,11 +77,6 @@ data "azurerm_subnet" "default" {
   resource_group_name  = local.spoke_resource_group_name
 }
 
-data "azurerm_user_assigned_identity" "admin" {
-  name                = "mipgsqladmin${local.spoke_suffix}"
-  resource_group_name = local.spoke_resource_group_name
-}
-
 resource "azurerm_resource_group" "register" {
   name     = "rg${local.suffix}"
   location = "norwayeast"
