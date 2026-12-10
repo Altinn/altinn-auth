@@ -151,6 +151,12 @@ namespace Altinn.AMUI.Core.Services
             await _clientDelegationClient.RemoveAgent(party, to, cancellationToken);
         }
 
+        /// <inheritdoc />
+        public async Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            await _clientDelegationClient.DeleteSystemUser(party, systemUser, cancellationToken);
+        }
+
         /// <summary>
         /// The v2 listings identify resources by registry id only, so the resource itself is looked
         /// up from the resource registry and attached. That lets the frontend render both the list

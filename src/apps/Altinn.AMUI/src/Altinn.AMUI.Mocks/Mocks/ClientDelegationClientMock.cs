@@ -135,6 +135,13 @@ namespace Altinn.AMUI.Mocks.Mocks
             Util.ThrowExceptionIfTriggerParty(party.ToString());
             return Task.CompletedTask;
         }
+
+        /// <inheritdoc />
+        public Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            Util.ThrowExceptionIfTriggerParty(party.ToString());
+            return Task.CompletedTask;
+        }
         /// <inheritdoc />
         public Task<IEnumerable<ClientDelegation>> GetAgentResources(Guid party, Guid to, CancellationToken cancellationToken = default)
         {

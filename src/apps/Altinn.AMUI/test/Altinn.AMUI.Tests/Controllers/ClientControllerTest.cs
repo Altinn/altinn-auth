@@ -1072,6 +1072,73 @@ namespace Altinn.AMUI.Tests.Controllers
             Assert.Equal("Unexpected HttpStatus response", problemDetails.Title);
             Assert.Equal("Downstream message", problemDetails.Detail);
         }
+
+        /// <summary>
+        /// Test case: DeleteSystemUser with valid input returns no content.
+        /// </summary>
+        [Fact]
+        public async Task DeleteSystemUser_ValidInput_ReturnsNoContent()
+        {
+            Guid party = Guid.Parse("cd35779b-b174-4ecc-bbef-ece13611be7f");
+            Guid systemUser = Guid.Parse("1c9f2b8b-779e-4f7e-a04a-3f2a3c2dd8b4");
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.DeleteAsync(
+                $"accessmanagement/api/v1/clientdelegations/systemuser?party={party}&systemUser={systemUser}");
+
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: DeleteSystemUser with invalid party format returns bad request.
+        /// </summary>
+        [Fact]
+        public async Task DeleteSystemUser_InvalidParty_ReturnsBadRequest()
+        {
+            Guid systemUser = Guid.Parse("1c9f2b8b-779e-4f7e-a04a-3f2a3c2dd8b4");
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.DeleteAsync(
+                $"accessmanagement/api/v1/clientdelegations/systemuser?party=not-a-guid&systemUser={systemUser}");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: DeleteSystemUser returns internal server error when the client throws.
+        /// </summary>
+        [Fact]
+        public async Task DeleteSystemUser_ServiceThrowsException_ReturnsInternalServerError()
+        {
+            Guid party = Guid.Empty;
+            Guid systemUser = Guid.Parse("1c9f2b8b-779e-4f7e-a04a-3f2a3c2dd8b4");
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.DeleteAsync(
+                $"accessmanagement/api/v1/clientdelegations/systemuser?party={party}&systemUser={systemUser}");
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: DeleteSystemUser returns the backend status code and problem details when the client throws HttpStatusException.
+        /// </summary>
+        [Fact]
+        public async Task DeleteSystemUser_ServiceThrowsHttpStatusException_ReturnsProblemDetails()
+        {
+            Guid party = Guid.Parse("00000000-0000-0000-0000-000000000404");
+            Guid systemUser = Guid.Parse("1c9f2b8b-779e-4f7e-a04a-3f2a3c2dd8b4");
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.DeleteAsync(
+                $"accessmanagement/api/v1/clientdelegations/systemuser?party={party}&systemUser={systemUser}");
+            ProblemDetails problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.NotNull(problemDetails);
+            Assert.Equal("Unexpected HttpStatus response", problemDetails.Title);
+            Assert.Equal("Downstream message", problemDetails.Detail);
+        }
         /// <summary>
         /// Test case: GetAgentResources returns the resources delegated to an agent, enriched from the resource registry.
         /// </summary>

@@ -173,5 +173,13 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <param name="to">The agent party uuid.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         Task RemoveAgent(Guid party, Guid to, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Deletes a system user owned by the party, together with all its assignments and client delegations.
+        /// </summary>
+        /// <param name="party">The party uuid that owns the system user.</param>
+        /// <param name="systemUser">The system user uuid.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default);
     }
 }

@@ -628,5 +628,37 @@ namespace Altinn.AMUI.Controllers
                 return StatusCode((int)HttpStatusCode.InternalServerError);
             }
         }
+
+        /// <summary>
+        /// Endpoint for deleting a system user from client administration. Deletes the system user itself,
+        /// together with all its client delegations and all its rights for the party.
+        /// </summary>
+        /// <param name="party">The uuid for the party that owns the system user.</param>
+        /// <param name="systemUser">The uuid for the system user.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <response code="204">No Content</response>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpDelete]
+        [Authorize]
+        [Route("systemuser")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public async Task<IActionResult> DeleteSystemUser([FromQuery] Guid party, [FromQuery] Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                await _clientService.DeleteSystemUser(party, systemUser, cancellationToken);
+                return NoContent();
+            }
+            catch (HttpStatusException ex)
+            {
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)ex.StatusCode, "Unexpected HttpStatus response", detail: ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "DeleteSystemUser failed unexpectedly");
+                return StatusCode((int)HttpStatusCode.InternalServerError);
+            }
+        }
     }
 }

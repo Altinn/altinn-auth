@@ -3,11 +3,13 @@ import { useDispatch } from 'react-redux';
 import { DsDialog } from '@altinn/altinn-components';
 import { TrashIcon } from '@navikt/aksel-icons';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
 
 import { roleApi, useGetRolePermissionsQuery } from '@/rtk/features/roleApi';
 import { accessPackageApi, useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
 import { useGetSingleRightsForRightholderQuery } from '@/rtk/features/singleRights/singleRightsApi';
 import { PartyType } from '@/dataObjects/dtos/Party';
+import { amUIPath } from '@/routes/paths';
 
 import { usePartyRepresentation } from '../PartyRepresentationContext/PartyRepresentationContext';
 
@@ -37,16 +39,19 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
   } = usePartyRepresentation();
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [dialogVisible, setDialogVisible] = useState(false);
 
   const targetPartyUuid = direction === 'to' ? toParty?.id : fromParty?.id;
-  const targetParty = direction === 'to' ? toParty : fromParty;
   // The "yourself" texts only fit when the logged-in user is the one losing access
   const viewingYourself =
     !!selfParty?.id && targetPartyUuid === selfParty.id && toParty?.id === selfParty.id;
 
+  // A system user only receives rights, so it is always the toParty. DeleteSystemUserModal deletes the toParty.
   const isSystemUser =
-    targetParty?.type === PartyType.SystemUser && window.featureFlags.showSystemUsersAsRightHolders;
+    direction === 'to' &&
+    toParty?.type === PartyType.SystemUser &&
+    window.featureFlags.showSystemUsersAsRightHolders;
   const skip = !fromParty?.id || !toParty?.id || !actingParty?.id || isSystemUser;
 
   useEffect(() => {
@@ -120,7 +125,9 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
           style={{ fontSize: '1.4rem' }}
           aria-hidden='true'
         />
-        {isSystemUser ? 'Slett systembruker' : t(dialogModel.textKeys.triggerButtonKey)}
+        {isSystemUser
+          ? t('delete_system_user.trigger_button')
+          : t(dialogModel.textKeys.triggerButtonKey)}
       </DsDialog.Trigger>
       <DsDialog
         open={dialogVisible}
@@ -129,10 +136,13 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
         closeButton={t('common.close')}
       >
         {isSystemUser ? (
-          <DeleteSystemUserModal
-            onClose={() => setDialogVisible(false)}
-            party={targetParty}
-          />
+          dialogVisible && (
+            <DeleteSystemUserModal
+              area='users'
+              onClose={() => setDialogVisible(false)}
+              onDeleted={() => void navigate(`/${amUIPath.Users}`)}
+            />
+          )
         ) : (
           <DeleteUserModalContent
             dialogModel={dialogModel}
