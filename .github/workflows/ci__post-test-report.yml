@@ -18,38 +18,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Test Report
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
+        uses: dorny/test-reporter@cfe4f467e06cc05e761e95598cef167f4cdde525 # v3.3.1
         with:
           artifact: /test-results-(.*)/
           name: '$1: Tests'
           path: '**/*.trx'
           reporter: dotnet-trx
           list-tests: failed
-          # v3.2.0 sends one more annotation than this, and GitHub rejects more than 50 (fixed upstream in 30b4bef).
-          max-annotations: 49
+          max-annotations: 50
           fail-on-error: false
           fail-on-empty: false
           use-actions-summary: false
 
-      # The reporter creates each check run in progress, then updates it. When the update fails (the Checks API
-      # sometimes answers 404 right after the create), the check run would stay in progress for good (#4975).
+      # The reporter creates each check run in progress, then updates it, retrying a 404 for up to 15 s. When the
+      # update still fails, the check run would stay in progress for good (#4975).
       - name: Complete check runs left in progress
         if: failure()
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # The commit the reporter created its check runs on: the head of the PR whose branch matches the run, else
-          # the first PR's head, else the run's head_sha (getCheckRunContext in v3.2.0).
+          # the first PR's head, else the run's head_sha (getCheckRunContext, unchanged from v3.2.0 to v3.3.1).
           HEAD_SHA=$(jq -r '.workflow_run as $r
             | ([$r.pull_requests[]? | select(.head.ref == $r.head_branch) | .head.sha][0])
               // $r.pull_requests[0].head.sha // $r.head_sha' "$GITHUB_EVENT_PATH")
-          gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?status=in_progress&per_page=100" --paginate \
-            --jq '.check_runs[] | select(.app.slug == "github-actions" and (.name | endswith(": Tests"))) | .id' |
-          while read -r id; do
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$id" --silent \
-              -f status=completed -f conclusion=neutral \
-              -f 'output[title]=Test results not published' \
-              -f "output[summary]=The test reporter failed before it published these results: $RUN_URL. Re-run that workflow to publish them."
-            echo "Completed check run $id as neutral"
+          # The same lag that failed the update can hide a new check run from the list, so wait before listing.
+          sleep 15
+          ids=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?status=in_progress&filter=all&per_page=100" \
+            --paginate --jq '.check_runs[] | select(.app.slug == "github-actions" and (.name | endswith(": Tests"))) | .id')
+          echo "Found $(wc -w <<< "$ids") Tests check run(s) in progress on $HEAD_SHA"
+          for id in $ids; do
+            for attempt in 1 2 3; do
+              if gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$id" --silent \
+                -f status=completed -f conclusion=neutral \
+                -f 'output[title]=Test results not published' \
+                -f "output[summary]=The test reporter failed before it published these results: $RUN_URL. Re-run that workflow to publish them."; then
+                echo "Completed check run $id as neutral"
+                continue 2
+              fi
+              sleep $((attempt * 5))
+            done
+            echo "::warning::Could not complete check run $id"
           done
