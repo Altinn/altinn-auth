@@ -166,6 +166,16 @@ module "key_vault" {
   ])
 }
 
+data "azurerm_key_vault_secret" "postgres_migration" {
+  key_vault_id = module.key_vault.id
+  name         = "db-${module.postgres_server.name}-${local.conf_json.database.prefix}-migrator"
+}
+
+data "azurerm_key_vault_secret" "postgres_app" {
+  key_vault_id = module.key_vault.id
+  name         = "db-${module.postgres_server.name}-${local.conf_json.database.prefix}-app"
+}
+
 data "azurerm_key_vault_secret" "register_maskinporten_jwk" {
   count        = var.features.maskinporten ? 1 : 0
   key_vault_id = module.key_vault.id
