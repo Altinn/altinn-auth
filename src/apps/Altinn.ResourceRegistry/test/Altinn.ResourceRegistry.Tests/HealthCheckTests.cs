@@ -6,6 +6,8 @@ namespace Altinn.ResourceRegistry.Tests
     public class HealthCheckTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
     {
+        private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
         /// <summary>
         /// Verify that component responds on health check
         /// </summary>
@@ -19,8 +21,8 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-            await response.Content.ReadAsStringAsync();
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+            await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
@@ -37,8 +39,8 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-            await response.Content.ReadAsStringAsync();
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+            await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
     }

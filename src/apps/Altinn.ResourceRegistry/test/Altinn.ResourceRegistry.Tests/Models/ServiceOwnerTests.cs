@@ -5,6 +5,7 @@ using Altinn.ResourceRegistry.Core.ServiceOwners;
 
 namespace Altinn.ResourceRegistry.Tests.Models;
 
+[UnitTest]
 public class ServiceOwnerTests
 {
     [Fact]

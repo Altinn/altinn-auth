@@ -52,7 +52,8 @@ JSON; map them from the database columns after deserialization.
 
 Run this vertical through its own solution with a working Docker/Podman runtime:
 `dotnet test src/apps/Altinn.ResourceRegistry/Altinn.ResourceRegistry.slnx`.
-Its tests use xUnit v2 and require real PostgreSQL; do not apply the repository's xUnit v3 category filter.
+Tests use the shared xUnit v3 configuration. Select the unit lane with
+`-- --filter-trait "Category=Unit"`; integration tests require real PostgreSQL.
 
 ## Architecture decisions
 

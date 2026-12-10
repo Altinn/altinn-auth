@@ -40,7 +40,7 @@ reviews:
     - "!**/*.verified.*"
   path_instructions:
     - path: "src/**/test/**/*.cs"
-      instructions: "Every test must be marked [UnitTest] or [IntegrationTest] (xUnit v3 verticals). Exception: src/apps/Altinn.ResourceRegistry uses xUnit v2 without categories."
+      instructions: "Every test must be marked [UnitTest] or [IntegrationTest] (xUnit v3 verticals)."
     - path: "src/apps/Altinn.Register/**"
       instructions: "Placeholder vertical. Do not suggest tidying or restructuring."
     - path: "src/apps/Altinn.ResourceRegistry/**"

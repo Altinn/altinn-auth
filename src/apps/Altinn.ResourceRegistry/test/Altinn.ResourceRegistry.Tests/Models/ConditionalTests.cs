@@ -4,6 +4,7 @@ using Altinn.ResourceRegistry.Core.Models;
 
 namespace Altinn.ResourceRegistry.Tests.Models;
 
+[UnitTest]
 public class ConditionalTests
 {
     [Fact]
