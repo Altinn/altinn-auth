@@ -37,7 +37,7 @@ Tools differ in whether they load a vertical's `AGENTS.md` by themselves. When y
 - Run `just check <vertical>` for build and unit tests, `just check-full <vertical>` for everything CI runs, and `just repo-check` for formatting and generated files. See [GETTING_STARTED](../testing/GETTING_STARTED.md).
 - Write the description by the rules in `AGENTS.md`: a TL;DR, what you verified, and what the assistant did.
 - Leave any `Co-authored-by` or `Assisted-by` trailer your tool adds.
-- Copilot code review comments are advice. Answer or dismiss each one with a reason ([ADR-0003](../adr/0003-one-ai-review-bot.md)).
+- Comments from the AI review bots, CodeRabbit and Copilot code review, are advice. Answer or dismiss each one with a reason ([ADR-0003](../adr/0003-one-ai-review-bot.md)).
 
 ## 4. Reports for the team
 
