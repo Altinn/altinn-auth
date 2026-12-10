@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:0294f285d062afacc8b5f6d7feb
 WORKDIR /src
 COPY src/ .
 WORKDIR /src/apps/Altinn.Authentication/src/Altinn.Platform.Authentication
-RUN dotnet publish -c Release -o /app
+RUN dotnet publish -f net10.0 -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930 AS final
 EXPOSE 5040

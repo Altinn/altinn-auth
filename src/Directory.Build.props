@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <UserSecretsId>Altinn.Authorization</UserSecretsId>
-        <TargetFramework>net10.0</TargetFramework>
+        <TargetFrameworks>net10.0</TargetFrameworks>
         <ImplicitUsings>enable</ImplicitUsings>
         <LangVersion>14.0</LangVersion>
         <Nullable>enable</Nullable>

@@ -70,6 +70,7 @@ Do not "fix" these without understanding them.
 
 ## Test gotchas
 
+- **Projects use outer builds**, including single-framework projects. Declare `TargetFrameworks`, inherit the shared default where possible, and avoid setting singular `TargetFramework` in project or vertical build files. Select `-f net10.0` when running or publishing an app.
 - **In an xUnit v3 vertical, every test needs a category.** Mark the class or method `[UnitTest]` or `[IntegrationTest]` from `Altinn.Authorization.Testing`. The unit lane selects by that trait, and `TestCategoryGuard`, linked into those test assemblies, fails the run on an uncategorised test. CI runs every test in a vertical in one go.
 - **Resource Registry is the exception.** It is an xUnit v2 island whose tests carry no category, so a repository-wide `dotnet test -- --filter-trait "Category=Unit"` also runs its integration tests, which start a real PostgreSQL. Run the unit lane per vertical, and that vertical through its own solution; [its `AGENTS.md`](src/apps/Altinn.ResourceRegistry/AGENTS.md) explains why.
 - **Without Docker or Podman**, Access Management's integration tests fail in fixture setup and Resource Registry's fail starting PostgreSQL. Authorization's need no container.
