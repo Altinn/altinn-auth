@@ -46,6 +46,13 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc/>
+        public Task DeleteSystemUser(Guid party, Guid systemUser, CancellationToken cancellationToken = default)
+        {
+            Util.ThrowExceptionIfTriggerParty(party.ToString());
+            return Task.CompletedTask;
+        }
+
+        /// <inheritdoc/>
         public Task<List<Connection>> GetConnections(
             Guid party,
             Guid? from,
