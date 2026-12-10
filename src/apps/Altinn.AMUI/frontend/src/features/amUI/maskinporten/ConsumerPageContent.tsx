@@ -1,4 +1,4 @@
-import { Button, useSnackbar } from '@altinn/altinn-components';
+import { Button, DsParagraph, useSnackbar } from '@altinn/altinn-components';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -180,7 +180,9 @@ const ConsumerPageContentInner = () => {
         onConfirm={handleConfirmDeleteConsumer}
         isLoading={isRemovingConsumer}
       >
-        {t('maskinporten_page.remove_consumer_body', { name: consumerName })}
+        <DsParagraph>
+          {t('maskinporten_page.remove_consumer_body', { name: consumerName })}
+        </DsParagraph>
       </ConfirmDialog>
     </PageContainer>
   );

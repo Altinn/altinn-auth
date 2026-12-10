@@ -1,4 +1,4 @@
-import { Button, useSnackbar } from '@altinn/altinn-components';
+import { Button, DsParagraph, useSnackbar } from '@altinn/altinn-components';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -202,7 +202,9 @@ const SupplierPageContentInner = () => {
         onConfirm={handleConfirmDeleteSupplier}
         isLoading={isRemovingSupplier}
       >
-        {t('maskinporten_page.remove_supplier_body', { name: supplierName })}
+        <DsParagraph>
+          {t('maskinporten_page.remove_supplier_body', { name: supplierName })}
+        </DsParagraph>
       </ConfirmDialog>
     </PageContainer>
   );
