@@ -1,0 +1,174 @@
+name: Deploy container app
+
+# Points an app's Azure Container App in one environment at an image and waits until the new
+# revision is healthy. deploy-container-apps-test.yml calls this workflow for container apps that
+# CI has built on main, and release-container-app.yml calls it for a release. The variables it
+# reads and the deployment record it writes are described in .github/actions/deploy-apps/README.md,
+# under Container apps.
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The app's short slug, for example amui
+        type: string
+        required: true
+      prefix:
+        description: The prefix of the app's variables, for example AMUI
+        type: string
+        required: true
+      image:
+        description: The image repository, for example ghcr.io/altinn/altinn-auth/amui
+        type: string
+        required: true
+      container:
+        description: The name of the container in the Container App
+        type: string
+        required: true
+      app-configuration:
+        description: Whether the deploy sets the app's Azure App Configuration environment variables
+        type: boolean
+        default: false
+      environment:
+        description: at22, at23, yt01, tt02 or prod
+        type: string
+        required: true
+      tag:
+        description: The image tag to deploy, a commit SHA or a release version tag
+        type: string
+        required: true
+      ref:
+        description: The commit SHA or release tag that the deployment record points to
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.app }} to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: apps/${{ inputs.environment }}
+      deployment: false
+    concurrency:
+      group: deploy-container-app-${{ inputs.app }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    steps:
+      # Recorded before the update, so every update has a record.
+      - name: Record deployment
+        id: record
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECORD_ENVIRONMENT: ${{ inputs.app }}/${{ inputs.environment }}
+          REF: ${{ inputs.ref }}
+          TAG: ${{ inputs.tag }}
+          PRODUCTION: ${{ inputs.environment == 'prod' }}
+        run: |
+          # required_contexts: [] records the deployment whatever the commit's checks say.
+          id=$(jq -n \
+            --arg ref "$REF" \
+            --arg environment "$RECORD_ENVIRONMENT" \
+            --arg description "Container App update to $TAG requested" \
+            --argjson production "$PRODUCTION" \
+            '{ref: $ref, environment: $environment, description: $description,
+              production_environment: $production, auto_merge: false, required_contexts: []}' \
+            | gh api "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Azure login
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ vars[format('{0}_AZURE_CLIENT_ID', inputs.prefix)] }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Update Container App
+        id: update
+        uses: azure/CLI@9f7ce6f37c31b777ec6c6b6d1dfe7db79f497956 # v2
+        env:
+          PREFIX: ${{ inputs.prefix }}
+          CONTAINER_APP_NAME: ${{ vars[format('{0}_CONTAINER_APP_NAME', inputs.prefix)] }}
+          CONTAINER_APP_RESOURCE_GROUP_NAME: ${{ vars[format('{0}_CONTAINER_APP_RESOURCE_GROUP_NAME', inputs.prefix)] }}
+          APP_CONFIGURATION: ${{ inputs.app-configuration }}
+          APP_CONFIGURATION_LABEL: ${{ vars[format('{0}_APP_CONFIGURATION_LABEL', inputs.prefix)] }}
+          CONTAINER_NAME: ${{ inputs.container }}
+          IMAGE_REF: ${{ inputs.image }}:${{ inputs.tag }}
+        with:
+          inlineScript: |
+            set -e
+            if [ -z "$CONTAINER_APP_NAME" ] || [ -z "$CONTAINER_APP_RESOURCE_GROUP_NAME" ]; then
+              echo "::error::${PREFIX}_CONTAINER_APP_NAME or ${PREFIX}_CONTAINER_APP_RESOURCE_GROUP_NAME is not set in this environment."
+              exit 1
+            fi
+            az config set extension.use_dynamic_install=yes_without_prompt
+            # Without appConfiguration the deploy changes only the image, and the app's environment
+            # variables stay as Terraform or the portal set them. With it, the deploy sets the App
+            # Configuration settings the Flux apps set in their environment.env. Without a label the
+            # app uses its appsettings values.
+            env_args=()
+            if [ "$APP_CONFIGURATION" = true ] && [ -n "$APP_CONFIGURATION_LABEL" ]; then
+              env_args=(--set-env-vars \
+                "Altinn__AppConfiguration__Endpoint=https://appconfaltinnauth001hub.azconfig.io" \
+                "Altinn__AppConfiguration__Label=$APP_CONFIGURATION_LABEL" \
+                "Altinn__AppConfiguration__FeatureFlags__Enable=true")
+            elif [ "$APP_CONFIGURATION" = true ]; then
+              env_args=(--remove-env-vars \
+                "Altinn__AppConfiguration__Endpoint" \
+                "Altinn__AppConfiguration__Label" \
+                "Altinn__AppConfiguration__FeatureFlags__Enable")
+            fi
+            revision=$(az containerapp update \
+              --name "$CONTAINER_APP_NAME" \
+              --container-name "$CONTAINER_NAME" \
+              --resource-group "$CONTAINER_APP_RESOURCE_GROUP_NAME" \
+              --image "$IMAGE_REF" \
+              "${env_args[@]}" \
+              --query properties.latestRevisionName \
+              --output tsv)
+            if [ -z "$revision" ]; then
+              echo "::error::az containerapp update returned no revision for $CONTAINER_APP_NAME."
+              exit 1
+            fi
+            # Waits up to 7.5 minutes for the new revision to become healthy.
+            for attempt in {1..15}; do
+              health=$(az containerapp revision show \
+                --name "$CONTAINER_APP_NAME" \
+                --resource-group "$CONTAINER_APP_RESOURCE_GROUP_NAME" \
+                --revision "$revision" \
+                --query properties.healthState \
+                --output tsv)
+              echo "Revision $revision: $health (check $attempt of 15)"
+              if [ "$health" = Healthy ]; then
+                exit 0
+              fi
+              sleep 30
+            done
+            echo "::error::Revision $revision of $CONTAINER_APP_NAME did not become healthy."
+            exit 1
+
+      - name: Report deployment status
+        if: always() && steps.record.outputs.id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.record.outputs.id }}
+          OUTCOME: ${{ steps.update.outcome }}
+          TAG: ${{ inputs.tag }}
+          LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ "$OUTCOME" == success ]]; then
+            state=success
+            description="Container App runs $TAG"
+          else
+            state=failure
+            description="Container App update to $TAG failed or did not become healthy ($OUTCOME)"
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$ID/statuses" \
+            -f state="$state" \
+            -f description="$description" \
+            -f log_url="$LOG_URL" \
+            --silent

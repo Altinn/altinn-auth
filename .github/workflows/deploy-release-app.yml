@@ -15,10 +15,12 @@ on:
 permissions:
   contents: read
 
-# Serialize app releases, including the production approval wait.
+# Serialize app releases, including the production approval wait. queue: max keeps every
+# waiting release; without it, a new release cancels the one that is already waiting.
 concurrency:
   group: deploy-app-release-${{ startsWith(inputs.tag || github.event.release.tag_name, 'app/') }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   resolve:
@@ -29,6 +31,7 @@ jobs:
       vertical: ${{ steps.app.outputs.id }}
       sha: ${{ steps.resolve.outputs.sha }}
       version: ${{ steps.resolve.outputs.version }}
+      flux: ${{ steps.resolve.outputs.flux }}
     steps:
       - name: Validate manual release tag
         if: github.event_name == 'workflow_dispatch'
@@ -61,16 +64,25 @@ jobs:
           set -euo pipefail
 
           if [[ ! -d "$VERTICAL_DIR/manifests" ]]; then
+            if jq -e '.containerApp' "$VERTICAL_DIR/conf.json" > /dev/null; then
+              echo "::notice::$TAG is a container app release. Deploy container app release deploys it."
+              echo "flux=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::Released app has no manifests directory: $VERTICAL_DIR"
             exit 1
           fi
           version="${TAG#"$VERTICAL_TAG_PREFIX"-v}"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "sha=$(git rev-parse HEAD)"
+            echo "version=$version"
+            echo "flux=true"
+          } >> "$GITHUB_OUTPUT"
 
   tag-images:
     name: Tag release images
     needs: resolve
+    if: needs.resolve.outputs.flux == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read

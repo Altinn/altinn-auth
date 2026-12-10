@@ -1,0 +1,107 @@
+name: Deploy container apps to test
+run-name: Deploy container apps built for ${{ github.event.workflow_run.head_sha }}
+
+# After a CI run on main, deploys the container apps it built to their test environments. A
+# container app is an app whose conf.json has a containerApp section. It runs on Azure Container
+# Apps instead of Flux, see .github/actions/deploy-apps/README.md. CI pushes an app's image only
+# when the app changed and its tests passed, so an app is deployed when its image for the commit
+# exists. The workflow is kept apart from ci.yml, which deploys the Flux apps.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# CI runs on main one at a time, so these runs start in commit order. deploy-container-app.yml
+# queues the deploys of each app and environment.
+
+jobs:
+  find:
+    name: Find built container apps
+    # Like "Deploy built apps to test" in CI, only after a green run for a push to main. CI also
+    # runs for pull requests, and a pull request from a fork can come from a branch named main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      deploys: ${{ steps.find.outputs.deploys }}
+    steps:
+      - name: Init
+        uses: $/.github/actions/init
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Find apps
+        id: apps
+        run: repoctl ci find-verticals --kind app
+
+      - name: Find container apps with an image for the commit
+        id: find
+        env:
+          MATRIX: ${{ steps.apps.outputs.matrix }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          deploys='[]'
+          while IFS=$'\t' read -r path short_slug; do
+            config="$(bash .github/scripts/container-app-config.sh "$path" "$short_slug")"
+            if [[ -z "$config" ]]; then
+              continue
+            fi
+            image="$(jq -r .image <<< "$config")"
+            if ! output="$(docker buildx imagetools inspect "$image:$SHA" 2>&1)"; then
+              if [[ "$output" == *"not found"* ]]; then
+                echo "$short_slug: CI built no image $image:$SHA"
+                continue
+              fi
+              echo "::error::Could not look up $image:$SHA: $output"
+              exit 1
+            fi
+            # One deploy for each of the app's test environments.
+            deploys="$(jq -c --argjson app "$config" \
+              '. + [$app.testEnvironments[] as $environment | $app | del(.testEnvironments) + {environment: $environment}]' \
+              <<< "$deploys")"
+          done < <(jq -r '.include[] | [.path, .shortSlug] | @tsv' <<< "$MATRIX")
+          echo "deploys=$deploys" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$deploys" | jq -C .
+
+  deploy:
+    name: Deploy ${{ matrix.app }} to ${{ matrix.environment }}
+    needs: find
+    if: needs.find.outputs.deploys != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.find.outputs.deploys) }}
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    uses: ./.github/workflows/deploy-container-app.yml
+    with:
+      app: ${{ matrix.app }}
+      prefix: ${{ matrix.prefix }}
+      image: ${{ matrix.image }}
+      container: ${{ matrix.container }}
+      app-configuration: ${{ matrix.appConfiguration }}
+      environment: ${{ matrix.environment }}
+      tag: ${{ github.event.workflow_run.head_sha }}
+      ref: ${{ github.event.workflow_run.head_sha }}

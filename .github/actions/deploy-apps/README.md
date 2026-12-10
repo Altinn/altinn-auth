@@ -4,6 +4,7 @@
 
 - `deploy-apps` promotes already-built SHA-tagged manifest artifacts to the requested environment tags.
 - CI uses it for `at22`, `at23` and `yt01`; published app releases promote to `tt02`, then `prod` in a separate job.
+- Apps with `containerApp` in `conf.json` run on Azure Container Apps and have their own deploy workflows, see [Container apps](#container-apps).
 - Before deployment, release versions tag the app images selected by Docker Bake and the manifest artifact.
 - The production job uses the GitHub environment `PROD`, which has required reviewers configured.
 - Pending GitHub deployments are recorded before environment tags are promoted; Flux reconciliation and live rollout verification happen separately.
@@ -19,6 +20,7 @@ to `github.sha`) and `token`. Call it after Init has checked out the repository 
 `deploy-release-app.yml` runs on `release.published` for tags starting with `app/`.
 It matches the tag against RepoCtl's exported `VERTICAL_TAG_PREFIX`, requires one
 app with manifests, and uses the tagged commit's existing manifest artifact.
+For a [container app](#container-apps) it deploys nothing.
 The artifact must already have been built and pushed by CI. The release workflow
 does not rebuild it.
 
@@ -95,6 +97,72 @@ creating deployments or promoting artifacts. It uses `flux tag artifact` for
 promotion. Init must install a RepoCtl version that provides `ci promote-app`,
 and callers must opt into Flux setup with Init's `install_flux: true`. Deployment records created before a
 failure remain pending.
+
+## Container apps
+
+An app whose `conf.json` has a `containerApp` section runs on Azure Container Apps,
+not Flux, and has no `manifests` directory. `.github/scripts/container-app-config.sh`
+reads the section and fails for an app that has both: both deploys would write
+records with the task `deploy` to `<shortSlug>/<environment>`, and the
+[Flux callbacks](#flux-deployment-callbacks) complete the newest one.
+
+```json
+"containerApp": {
+  "image": "ghcr.io/altinn/altinn-auth/amui",
+  "container": "altinnaccessmanagementui",
+  "appConfiguration": true
+}
+```
+
+| Setting | Contents |
+| --- | --- |
+| `image` | The image repository that the app's `docker-bake.hcl` pushes to |
+| `container` | The name of the container in the Container App |
+| `appConfiguration` | Optional, default `false`. With `true`, the deploy also sets the app's Azure App Configuration settings, see the variables below. With `false`, it changes only the image |
+| `testEnvironments` | Optional, default `["at22", "at23", "yt01"]`. Where a build on `main` is deployed |
+
+Container apps have their own workflows, next to the Flux ones:
+
+- `deploy-container-apps-test.yml` runs after each CI run for a push to `main`
+  that passed. It deploys each container app whose image CI built for that commit
+  to the app's test environments. CI builds an app's image only when the app, its
+  dependencies or shared files change. GitHub runs this kind of workflow
+  (`workflow_run`) only from `main`, so a change to it takes effect when it is merged.
+- `deploy-container-app-release.yml` runs for published releases and deploys a
+  container app's release with `release-container-app.yml`. That workflow builds
+  the app's image from the tagged commit as CI does, tags it `v<version>` and
+  deploys it to `tt02`, then `prod`. It doesn't reuse an image from CI, because CI
+  builds an app's image only when the app changes, so the tagged commit often has
+  none. Releases of one app wait for each other, including the approvals.
+
+Both call `deploy-container-app.yml`, which updates the Container App with
+`az containerapp update` and waits up to 7.5 minutes for the new revision to
+report `Healthy`.
+
+The deploy job runs in the GitHub environment `apps/<environment>` and reads the
+app's variables there. Their names start with the app's short slug in upper case,
+with `-` replaced by `_`, for example `AMUI_`:
+
+| Variable | Contents |
+| --- | --- |
+| `<PREFIX>_AZURE_CLIENT_ID` | The identity the job logs in to Azure with |
+| `<PREFIX>_CONTAINER_APP_NAME` | The Container App |
+| `<PREFIX>_CONTAINER_APP_RESOURCE_GROUP_NAME` | The Container App's resource group |
+| `<PREFIX>_APP_CONFIGURATION_LABEL` | Read only with `appConfiguration`. With a label, the app reads its settings and feature flags from Azure App Configuration. Without one, the deploy removes those settings |
+
+`AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are shared. The identity needs a
+federated credential with the subject
+`repo:Altinn@5949420/altinn-auth@854445147:environment:apps/<environment>`.
+`apps/tt02` and `apps/prod` require reviewers, and their deployment rules must
+allow the app's release tags, for example `app/AMUI-v*`.
+
+The job sets `deployment: false`, so GitHub writes no deployment record in
+`apps/<environment>`. Like RepoCtl, it records the deployment in
+`<shortSlug>/<environment>` before the update. It sets the record to `success`
+when the new revision is healthy, and to `failure` otherwise.
+
+A container app release also starts `deploy-release-app.yml`, which waits its turn
+in the queue that all app releases share and then stops after resolving the tag.
 
 ## Flux deployment callbacks
 
