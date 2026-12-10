@@ -39,7 +39,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships?party=invalid");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -61,7 +61,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource=invalid");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -79,7 +79,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -99,7 +99,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1},{user2}");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -120,7 +120,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1},{resource2}");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -140,7 +140,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={nonExistingUser}");
-        response.Should().HaveStatusCode(HttpStatusCode.BadRequest);
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
         Assert.NotNull(problemDetails);
@@ -182,7 +182,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}");
-        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipWithActionFilterDto>>();
         Assert.NotNull(memberships);
@@ -226,7 +226,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}");
-        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>();
         Assert.NotNull(memberships);
@@ -264,7 +264,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1}");
-        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>();
         Assert.NotNull(memberships);
@@ -301,7 +301,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={user1}");
-        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>();
         Assert.NotNull(memberships);
@@ -352,7 +352,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         using var client = CreateAuthenticatedClient();
 
         var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={party1}");
-        response.Should().HaveStatusCode(HttpStatusCode.OK);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>();
         Assert.NotNull(memberships);
@@ -379,7 +379,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
             using var client = CreateClient();
 
             var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
-            response.Should().HaveStatusCode(HttpStatusCode.Unauthorized);
+            response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
         [Fact]
@@ -391,7 +391,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
-            response.Should().HaveStatusCode(HttpStatusCode.Forbidden);
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
         [Fact]
@@ -403,7 +403,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
-            response.Should().HaveStatusCode(HttpStatusCode.OK);
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
     }
     #endregion
