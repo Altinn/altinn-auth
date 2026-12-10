@@ -39,56 +39,24 @@ interface AddServiceUserButtonProps {
  */
 export const AddServiceUserButton = ({ resource, onUserAdded }: AddServiceUserButtonProps) => {
   const { t } = useTranslation();
-
-  return (
-    <AddUserDialog triggerLabel={t('new_user_modal.trigger_button')}>
-      {(dialog) => (
-        <AddServiceUserForm
-          {...dialog}
-          resourceId={resource?.identifier ?? ''}
-          onUserAdded={onUserAdded}
-        />
-      )}
-    </AddUserDialog>
-  );
-};
-
-interface AddServiceUserFormProps extends AddUserDialogApi {
-  resourceId: string;
-  onUserAdded: (user: AddedServiceUser) => void;
-}
-
-// Mounted only while the dialog is open, so the picked rights and any error start fresh each time.
-const AddServiceUserForm = ({
-  headingId,
-  close,
-  resourceId,
-  onUserAdded,
-}: AddServiceUserFormProps) => {
-  const { t } = useTranslation();
   const { actingParty, fromParty } = usePartyRepresentation();
-  const [submitError, setSubmitError] = useState<SubmitError | null>(null);
-  // Held across both requests: between them neither mutation reports itself as loading.
+  const resourceId = resource?.identifier ?? '';
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [addRightHolder] = useAddRightHolderMutation();
   const [delegateRights] = useDelegateRightsMutation();
 
-  // The page hides this button when the service cannot be given to anyone, and says why there.
-  const { rights, setRights, isLoading, errorDetails } = useDelegableRights({ resourceId });
-
-  const actionKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
-
-  const handleSubmit = async (recipient: Recipient) => {
-    setSubmitError(null);
+  const addUser = async (
+    recipient: Recipient,
+    actionKeys: string[],
+  ): Promise<SubmitError | null> => {
     setIsSubmitting(true);
     try {
       let toUuid: string;
       try {
         toUuid = await addRightHolder(toAddRightHolderArgs(recipient)).unwrap();
       } catch (error: unknown) {
-        setSubmitError({ error: getActionError(error), recipientKind: recipient.kind });
-        return;
+        return { error: getActionError(error), recipientKind: recipient.kind };
       }
       try {
         await delegateRights({
@@ -100,21 +68,71 @@ const AddServiceUserForm = ({
         }).unwrap();
       } catch (error: unknown) {
         // The right holder exists by now, so nothing here can mean "no such person".
-        setSubmitError({ error: getActionError(error) });
-        return;
+        return { error: getActionError(error) };
       }
-
-      // Closed first: a snackbar raised over an open dialog is not announced, because screen readers
-      // scope the live region to the dialog. A brand-new person has no name until the list reloads,
-      // so the last name that was typed is what is reported, as the other add-user flows do.
-      close();
-      onUserAdded({
-        name: recipient.kind === 'person' ? recipient.lastName : recipient.organization.name,
-        type: recipient.kind,
-      });
+      return null;
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  return (
+    <AddUserDialog triggerLabel={t('new_user_modal.trigger_button')}>
+      {(dialog) => (
+        <AddServiceUserForm
+          {...dialog}
+          resourceId={resourceId}
+          isSubmitting={isSubmitting}
+          addUser={addUser}
+          onUserAdded={onUserAdded}
+        />
+      )}
+    </AddUserDialog>
+  );
+};
+
+interface AddServiceUserFormProps extends AddUserDialogApi {
+  resourceId: string;
+  isSubmitting: boolean;
+  /** Creates the right holder and delegates the actions; resolves to the error, or null on success */
+  addUser: (recipient: Recipient, actionKeys: string[]) => Promise<SubmitError | null>;
+  onUserAdded: (user: AddedServiceUser) => void;
+}
+
+// Mounted only while the dialog is open, so the recipient, picked rights and any error start
+// fresh each time, and a request that fails after the dialog was dismissed shows no error.
+const AddServiceUserForm = ({
+  headingId,
+  close,
+  resourceId,
+  isSubmitting,
+  addUser,
+  onUserAdded,
+}: AddServiceUserFormProps) => {
+  const { t } = useTranslation();
+  const { actingParty, fromParty } = usePartyRepresentation();
+  const [submitError, setSubmitError] = useState<SubmitError | null>(null);
+
+  // The page hides this button when the service cannot be given to anyone, and says why there.
+  const { rights, setRights, isLoading, errorDetails } = useDelegableRights({ resourceId });
+
+  const actionKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
+
+  const handleSubmit = async (recipient: Recipient) => {
+    setSubmitError(null);
+    const error = await addUser(recipient, actionKeys);
+    if (error) {
+      setSubmitError(error);
+      return;
+    }
+    // Closed first: a snackbar raised over an open dialog is not announced, because screen readers
+    // scope the live region to the dialog. A brand-new person has no name until the list reloads,
+    // so the last name that was typed is what is reported, as the other add-user flows do.
+    close();
+    onUserAdded({
+      name: recipient.kind === 'person' ? recipient.lastName : recipient.organization.name,
+      type: recipient.kind,
+    });
   };
 
   return (

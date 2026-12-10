@@ -6,7 +6,10 @@ import { PlusIcon } from '@navikt/aksel-icons';
 export interface AddUserDialogApi {
   /** Give this to the dialog's heading as its id; the dialog is labelled by it */
   headingId: string;
-  /** Closes the dialog, unmounts the body and calls onClose */
+  /**
+   * Closes the dialog and unmounts the body. Only closes the opening it was handed to: once the
+   * dialog has been dismissed and opened again, calling it does nothing.
+   */
   close: () => void;
 }
 
@@ -33,11 +36,15 @@ export const AddUserDialog = ({
   children,
 }: AddUserDialogProps) => {
   const headingId = useId();
-  const [isOpen, setIsOpen] = useState(false);
+  // Each opening gets its own id, so a request that finishes after its dialog was dismissed cannot
+  // close the dialog the user has opened since.
+  const [opening, setOpening] = useState({ id: 0, isOpen: false });
 
-  // Also runs on Esc, a click on the backdrop and the dialog's own close, through onClose below.
-  const close = () => {
-    setIsOpen(false);
+  const open = () => setOpening((current) => ({ id: current.id + 1, isOpen: true }));
+  const closeOpening = (id: number) => {
+    setOpening((current) =>
+      current.isOpen && current.id === id ? { ...current, isOpen: false } : current,
+    );
     onClose?.();
   };
 
@@ -46,18 +53,19 @@ export const AddUserDialog = ({
       <DsButton
         {...triggerProps}
         variant={triggerVariant}
-        onClick={() => setIsOpen(true)}
+        onClick={open}
       >
         <PlusIcon aria-hidden='true' />
         {triggerLabel}
       </DsButton>
       <DsDialog
-        open={isOpen}
+        open={opening.isOpen}
         closedby='any'
         aria-labelledby={headingId}
-        onClose={close}
+        // Esc, a click on the backdrop and the dialog's own close always close the current opening.
+        onClose={() => closeOpening(opening.id)}
       >
-        {isOpen && children({ headingId, close })}
+        {opening.isOpen && children({ headingId, close: () => closeOpening(opening.id) })}
       </DsDialog>
     </>
   );

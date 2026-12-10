@@ -21,6 +21,22 @@ interface AddUserButtonProps {
 
 export const AddUserButton = ({ resourceId, instanceUrn }: AddUserButtonProps) => {
   const { t } = useTranslation();
+  const { actingParty } = usePartyRepresentation();
+  const dispatch = useDispatch();
+  const [delegateInstanceRights, { isLoading: isSubmitting }] = useDelegateInstanceRightsMutation();
+
+  const delegate = async (
+    person: { personIdentifier: string; lastName: string },
+    directRightKeys: string[],
+  ) => {
+    await delegateInstanceRights({
+      party: actingParty?.id || '',
+      resource: resourceId,
+      instance: instanceUrn,
+      input: { to: person, directRightKeys },
+    }).unwrap();
+    dispatch(connectionApi.util.invalidateTags(['Connections']));
+  };
 
   return (
     <AddUserDialog triggerLabel={t('new_user_modal.trigger_button')}>
@@ -29,6 +45,8 @@ export const AddUserButton = ({ resourceId, instanceUrn }: AddUserButtonProps) =
           {...dialog}
           resourceId={resourceId}
           instanceUrn={instanceUrn}
+          isSubmitting={isSubmitting}
+          delegate={delegate}
         />
       )}
     </AddUserDialog>
@@ -38,20 +56,27 @@ export const AddUserButton = ({ resourceId, instanceUrn }: AddUserButtonProps) =
 interface AddInstanceUserFormProps extends AddUserDialogApi {
   resourceId: string;
   instanceUrn: string;
+  isSubmitting: boolean;
+  /** Delegates the rights; rejects if the request fails */
+  delegate: (
+    person: { personIdentifier: string; lastName: string },
+    directRightKeys: string[],
+  ) => Promise<void>;
 }
 
-// Mounted only while the dialog is open, so the picked rights and any error start fresh each time.
+// Mounted only while the dialog is open, so the recipient, picked rights and any error start
+// fresh each time, and a request that fails after the dialog was dismissed shows no error.
 const AddInstanceUserForm = ({
   headingId,
   close,
   resourceId,
   instanceUrn,
+  isSubmitting,
+  delegate,
 }: AddInstanceUserFormProps) => {
   const { t } = useTranslation();
   const { actingParty } = usePartyRepresentation();
-  const dispatch = useDispatch();
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
-  const [delegateInstanceRights, { isLoading: isSubmitting }] = useDelegateInstanceRightsMutation();
 
   const { rights, setRights, isLoading, errorDetails } = useDelegableRights({
     resourceId,
@@ -66,23 +91,14 @@ const AddInstanceUserForm = ({
     }
     setSubmitError(null);
     try {
-      await delegateInstanceRights({
-        party: actingParty?.id || '',
-        resource: resourceId,
-        instance: instanceUrn,
-        input: {
-          to: {
-            personIdentifier: recipient.personIdentifier,
-            lastName: recipient.lastName,
-          },
-          directRightKeys,
-        },
-      }).unwrap();
+      await delegate(
+        { personIdentifier: recipient.personIdentifier, lastName: recipient.lastName },
+        directRightKeys,
+      );
     } catch (error: unknown) {
       setSubmitError({ error: getActionError(error), recipientKind: 'person' });
       return;
     }
-    dispatch(connectionApi.util.invalidateTags(['Connections']));
     close();
   };
 
