@@ -24,7 +24,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
     private readonly IAltinnRegister _register;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(PartySyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(PartySyncService));
 
     /// <summary>
     /// PartySyncService Constructor
@@ -62,11 +62,11 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         IAssignmentService assignmentService = scope.ServiceProvider.GetRequiredService<IAssignmentService>();
 
         using var activity = CoreTelemetry.ActivitySource.StartActivity(nameof(PartySyncService), ActivityKind.Internal);
-        await foreach (var page in await _register.StreamParties(AltinnRegisterClient.DefaultFields, leaseData?.PartyStreamNextPageLink, cancellationToken))
+        await foreach (var page in await _register.StreamParties(AltinnRegisterClient.DefaultFields, leaseData.PartyStreamNextPageLink, cancellationToken))
         {
             try
             {
-                if (page?.Content?.Data?.Count() == 0)
+                if (page.Content?.Data?.Count() == 0)
                 {
                     break;
                 }
@@ -77,9 +77,10 @@ public class PartySyncService : BaseSyncService, IPartySyncService
                     throw new InvalidOperationException("Stream page is not successful");
                 }
 
+                Debug.Assert(page.Content is not null);
                 _logger.LogInformation("Starting proccessing party page ({0}-{1})", page.Content.Stats.PageStart, page.Content.Stats.PageEnd);
 
-                foreach (var item in page?.Content.Data ?? [])
+                foreach (var item in page.Content.Data ?? [])
                 {
                     var entity = item switch
                     {
@@ -91,7 +92,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
                         _ => throw new InvalidDataException($"Unkown Party type {item.Type}"),
                     };
 
-                    Assignment assignment = item switch
+                    Assignment? assignment = item switch
                     {
                         Person person => MapAssignmentForPerson(person),
                         SelfIdentifiedUser selfIdentifiedUser => MapAssignmentForSelfIdentifiedUser(selfIdentifiedUser),
@@ -122,7 +123,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
 
                 var flushed = await Flush();
 
-                if (string.IsNullOrEmpty(page?.Content?.Links?.Next))
+                if (string.IsNullOrEmpty(page.Content?.Links?.Next))
                 {
                     break;
                 }
@@ -236,7 +237,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         return entity;
     }
 
-    private Assignment MapAssignmentForPerson(Person person)
+    private Assignment? MapAssignmentForPerson(Person person)
     {
         if ((person.IsDeleted.HasValue && person.IsDeleted.Value) || (person.DateOfDeath.HasValue && person.DateOfDeath.Value > DateOnly.MinValue))
         {
@@ -252,7 +253,7 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         };
     }
 
-    private Assignment MapAssignmentForSelfIdentifiedUser(SelfIdentifiedUser user)
+    private Assignment? MapAssignmentForSelfIdentifiedUser(SelfIdentifiedUser user)
     {
         if (user.IsDeleted.HasValue && user.IsDeleted.Value)
         {
@@ -291,7 +292,8 @@ public class PartySyncService : BaseSyncService, IPartySyncService
         FieldValue<NonExhaustiveEnum<SelfIdentifiedUserType>> userType = selfIdentifiedUser.SelfIdentifiedUserType;
         var entity = CreateEntity(selfIdentifiedUser, s =>
         {
-            s.RefId = selfIdentifiedUser.User.Value.Username.Value;
+            var user = selfIdentifiedUser.User.Value ?? throw new InvalidDataException("Self-identified user has no user information.");
+            s.RefId = user.Username.Value;
             s.TypeId = EntityTypeConstants.SelfIdentified;
             s.EmailIdentifier = selfIdentifiedUser.Email.Value;
             s.VariantId = userType switch
@@ -335,7 +337,8 @@ public class PartySyncService : BaseSyncService, IPartySyncService
     {
         var entity = CreateEntity(enterpriseUser, e =>
         {
-            e.RefId = enterpriseUser.User.Value.Username.Value;
+            var user = enterpriseUser.User.Value ?? throw new InvalidDataException("Enterprise user has no user information.");
+            e.RefId = user.Username.Value;
             e.TypeId = EntityTypeConstants.EnterpriseUser;
             e.VariantId = EntityVariantConstants.EnterpriseUser;
         });

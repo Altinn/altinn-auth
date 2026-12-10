@@ -20,7 +20,6 @@ module.exports = {
     regn_not_assignable:
       "urn:altinn:accesspackage:regnskapsforer-med-signeringsrettighet",
     eksplisitt: "urn:altinn:accesspackage:eksplisitt",
-    konkbotilg: "urn:altinn:accesspackage:konkursbo-tilgangsstyrer",
   },
   Bot_person: {
     lastname: "INGREDIENS",
@@ -196,6 +195,28 @@ module.exports = {
       org_no: "311943103",
       partyid: 51722810,
       partyuuid: "0e47ed1d-6dfc-49da-8048-26a8fb199031"
+    },
+  },
+  // ORGL main unit with 86 subunits in Access Management: 76 BEDR and 10 ADOS.
+  // Found with testudo (find organizations --unit-type ADOS). Used to check that ADOS
+  // subunits are listed like BEDR subunits in received/count/subunits.
+  Bot_Org_SubUnits_Ados: {
+    name: "UMUSIKALSK LYKKELIG PIGGSVIN",
+    org_no: "313607682",
+    partyid: 51502888,
+    partyuuid: "d7b80fb0-fcc6-4c87-884c-008559fc8b76",
+    dagligleder: {
+      lastname: "BUSSE",
+      pid: "07847299244",
+      partyid: 51417503,
+      userid: 2144932,
+      partyuuid: "9bb6ae39-c3c9-4f5e-99c0-0ca07e99ff60",
+    },
+    adosSubunit: {
+      name: "ARITMETISK SØVNIG PANDA",
+      org_no: "313240142",
+      partyid: 51831938,
+      partyuuid: "5b4c1a31-afdc-4396-998d-efdf13075f6b"
     },
   },
 

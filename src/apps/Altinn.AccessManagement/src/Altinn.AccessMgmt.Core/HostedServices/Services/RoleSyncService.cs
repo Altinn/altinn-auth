@@ -37,7 +37,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
     private readonly ILogger<RoleSyncService> _logger;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(RoleSyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(RoleSyncService));
 
     /// <inheritdoc />
     public async Task SyncRoles(ILease lease, bool isInit = false, CancellationToken cancellationToken = default)
@@ -50,6 +50,10 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
         var addEstateAdministrators = new List<(Guid EstateId, Guid EstateAdministratorPartyId)>();
         var removeEstateAdministrators = new List<(Guid EstateId, Guid EstateAdministratorPartyId)>();
         var options = new AuditValues(SystemEntityConstants.RegisterImportSystem);
+
+        // Estate access derived from the ER role import is audited as its own system entity, so the audit trail
+        // tells it apart from the role import itself.
+        var estateAccessOptions = new AuditValues(SystemEntityConstants.BankruptcyEstateAdministratorSync);
 
         using var scope = _serviceProvider.CreateEFScope(options);
         var appDbContextFactory = scope.ServiceProvider.GetRequiredService<AppDbContextFactory>();
@@ -68,7 +72,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
         {
             try
             {
-                if (page?.Content?.Data?.Count() == 0)
+                if (page.Content?.Data?.Count() == 0)
                 {
                     break;
                 }
@@ -79,6 +83,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
                     throw new InvalidOperationException("Stream page is not successful");
                 }
 
+                Debug.Assert(page.Content is not null);
                 _logger.LogInformation("Starting proccessing party page ({0}-{1})", page.Content.Stats.PageStart, page.Content.Stats.PageEnd);
 
                 var flushed = 0;
@@ -139,7 +144,7 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
 
                 flushed += await Flush();
 
-                if (string.IsNullOrEmpty(page?.Content?.Links?.Next))
+                if (string.IsNullOrEmpty(page.Content?.Links?.Next))
                 {
                     break;
                 }
@@ -167,11 +172,11 @@ public class RoleSyncService : BaseSyncService, IRoleSyncService
             var result = 0;
             result += await SetParents(appDbContextFactory, addParent, cancellationToken);
             result += await IngestAssigments(ingestService, addAssignments, options, cancellationToken);
-            result += await GrantEstateAccessToAdministrators(addEstateAdministrators, options, cancellationToken);
+            result += await GrantEstateAccessToAdministrators(addEstateAdministrators, estateAccessOptions, cancellationToken);
 
             result += await RemoveParents(appDbContextFactory, removeParent, cancellationToken);
             result += await RemoveAssignments(appDbContextFactory, removeAssignments, cancellationToken);
-            result += await RevokeEstateAccessFromAdministrators(removeEstateAdministrators, options, cancellationToken);
+            result += await RevokeEstateAccessFromAdministrators(removeEstateAdministrators, estateAccessOptions, cancellationToken);
 
             seen.Clear();
             addParent.Clear();

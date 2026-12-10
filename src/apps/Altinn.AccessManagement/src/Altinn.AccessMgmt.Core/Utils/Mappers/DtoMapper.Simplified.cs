@@ -1,4 +1,5 @@
-﻿using Altinn.Authorization.Api.Contracts.AccessManagement;
+﻿using System.Diagnostics.CodeAnalysis;
+using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
@@ -13,6 +14,7 @@ public partial class DtoMapper
     /// <param name="entity">The entity to convert</param>
     /// <returns>A simplified party DTO without PersonIdentifier/SSN, or null if entity is null</returns>
     /// <remarks>This method explicitly excludes PersonIdentifier to comply with data privacy requirements</remarks>
+    [return: NotNullIfNotNull(nameof(entity))]
     public static SimplifiedPartyDto? ToSimplifiedParty(CompactEntityDto? entity)
     {
         if (entity is null)
@@ -37,6 +39,7 @@ public partial class DtoMapper
     /// </summary>
     /// <param name="connection">The connection to convert</param>
     /// <returns>A simplified connection DTO, or null if connection is null</returns>
+    [return: NotNullIfNotNull(nameof(connection))]
     public static SimplifiedConnectionDto? ToSimplifiedConnection(ConnectionDto? connection)
     {
         if (connection is null)
@@ -47,7 +50,7 @@ public partial class DtoMapper
         return new SimplifiedConnectionDto
         {
             Party = ToSimplifiedParty(connection.Party),
-            Connections = connection.Connections?.Select(ToSimplifiedConnection).ToList() ?? []
+            Connections = connection.Connections?.Select(child => ToSimplifiedConnection(child)).ToList() ?? []
         };
     }
 
@@ -58,6 +61,6 @@ public partial class DtoMapper
     /// <returns>A collection of simplified connection DTOs</returns>
     public static IEnumerable<SimplifiedConnectionDto> ToSimplifiedConnections(IEnumerable<ConnectionDto>? connections)
     {
-        return connections?.Select(ToSimplifiedConnection) ?? Enumerable.Empty<SimplifiedConnectionDto>();
+        return connections?.Select(connection => ToSimplifiedConnection(connection)) ?? Enumerable.Empty<SimplifiedConnectionDto>();
     }
 }

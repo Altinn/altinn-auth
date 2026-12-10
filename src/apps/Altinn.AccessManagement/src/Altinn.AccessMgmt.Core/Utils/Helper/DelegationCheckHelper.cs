@@ -1,11 +1,11 @@
 ﻿using System.Text;
-using Altinn.AccessManagement.Core.Constants;
-using Altinn.AccessManagement.Core.Enums.ResourceRegistry;
 using Altinn.AccessManagement.Core.Helpers;
 using Altinn.AccessManagement.Core.Models;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.Authorization.ABAC.Constants;
 using Altinn.Authorization.ABAC.Xacml;
+using Altinn.Authorization.Api.Contracts.ResourceRegistry.Enums;
+using Altinn.Authorization.Xacml.Constants;
 
 namespace Altinn.AccessMgmt.Core.Utils.Helper
 {
@@ -80,14 +80,11 @@ namespace Altinn.AccessMgmt.Core.Utils.Helper
             {
                 if (right.Value.Count > 0)
                 {
-                    Core.Models.Right current = new Core.Models.Right();
-                    current.Key = right.Key;
-                    current.AccessorUrns = right.Value;
-                    current.PackageAllowAccess = [];
-                    current.PackageDenyAccess = [];
-                    current.RoleAllowAccess = [];
-                    current.RoleDenyAccess = [];
-                    current.ResourceAllowAccess = [];
+                    Core.Models.Right current = new Core.Models.Right
+                    {
+                        Key = right.Key,
+                        AccessorUrns = right.Value
+                    };
 
                     result.Add(current);
                 }
@@ -262,8 +259,8 @@ namespace Altinn.AccessMgmt.Core.Utils.Helper
         /// <param name="resource">the resourceid to check</param>
         /// <param name="org">the org part of the resourceid if it is an app</param>
         /// <param name="app">the app part of the resourceid if it is an app</param>
-        /// <returns>true if app false if not</returns>
-        public static bool IsAppResource(string resource, out string org, out string app)
+        /// <returns>True for app-prefixed resources; outputs remain null unless all three parts are present.</returns>
+        public static bool IsAppResource(string resource, out string? org, out string? app)
         {
             org = null;
             app = null;
@@ -338,7 +335,11 @@ namespace Altinn.AccessMgmt.Core.Utils.Helper
             List<string> result = [];
             foreach (string urn in accessUrns)
             {
-                if (urn.StartsWith(AltinnXacmlConstants.MatchAttributeIdentifiers.RoleAttribute))
+                if (urn.StartsWith(AltinnXacmlConstants.MatchAttributeIdentifiers.LegacyRoleAttribute))
+                {
+                    result.Add(urn);
+                }
+                else if (urn.StartsWith($"{AltinnXacmlConstants.MatchAttributeIdentifiers.RoleAttribute}:"))
                 {
                     result.Add(urn);
                 }

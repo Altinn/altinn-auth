@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8632</WarningsNotAsErrors>
         <PackageId>Altinn.Common.PEP</PackageId>
         <PackageTags>Altinn;Studio;Authorization;Policy;Enforcement;Point</PackageTags>
         <Description>

@@ -1,9 +1,9 @@
 ﻿<Project>
-
-  <!-- Imported from altinn-authentication with inline package versions. Converge on altinn-auth's
-       central package management in a follow-up. -->
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-  </PropertyGroup>
-
+  <Import Project="../Directory.Packages.props" />
+  <ItemGroup>
+    <PackageVersion Include="Altinn.Register.Contracts" Version="1.8.0" />
+    <PackageVersion Include="Microsoft.Build.Artifacts" Version="6.2.1" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
+    <PackageVersion Include="StyleCop.Analyzers" Version="1.2.0-beta.556" />
+  </ItemGroup>
 </Project>

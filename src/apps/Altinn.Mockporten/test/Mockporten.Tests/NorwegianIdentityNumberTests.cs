@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Mockporten.Tests
 {
+    [UnitTest]
     public class NorwegianIdentityNumberTests
     {
         // Synthetic (Tenor) fnr: month + 80. Constructed and mod11-verified:

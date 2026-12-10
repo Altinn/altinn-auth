@@ -1,4 +1,6 @@
-﻿using System.Data;
+﻿#nullable enable
+
+using System.Data;
 using Npgsql;
 
 namespace Altinn.Authorization.Host.Database.Extensions;

@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Mockporten.Tests
 {
+    [UnitTest]
     public class SharedAccessPasswordValidatorTests
     {
         private static SharedAccessPasswordValidator Build(

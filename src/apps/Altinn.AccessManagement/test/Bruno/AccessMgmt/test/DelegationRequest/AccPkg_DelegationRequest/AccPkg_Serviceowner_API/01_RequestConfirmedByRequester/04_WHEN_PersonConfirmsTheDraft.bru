@@ -1,0 +1,57 @@
+meta {
+  name: 04_WHEN_PersonConfirmsTheDraft
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/request/draft/confirm?party={{party}}&id={{soPkgConfirmed_requestId}}
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  WHEN the person asked to grant access confirms the draft.
+
+  PUT /accessmanagement/api/v1/enduser/request/draft/confirm?party={party}&id={id}
+
+  End-user API, personal token with scope
+  `altinn:accessmanagement/enduser:requests.write`. `party` is the party asked to
+  grant access, here the person. Returns 200 with the request, now Pending. Confirming a
+  request that is already pending fails with 400 AM.VLD-00036.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  bru.setVar("party", data.person.partyuuid);
+
+  await h.loginAsPerson(data.person, h.scopes.enduserRequestsWrite);
+}
+
+tests {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  test("WHEN the person confirms the draft, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the request is pending for the package", function() {
+    const body = res.getBody();
+    expect(body.id).to.equal(bru.getVar("soPkgConfirmed_requestId"));
+    expect(body.status).to.equal("Pending");
+    expect(body.type).to.equal("package");
+    expect(body.package.referenceId).to.equal(data.confirmedRequest.value);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

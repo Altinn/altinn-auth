@@ -4,20 +4,20 @@ namespace Altinn.AccessMgmt.Core.Models
 {
     public class Right
     {
-        public string Key { get; set; }
+        public required string Key { get; set; }
 
-        public IEnumerable<string> AccessorUrns { get; set; }
+        public required IEnumerable<string> AccessorUrns { get; set; }
 
         public bool AccessListDenied { get; set; } = false;
 
-        public List<AccessPackageDto.AccessPackageDtoCheck> PackageAllowAccess { get; set; }
+        public List<AccessPackageDto.AccessPackageDtoCheck> PackageAllowAccess { get; set; } = [];
 
-        public HashSet<RightCheckDto.Permision> PackageDenyAccess { get; set; }
+        public HashSet<RightCheckDto.Permision> PackageDenyAccess { get; set; } = [];
 
-        public List<RoleDtoCheck> RoleAllowAccess { get; set; }
+        public List<RoleDtoCheck> RoleAllowAccess { get; set; } = [];
 
-        public HashSet<RightCheckDto.Permision> RoleDenyAccess { get; set; }
+        public HashSet<RightCheckDto.Permision> RoleDenyAccess { get; set; } = [];
 
-        public List<RightPermission> ResourceAllowAccess { get; set; }
+        public List<RightPermission> ResourceAllowAccess { get; set; } = [];
     }
 }

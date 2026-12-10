@@ -84,10 +84,136 @@ public class PersonAccessManagerHandlerTest
         return (handler, ctx);
     }
 
-    private static AuthorizationHandlerContext MakeContext(ClaimsPrincipal? user = null)
+    private static AuthorizationHandlerContext MakeContext(ClaimsPrincipal? user = null, PersonAccessManagerRequirement? requirement = null)
     {
-        var requirement = new PersonAccessManagerRequirement();
+        requirement ??= new PersonAccessManagerRequirement();
         return new AuthorizationHandlerContext([requirement], user ?? new ClaimsPrincipal(new ClaimsIdentity()), null);
+    }
+
+    private static Entity Person => new() { Id = PersonPartyId, TypeId = EntityTypeConstants.Person.Id };
+
+    private static Entity Organization => new() { Id = OrgPartyId, TypeId = EntityTypeConstants.Organization.Id };
+
+    [Fact]
+    public void DefaultRequirement_RestrictsIncomingConnections()
+    {
+        Assert.Equal(PersonAccessManagerRestriction.IncomingConnections, new PersonAccessManagerRequirement().Restriction);
+    }
+
+    [Fact]
+    public async Task SentRequests_AccessManagerForPerson_Fails()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}", AccessManagerId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasFailed);
+    }
+
+    [Fact]
+    public async Task SentRequests_AccessManagerForPerson_WithToFilter_Fails()
+    {
+        // The sent routes take to as a counterpart filter; it must not change the direction.
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}&to={OrgPartyId}", AccessManagerId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasFailed);
+    }
+
+    [Fact]
+    public async Task SentRequests_UserIsParty_Succeeds()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}", PersonPartyId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task SentRequests_AccessManagerForOrganization_Succeeds()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={OrgPartyId}", AccessManagerId, Organization);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task SentRequests_EntityNotFound_Fails()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}", AccessManagerId, null);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasFailed);
+    }
+
+    [Theory]
+    [InlineData("&direction=from")]
+    [InlineData("&direction=From")]
+    [InlineData("&direction=1")]
+    [InlineData("")]
+    [InlineData("&direction=")]
+    [InlineData("&direction=sideways")]
+    [InlineData("&direction=to&direction=from")]
+    [InlineData("&direction=from&direction=to")]
+    [InlineData("&direction=from&to=" + "3f36376b-a013-442d-a84c-3d98c3ffb2a7")]
+    public async Task SentRequestActivity_AccessManagerForPerson_NotDirectionTo_Fails(string direction)
+    {
+        // Anything but an unambiguous direction=to is denied, including a missing, unknown or
+        // repeated direction, so the model binder can never read from where the handler read to.
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}{direction}", AccessManagerId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasFailed);
+    }
+
+    [Theory]
+    [InlineData("&direction=to")]
+    [InlineData("&direction=TO")]
+    [InlineData("&direction=2")]
+    [InlineData("&direction=to&direction=to")]
+    [InlineData("&direction=to&from=" + "3f36376b-a013-442d-a84c-3d98c3ffb2a7")]
+    public async Task SentRequestActivity_AccessManagerForPerson_DirectionTo_Succeeds(string direction)
+    {
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}{direction}", AccessManagerId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task SentRequestActivity_UserIsParty_DirectionFrom_Succeeds()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={PersonPartyId}&direction=from", PersonPartyId, Person);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasSucceeded);
+    }
+
+    [Fact]
+    public async Task SentRequestActivity_AccessManagerForOrganization_DirectionFrom_Succeeds()
+    {
+        var (handler, httpCtx) = CreateSut($"?party={OrgPartyId}&direction=from", AccessManagerId, Organization);
+        var ctx = MakeContext(httpCtx.User, new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+
+        await handler.HandleAsync(ctx);
+
+        Assert.True(ctx.HasSucceeded);
     }
 
     [Fact]

@@ -1,13 +1,15 @@
-﻿using Altinn.AccessMgmt.Core.Utils;
+﻿using System.Diagnostics;
+using Altinn.AccessManagement.Core.Errors;
+using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Validation;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
 
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace Altinn.AccessMgmt.Core.Services
 {
@@ -16,10 +18,10 @@ namespace Altinn.AccessMgmt.Core.Services
     {
         private const int MaxSaveAttempts = 3;
 
-        private Task<(Entity From, Entity To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
+        private Task<(Entity? From, Entity? To)> GetFromAndToEntities(Guid? fromId, Guid? toId, CancellationToken cancellationToken) =>
            ConnectionWriteValidation.GetFromAndToEntitiesAsync(db, fromId, toId, cancellationToken);
 
-        private static ValidationProblemInstance ValidateWriteOpInput(Entity from, Entity to, ConnectionOptions options) =>
+        private static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options) =>
             ConnectionWriteValidation.ValidateWriteOpInput(from, to, options);
 
         private async Task<List<Entity>> GetBankruptcyEstatesInternal(Guid party, CancellationToken cancellationToken = default)
@@ -118,15 +120,15 @@ namespace Altinn.AccessMgmt.Core.Services
         {
             var options = new ConnectionOptions(configureConnections);
 
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {
                 return problem;
             }
 
-            Assignment adminAssignment = null;
-            await SaveWithRetryOnConflict(
+            Assignment? adminAssignment = null;
+            if (await TrySaveWithRetryOnConflict(
                 async () =>
                 {
                     await LockEstateAdministratorParties(db, [partyUuid], cancellationToken);
@@ -143,11 +145,15 @@ namespace Altinn.AccessMgmt.Core.Services
                         db.Assignments.Add(adminAssignment);
                     }
 
-                    var estateIds = await GetBankruptcyEstateIds(partyUuid, cancellationToken);
+                    var estateIds = await GetActiveBankruptcyEstateIds(partyUuid, cancellationToken);
                     await GrantEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken);
                 },
-                cancellationToken);
+                cancellationToken) is { } conflict)
+            {
+                return conflict;
+            }
 
+            Debug.Assert(adminAssignment is not null);
             return DtoMapper.Convert(adminAssignment);
         }
 
@@ -178,34 +184,37 @@ namespace Altinn.AccessMgmt.Core.Services
         /// committed.
         /// Constraint failures can still happen against writers that do not take the lock, such as a concurrent
         /// insert of the same assignment, and the import can deadlock with another batch. On any of these the
-        /// transaction is rolled back and the changes are staged again against the committed rows.
+        /// transaction is rolled back when it is disposed uncommitted, and the changes are staged again against the
+        /// committed rows.
         /// </summary>
-        private async Task<int> SaveWithRetryOnConflict(Func<Task> stageChanges, CancellationToken cancellationToken)
-        {
-            for (var attempt = 1; ; attempt++)
-            {
-                await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-                try
+        private Task<int> SaveWithRetryOnConflict(Func<Task> stageChanges, CancellationToken cancellationToken) =>
+            db.RetryOnConcurrentWriteConflict(
+                async () =>
                 {
+                    await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
                     await stageChanges();
                     var changed = await db.SaveChangesAsync(cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
                     return changed;
-                }
-                catch (Exception ex) when (attempt < MaxSaveAttempts && IsConcurrentWriteConflict(ex))
-                {
-                    await transaction.RollbackAsync(cancellationToken);
-                    db.ChangeTracker.Clear();
-                }
+                },
+                MaxSaveAttempts);
+
+        /// <summary>
+        /// Same as <see cref="SaveWithRetryOnConflict"/>, for the API. If the conflict remains after the last attempt,
+        /// returns a 409 problem instead of throwing, so the caller can try again.
+        /// </summary>
+        private async Task<ProblemInstance?> TrySaveWithRetryOnConflict(Func<Task> stageChanges, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await SaveWithRetryOnConflict(stageChanges, cancellationToken);
+                return null;
+            }
+            catch (Exception ex) when (ex.IsConcurrentWriteConflict())
+            {
+                return Problems.ConcurrentPersistenceConflict;
             }
         }
-
-        private static bool IsConcurrentWriteConflict(Exception ex) =>
-            ex is DbUpdateConcurrencyException
-            || (ex as PostgresException ?? ex.InnerException as PostgresException) is
-            {
-                SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.DeadlockDetected
-            };
 
         /// <summary>
         /// Locks the entity rows of the estate administrator parties (bostyrer) until the transaction ends. Every
@@ -267,11 +276,30 @@ namespace Altinn.AccessMgmt.Core.Services
                 .ToList();
         }
 
+        /// <summary>
+        /// Gets every estate (konkursbo) the party is estate administrator (bostyrer) for, active or not. Used when
+        /// access is revoked, so older delegations on estates that are no longer active are removed as well.
+        /// </summary>
         private async Task<List<Guid>> GetBankruptcyEstateIds(Guid party, CancellationToken cancellationToken)
         {
             return await db.Assignments
                 .AsNoTracking()
                 .Where(a => a.ToId == party && a.RoleId == RoleConstants.EstateAdministrator)
+                .Select(a => a.FromId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+        }
+
+        /// <summary>
+        /// Gets the active estates (konkursbo) the party is estate administrator (bostyrer) for. An estate is active
+        /// when its entity is not deleted (<c>IsDeleted</c> is false). Used when a bankruptcy estate
+        /// administrator is added, so access is only delegated for estates that are still in use.
+        /// </summary>
+        private async Task<List<Guid>> GetActiveBankruptcyEstateIds(Guid party, CancellationToken cancellationToken)
+        {
+            return await db.Assignments
+                .AsNoTracking()
+                .Where(a => a.ToId == party && a.RoleId == RoleConstants.EstateAdministrator && !a.From.IsDeleted)
                 .Select(a => a.FromId)
                 .Distinct()
                 .ToListAsync(cancellationToken);
@@ -389,17 +417,17 @@ namespace Altinn.AccessMgmt.Core.Services
         ];
 
         /// <inheritdoc />
-        public async Task<ValidationProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default)
+        public async Task<ProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default)
         {
             var options = new ConnectionOptions(configureConnections);
-            (Entity from, Entity to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
+            (Entity? from, Entity? to) = await GetFromAndToEntities(partyUuid, toUuid, cancellationToken);
             var problem = ValidateWriteOpInput(from, to, options);
             if (problem is { })
             {
                 return problem;
             }
 
-            await SaveWithRetryOnConflict(
+            return await TrySaveWithRetryOnConflict(
                 async () =>
                 {
                     await LockEstateAdministratorParties(db, [partyUuid], cancellationToken);
@@ -417,8 +445,6 @@ namespace Altinn.AccessMgmt.Core.Services
                     }
                 },
                 cancellationToken);
-
-            return null;
         }
     }
 
@@ -452,7 +478,8 @@ namespace Altinn.AccessMgmt.Core.Services
         Task<Result<List<BankruptcyEstateAdministratorDto>>> GetBankruptcyEstateAdministrators(Guid partyUuid, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Adds a bankruptcy estate administrator to a given party.
+        /// Adds a bankruptcy estate administrator to a given party, and gives the administrator the estate
+        /// administrator packages on the party's active estates (konkursbo), those that are not deleted.
         /// </summary>
         /// <param name="partyUuid">The unique identifier of the party.</param>
         /// <param name="toUuid">The unique identifier of the administrator to add.</param>
@@ -462,14 +489,15 @@ namespace Altinn.AccessMgmt.Core.Services
         Task<Result<AssignmentDto>> AddBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Revokes a bankruptcy estate administrator from a given party.
+        /// Revokes a bankruptcy estate administrator from a given party, and removes the administrator's access on
+        /// all of the party's estates (konkursbo), including those that are no longer active.
         /// </summary>
         /// <param name="partyUuid">The unique identifier of the party.</param>
         /// <param name="toUuid">The unique identifier of the administrator to revoke.</param>
         /// <param name="configureConnections">An action to configure connection options.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>A result containing the revoked assignment.</returns>
-        Task<ValidationProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default);
+        Task<ProblemInstance?> RevokeBankruptcyEstateAdministrator(Guid partyUuid, Guid toUuid, Action<ConnectionOptions> configureConnections, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// For each (estate, estate administrator party) relation, gives every bankruptcy estate administrator of
