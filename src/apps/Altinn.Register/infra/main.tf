@@ -128,11 +128,6 @@ module "key_vault" {
   subnet_id           = data.azurerm_subnet.default.id
   key_vault_roles = concat([
     {
-      operation_id         = "grant_pgsqlrv_administrator"
-      principal_id         = data.azurerm_user_assigned_identity.admin.principal_id
-      role_definition_name = "Key Vault Administrator"
-    },
-    {
       operation_id         = "grant_deploy_app_administrator"
       principal_id         = var.deploy_app_principal_id
       role_definition_name = "Key Vault Administrator"
@@ -416,13 +411,7 @@ module "postgres_server" {
   storage_tier = var.db_storage_tier
   compute_sku  = var.db_compute_sku
 
-  entraid_admins = [
-    {
-      principal_id   = data.azurerm_user_assigned_identity.admin.principal_id
-      principal_name = data.azurerm_user_assigned_identity.admin.name
-      principal_type = "ServicePrincipal"
-    }
-  ]
+  entraid_admins = []
 
   providers = {
     azurerm.hub = azurerm.hub
