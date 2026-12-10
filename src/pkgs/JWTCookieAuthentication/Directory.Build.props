@@ -1,7 +1,3 @@
 ﻿<Project>
   <Import Project="../Directory.Build.props" />
-  <PropertyGroup>
-    <!-- Existing nullable warnings remain visible until the imported code is aligned. -->
-    <WarningsNotAsErrors>$(WarningsNotAsErrors);CS8600;CS8603;CS8618;CS8625</WarningsNotAsErrors>
-  </PropertyGroup>
 </Project>

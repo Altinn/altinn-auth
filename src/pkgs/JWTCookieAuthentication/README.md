@@ -26,6 +26,5 @@ this library stay in its own `Directory.Packages.props`; the package version com
 from `Version.props`. The shared artifact handling collects packages under the
 repository's `artifacts` directory.
 
-The existing nullable warnings `CS8600`, `CS8603`, `CS8618` and `CS8625` remain
-visible without becoming build errors. Remove each exception when the affected
-code has been aligned. There is currently no test project in this vertical.
+Nullable warnings are enforced with the shared build settings. There is currently
+no test project in this vertical.
