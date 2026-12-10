@@ -11,7 +11,7 @@ Drafted with AI assistance (Claude) on 2026-10-27 from the working groups' pages
 
 - One board for both teams, five Status columns: Backlog, Ready, In progress, In review, Done. Every step of the work is an issue with one person who closes it; it is yours when the issue it waits for closes, and you close it when your part is done. Closing is what moves cards; the handoff between roles is a move or a mention by hand for now.
 - Work is features under epics. Refinement, in the sprint before build, gives a feature enough to start: goal, main acceptance criteria, named people, a first task. The developer splits the rest during the sprint. A task is done when merged. A feature is done when its test task is approved and the change is in production.
-- Two-week sprints from 2026-11-09. Each role owns one kind of decision and has the last word on it. Area owners with deputies own their area end to end.
+- Two-week sprints from 2026-11-09; sprint 3 runs four weeks over Christmas. Each role owns one kind of decision and has the last word on it. Area owners with deputies own their area end to end.
 - There is no design task. Where a change needs design, decided in refinement, the designer and the developer are assigned to the frontend task together and work on it side by side. Design review is one review by the designer on the task; the developer who opens the pull request decides whether it is taken on that pull request or later, once the related pull requests are merged. Two amendments to ADR-0004: the horizon field is not on the board, and the `layer/*` label group becomes `skill/*`.
 - Tried unchanged for three sprints and reviewed at the retro on 2026-12-18. The release process is decided later.
 
@@ -84,7 +84,7 @@ ADR-0004 is not edited while this ADR is Proposed. When this ADR is accepted, th
 - The meetings in the handbook replace each team's grooming, team meeting and Friday meeting from 2026-11-09.
 - The `ukesrapport` skill ([#4615](https://github.com/Altinn/altinn-auth/pull/4615)) should distinguish closed tasks, merged work, from closed features, delivered work.
 - A decision log is started at `docs/decisions.md`.
-- Tried unchanged for three sprints and reviewed at the retro that closes sprint 3, on 2026-12-18, and again in January when the teams become one. A change to a decision here is a new ADR that supersedes this one; a change to how the process is run is a change to the handbook.
+- Tried unchanged for three sprints and reviewed at the retro on 2026-12-18, and again in January when the teams become one. Sprint 3 runs four weeks over Christmas, from 2026-12-07 to 2027-01-03, so that retro falls inside sprint 3 and does not close it. A change to a decision here is a new ADR that supersedes this one; a change to how the process is run is a change to the handbook.
 - Decided later: the release process, by the release group, and the handoff Action, specified in #4088 once the labels and forms exist.
 
 ## References

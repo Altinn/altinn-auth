@@ -12,7 +12,7 @@
 
 ## 1. The sprint
 
-Two weeks. Planning opens the sprint; the result meeting and the retro close it.
+Two weeks. Planning opens the sprint; the result meeting and the retro close it. Sprint 3 is the exception: four weeks over Christmas, from 2026-12-07 to 2027-01-03.
 
 |        | Monday | Tuesday | Wednesday | Thursday | Friday |
 | ------ | --- | --- | --- | --- | --- |
