@@ -1,7 +1,6 @@
 ## Deploy statuses
 
-- [![CI](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml) (the BFF and the image)
-- [![Deploy container apps to test](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-apps-test.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-apps-test.yml) (AT22, AT23 and YT01)
+- [![CI](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml) (the BFF, the image and the deploy to AT22, AT23 and YT01)
 - [![Deploy container app release](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-app-release.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-app-release.yml) (TT02 and PROD)
 - [![AMUI: Frontend](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml)
 
@@ -291,7 +290,7 @@ To create a distributable bundle, run `yarn build`. Environment variables set at
 
 ## Deploy to the test environments
 
-When a pull request or a push to `main` changes this folder, [CI](../../../.github/workflows/ci.yml) builds and tests the BFF and builds the image `ghcr.io/altinn/altinn-auth/amui:<commit>`. When CI passes after a push to `main`, [Deploy container apps to test](../../../.github/workflows/deploy-container-apps-test.yml) deploys that image to the Container Apps in AT22, AT23 and YT01. The Playwright tests are not run from this repository yet.
+When a pull request or a push to `main` changes this folder, [CI](../../../.github/workflows/ci.yml) builds and tests the BFF and builds the image `ghcr.io/altinn/altinn-auth/amui:<commit>`. After a push to `main`, CI also deploys that image to the Container Apps in AT22, AT23 and YT01, when every vertical it built has passed its tests. The Playwright tests are not run from this repository yet.
 
 The deploy reads `containerApp` in `conf.json` and the `AMUI_` variables of the GitHub environments `apps/<env>`, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps).
 

@@ -4,7 +4,7 @@
 
 - `deploy-apps` promotes already-built SHA-tagged manifest artifacts to the requested environment tags.
 - CI uses it for `at22`, `at23` and `yt01`; published app releases promote to `tt02`, then `prod` in a separate job.
-- Apps with `containerApp` in `conf.json` run on Azure Container Apps and have their own deploy workflows, see [Container apps](#container-apps).
+- Apps with `containerApp` in `conf.json` run on Azure Container Apps and have their own deploy jobs and workflows, see [Container apps](#container-apps).
 - Before deployment, release versions tag the app images selected by Docker Bake and the manifest artifact.
 - The production job uses the GitHub environment `PROD`, which has required reviewers configured.
 - Pending GitHub deployments are recorded before environment tags are promoted; Flux reconciliation and live rollout verification happen separately.
@@ -121,13 +121,12 @@ records with the task `deploy` to `<shortSlug>/<environment>`, and the
 | `appConfiguration` | Optional, default `false`. With `true`, the deploy also sets the app's Azure App Configuration settings, see the variables below. With `false`, it changes only the image |
 | `testEnvironments` | Optional, default `["at22", "at23", "yt01"]`. Where a build on `main` is deployed |
 
-Container apps have their own workflows, next to the Flux ones:
+Container apps have their own jobs and workflows, next to the Flux ones:
 
-- `deploy-container-apps-test.yml` runs after each CI run for a push to `main`
-  that passed. It deploys each container app whose image CI built for that commit
-  to the app's test environments. CI builds an app's image only when the app, its
-  dependencies or shared files change. GitHub runs this kind of workflow
-  (`workflow_run`) only from `main`, so a change to it takes effect when it is merged.
+- CI (`ci.yml`) deploys a container app to its test environments after a push to
+  `main` that built it, at the same point as the Flux apps: when every vertical
+  built for the push has passed its tests. CI builds an app's image only when
+  the app, its dependencies or shared files change.
 - `deploy-container-app-release.yml` runs for published releases and deploys a
   container app's release with `release-container-app.yml`. That workflow builds
   the app's image from the tagged commit as CI does, tags it `v<version>` and

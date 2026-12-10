@@ -28,7 +28,7 @@ Running the BFF and the frontend locally needs a hosts entry and some setup, see
 ## Critical workflow rules
 
 - Run every `yarn` command from `frontend/`. It is its own yarn project; the repository root has no `package.json`.
-- This vertical runs on Azure Container Apps, not Flux: `containerApp` in `conf.json` names its image and container, and it has no `manifests/`. The container app workflows deploy it, not the Flux ones, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps). No workflow runs the Playwright tests yet.
+- This vertical runs on Azure Container Apps, not Flux: `containerApp` in `conf.json` names its image and container, and it has no `manifests/`. The container app jobs and workflows deploy it, not the Flux ones, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps). No workflow runs the Playwright tests yet.
 
 ## Where things live
 

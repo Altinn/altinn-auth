@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints the Azure Container Apps settings of an app vertical as one line of JSON, or nothing
-# when its conf.json has no containerApp section. deploy-container-apps-test.yml and
-# deploy-container-app-release.yml use it, see .github/actions/deploy-apps/README.md.
+# when its conf.json has no containerApp section. ci.yml and deploy-container-app-release.yml
+# use it, see .github/actions/deploy-apps/README.md.
 #
 # Usage: container-app-config.sh <vertical-dir> <short-slug>
 set -euo pipefail

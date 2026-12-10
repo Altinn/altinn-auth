@@ -1,10 +1,9 @@
 name: Deploy container app
 
 # Points an app's Azure Container App in one environment at an image and waits until the new
-# revision is healthy. deploy-container-apps-test.yml calls this workflow for container apps that
-# CI has built on main, and release-container-app.yml calls it for a release. The variables it
-# reads and the deployment record it writes are described in .github/actions/deploy-apps/README.md,
-# under Container apps.
+# revision is healthy. ci.yml calls this workflow for the container apps it has built on main,
+# and release-container-app.yml calls it for a release. The variables it reads and the deployment
+# record it writes are described in .github/actions/deploy-apps/README.md, under Container apps.
 on:
   workflow_call:
     inputs:
