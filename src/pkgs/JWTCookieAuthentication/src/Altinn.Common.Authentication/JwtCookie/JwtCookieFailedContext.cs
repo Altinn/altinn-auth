@@ -26,6 +26,6 @@ namespace AltinnCore.Authentication.JwtCookie
         /// <summary>
         /// The exception that caused the failed context
         /// </summary>
-        public Exception Exception { get; set; }
+        public Exception? Exception { get; set; }
     }
 }

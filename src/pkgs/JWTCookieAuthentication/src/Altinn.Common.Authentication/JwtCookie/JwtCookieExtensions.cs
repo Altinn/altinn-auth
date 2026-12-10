@@ -46,7 +46,7 @@ namespace AltinnCore.Authentication.JwtCookie
         /// <param name="displayName">The display name</param>
         /// <param name="configureOptions">The configure options</param>
         /// <returns></returns>
-        public static AuthenticationBuilder AddJwtCookie(this AuthenticationBuilder builder, string authenticationScheme, string displayName, Action<JwtCookieOptions> configureOptions)
+        public static AuthenticationBuilder AddJwtCookie(this AuthenticationBuilder builder, string authenticationScheme, string? displayName, Action<JwtCookieOptions> configureOptions)
         {
             builder.Services.AddOptions<JwtCookieOptions>();
             builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<JwtCookieOptions>, JwtCookiePostConfigureOptions>());

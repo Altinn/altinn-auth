@@ -14,11 +14,11 @@ namespace Altinn.Common.Authentication.Models
         /// <summary>
         /// Gets or sets the wellknown configuration endpoint.
         /// </summary>
-        public string WellKnownConfigEndpoint { get; set; }
+        public string? WellKnownConfigEndpoint { get; set; }
 
         /// <summary>
         /// Gets or sets the valid issuer.
         /// </summary>
-        public string Issuer { get; set; }
+        public string? Issuer { get; set; }
     }
 }
