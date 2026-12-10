@@ -1,0 +1,42 @@
+{
+  "id": "123e4567-e89b-12d3-a456-426614174000",
+  "integrationTitle": "SmartCloud",
+  "partyId": "51329012",
+  "created": "2023-10-10T12:00:00Z",
+  "system": {
+    "systemId": "310144827_smartcloud",
+    "systemVendorOrgNumber": "310144827",
+    "systemVendorOrgName": "N/A",
+    "name": "N/A"
+  },
+  "userType": "standard",
+  "resources": [
+    {
+      "identifier": "ske-innrapportering-boligsameie",
+      "title": "Innrapportering Boligsameie",
+      "description": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene.",
+      "rightDescription": "Delegering av denne tjenesten gir andre mulighet til å rapportere opplysninger om boligsameie på vegne av deg.",
+      "homepage": null,
+      "status": "Completed",
+      "contactPoints": [
+        {
+          "category": "Innrapportering",
+          "email": "",
+          "telephone": "",
+          "contactPage": "www.skatteetaten.no"
+        }
+      ],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "Skatteetaten",
+      "resourceOwnerOrgNumber": "974761076",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/skd/skd.svg",
+      "resourceOwnerOrgcode": "skd",
+      "resourceReferences": null,
+      "priorityCounter": null,
+      "resourceType": "GenericAccessResource",
+      "keywords": []
+    }
+  ],
+  "accesspackages": []
+}

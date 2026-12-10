@@ -1,0 +1,53 @@
+{
+    "resource": {
+        "identifier": "jks-test-resource",
+        "title": "JK's Test Ressurs",
+        "description": "Veldig fin test ressurs",
+        "resourceOwnerName": "JK's Test departement",
+        "resourceOwnerOrgcode": "ttd",
+        "resourceOwnerOrgNumber": "991825827",
+        "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg",
+        "resourceType": "GenericAccessResource",
+        "delegable": true,
+        "visible": true,
+        "keywords": []
+    },
+    "rights": [
+        {
+            "key": "urn:altinn:resource:jks-test-resource:urn:oasis:names:tc:xacml:1.0:action:action-id:read",
+            "subResource": "",
+            "action": "read",
+            "permissions": [
+                {
+                    "from": {
+                        "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+                        "partyId": 51329012,
+                        "name": "DISKRET NÆR TIGER AS",
+                        "type": "Organization",
+                        "unitType": "AS",
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "to": {
+                        "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+                        "partyId": 50789533,
+                        "name": "SITRONGUL MEDALJONG",
+                        "type": "Person",
+                        "unitType": null,
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "via": null,
+                    "role": null,
+                    "viaRole": null
+                }
+            ]
+        }
+    ]
+}

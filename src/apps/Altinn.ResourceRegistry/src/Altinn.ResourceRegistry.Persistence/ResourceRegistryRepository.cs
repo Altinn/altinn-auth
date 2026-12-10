@@ -5,8 +5,10 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Altinn.Authorization.ProblemDetails;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.ResourceRegistry.Core;
 using Altinn.ResourceRegistry.Core.Errors;
+using Altinn.ResourceRegistry.Core.Exceptions;
 using Altinn.ResourceRegistry.Core.Models;
 using Altinn.ResourceRegistry.Persistence.Extensions;
 using Microsoft.Extensions.Logging;
@@ -42,18 +44,26 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
     };
 
     private readonly NpgsqlDataSource _conn;
+    private readonly AccessListsRepository _accessLists;
+    private readonly IPolicyRepository _policies;
     private readonly ILogger _logger;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ResourceRegistryRepository"/> class
     /// </summary>
     /// <param name="conn">The database connection</param>
+    /// <param name="accessLists">The access lists repository</param>
+    /// <param name="policies">The policy repository</param>
     /// <param name="logger">Logger</param>
     public ResourceRegistryRepository(
         NpgsqlDataSource conn,
+        AccessListsRepository accessLists,
+        IPolicyRepository policies,
         ILogger<ResourceRegistryRepository> logger)
     {
         _conn = conn;
+        _accessLists = accessLists;
+        _policies = policies;
         _logger = logger;
     }
 
@@ -127,13 +137,69 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
 
         try
         {
-            await using (var cmd1 = new NpgsqlCommand(
+            // Wait for a deletion or creation of the same identifier that is still running, so the
+            // statements below see its result: an identifier that is being deleted is revived, and
+            // one that is being created is a conflict.
+            await using (var lockIdentifier = new NpgsqlCommand(
                 @"
-                INSERT INTO resourceregistry.resource_identifier(identifier, created)
-                VALUES (@identifier, now());",
+                SELECT 1
+                FROM resourceregistry.resource_identifier
+                WHERE identifier = @identifier
+                FOR UPDATE;",
                 conn,
                 tx))
             {
+                lockIdentifier.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
+                await lockIdentifier.ExecuteScalarAsync(cancellationToken);
+            }
+
+            // A deleted resource keeps its resource_identifier row (see DeleteResource), so reuse it
+            // when the identifier is created again. The policy was removed with the resource, so the
+            // revived row starts without one, like a new resource.
+            //
+            // The subjects statement removes subjects still left from the old policy: a policy upload
+            // that was in flight during the deletion can write them after the deletion. PostgreSQL
+            // runs a data-modifying WITH statement to completion even when nothing reads from it.
+            long revived;
+            await using (var revive = new NpgsqlCommand(
+                @"
+                WITH revived AS (
+                    UPDATE resourceregistry.resource_identifier
+                    SET deleted = false,
+                        created = now(),
+                        policy_uploaded = false,
+                        global_change_id = resourceregistry.tx_nextval('resourceregistry.resource_change_id_seq'),
+                        last_changed = now()
+                    WHERE identifier = @identifier
+                      AND deleted
+                    RETURNING identifier
+                ), subjects AS (
+                    UPDATE resourceregistry.resourcesubjects
+                    SET deleted = true,
+                        updated_at = now()
+                    WHERE resource_urn = @resource_urn
+                      AND deleted = false
+                      AND EXISTS (SELECT 1 FROM revived)
+                )
+                SELECT count(*) FROM revived;",
+                conn,
+                tx))
+            {
+                revive.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
+                revive.Parameters.AddWithValue("resource_urn", NpgsqlDbType.Text, ResourceUrn(resource.Identifier));
+                revived = (long)(await revive.ExecuteScalarAsync(cancellationToken))!;
+            }
+
+            // Otherwise insert a new row. For a live resource this raises the unique violation that
+            // the caller reports as a conflict.
+            if (revived == 0)
+            {
+                await using var cmd1 = new NpgsqlCommand(
+                    @"
+                    INSERT INTO resourceregistry.resource_identifier(identifier, created)
+                    VALUES (@identifier, now());",
+                    conn,
+                    tx);
                 cmd1.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
                 await cmd1.ExecuteNonQueryAsync(cancellationToken);
             }
@@ -172,8 +238,20 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
                 }
             }
 
-            // The new resource_identifier row gets its global_change_id and last_changed from the
-            // column defaults (tx_nextval and now()).
+            // A new resource_identifier row gets its global_change_id and last_changed from the
+            // column defaults (tx_nextval and now()); a revived row got them in the update above.
+
+            // A policy upload that was in flight during the deletion can also write the policy blob
+            // after the deletion removed it. Remove it, so the new resource never serves the old
+            // resource's policy. The revive update holds the lock on the identifier row until the
+            // commit, so this runs for exactly one create, never for a resource another create has
+            // made live. It runs last because it cannot be rolled back; if it fails, the resource
+            // stays deleted.
+            if (revived > 0)
+            {
+                await DeletePolicy(resource.Identifier, cancellationToken);
+            }
+
             await tx.CommitAsync(cancellationToken);
             return serviceResource;
         }
@@ -194,6 +272,22 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
         // Deleting a resource removes all its version rows; the latest version is returned. The
         // resource_identifier row is kept and marked deleted, so the change feed can exclude the
         // resource (and expose the deletion later if needed).
+        //
+        // What belongs to the resource goes with it, in this one transaction: its access list
+        // connections, its policy and the subjects from that policy. A resource created later with
+        // the same identifier then starts without them. If any step fails, the deletion is rolled
+        // back and can be retried.
+        //
+        // The identifier row is locked first and stays locked until the commit. Creating the
+        // identifier again, updating the resource and flagging a policy upload all wait for that
+        // lock, so none of them sees a half-deleted resource.
+        const string LOCK = /*strpsql*/@"
+            SELECT 1
+            FROM resourceregistry.resource_identifier
+            WHERE identifier = @identifier
+              AND NOT deleted
+            FOR UPDATE";
+
         const string QUERY = /*strpsql*/@"
             WITH del AS (
                 DELETE FROM resourceregistry.resources
@@ -214,15 +308,59 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
             LIMIT 1
             ";
 
+        // Stamped with clock_timestamp() rather than now(). now() is when the transaction started,
+        // which would put the tombstones behind subject changes that other transactions commit while
+        // this one runs. A reader paging the updated subjects past those changes would then never
+        // see the tombstones.
+        const string DELETE_SUBJECTS = /*strpsql*/@"
+            UPDATE resourceregistry.resourcesubjects
+            SET deleted = true,
+                updated_at = clock_timestamp()
+            WHERE resource_urn = @resource_urn
+              AND deleted = false";
+
         try
         {
-            await using var pgcom = _conn.CreateCommand(QUERY);
-            pgcom.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, id);
+            await using var conn = await _conn.OpenConnectionAsync(cancellationToken);
+            await using var tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
-            var serviceResource = await pgcom.ExecuteEnumerableAsync(cancellationToken)
-                .Select(GetServiceResource)
-                .SingleOrDefaultAsync(cancellationToken);
+            await using (var lockCmd = new NpgsqlCommand(LOCK, conn, tx))
+            {
+                lockCmd.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, id);
+                if (await lockCmd.ExecuteScalarAsync(cancellationToken) is null)
+                {
+                    return null;
+                }
+            }
 
+            ServiceResource? serviceResource;
+            await using (var pgcom = new NpgsqlCommand(QUERY, conn, tx))
+            {
+                pgcom.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, id);
+
+                serviceResource = await pgcom.ExecuteEnumerableAsync(cancellationToken)
+                    .Select(GetServiceResource)
+                    .SingleOrDefaultAsync(cancellationToken);
+            }
+
+            if (serviceResource is null)
+            {
+                return null;
+            }
+
+            await _accessLists.RemoveResourceConnections(conn, tx, id, cancellationToken);
+
+            // The policy is a blob, so deleting it cannot be rolled back. It goes after the database
+            // work that is most likely to fail, and only the subject update and the commit follow it.
+            await DeletePolicy(id, cancellationToken);
+
+            await using (var subjectsCmd = new NpgsqlCommand(DELETE_SUBJECTS, conn, tx))
+            {
+                subjectsCmd.Parameters.AddWithValue("resource_urn", NpgsqlDbType.Text, ResourceUrn(id));
+                await subjectsCmd.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await tx.CommitAsync(cancellationToken);
             return serviceResource;
         }
         catch (Exception e)
@@ -231,6 +369,17 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
             throw;
         }
     }
+
+    private async Task DeletePolicy(string id, CancellationToken cancellationToken)
+    {
+        if (!await _policies.TryDeletePolicyAsync(id, cancellationToken))
+        {
+            throw new AccessManagementUpdateException($"Deleting policy for resource {id} failed");
+        }
+    }
+
+    private static string ResourceUrn(string id)
+        => $"{AltinnXacmlConstants.MatchAttributeIdentifiers.ResourceRegistryAttribute}:{id}";
 
     /// <inheritdoc/>
     public async Task<ServiceResource?> GetResource(string id, int? versionId, CancellationToken cancellationToken = default)
@@ -313,8 +462,18 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
     }
 
     /// <inheritdoc/>
-    public async Task<ServiceResource> UpdateResource(ServiceResource resource, CancellationToken cancellationToken = default)
+    public async Task<ServiceResource?> UpdateResource(ServiceResource resource, CancellationToken cancellationToken = default)
     {
+        // Lock the identifier row first, as DeleteResource does. An update that read the resource
+        // before a deletion then waits for it, finds the identifier deleted, and writes nothing,
+        // instead of adding a version row to a deleted resource and moving its deletion time.
+        const string LOCK = /*strpsql*/@"
+            SELECT 1
+            FROM resourceregistry.resource_identifier
+            WHERE identifier = @identifier
+              AND NOT deleted
+            FOR UPDATE";
+
         const string QUERY = /*strpsql*/@"
             WITH ins AS (
                 INSERT INTO resourceregistry.resources(
@@ -348,14 +507,30 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
         var json = JsonSerializer.SerializeToDocument(resource, JsonSerializerOptions);
         try
         {
-            await using var pgcom = _conn.CreateCommand(QUERY);
-            pgcom.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
-            pgcom.Parameters.AddWithValue("serviceresourcejson", NpgsqlDbType.Jsonb, json);
+            await using var conn = await _conn.OpenConnectionAsync(cancellationToken);
+            await using var tx = await conn.BeginTransactionAsync(cancellationToken);
 
-            var serviceResource = await pgcom.ExecuteEnumerableAsync(cancellationToken)
-                 .Select(GetServiceResource)
-                .FirstOrDefaultAsync(cancellationToken);
+            await using (var lockCmd = new NpgsqlCommand(LOCK, conn, tx))
+            {
+                lockCmd.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
+                if (await lockCmd.ExecuteScalarAsync(cancellationToken) is null)
+                {
+                    return null;
+                }
+            }
 
+            ServiceResource? serviceResource;
+            await using (var pgcom = new NpgsqlCommand(QUERY, conn, tx))
+            {
+                pgcom.Parameters.AddWithValue("identifier", NpgsqlDbType.Text, resource.Identifier);
+                pgcom.Parameters.AddWithValue("serviceresourcejson", NpgsqlDbType.Jsonb, json);
+
+                serviceResource = await pgcom.ExecuteEnumerableAsync(cancellationToken)
+                    .Select(GetServiceResource)
+                    .FirstOrDefaultAsync(cancellationToken);
+            }
+
+            await tx.CommitAsync(cancellationToken);
             return serviceResource ?? throw new SqlNullValueException("No result from database");
         }
         catch (Exception e)
@@ -634,7 +809,9 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
 
         // Step 4: Mark the resource as having a policy and bump its global change id, in the same
         // transaction as the subject changes so the feed can never miss a committed policy update.
-        // No-op for identifiers not in the registry (e.g. apps not imported as resources).
+        // No-op for identifiers not in the registry (e.g. apps not imported as resources), and for
+        // deleted resources: an upload that finishes after the deletion must not move last_changed,
+        // which GetResourceDeletedAt reads as the deletion time, or flag a policy that was removed.
         if (logPolicyChange)
         {
             const string flagPolicyUploadedSQL = /*strpsql*/
@@ -644,6 +821,7 @@ internal class ResourceRegistryRepository : IResourceRegistryRepository
                     global_change_id = resourceregistry.tx_nextval('resourceregistry.resource_change_id_seq'),
                     last_changed = now()
                 WHERE identifier = @identifier
+                  AND NOT deleted
                 """;
 
             await using (var flagCmd = new NpgsqlCommand(flagPolicyUploadedSQL, conn, tx))

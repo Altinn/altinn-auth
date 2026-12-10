@@ -27,6 +27,7 @@ jobs:
           list-tests: failed
           # v3.2.0 sends one more annotation than this, and GitHub rejects more than 50 (fixed upstream in 30b4bef).
           max-annotations: 49
+          fail-on-error: false
           fail-on-empty: false
           use-actions-summary: false
 

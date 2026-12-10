@@ -1,0 +1,669 @@
+{
+  ".mock/handlers/role.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  ".mock/handlers/user.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  ".storybook/preview.tsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "config.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    }
+  },
+  "playwright/e2eTests/altinn3/systemuser/selectSystemVendor.spec.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "playwright/pages/systemuser/ClientDelegation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "playwright/pages/tilgangsstyring/KlientAdministrasjonPage.ts": {
+    "@typescript-eslint/await-thenable": {
+      "count": 2
+    }
+  },
+  "playwright/tenor/client/RegisterApiRequests.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 5
+    }
+  },
+  "playwright/tenor/client/RegisterApiRequests.ts": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "playwright/tenor/commands/beOmTilgang.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 2
+    }
+  },
+  "playwright/tenor/commands/pakkeholdere.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unsafe-return": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 5
+    }
+  },
+  "playwright/tenor/commands/registerOptIn.test.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-call": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    },
+    "@typescript-eslint/require-await": {
+      "count": 4
+    }
+  },
+  "playwright/util/cleanup-delegationutils.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-redundant-type-constituents": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "playwright/util/cleanupDelegation-helper.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    }
+  },
+  "playwright/util/testDelegationdatautil.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/InstanceDetailPage/RequestInstanceAdminPackage/RequestModalBody.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/agentDetails/AgentDetails.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/agentDetails/AgentDetailsDeleteModal.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/altinn2Account/AddAltinn2AccountPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/altinn2Account/Altinn2AccountForm.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/clientAdministration/ClientAdministrationAgentsTab.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/clientAdministration/ClientAdministrationPageContent.tsx": {
+    "jsx-a11y/anchor-has-content": {
+      "count": 1
+    },
+    "jsx-a11y/anchor-is-valid": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/clientAdministration/SelectRoleFilter.tsx": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 1
+    },
+    "@typescript-eslint/restrict-template-expressions": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/clientDetails/ClientDetails.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/AccessPackageList/AccessPackageList.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 4
+    }
+  },
+  "src/features/amUI/common/AccessPackageList/useAccessPackageActions.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/require-await": {
+      "count": 2
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/Breadcrumbs/Breadcrumbs.tsx": {
+    "jsx-a11y/anchor-has-content": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/ClientAdminSearchField/ClientAdminSearchField.tsx": {
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/CollapsibleContainer/CollapsibleContainer.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DebouncedSearchField/DebouncedSearchField.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/AccessPackages/AccessPackageInfo.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 4
+    }
+  },
+  "src/features/amUI/common/DelegationModal/DelegationModalContext.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/Instance/InstanceInfo.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/features/amUI/common/DelegationModal/Instance/useInstanceDelegationRightsData.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/ResourceAlert.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/ResourceInfo.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/ResourceSearch.tsx": {
+    "react-hooks/immutability": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    },
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/createSearchResultControlsRenderer.tsx": {
+    "react/display-name": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/hooks/useSingleRightRequests.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DelegationModal/SingleRights/hooks/useSingleRightsDelegationRightsData.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/common/DeleteClientProviderModal/DeleteClientProviderModal.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/DeleteUserModal/DeleteUserModal.stories.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 4
+    }
+  },
+  "src/features/amUI/common/DeleteUserModal/DeleteUserModalContent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/PageLayoutWrapper/useHeader.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/common/PartyRepresentationContext/PartyRepresentationContext.test.tsx": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 18
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 18
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/ResourceList/ResourceList.test.tsx": {
+    "jsx-a11y/anchor-has-content": {
+      "count": 1
+    },
+    "react/display-name": {
+      "count": 1
+    },
+    "react/prop-types": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/RestoreFocus/useRestoreFocusOnDataChange.ts": {
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/RevokeConfirmation/useRevokeConfirmation.test.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/UserList/UserItem.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/UserList/useFilteredUsers.test.ts": {
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/UserList/useFilteredUsers.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/common/UserListItems/UserListItems.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/common/UserSearch/permissionMapper.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/landingPage/LandingPage.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/maskinporten/ConsumerPageContent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/maskinporten/MaskinportenDeleteDialog.tsx": {
+    "react/display-name": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/maskinporten/ScopeInfo.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/maskinporten/ScopeSearchControls.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/features/amUI/maskinporten/SupplierPageContent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/maskinporten/SuppliersTab.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/packagePoaDetailsPage/UsersTab.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/poaOverview/AccessPackagePermissions.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "react/prop-types": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/poaOverview/GuardianshipPermissions.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "react/prop-types": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/poaOverview/InstancePermissions.tsx": {
+    "react/display-name": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/poaOverview/SingleRightsPermissions.tsx": {
+    "react/display-name": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/reportees/ReporteesList.tsx": {
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/DraftRequestPage/DraftRequestPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "jsx-a11y/no-autofocus": {
+      "count": 1
+    },
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/DraftRequestPage/MultipleDraftRequestsView.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/requestPage/DraftRequestPage/useMultipleDraftRequests.ts": {
+    "@typescript-eslint/unbound-method": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/HandledRequestModal/useHandledRequests.ts": {
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/requestPage/RequestList.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/RequestReviewModal/RequestPackageDetail.tsx": {
+    "jsx-a11y/no-autofocus": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/RequestReviewModal/RequestResourceDetail.tsx": {
+    "jsx-a11y/no-autofocus": {
+      "count": 1
+    },
+    "react-hooks/refs": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/RequestReviewModal/RequestReviewModalContent.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 6
+    }
+  },
+  "src/features/amUI/requestPage/RequestReviewModal/useRequestReview.test.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    },
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 13
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/requestPage/RequestReviewModal/useRequestReview.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/settings/SettingsModal.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/settings/SettingsPageContent.tsx": {
+    "jsx-a11y/anchor-has-content": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/settings/addressMgmtUtils.test.tsx": {
+    "react/display-name": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/systemUser/CreateSystemUserPage/RegisteredSystemSearch.tsx": {
+    "jsx-a11y/click-events-have-key-events": {
+      "count": 1
+    },
+    "jsx-a11y/interactive-supports-focus": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/systemUser/CreateSystemUserPage/RightsIncluded.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserAgentDelegationPage/SystemUserAgentDelegationPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserAgentDelegationPage/SystemUserAgentDelegationPageContent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserAgentRequestPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserChangeRequestPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserDetailPage/SystemUserDetailsPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/features/amUI/systemUser/SystemUserRequestPage.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/features/amUI/systemUser/SystemUsersOverviewPage/SystemUserList.tsx": {
+    "@typescript-eslint/no-unsafe-assignment": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/systemUser/components/EscalateRequest/EscalateRequest.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/userRightsPage/AccessPackageSection/PendingPackageRequests/RequestsList.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/userRightsPage/SingleRightsSection/SingleRightsSection.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/features/amUI/users/UsersList.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "react-hooks/use-memo": {
+      "count": 1
+    }
+  },
+  "src/main.jsx": {
+    "react-hooks/rules-of-hooks": {
+      "count": 1
+    }
+  },
+  "src/resources/Token/RefreshToken.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/resources/hooks/useDelegateAccessPackage.tsx": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 2
+    }
+  },
+  "src/resources/hooks/useDelegateRights.tsx": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    }
+  },
+  "src/resources/hooks/useMediaQuery.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/resources/hooks/useRevokeAccessPackage.tsx": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 1
+    }
+  },
+  "src/resources/utils/debounce.ts": {
+    "@typescript-eslint/no-unsafe-argument": {
+      "count": 1
+    }
+  },
+  "src/rtk/app/baseQuery.test.ts": {
+    "@typescript-eslint/no-base-to-string": {
+      "count": 2
+    },
+    "@typescript-eslint/require-await": {
+      "count": 1
+    }
+  },
+  "src/sites/ErrorPage/amUi/ErrorPage.tsx": {
+    "@typescript-eslint/no-unsafe-member-access": {
+      "count": 5
+    }
+  }
+}

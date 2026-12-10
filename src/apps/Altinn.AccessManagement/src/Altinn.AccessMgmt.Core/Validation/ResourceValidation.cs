@@ -1,8 +1,8 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+﻿using Altinn.AccessManagement.Core.Errors;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
-using ValidationErrors = Altinn.AccessMgmt.Core.Utils.Models.ValidationErrors;
 
 namespace Altinn.AccessMgmt.Core.Validation;
 
@@ -11,7 +11,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class ResourceValidation
 {
-    internal static RuleExpression ResourceExists(Resource resource, string resourceName, string paramName = "resource") => () =>
+    internal static RuleExpression ResourceExists(Resource? resource, string resourceName, string paramName = "resource") => () =>
     {
         if (resource is { })
         {
@@ -123,7 +123,7 @@ public static class ResourceValidation
         };
     };
 
-    internal static RuleExpression ResourceTypeIs(Resource resource, string expectedTypeName, string paramName = "resource") => () =>
+    internal static RuleExpression ResourceTypeIs(Resource? resource, string expectedTypeName, string paramName = "resource") => () =>
     {
         if (resource?.Type?.Name?.Equals(expectedTypeName, StringComparison.InvariantCultureIgnoreCase) == true)
         {
@@ -136,7 +136,7 @@ public static class ResourceValidation
         };
     };
 
-    internal static RuleExpression PolicyClearFailed(string policyVersion, string resourceRefId, string paramName = "resource") => () =>
+    internal static RuleExpression PolicyClearFailed(string? policyVersion, string resourceRefId, string paramName = "resource") => () =>
     {
         if (policyVersion is not null)
         {
@@ -149,7 +149,7 @@ public static class ResourceValidation
         };
     };
 
-    internal static RuleExpression PolicyCascadeClearFailed(string policyVersion, string paramName = "cascade") => () =>
+    internal static RuleExpression PolicyCascadeClearFailed(string? policyVersion, string paramName = "cascade") => () =>
     {
         if (policyVersion is not null)
         {

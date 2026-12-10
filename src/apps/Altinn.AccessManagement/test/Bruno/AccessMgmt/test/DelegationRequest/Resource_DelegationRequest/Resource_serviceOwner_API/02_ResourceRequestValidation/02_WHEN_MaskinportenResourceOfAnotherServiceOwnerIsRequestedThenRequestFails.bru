@@ -1,0 +1,58 @@
+meta {
+  name: 02_WHEN_MaskinportenResourceOfAnotherServiceOwnerIsRequestedThenRequestFails
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/resource
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "from": "{{requestFrom}}",
+    "to": "{{requestTo}}",
+    "resource": "{{requestResource}}"
+  }
+}
+
+docs {
+  WHEN digdir requests a Maskinporten resource that ttd owns, the request fails.
+
+  A service owner can only request resources it owns, so the request is rejected with
+  400 and AMSO.VLD-00006 (Requested resource is not owned by serviceowner).
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/Resource_DelegationRequest/Resource_serviceOwner_API/helpers.js");
+  const data = h.td();
+
+  h.useRequest(data.maskinportenResourceRequest);
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsWrite, h.otherServiceOwner);
+}
+
+tests {
+  test("WHEN digdir requests a Maskinporten resource ttd owns, the request returns 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("THEN the validation error is AMSO.VLD-00006 and points at resource", function() {
+    const body = res.getBody();
+    expect(body.code).to.equal("STD-00000");
+    expect(body.validationErrors[0].code).to.equal("AMSO.VLD-00006");
+    expect(body.validationErrors[0].paths).to.include("resource");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

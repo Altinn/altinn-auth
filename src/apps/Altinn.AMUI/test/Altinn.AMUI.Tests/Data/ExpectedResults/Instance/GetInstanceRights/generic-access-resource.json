@@ -1,0 +1,214 @@
+{
+  "resource": {
+    "identifier": "generic-access-resource",
+    "title": "generic-access-resource",
+    "description": "An Altinn 3 app",
+    "resourceOwnerName": "Testdepartementet",
+    "resourceOwnerOrgcode": "ttd",
+    "resourceOwnerOrgNumber": "",
+    "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg",
+    "resourceType": "AltinnApp",
+    "delegable": true,
+    "visible": true,
+    "keywords": []
+  },
+  "instance": {
+    "refId": "urn:altinn:instance-id:51599233/df333e75-5896-4254-a69f-146736eaf668",
+    "type": {
+      "id": "eb7cd8eb-eee4-43cf-814b-f54e143cd954",
+      "name": "BrukerstyrtAppInstansDelegering"
+    }
+  },
+  "directRights": [
+    {
+      "right": {
+        "key": "urn:altinn:resource:generic-access-resource:instance:df333e75-5896-4254-a69f-146736eaf668:read",
+        "name": "Read"
+      },
+      "reason": {
+        "items": [
+          {
+            "name": "direct",
+            "description": "Access granted directly with assignment"
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "from": {
+            "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+            "partyId": 51329012,
+            "name": "DISKRET NÆR TIGER AS",
+            "type": "Organization",
+            "unitType": "AS",
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "to": {
+            "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+            "partyId": 50789533,
+            "name": "SITRONGUL MEDALJONG",
+            "type": "Person",
+            "unitType": null,
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "via": null,
+          "role": {
+            "id": "42cae370-2dc1-4fdc-9c67-c2f4b0f0f829",
+            "code": "rettighetshaver",
+            "urn": "urn:altinn:role:rettighetshaver",
+            "legacyUrn": null,
+            "children": null
+          },
+          "viaRole": null,
+          "reason": {
+            "items": [
+              {
+                "name": "direct",
+                "description": "Access granted directly with assignment"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "right": {
+        "key": "urn:altinn:resource:generic-access-resource:instance:df333e75-5896-4254-a69f-146736eaf668:write",
+        "name": "Write"
+      },
+      "reason": {
+        "items": [
+          {
+            "name": "direct",
+            "description": "Access granted directly with assignment"
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "from": {
+            "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+            "partyId": 51329012,
+            "name": "DISKRET NÆR TIGER AS",
+            "type": "Organization",
+            "unitType": "AS",
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "to": {
+            "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+            "partyId": 50789533,
+            "name": "SITRONGUL MEDALJONG",
+            "type": "Person",
+            "unitType": null,
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "via": null,
+          "role": {
+            "id": "42cae370-2dc1-4fdc-9c67-c2f4b0f0f829",
+            "code": "rettighetshaver",
+            "urn": "urn:altinn:role:rettighetshaver",
+            "legacyUrn": null,
+            "children": null
+          },
+          "viaRole": null,
+          "reason": {
+            "items": [
+              {
+                "name": "direct",
+                "description": "Access granted directly with assignment"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "indirectRights": [
+    {
+      "right": {
+        "key": "urn:altinn:resource:generic-access-resource:instance:df333e75-5896-4254-a69f-146736eaf668:sign",
+        "name": "Sign"
+      },
+      "reason": {
+        "items": [
+          {
+            "name": "indirect",
+            "description": "Access granted through key role unit"
+          }
+        ]
+      },
+      "permissions": [
+        {
+          "from": {
+            "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+            "partyId": 51329012,
+            "name": "DISKRET NÆR TIGER AS",
+            "type": "Organization",
+            "unitType": "AS",
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "to": {
+            "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+            "partyId": 50789533,
+            "name": "SITRONGUL MEDALJONG",
+            "type": "Person",
+            "unitType": null,
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "via": {
+            "id": "6b0574ae-f569-4c0d-a8d4-8ad56f427890",
+            "partyId": 50067799,
+            "name": "Digitaliseringsdirektoratet",
+            "type": "Organization",
+            "unitType": "ORGL",
+            "organizationIdentifier": null,
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          },
+          "role": null,
+          "viaRole": {
+            "id": "d6e7f8a9-b0c1-2345-8901-456789012345",
+            "code": "daglig-leder",
+            "urn": "urn:altinn:role:daglig-leder",
+            "legacyUrn": null,
+            "children": null
+          },
+          "reason": {
+            "items": [
+              {
+                "name": "indirect",
+                "description": "Access granted through key role unit"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

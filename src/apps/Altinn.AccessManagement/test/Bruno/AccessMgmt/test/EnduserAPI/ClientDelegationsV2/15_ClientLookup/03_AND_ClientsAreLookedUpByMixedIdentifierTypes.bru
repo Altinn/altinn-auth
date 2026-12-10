@@ -1,0 +1,86 @@
+meta {
+  name: 03_AND_ClientsAreLookedUpByMixedIdentifierTypes
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "clients": [
+      "urn:altinn:organization:identifier-no:{{clientAOrgNo}}",
+      "urn:altinn:party:uuid:{{clientB}}",
+      "urn:altinn:person:identifier-no:{{personPid}}",
+      "urn:altinn:party:uuid:{{unknownParty}}"
+    ]
+  }
+}
+
+docs {
+  AND a request can mix party uuids, organization numbers and person identifiers.
+  A client is returned when it matches any of them, and identifiers that are not
+  clients of the facilitator add nothing.
+
+  The CCR client is looked up by organization number and the rightholder client by
+  party uuid, so the step fails if either kind of identifier stops matching when
+  they are mixed. The CCR client is always returned. The rightholder client is
+  returned when the test data marks it as a CCR client of the facilitator too
+  (client_B.alsoCcrClientOfFacilitator); in AT22 and TT02 it is. The private person
+  is a client only if another scenario has left a relation behind, so the step
+  asserts that nothing outside the looked up parties comes back, not that the
+  person is absent.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+  bru.setVar("clientAOrgNo", td.REGN_Organisasjon.REGN_Org_Clients.client_A.orgno);
+  bru.setVar("clientB", td.REGN_Organisasjon.REGN_Org_Clients.client_B.partyUuid);
+  bru.setVar("personPid", td.privatPerson.pid);
+  bru.setVar("unknownParty", require("uuid").v4());
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+
+  test("AND mixed identifier types are looked up, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the CCR client looked up by organization number is returned", function() {
+    const clientA = td.REGN_Organisasjon.REGN_Org_Clients.client_A.partyUuid.toLowerCase();
+    expect(res.getBody().data.some(item => item.client.id.toLowerCase() === clientA), "expected the CCR client in the list").to.be.true;
+  });
+
+  test("AND the rightholder client looked up by party uuid is returned when it is also a CCR client", function() {
+    const fixtureB = td.REGN_Organisasjon.REGN_Org_Clients.client_B;
+    if (fixtureB.alsoCcrClientOfFacilitator === true) {
+      expect(res.getBody().data.some(item => item.client.id.toLowerCase() === fixtureB.partyUuid.toLowerCase()), "expected the rightholder client in the list").to.be.true;
+    }
+  });
+
+  test("AND no client outside the looked up parties is returned", function() {
+    const lookedUp = [
+      td.REGN_Organisasjon.REGN_Org_Clients.client_A.partyUuid,
+      td.REGN_Organisasjon.REGN_Org_Clients.client_B.partyUuid,
+      td.privatPerson.partyUuid,
+    ].map(id => id.toLowerCase());
+    const others = res.getBody().data
+      .filter(item => !lookedUp.includes(item.client.id.toLowerCase()))
+      .map(item => item.client.name);
+    expect(others, "the lookup returned clients that were not looked up").to.be.empty;
+  });
+}

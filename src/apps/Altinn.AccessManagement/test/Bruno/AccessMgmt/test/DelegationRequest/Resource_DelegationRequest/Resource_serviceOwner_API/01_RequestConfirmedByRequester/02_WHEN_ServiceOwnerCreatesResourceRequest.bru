@@ -1,0 +1,77 @@
+meta {
+  name: 02_WHEN_ServiceOwnerCreatesResourceRequest
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/resource
+  body: json
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+  Accept: application/json
+}
+
+body:json {
+  {
+    "from": "{{requestFrom}}",
+    "to": "{{requestTo}}",
+    "resource": "{{requestResource}}"
+  }
+}
+
+docs {
+  WHEN the service owner creates a request for the resource.
+
+  POST /accessmanagement/api/v1/serviceowner/delegationrequests/resource
+
+  Scope `altinn:serviceowner/delegationrequests.write`. Body: `from` is the party
+  asked to grant access and `to` the party that would receive it, as
+  `urn:altinn:person:identifier-no:<pid>` or
+  `urn:altinn:organization:identifier-no:<orgno>`, and `resource` is the
+  resource id.
+
+  Returns 202 with the request in status Draft. The party confirms the draft in the
+  portal, which makes it pending.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/Resource_DelegationRequest/Resource_serviceOwner_API/helpers.js");
+  const data = h.td();
+
+  h.useRequest(data.confirmedRequest);
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsWrite);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.status === 202 && body) {
+    bru.setVar("soResConfirmed_requestId", body.id);
+  }
+}
+
+tests {
+  const h = require("./test/DelegationRequest/Resource_DelegationRequest/Resource_serviceOwner_API/helpers.js");
+  const data = h.td();
+
+  test("WHEN the resource request is created, the request returns 202", function() {
+    expect(res.status).to.equal(202);
+  });
+
+  test("THEN the request is a new draft for the resource", function() {
+    const body = res.getBody();
+    expect(body.id).to.exist;
+    expect(body.status).to.equal("Draft");
+    expect(body.type).to.equal("resource");
+    expect(body.resource.referenceId).to.equal(data.confirmedRequest.value);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

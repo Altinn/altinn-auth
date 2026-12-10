@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using System.Net.Mime;
 using Altinn.AccessManagement.Api.Enduser.Controllers.Base;
-using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Helpers;
 using Altinn.AccessMgmt.Core;
@@ -42,7 +41,6 @@ public class RequestController(
     ConnectionQuery connectionQuery,
     IResourceService resourceService,
     IEntityService entityService,
-    IResourceRegistryClient resourceRegistryClient,
     IPDP pdp
     ) : RequestControllerBase<RequestDtoV2, RequestStatusV2>(
     requestService,
@@ -51,7 +49,6 @@ public class RequestController(
     connectionQuery,
     resourceService,
     entityService,
-    resourceRegistryClient,
     pdp
     )
 {
@@ -69,7 +66,8 @@ public class RequestController(
     /// The selection may include rights that were not requested. Each right key must exist in the policy of the
     /// resource and be delegable by the authenticated user on behalf of the party.
     /// Without a selection, what was requested is given. The request becomes Approved when what is given matches
-    /// what was requested, and PartialApprove otherwise; a selection for a request for the whole resource gives PartialApprove.
+    /// what was requested, and ApprovedWithAdjustments otherwise. For a request for the whole resource, selecting every right the
+    /// authenticated user can delegate gives Approved, and selecting only some of them gives ApprovedWithAdjustments.
     /// </summary>
     /// <param name="party">The party approving, which must be the recipient of the request</param>
     /// <param name="id">The request to approve</param>
@@ -98,16 +96,19 @@ public class RequestController(
     /// <summary>
     /// Create request for a resource on behalf of a party, optionally naming the rights being requested.
     /// Each right key must exist in the policy of the resource and be delegable.
+    /// Sending the same request again returns the pending request. If a pending request for the resource asks for
+    /// other rights, the response is 409, and that request must be withdrawn before a new one is sent.
     /// </summary>
     [HttpPost("resource")]
     [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentResource)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
     [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
     [ProducesResponseType<RequestDtoV2>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
     [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> CreateResourceRequest(
         [FromQuery][Required] Guid party,
         [FromQuery][Required] Guid to,
@@ -140,6 +141,43 @@ public class RequestController(
             ct: ct
             );
 
+        if (result.IsProblem)
+        {
+            return result.Problem.ToActionResult();
+        }
+
+        return Ok(ConvertRequest(result.Value));
+    }
+
+    /// <summary>
+    /// Change the rights (right keys) asked for in a pending resource request, replacing the ones it asked for before.
+    /// Only the party that sent the request can change it, and only while it is pending. Each right key must exist in the
+    /// policy of the resource and be delegable, and at least one is required: to ask for the whole resource instead, withdraw
+    /// the request and send a new one. The rights are stored in the order given.
+    /// The recipient is not notified again.
+    /// </summary>
+    /// <param name="party">The party that sent the request</param>
+    /// <param name="id">The request to change</param>
+    /// <param name="input">The rights to ask for instead</param>
+    /// <param name="ct">Cancellation token</param>
+    [HttpPut("sent/resource")]
+    [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentResource)]
+    [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
+    [ProducesResponseType<RequestDtoV2>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<RequestDtoV2>> UpdateResourceRequest(
+        [FromQuery][Required] Guid party,
+        [FromQuery][Required] Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RequestedRightKeysDto? input,
+        CancellationToken ct = default
+        )
+    {
+        // A missing body is accepted here so it gets the same 400 as a body without right keys, instead of 415.
+        var result = await RequestService.UpdateResourceRequestRightKeys(party, id, input?.RequestedRightKeys, ct);
         if (result.IsProblem)
         {
             return result.Problem.ToActionResult();

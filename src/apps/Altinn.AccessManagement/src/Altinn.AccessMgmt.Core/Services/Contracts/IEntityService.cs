@@ -4,11 +4,11 @@ namespace Altinn.AccessMgmt.Core.Services.Contracts;
 
 public interface IEntityService
 {
-    ValueTask<Entity> GetEntity(Guid id, CancellationToken cancellationToken);
+    ValueTask<Entity?> GetEntity(Guid id, CancellationToken cancellationToken);
 
     Task<bool> CreateEntity(Entity entity, CancellationToken cancellationToken);
 
-    ValueTask<Entity> GetOrCreateEntity(Guid id, string name, string refId, string type, string variant, CancellationToken cancellationToken = default);
+    ValueTask<Entity?> GetOrCreateEntity(Guid id, string name, string refId, string type, string variant, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on OrgNo
@@ -16,7 +16,7 @@ public interface IEntityService
     /// <param name="orgNo">Organization No</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByOrgNo(string orgNo, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByOrgNo(string orgNo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on OrgNo with Type navigation property included
@@ -24,7 +24,7 @@ public interface IEntityService
     /// <param name="orgNo">Organization No</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByOrgNoWithType(string orgNo, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByOrgNoWithType(string orgNo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -32,7 +32,7 @@ public interface IEntityService
     /// <param name="persNo">persNo</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByPersNo(string persNo, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByPersNo(string persNo, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -40,7 +40,7 @@ public interface IEntityService
     /// <param name="partyId">partyid</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByPartyId(string partyId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByPartyId(string partyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -48,7 +48,7 @@ public interface IEntityService
     /// <param name="partyId">partyid</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByPartyId(int partyId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByPartyId(int partyId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -56,7 +56,7 @@ public interface IEntityService
     /// <param name="userId">userId</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUserId(string userId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUserId(string userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on PersNo
@@ -64,7 +64,7 @@ public interface IEntityService
     /// <param name="userId">userId</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUserId(int userId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUserId(int userId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get Entity based on Username
@@ -72,7 +72,7 @@ public interface IEntityService
     /// <param name="username">username</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetByUsername(string username, CancellationToken cancellationToken = default);
+    Task<Entity?> GetByUsername(string username, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get parent Entity based on parentId
@@ -80,7 +80,7 @@ public interface IEntityService
     /// <param name="parentId">profileId</param>
     /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
     /// <returns></returns>
-    Task<Entity> GetParent(Guid parentId, CancellationToken cancellationToken = default);
+    Task<Entity?> GetParent(Guid parentId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get all child entities based on parentId

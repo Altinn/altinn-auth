@@ -1,0 +1,68 @@
+{
+    "resource": {
+        "identifier": "ske-innrapportering-boligsameie",
+        "title": "Innrapportering Boligsameie",
+        "description": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene.",
+        "resourceOwnerName": "Skatteetaten",
+        "resourceOwnerOrgcode": "skd",
+        "resourceOwnerOrgNumber": "974761076",
+        "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/skd/skd.svg",
+        "resourceType": "GenericAccessResource",
+        "delegable": true,
+        "visible": true,
+        "keywords": []
+    },
+    "rights": [
+        {
+            "key": "urn:altinn:resource:ske-innrapportering-boligsameie:urn:oasis:names:tc:xacml:1.0:action:action-id:write",
+            "subResource": "",
+            "action": "write",
+            "permissions": [
+                {
+                    "from": {
+                        "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+                        "partyId": 51329012,
+                        "name": "DISKRET NÆR TIGER AS",
+                        "type": "Organization",
+                        "unitType": "AS",
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "to": {
+                        "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+                        "partyId": 50789533,
+                        "name": "SITRONGUL MEDALJONG",
+                        "type": "Person",
+                        "unitType": null,
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "via": {
+                        "id": "6b0574ae-f569-4c0d-a8d4-8ad56f427890",
+                        "partyId": 50067799,
+                        "name": "Digitaliseringsdirektoratet",
+                        "type": "Organization",
+                        "unitType": "ORGL",
+                        "organizationIdentifier": null,
+                        "dateOfBirth": null,
+                        "isDeleted": false,
+                        "children": null,
+                        "parent": null
+                    },
+                    "role": null,
+                    "viaRole": {
+                        "id": "d6e7f8a9-b0c1-2345-8901-456789012345",
+                        "code": "daglig-leder",
+                        "children": null
+                    }
+                }
+            ]
+        }
+    ]
+}
