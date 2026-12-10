@@ -3,6 +3,7 @@ using Xunit;
 
 namespace Mockporten.Tests
 {
+    [UnitTest]
     public class PkceTests
     {
         // RFC 7636 Appendix B test vector.
