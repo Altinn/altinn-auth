@@ -95,17 +95,6 @@ resource "azurerm_user_assigned_identity" "register" {
   tags                = merge({}, local.default_tags)
 }
 
-# resource "azurerm_federated_identity_credential" "aks_federation" {
-#   name                = "Aks"
-#   resource_group_name = azurerm_resource_group.register.name
-#   parent_id           = azurerm_user_assigned_identity.register.id
-#   audience            = ["api://AzureADTokenExchange"]
-#   subject             = "system:serviceaccount:${each.value.namespace}:${each.value.service_account}"
-#   issuer              = each.value.issuer_url
-#   for_each            = { for federation in var.aks_federation : federation.issuer_url => federation }
-# }
-
-# Should be removed once migrated from Platform AKS to Authorization AKS cluster
 module "rbac_platform_app" {
   source                = "../../../../infra/modules/rbac"
   principal_id          = each.value
@@ -444,29 +433,5 @@ module "postgres_server" {
 
   providers = {
     azurerm.hub = azurerm.hub
-  }
-}
-
-resource "null_resource" "bootstrap_database" {
-  triggers = {
-    ts = timestamp()
-  }
-
-  depends_on = [module.postgres_server]
-  provisioner "local-exec" {
-    working_dir = "../../../tools/Altinn.Authorization.Cli/src/Altinn.Authorization.Cli"
-    command     = <<EOT
-      dotnet run -- db bootstrap ${local.conf_json_path} \
-        --max-pool-size=${var.db_max_pool_size} \
-        --tenant-id=${data.azurerm_client_config.current.tenant_id} \
-        --principal-name=${data.azurerm_user_assigned_identity.admin.name} \
-        --server-resource-group=${azurerm_resource_group.register.name} \
-        --server-subscription=${data.azurerm_client_config.current.subscription_id} \
-        --server-name=${module.postgres_server.name} \
-        --kv-resource-group=${azurerm_resource_group.register.name} \
-        --kv-subscription=${data.azurerm_client_config.current.subscription_id} \
-        --kv-name=${module.key_vault.name} \
-        --use-pgbouncer=${var.use_pgbouncer}
-  EOT
   }
 }
