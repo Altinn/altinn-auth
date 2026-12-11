@@ -39,6 +39,7 @@ jobs:
       any: ${{ steps.find-verticals.outputs.any }}
       apps: ${{ join(fromJSON(steps.find-apps.outputs.matrix).include.*.id, ' ') }}
       apps-any: ${{ steps.find-apps.outputs.any }}
+      container-app-deploys: ${{ steps.find-container-apps.outputs.deploys }}
 
     steps:
       - name: Init
@@ -55,6 +56,28 @@ jobs:
         run: repoctl ci find-verticals --filter full --kind app
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      # Lists one deploy for each test environment of each container app among these apps (an app
+      # with a containerApp section in conf.json), for deploy-container-apps. On a pull request,
+      # where nothing is deployed, it only checks their settings.
+      - name: Find container apps to deploy
+        id: find-container-apps
+        env:
+          MATRIX: ${{ steps.find-apps.outputs.matrix }}
+        run: |
+          set -euo pipefail
+          deploys='[]'
+          while IFS=$'\t' read -r path short_slug; do
+            config="$(bash .github/scripts/container-app-config.sh "$path" "$short_slug")"
+            if [[ -z "$config" ]]; then
+              continue
+            fi
+            deploys="$(jq -c --argjson app "$config" \
+              '. + [$app.testEnvironments[] as $environment | $app | del(.testEnvironments) + {environment: $environment}]' \
+              <<< "$deploys")"
+          done < <(jq -r '.include[] | [.path, .shortSlug] | @tsv' <<< "$MATRIX")
+          echo "deploys=$deploys" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "$deploys" | jq -C .
 
       - name: Print find-verticals output
         run: printf '%s\n' "$MATRIX" | jq -C .
@@ -245,57 +268,22 @@ jobs:
           environments: at22 at23 yt01
           token: ${{ github.token }}
 
-  # Container apps, apps with a containerApp section in conf.json, run on Azure Container Apps
-  # instead of Flux. These two jobs deploy them like the job above deploys the Flux apps, see
-  # .github/actions/deploy-apps/README.md.
-  find-container-apps:
-    name: Find built container apps
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && fromJSON(needs.find-verticals.outputs.apps-any) == 'true'
+  # Container apps run on Azure Container Apps instead of Flux, see
+  # .github/actions/deploy-apps/README.md. find-verticals lists the ones this run builds, so once
+  # every vertical has passed, each has pushed its image for the commit. This job then deploys
+  # them like the job above deploys the Flux apps.
+  deploy-container-apps:
+    name: Deploy ${{ matrix.app }} to ${{ matrix.environment }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.find-verticals.outputs.container-app-deploys != '[]'
 
     needs:
       - find-verticals
       - vertical
 
-    outputs:
-      deploys: ${{ steps.find.outputs.deploys }}
-
-    steps:
-      - name: Init
-        uses: $/.github/actions/init
-        with:
-          install_dotnet: false
-          install_repoctl: false
-
-      # The matrix holds the verticals this run built, so each app in it has pushed its image for
-      # the commit. A container app gets one deploy for each of its test environments.
-      - name: Find built container apps
-        id: find
-        env:
-          MATRIX: ${{ needs.find-verticals.outputs.matrix }}
-        run: |
-          set -euo pipefail
-          deploys='[]'
-          while IFS=$'\t' read -r path short_slug; do
-            config="$(bash .github/scripts/container-app-config.sh "$path" "$short_slug")"
-            if [[ -z "$config" ]]; then
-              continue
-            fi
-            deploys="$(jq -c --argjson app "$config" \
-              '. + [$app.testEnvironments[] as $environment | $app | del(.testEnvironments) + {environment: $environment}]' \
-              <<< "$deploys")"
-          done < <(jq -r '.include[] | select(.type == "app") | [.path, .shortSlug] | @tsv' <<< "$MATRIX")
-          echo "deploys=$deploys" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "$deploys" | jq -C .
-
-  deploy-container-apps:
-    name: Deploy ${{ matrix.app }} to ${{ matrix.environment }}
-    needs: find-container-apps
-    if: needs.find-container-apps.outputs.deploys != '[]'
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.find-container-apps.outputs.deploys) }}
+        include: ${{ fromJSON(needs.find-verticals.outputs.container-app-deploys) }}
     permissions:
       contents: read
       deployments: write
