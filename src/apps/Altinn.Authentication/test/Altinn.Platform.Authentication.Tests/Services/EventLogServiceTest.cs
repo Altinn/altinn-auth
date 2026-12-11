@@ -208,8 +208,43 @@ namespace Altinn.Platform.Authentication.Tests.Services
             queueMock.Verify(r => r.EnqueueAuthenticationEvent(It.IsAny<string>()), Times.Never);
             FakeLogRecord record = Assert.Single(logger.Collector.GetSnapshot());
             Assert.Equal(LogLevel.Error, record.Level);
-            Assert.NotNull(record.Exception);
+            Assert.Null(record.Exception);
             Assert.Contains("Logout", record.Message);
+            Assert.Contains("SecurityTokenMalformedException", record.Message);
+        }
+
+        /// <summary>
+        /// The logout endpoints are anonymous and pass their cookie to the mapper unverified, and
+        /// <c>Enum.Parse</c> and <c>Convert.ToInt32</c> quote the rejected input in their exception message.
+        /// A claim value that fails to parse must therefore not reach the application log.
+        /// </summary>
+        [Theory]
+        [InlineData("urn:altinn:authlevel")]
+        [InlineData("urn:altinn:userid")]
+        [InlineData("urn:altinn:orgNumber")]
+        public async Task QueueAuthenticationEvent_UnparsableClaimValue_IsNotWrittenToTheLog(string claimType)
+        {
+            // Arrange
+            const string SensitiveValue = "synthetic-secret-claim-value";
+            ClaimsIdentity identity = new("mock");
+            identity.AddClaim(new Claim(claimType, SensitiveValue));
+            string token = JwtTokenMock.GenerateToken(new ClaimsPrincipal(identity), TimeSpan.FromMinutes(2));
+
+            Mock<IEventsQueueClient> queueMock = new();
+            FakeLogger<EventLogService> logger = new();
+            var service = GetEventLogService(queueMock.Object, timeProviderMock, logger);
+
+            // Act
+            await service.CreateAuthenticationEventAsync(GetAuditLogEnabled(), token, AuthenticationEventType.Logout, IPAddress.Parse("244.233.12.2"));
+
+            // Assert
+            queueMock.Verify(r => r.EnqueueAuthenticationEvent(It.IsAny<string>()), Times.Never);
+            FakeLogRecord record = Assert.Single(logger.Collector.GetSnapshot());
+            Assert.Equal(LogLevel.Error, record.Level);
+            Assert.Contains("Logout", record.Message);
+            Assert.DoesNotContain(SensitiveValue, record.Message);
+            Assert.Null(record.Exception);
+            Assert.DoesNotContain(record.StructuredState ?? [], pair => pair.Value?.Contains(SensitiveValue) == true);
         }
 
         [Fact]

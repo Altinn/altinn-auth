@@ -73,7 +73,8 @@ namespace Altinn.Platform.Authentication.Services
         /// <summary>
         /// Checks the AuditLog flag, then maps and queues one audit event. Auditing must not break sign-in,
         /// refresh, logout or token exchange, so any failure, the flag check included, is logged with the
-        /// event type instead of being thrown to the caller.
+        /// event type instead of being thrown to the caller. A mapping failure is logged without the
+        /// exception, because its message can repeat a claim value from the token.
         /// </summary>
         private async Task EnqueueAsync(IFeatureManager featureManager, AuthenticationEventType eventType, Func<AuthenticationEvent?> mapEvent)
         {
@@ -84,7 +85,19 @@ namespace Altinn.Platform.Authentication.Services
                     return;
                 }
 
-                AuthenticationEvent? authenticationEvent = mapEvent();
+                AuthenticationEvent? authenticationEvent;
+                try
+                {
+                    authenticationEvent = mapEvent();
+                }
+                catch (Exception ex)
+                {
+                    // The token can be an unverified cookie from an anonymous logout request, and the parse
+                    // exceptions quote the rejected claim value in their message. Log the exception type only.
+                    _logger.LogError("Audit event {EventType} could not be created: mapping failed with {ExceptionType}", eventType, ex.GetType().Name);
+                    return;
+                }
+
                 if (authenticationEvent is null)
                 {
                     return;
