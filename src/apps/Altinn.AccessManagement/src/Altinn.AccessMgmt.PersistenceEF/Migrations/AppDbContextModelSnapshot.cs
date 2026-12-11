@@ -289,6 +289,11 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("subtype");
 
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("text");
+
                     b.Property<int>("Trigger")
                         .HasColumnType("integer")
                         .HasColumnName("trigger");
@@ -738,6 +743,10 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.Property<int?>("Subtype")
                         .HasColumnType("integer")
                         .HasColumnName("subtype");
+
+                    b.Property<string>("Text")
+                        .HasColumnType("text")
+                        .HasColumnName("text");
 
                     b.Property<int>("Trigger")
                         .HasColumnType("integer")
