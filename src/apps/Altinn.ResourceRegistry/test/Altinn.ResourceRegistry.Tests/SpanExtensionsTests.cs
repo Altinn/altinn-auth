@@ -4,6 +4,7 @@ using Altinn.ResourceRegistry.Extensions;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[UnitTest]
 public class SpanExtensionsTests
 {
     public static TheoryData<string, char, StringSplitOptions> SplitData

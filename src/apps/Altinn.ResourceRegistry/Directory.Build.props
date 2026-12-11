@@ -1,7 +1,6 @@
 ﻿<Project>
   <Import Project="../../Directory.Build.props" />
   <PropertyGroup>
-    <XUnitVersion>v2</XUnitVersion>
     <!-- Preserve the imported analyzer baseline while adopting shared build defaults. -->
     <EnableStyleCop>false</EnableStyleCop>
   </PropertyGroup>

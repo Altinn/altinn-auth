@@ -8,6 +8,7 @@ using System.Collections.Immutable;
 
 namespace Altinn.ResourceRegistry.Tests.Models;
 
+[UnitTest]
 public class RequestConditionCollectionTests
 {
     public static TheoryData<VersionedEntityConditionResult> AllResults => new()

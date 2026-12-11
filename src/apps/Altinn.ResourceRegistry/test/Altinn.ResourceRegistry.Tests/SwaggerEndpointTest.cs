@@ -17,10 +17,10 @@ public class SwaggerEndpointTest(DbFixture dbFixture, WebApplicationFixture webA
 
         using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, RequestUri);
 
-        using var response = await client.SendAsync(httpRequestMessage);
+        using var response = await client.SendAsync(httpRequestMessage, TestContext.Current.CancellationToken);
         response.EnsureSuccessStatusCode();
 
-        var responseText = await response.Content.ReadAsStringAsync();
+        var responseText = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         var jsonDoc = JsonDocument.Parse(responseText);
 
         Assert.NotNull(jsonDoc);

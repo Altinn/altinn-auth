@@ -22,8 +22,11 @@ using System.Threading.Tasks;
 
 namespace Altinn.ResourceRegistry.Tests
 {
+    [UnitTest]
     public class ApplicationsClientTest
     {
+        private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
         private readonly IOptions<PlatformSettings> _platformSettings;
         public ApplicationsClientTest()
         {
@@ -51,7 +54,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpClient applicationsClient = new HttpClient(mockHttpMessageHandler.Object);
             ApplicationsClient target = new ApplicationsClient(applicationsClient, _platformSettings, cache);
             // Act
-            ApplicationList? result = await target.GetApplicationList(false, cancellationToken: default);
+            ApplicationList? result = await target.GetApplicationList(false, cancellationToken: CancellationToken);
             // Assert
             Assert.NotNull(result);
             Assert.NotEmpty(result.Applications);
@@ -80,7 +83,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpClient applicationsClient = new HttpClient(mockHttpMessageHandler.Object);
             ApplicationsClient target = new ApplicationsClient(applicationsClient, _platformSettings, cache);
             // Act
-            ApplicationList? result = await target.GetApplicationList(true, cancellationToken: default);
+            ApplicationList? result = await target.GetApplicationList(true, cancellationToken: CancellationToken);
             // Assert
             Assert.NotNull(result);
             Assert.NotEmpty(result.Applications);
@@ -110,7 +113,7 @@ namespace Altinn.ResourceRegistry.Tests
             ApplicationsClient target = new ApplicationsClient(applicationsClient, _platformSettings, cache);
 
             // Act
-            Application? result = await target.GetApplication("skd", "cluster-test", cancellationToken: default);
+            Application? result = await target.GetApplication("skd", "cluster-test", cancellationToken: CancellationToken);
 
             // Assert
             Assert.NotNull(result);
@@ -138,7 +141,7 @@ namespace Altinn.ResourceRegistry.Tests
             ApplicationsClient target = new ApplicationsClient(applicationsClient, _platformSettings, cache);
 
             // Act
-            Application? result = await target.GetApplication("nav", "flyttemelding", cancellationToken: default);
+            Application? result = await target.GetApplication("nav", "flyttemelding", cancellationToken: CancellationToken);
 
             // Assert
             Assert.Null(result);

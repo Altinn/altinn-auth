@@ -52,8 +52,8 @@ again; `git ls-files --eol` shows them as `w/crlf`, and `dotnet format` in
 LF already. In an existing clone with no uncommitted changes,
 `git rm -r -q --cached .` followed by `git reset -q --hard` rewrites them.
 
-`Altinn.ResourceRegistry` runs xUnit v2 without categories, so its unit tests
-are all of its tests and start PostgreSQL. Recipes need PowerShell 7.
+`Altinn.ResourceRegistry` uses the shared xUnit v3 category filters. Its integration
+tests start PostgreSQL; its unit tests require no container. Recipes need PowerShell 7.
 
 ### All tests
 

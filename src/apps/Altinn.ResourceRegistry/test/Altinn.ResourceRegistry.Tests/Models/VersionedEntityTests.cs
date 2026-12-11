@@ -5,6 +5,7 @@ using Altinn.ResourceRegistry.Core.Models.Versioned;
 
 namespace Altinn.ResourceRegistry.Tests.Models;
 
+[UnitTest]
 public class VersionedEntityTests
 {
     [Fact]

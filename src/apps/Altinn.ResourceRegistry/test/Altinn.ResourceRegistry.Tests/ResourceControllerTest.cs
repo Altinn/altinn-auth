@@ -24,6 +24,8 @@ namespace Altinn.ResourceRegistry.Tests
     public class ResourceControllerTest(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
     {
+        private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
         protected override void ConfigureTestServices(IServiceCollection services)
         {
             services.AddSingleton<IResourceRegistryRepository, RegisterResourceRepositoryMock>();
@@ -42,9 +44,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             ServiceResource? resource = JsonSerializer.Deserialize<ServiceResource>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ServiceResource;
 
             Assert.NotNull(resource);
@@ -56,9 +58,9 @@ namespace Altinn.ResourceRegistry.Tests
         {
             var client = CreateClient();
 
-            HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=2");
+            HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=2", CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+            Paginated<ResourceChange>? changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
             Assert.NotNull(changes);
             Assert.Equal(2, changes.Items.Count());
@@ -70,8 +72,8 @@ namespace Altinn.ResourceRegistry.Tests
 
             Assert.True(Uri.TryCreate(changes.Links.Next, UriKind.Absolute, out Uri? nextUri));
             Assert.NotNull(nextUri);
-            response = await client.GetAsync(nextUri.PathAndQuery);
-            changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+            response = await client.GetAsync(nextUri.PathAndQuery, CancellationToken);
+            changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
             Assert.NotNull(changes);
             Assert.Single(changes.Items);
@@ -80,8 +82,8 @@ namespace Altinn.ResourceRegistry.Tests
             // The last page with items still links on, so the consumer keeps its position
             Assert.True(Uri.TryCreate(changes.Links.Next, UriKind.Absolute, out nextUri));
             Assert.NotNull(nextUri);
-            response = await client.GetAsync(nextUri.PathAndQuery);
-            changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>();
+            response = await client.GetAsync(nextUri.PathAndQuery, CancellationToken);
+            changes = await response.Content.ReadFromJsonAsync<Paginated<ResourceChange>>(cancellationToken: CancellationToken);
 
             Assert.NotNull(changes);
             Assert.Empty(changes.Items);
@@ -93,7 +95,7 @@ namespace Altinn.ResourceRegistry.Tests
         {
             var client = CreateClient();
 
-            HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=1001");
+            HttpResponseMessage response = await client.GetAsync("resourceregistry/api/v1/resource/changes?limit=1001", CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
@@ -108,9 +110,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             ServiceResource? resource = JsonSerializer.Deserialize<ServiceResource>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ServiceResource;
 
             Assert.NotNull(resource);
@@ -127,7 +129,7 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
@@ -140,11 +142,11 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/Resource/app_skd_cluster-test";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             ServiceResource? resource = JsonSerializer.Deserialize<ServiceResource>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
             Assert.NotNull(resource);
@@ -162,9 +164,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             ServiceResource? resource = JsonSerializer.Deserialize<ServiceResource>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ServiceResource;
 
             Assert.NotNull(resource);
@@ -182,9 +184,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -201,9 +203,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -252,9 +254,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -271,9 +273,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -290,9 +292,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -309,9 +311,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resource = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as List<ServiceResource>;
 
             Assert.NotNull(resource);
@@ -329,9 +331,9 @@ namespace Altinn.ResourceRegistry.Tests
             string requestUri = "resourceregistry/api/v1/Resource/resourcelist?includeApps=true";
 
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, requestUri);
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
             Assert.NotNull(resources);
@@ -384,9 +386,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ValidationProblemDetails;
 
@@ -427,9 +429,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new System.Text.Json.JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ValidationProblemDetails;
 
@@ -481,9 +483,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ValidationProblemDetails;
 
@@ -535,9 +537,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ValidationProblemDetails;
 
@@ -587,9 +589,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new JsonSerializerOptions() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }) as ValidationProblemDetails;
 
@@ -640,7 +642,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.True(response.IsSuccessStatusCode);
         }
@@ -686,7 +688,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.True(response.IsSuccessStatusCode);
         }
@@ -732,7 +734,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.True(response.IsSuccessStatusCode);
         }
@@ -807,7 +809,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -883,7 +885,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -924,7 +926,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
@@ -977,7 +979,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -1019,10 +1021,10 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Contains("Missing maskinporten scopen for MaskinportenSchema resource", content);
         }
 
@@ -1097,7 +1099,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -1173,9 +1175,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
@@ -1256,7 +1258,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1332,7 +1334,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1408,9 +1410,9 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             ValidationProblemDetails? errordetails = JsonSerializer.Deserialize<ValidationProblemDetails>(responseContent, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
 
@@ -1446,7 +1448,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Post, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -1474,9 +1476,9 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Post, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Equal("Unknown resource", responseContent.Replace('"', ' ').Trim());
@@ -1495,7 +1497,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Get, RequestUri = requestUri };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1522,7 +1524,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -1548,9 +1550,9 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Equal("\"Policy not accepted: Contains rules for a different registry resource\"", responseContent);
@@ -1577,9 +1579,9 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Equal("Policy not accepted: Contains rule without reference to registry resource id", responseContent.Replace('"', ' ').Trim());
@@ -1617,7 +1619,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1654,7 +1656,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1690,10 +1692,10 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Contains("Missing title in nynorsk", content);
             Assert.Contains("Missing title in english", content);
             Assert.Contains("Missing title in bokmal", content);
@@ -1730,10 +1732,10 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Contains("Missing Description in bokmal nb", content);
         }
 
@@ -1769,10 +1771,10 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Contains("Missing Description in bokmal nb", content);
             Assert.Contains("Missing Description in english en", content);
             Assert.Contains("Missing Description in nynorsk nn", content);
@@ -1809,10 +1811,10 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            string content = await response.Content.ReadAsStringAsync();
+            string content = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.Contains("Missing RightDescription in english en", content);
             Assert.Contains("Missing RightDescription in nynorsk nn", content);
             Assert.Contains("Missing RightDescription in bokmal nb", content);
@@ -1851,7 +1853,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
@@ -1875,7 +1877,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
@@ -1913,7 +1915,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -1946,7 +1948,7 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
@@ -1973,7 +1975,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         }
@@ -2000,7 +2002,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         }
@@ -2024,7 +2026,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new() { Method = HttpMethod.Put, RequestUri = requestUri, Content = content };
             httpRequestMessage.Headers.Add("ContentType", "multipart/form-data");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
@@ -2047,7 +2049,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -2072,7 +2074,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -2093,7 +2095,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -2117,7 +2119,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -2141,7 +2143,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -2165,7 +2167,7 @@ namespace Altinn.ResourceRegistry.Tests
             HttpRequestMessage httpRequestMessage = new HttpRequestMessage(HttpMethod.Delete, requestUri);
 
             // Act
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -2183,10 +2185,10 @@ namespace Altinn.ResourceRegistry.Tests
 
             httpRequestMessage.Headers.Add("Accept", "application/text");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
 
             Assert.True(response.IsSuccessStatusCode);
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
             Assert.NotNull(responseContent);
 
             // Exports every resource in Data/Resources. Error text would also come back with status 200, so parse it
@@ -2209,8 +2211,8 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-            Paginated<AttributeMatchV2>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>();
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+            Paginated<AttributeMatchV2>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<AttributeMatchV2>>(cancellationToken: CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
@@ -2234,8 +2236,8 @@ namespace Altinn.ResourceRegistry.Tests
             httpRequestMessage.Headers.Add("Accept", "application/json");
             httpRequestMessage.Headers.Add("ContentType", "application/json");
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-            Paginated<SubjectResources>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<SubjectResources>>();
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+            Paginated<SubjectResources>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<SubjectResources>>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.NotNull(subjectResources);
@@ -2248,8 +2250,8 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/resource/updated/";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.NotNull(subjectResources);
@@ -2262,8 +2264,8 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/resource/updated/?limit=2";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.NotNull(subjectResources);
@@ -2280,8 +2282,8 @@ namespace Altinn.ResourceRegistry.Tests
             var token = Opaque.Create(new UpdatedResourceSubjectsContinuationToken(new Uri("urn:altinn:resource:second"), new Uri("urn:altinn:rolecode:foobar")));
             string requestUri = $"resourceregistry/api/v1/resource/updated/?Since=2024-02-01T00:00:00.0000000%2B00:00&token={token}&limit=2";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            Paginated<UpdatedResourceSubject>? subjectResources = await response.Content.ReadFromJsonAsync<Paginated<UpdatedResourceSubject>>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.NotNull(subjectResources);
@@ -2293,8 +2295,8 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/resource/updated/?limit=100000";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.NotNull(errordetails);
@@ -2306,8 +2308,8 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/resource/updated/?since=xxx";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.NotNull(errordetails);
@@ -2322,8 +2324,8 @@ namespace Altinn.ResourceRegistry.Tests
             var client = CreateClient();
             string requestUri = "resourceregistry/api/v1/resource/updated/?token=xxx";
 
-            HttpResponseMessage response = await client.GetAsync(requestUri);
-            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
+            HttpResponseMessage response = await client.GetAsync(requestUri, CancellationToken);
+            ValidationProblemDetails? errordetails = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(cancellationToken: CancellationToken);
 
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.NotNull(errordetails);

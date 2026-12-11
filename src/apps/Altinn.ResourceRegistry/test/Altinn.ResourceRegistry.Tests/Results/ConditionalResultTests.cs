@@ -8,9 +8,12 @@ using System.Net.Http.Json;
 
 namespace Altinn.ResourceRegistry.Tests.Results;
 
+[UnitTest]
 public class ConditionalResultTests
     : IClassFixture<ConditionalResultTests.Factory>
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private readonly Factory _factory;
 
     public ConditionalResultTests(Factory factory)
@@ -23,7 +26,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/precondition-failed");
+        var response = await client.GetAsync("/precondition-failed", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
     }
@@ -33,7 +36,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/not-modified");
+        var response = await client.GetAsync("/not-modified", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotModified);
         Assert.NotNull(response.Headers.ETag);
@@ -48,7 +51,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/not-found");
+        var response = await client.GetAsync("/not-found", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -58,7 +61,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/not-found-action-result");
+        var response = await client.GetAsync("/not-found-action-result", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -68,7 +71,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/ok");
+        var response = await client.GetAsync("/ok", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         Assert.NotNull(response.Headers.ETag);
@@ -77,7 +80,7 @@ public class ConditionalResultTests
         Assert.NotNull(response.Content.Headers.LastModified);
         response.Content.Headers.LastModified.Should().Be(DateTimeOffset.UnixEpoch);
 
-        var entity = await response.Content.ReadFromJsonAsync<TestEntity>();
+        var entity = await response.Content.ReadFromJsonAsync<TestEntity>(cancellationToken: CancellationToken);
         Assert.NotNull(entity);
         entity.Version.Should().Be("5");
         entity.ModifiedAt.Should().Be(DateTimeOffset.UnixEpoch);
@@ -88,7 +91,7 @@ public class ConditionalResultTests
     {
         var client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/ok-conditional");
+        var response = await client.GetAsync("/ok-conditional", CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         Assert.NotNull(response.Headers.ETag);
@@ -97,7 +100,7 @@ public class ConditionalResultTests
         Assert.NotNull(response.Content.Headers.LastModified);
         response.Content.Headers.LastModified.Should().Be(DateTimeOffset.UnixEpoch);
 
-        var entity = await response.Content.ReadFromJsonAsync<TestEntity>();
+        var entity = await response.Content.ReadFromJsonAsync<TestEntity>(cancellationToken: CancellationToken);
         Assert.NotNull(entity);
         entity.Version.Should().Be("5");
         entity.ModifiedAt.Should().Be(DateTimeOffset.UnixEpoch);
