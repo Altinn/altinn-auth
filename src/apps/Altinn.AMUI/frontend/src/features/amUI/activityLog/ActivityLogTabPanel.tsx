@@ -15,17 +15,23 @@ import { CalendarIcon } from '@navikt/aksel-icons';
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
 
 import type {
+  ActivityLogAccessKind,
   ActivityLogArea,
   ActivityLogDirection,
   ActivityLogDto,
   ActivityLogFilterValueDto,
 } from './types';
-import { ACTIVITY_LOG_DATE_FILTER, ACTIVITY_LOG_PARTY_FILTER } from './useActivityLogQueryState';
+import {
+  ACTIVITY_LOG_ACCESS_KIND_FILTER,
+  ACTIVITY_LOG_DATE_FILTER,
+  ACTIVITY_LOG_PARTY_FILTER,
+} from './useActivityLogQueryState';
 import {
   getActivityLogDateFilterLabel,
   getActivityLogLocale,
   getActivityLogPartyFilterLabel,
   getActivityLogPartyOptions,
+  getActivityLogResourceTerm,
 } from './activityLogUtils';
 import { ActivityLogTimeline } from './ActivityLogTimeline';
 import classes from './ActivityLogTabPanel.module.css';
@@ -50,6 +56,11 @@ export interface ActivityLogTabPanelProps {
   /**The toolbar's filter state */
   filterState: FilterState;
   onFilterStateChange: (filterState: FilterState) => void;
+  /**
+   * The kinds of access to offer in the access kind filter, in order; the filter is left out when
+   * none are given, as in an area whose log holds one kind only.
+   */
+  accessKinds?: ActivityLogAccessKind[];
   /**
    * The value filters to offer, in order: the party filter for the counterpart of the direction and
    * one per other field the area reports. The period can always be chosen.
@@ -123,6 +134,7 @@ export const ActivityLogTabPanel = ({
   reporteeName,
   filterState,
   onFilterStateChange,
+  accessKinds,
   valueFilters,
   onValueFilterSearch,
   entries,
@@ -136,16 +148,19 @@ export const ActivityLogTabPanel = ({
   const locale = getActivityLogLocale(useLanguageCode());
 
   const dateLabelPrefix = t('activity_log_page.filter_date');
+  const accessKindLabel = t('activity_log_page.filter_access_kind');
   const hasActiveFilter = Object.values(filterState).some((values) => (values ?? []).length > 0);
 
-  // The party filter is named for the side it applies to; the others for their field.
+  // The party filter is named for the side it applies to; the others for their field, which for
+  // resources is what the area calls them.
   const valueFilterLabel = (filter: ActivityLogValueFilterProps): string => {
     if (filter.name === ACTIVITY_LOG_PARTY_FILTER) {
       return direction === 'from'
         ? t('activity_log_page.filter_party_to')
         : t('activity_log_page.filter_party_from');
     }
-    return t(`activity_log_page.filter_field.${filter.field}`);
+    const field = filter.field === 'resource' ? getActivityLogResourceTerm(area) : filter.field;
+    return t(`activity_log_page.filter_field.${field}`);
   };
   const valueFilterOptions = useMemo(
     () =>
@@ -162,6 +177,32 @@ export const ActivityLogTabPanel = ({
       singleSelect: filter.name === ACTIVITY_LOG_PARTY_FILTER,
     }),
   );
+  // A fixed choice among the kinds of access the area holds, any number of them at a time.
+  const accessKindOptions = useMemo(
+    () =>
+      (accessKinds ?? []).map((kind) => ({
+        id: kind,
+        name: t(`activity_log_page.access_kind.${kind}`),
+      })),
+    [accessKinds, t],
+  );
+  const accessKindFilter: FilterProps | undefined =
+    accessKindOptions.length > 0
+      ? {
+          id: ACTIVITY_LOG_ACCESS_KIND_FILTER,
+          name: ACTIVITY_LOG_ACCESS_KIND_FILTER,
+          title: accessKindLabel,
+          label: accessKindLabel,
+          removable: true,
+          items: accessKindOptions.map((option) => ({
+            id: `${ACTIVITY_LOG_ACCESS_KIND_FILTER}-${option.id}`,
+            value: option.id,
+            name: ACTIVITY_LOG_ACCESS_KIND_FILTER,
+            role: 'checkbox',
+            label: option.name,
+          })),
+        }
+      : undefined;
   const dateFilter: FilterProps = {
     id: ACTIVITY_LOG_DATE_FILTER,
     name: ACTIVITY_LOG_DATE_FILTER,
@@ -182,6 +223,9 @@ export const ActivityLogTabPanel = ({
   };
 
   const getFilterLabel = (name: string, values?: (string | number)[]) => {
+    if (name === ACTIVITY_LOG_ACCESS_KIND_FILTER) {
+      return getActivityLogPartyFilterLabel(accessKindLabel, values, accessKindOptions);
+    }
     if (name === ACTIVITY_LOG_DATE_FILTER) {
       return getActivityLogDateFilterLabel({
         prefix: dateLabelPrefix,
@@ -231,7 +275,11 @@ export const ActivityLogTabPanel = ({
           removeLabel: t('activity_log_page.remove_filter'),
           resetLabel: t('activity_log_page.reset_filters'),
           getFilterLabel,
-          filters: [...toolbarValueFilters, dateFilter],
+          filters: [
+            ...(accessKindFilter ? [accessKindFilter] : []),
+            ...toolbarValueFilters,
+            dateFilter,
+          ],
         }}
       />
       {isError ? (
@@ -243,6 +291,7 @@ export const ActivityLogTabPanel = ({
         </DsAlert>
       ) : (
         <ActivityLogTimeline
+          area={area}
           direction={direction}
           reporteeName={reporteeName}
           entries={entries}

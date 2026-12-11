@@ -584,9 +584,17 @@
     "direction_to": "Til virksomheten",
     "filter_party_to": "Til",
     "filter_party_from": "Fra",
+    "filter_access_kind": "Type fullmakt",
+    "access_kind": {
+      "package": "Tilgangspakker",
+      "resource": "Enkelttjenester",
+      "instance": "Instanser",
+      "role": "Roller"
+    },
     "filter_field": {
       "by": "Utført av",
-      "resource": "Scope",
+      "resource": "Enkelttjeneste",
+      "scope": "Scope",
       "source": "Kilde",
       "activitytype": "Hendelse",
       "via": "Via",
@@ -607,6 +615,8 @@
     "no_results": "Ingen aktivitet funnet for valgt filter.",
     "object": {
       "scope": "scopet «{{name}}»",
+      "resource": "enkelttjenesten «{{name}}»",
+      "instance": "en instans av «{{name}}»",
       "role": "rollen «{{name}}»",
       "package": "tilgangspakken «{{name}}»",
       "access": "tilgang"
@@ -632,6 +642,18 @@
           "from": "<0>{{counterpart}}</0> ble fratatt {{object}}.",
           "to": "{{reportee}} ble fratatt {{object}} fra <0>{{counterpart}}</0>.",
           "by": "Det var {{by}} som fjernet tilgangen."
+        }
+      },
+      "delegation": {
+        "created": {
+          "from": "<0>{{counterpart}}</0> fikk {{object}} via {{via}}.",
+          "to": "{{reportee}} fikk {{object}} fra <0>{{counterpart}}</0> via {{via}}.",
+          "by": "Det var {{by}} som delegerte tilgangen."
+        },
+        "deleted": {
+          "from": "<0>{{counterpart}}</0> ble fratatt {{object}} via {{via}}.",
+          "to": "{{reportee}} ble fratatt {{object}} fra <0>{{counterpart}}</0> via {{via}}.",
+          "by": "Det var {{by}} som fjernet delegeringen."
         }
       },
       "fallback": {

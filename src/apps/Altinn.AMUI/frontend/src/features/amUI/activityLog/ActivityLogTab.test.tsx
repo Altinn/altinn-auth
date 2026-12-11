@@ -10,13 +10,21 @@ import {
   ACTIVITY_LOG_PAGE_SIZE,
   ActivityLogTab,
 } from './ActivityLogTab';
-import { sampleActivityLogEntries, sampleFilterFields } from './activityLogSampleData';
+import {
+  sampleActivityLogEntries,
+  sampleConnectionsActivityLogEntries,
+  sampleConnectionsActivityTypes,
+  sampleConnectionsFilterFields,
+  sampleFilterFields,
+} from './activityLogSampleData';
+import type { ActivityLogArea } from './types';
 
 vi.mock('@/rtk/features/activityLogApi', () => ({
   useGetActivityLogInfiniteQuery: vi.fn(),
   useGetActivityLogFilterValuesQuery: vi.fn(),
   useGetActivityLogFilterOptionsQuery: vi.fn(),
   useGetActivityLogFilterFieldsQuery: vi.fn(),
+  useGetActivityLogTypesQuery: vi.fn(),
 }));
 
 // No i18n instance is initialised in tests; `t` returns the key, and every sentence template exists.
@@ -75,10 +83,10 @@ const defaultOptions = {
   resource: [{ id: 'altinn:lonn:read', name: 'altinn:lonn:read' }],
 };
 
-const renderTab = () =>
+const renderTab = (area: ActivityLogArea = 'maskinporten') =>
   render(
     <ActivityLogTab
-      area='maskinporten'
+      area={area}
       reporteeName='Fysioterapeutene AS'
     />,
   );
@@ -104,6 +112,7 @@ describe('ActivityLogTab', () => {
       currentData: { data: [{ id: 'lise-larsen-as', name: 'Lise Larsen AS' }], links: {} },
     });
     mockHookResult(activityLogApi.useGetActivityLogFilterFieldsQuery, { data: sampleFilterFields });
+    mockHookResult(activityLogApi.useGetActivityLogTypesQuery, { data: undefined });
   });
 
   it('queries the area for access given by the reportee, with a parameter per reported field', () => {
@@ -117,6 +126,7 @@ describe('ActivityLogTab', () => {
       to: [],
       by: [],
       resource: [],
+      typeId: [],
       after: undefined,
       before: undefined,
     };
@@ -147,7 +157,8 @@ describe('ActivityLogTab', () => {
 
     expect(screen.getByText('activity_log_page.filter_party_to')).toBeInTheDocument();
     expect(screen.getByText('activity_log_page.filter_field.by')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.filter_field.resource')).toBeInTheDocument();
+    // The Maskinporten log calls its resources scopes.
+    expect(screen.getByText('activity_log_page.filter_field.scope')).toBeInTheDocument();
     expect(screen.getByText('activity_log_page.filter_date')).toBeInTheDocument();
     expect(screen.queryByText('activity_log_page.filter_party_from')).not.toBeInTheDocument();
     // The area reports source and activity type too, but the tab does not offer them.
@@ -155,6 +166,13 @@ describe('ActivityLogTab', () => {
     expect(
       screen.queryByText('activity_log_page.filter_field.activitytype'),
     ).not.toBeInTheDocument();
+    // The Maskinporten log holds one kind of access, so the kind is not a filter and its catalog
+    // is not fetched.
+    expect(screen.queryByText('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
+    expect(activityLogApi.useGetActivityLogTypesQuery).toHaveBeenCalledWith(
+      { area: 'maskinporten' },
+      { skip: true },
+    );
   });
 
   it('offers only the filters whose field the area reports', async () => {
@@ -180,7 +198,7 @@ describe('ActivityLogTab', () => {
     setActivityLog({ pages: [] });
     renderTab();
 
-    await addFilter('activity_log_page.filter_field.resource');
+    await addFilter('activity_log_page.filter_field.scope');
     await userEvent.click(screen.getByText('altinn:lonn:read'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
@@ -334,5 +352,124 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     expect(screen.getByRole('alert')).toHaveTextContent('activity_log_page.load_error');
+  });
+});
+
+describe('ActivityLogTab for the connections area', () => {
+  const packageTypeIds = [
+    'package-created',
+    'package-deleted',
+    'delegated-package-created',
+    'delegated-package-deleted',
+  ];
+
+  beforeEach(() => {
+    fetchNextPage.mockReset();
+    mockHookResult(activityLogApi.useGetActivityLogFilterOptionsQuery, {
+      data: defaultOptions,
+      isLoading: false,
+    });
+    mockHookResult(activityLogApi.useGetActivityLogFilterValuesQuery, { currentData: undefined });
+    mockHookResult(activityLogApi.useGetActivityLogFilterFieldsQuery, {
+      data: sampleConnectionsFilterFields,
+    });
+    mockHookResult(activityLogApi.useGetActivityLogTypesQuery, {
+      data: sampleConnectionsActivityTypes,
+    });
+  });
+
+  it('fetches the catalog and offers the kind of access first, naming resources single services', async () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections');
+
+    expect(activityLogApi.useGetActivityLogTypesQuery).toHaveBeenCalledWith(
+      { area: 'connections' },
+      { skip: false },
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
+
+    const menuItems = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(menuItems[0]).toBe('activity_log_page.filter_access_kind');
+    expect(menuItems).toContain('activity_log_page.filter_party_to');
+    expect(menuItems).toContain('activity_log_page.filter_field.via');
+    expect(menuItems).toContain('activity_log_page.filter_field.role');
+    expect(menuItems).toContain('activity_log_page.filter_field.package');
+    expect(menuItems).toContain('activity_log_page.filter_field.resource');
+    expect(menuItems).not.toContain('activity_log_page.filter_field.scope');
+    expect(menuItems[menuItems.length - 1]).toBe('activity_log_page.filter_date');
+  });
+
+  it('does not offer the kind of access until the catalog has answered', async () => {
+    mockHookResult(activityLogApi.useGetActivityLogTypesQuery, { data: undefined });
+    setActivityLog({ pages: [] });
+    renderTab('connections');
+
+    await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
+
+    expect(screen.queryByText('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
+    expect(screen.getByText('activity_log_page.filter_date')).toBeInTheDocument();
+  });
+
+  it('sends the catalog entries of every chosen kind as typeId, to the entries and the pickers', async () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections');
+
+    await addFilter('activity_log_page.filter_access_kind');
+    expect(screen.getByText('activity_log_page.access_kind.package')).toBeInTheDocument();
+    expect(screen.getByText('activity_log_page.access_kind.resource')).toBeInTheDocument();
+    expect(screen.getByText('activity_log_page.access_kind.instance')).toBeInTheDocument();
+    expect(screen.getByText('activity_log_page.access_kind.role')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('activity_log_page.access_kind.package'));
+
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ typeId: packageTypeIds }),
+    );
+    expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ typeId: packageTypeIds }),
+      { skip: false },
+    );
+
+    // The kinds combine, and the chip names the chosen kinds.
+    await userEvent.click(screen.getByText('activity_log_page.access_kind.role'));
+
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        typeId: ['assignment-created', 'assignment-deleted', ...packageTypeIds],
+      }),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'activity_log_page.filter_access_kind: activity_log_page.access_kind.package, activity_log_page.access_kind.role',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the chosen kinds when the direction changes', async () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections');
+
+    await addFilter('activity_log_page.filter_access_kind');
+    await userEvent.click(screen.getByText('activity_log_page.access_kind.instance'));
+    await userEvent.click(screen.getByRole('radio', { name: 'activity_log_page.direction_to' }));
+
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        direction: 'to',
+        typeId: ['instance-created', 'instance-updated', 'instance-deleted'],
+      }),
+    );
+  });
+
+  it('describes delegations with their own sentence', () => {
+    const delegations = sampleConnectionsActivityLogEntries.filter(
+      (entry) => entry.type === 'Delegation',
+    );
+    setActivityLog({ pages: [delegations] });
+    renderTab('connections');
+
+    expect(screen.getAllByText(/events\.delegation\.created\.from/)).toHaveLength(1);
+    expect(screen.getAllByText(/events\.delegation\.deleted\.from/)).toHaveLength(1);
   });
 });

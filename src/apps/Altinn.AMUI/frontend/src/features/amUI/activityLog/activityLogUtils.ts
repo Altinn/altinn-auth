@@ -3,7 +3,13 @@ import type { Color, LanguageCode } from '@altinn/altinn-components';
 
 import { formatDateToNorwegianWithMonthName } from '@/resources/utils/dateUtils';
 
-import type { ActivityLogDirection, ActivityLogDto, ActivityLogFilterValueDto } from './types';
+import type {
+  ActivityLogAccessKind,
+  ActivityLogArea,
+  ActivityLogDirection,
+  ActivityLogDto,
+  ActivityLogFilterValueDto,
+} from './types';
 
 type TranslateFunction = TFunction<'translation', undefined>;
 
@@ -59,19 +65,55 @@ export const getActivityLogCounterpart = (
 };
 
 /**
- * The thing the entry concerns, as a translated label: the scope for scope entries, the package
- * for package entries, else the role.
+ * The kind of access an entry, or a catalog entry, concerns: the child record category, or the
+ * role for the main record of an assignment. The main record of a delegation links a client to an
+ * agent through a facilitator and is not an access of its own, so it has no kind.
  */
-export const getActivityLogObjectLabel = (entry: ActivityLogDto, t: TranslateFunction): string => {
-  if (entry.subtype === 'Resource') {
-    return t(`${OBJECT_KEY}.scope`, { name: entry.resourceName ?? '' });
+export const getActivityLogAccessKind = ({
+  type,
+  subtype,
+}: Pick<ActivityLogDto, 'type' | 'subtype'>): ActivityLogAccessKind | undefined => {
+  switch (subtype) {
+    case 'Package':
+      return 'package';
+    case 'Resource':
+      return 'resource';
+    case 'Instance':
+      return 'instance';
+    default:
+      return type === 'Assignment' ? 'role' : undefined;
   }
-  if (entry.subtype === 'Package') {
-    return t(`${OBJECT_KEY}.package`, { name: entry.packageName ?? '' });
+};
+
+/** What the area calls its resources: scopes in the Maskinporten log, single services elsewhere. */
+export const getActivityLogResourceTerm = (area: ActivityLogArea): 'scope' | 'resource' =>
+  area === 'maskinporten' ? 'scope' : 'resource';
+
+/**
+ * The thing the entry concerns, as a translated label: the scope or service for resource entries,
+ * the package for package entries, the instance's service for instance entries, else the role.
+ */
+export const getActivityLogObjectLabel = (
+  entry: ActivityLogDto,
+  area: ActivityLogArea,
+  t: TranslateFunction,
+): string => {
+  switch (getActivityLogAccessKind(entry)) {
+    case 'resource':
+      return t(`${OBJECT_KEY}.${getActivityLogResourceTerm(area)}`, {
+        name: entry.resourceName ?? '',
+      });
+    case 'package':
+      return t(`${OBJECT_KEY}.package`, { name: entry.packageName ?? '' });
+    case 'instance':
+      return t(`${OBJECT_KEY}.instance`, { name: entry.resourceName ?? '' });
+    case 'role':
+      return entry.roleName
+        ? t(`${OBJECT_KEY}.role`, { name: entry.roleName })
+        : t(`${OBJECT_KEY}.access`);
+    default:
+      return t(`${OBJECT_KEY}.access`);
   }
-  return entry.roleName
-    ? t(`${OBJECT_KEY}.role`, { name: entry.roleName })
-    : t(`${OBJECT_KEY}.access`);
 };
 
 /**
@@ -164,6 +206,8 @@ interface ActivityLogSentence {
     reportee: string;
     counterpart: string;
     object: string;
+    /** The facilitator of a delegation, named in the delegation sentences. */
+    via: string;
     by: string;
     typeName: string;
   };
@@ -171,6 +215,7 @@ interface ActivityLogSentence {
 
 interface GetActivityLogSentenceParams {
   entry: ActivityLogDto;
+  area: ActivityLogArea;
   direction: ActivityLogDirection;
   /** Display name of the reportee the log is shown for. */
   reporteeName: string;
@@ -182,6 +227,7 @@ interface GetActivityLogSentenceParams {
 /** Resolves the sentence that describes an entry from the reportee's point of view. */
 export const getActivityLogSentence = ({
   entry,
+  area,
   direction,
   reporteeName,
   t,
@@ -197,7 +243,8 @@ export const getActivityLogSentence = ({
     values: {
       reportee: reporteeName,
       counterpart: getActivityLogCounterpart(entry, direction)?.name ?? '',
-      object: getActivityLogObjectLabel(entry, t),
+      object: getActivityLogObjectLabel(entry, area, t),
+      via: entry.viaName ?? '',
       by: entry.byName ?? '',
       typeName: t(`${TRIGGER_KEY}.${entry.trigger.toLowerCase()}`),
     },

@@ -192,6 +192,22 @@ namespace Altinn.AMUI.Tests.Clients
         }
 
         [Fact]
+        public async Task GetActivityTypes_RequestsTheTypesRoute_InTheLanguage()
+        {
+            RecordingHandler handler = new RecordingHandler(
+                "[{\"id\":\"928868d6-5c58-4815-be71-f944a7edcf02\",\"type\":\"Assignment\",\"subtype\":\"Package\",\"trigger\":\"Created\",\"status\":null,\"name\":\"Access package granted\",\"description\":\"\"}]");
+
+            IEnumerable<ActivityTypeDto> types = await CreateClient(handler).GetActivityTypes("connections", "en");
+
+            Assert.Equal($"{BaseUrl}v2/enduser/connections/activitylog/types", handler.Request.RequestUri.ToString());
+            Assert.Equal("en", handler.Request.Headers.GetValues("Accept-Language").Single());
+            ActivityTypeDto type = Assert.Single(types);
+            Assert.Equal(Guid.Parse("928868d6-5c58-4815-be71-f944a7edcf02"), type.Id);
+            Assert.Equal("Package", type.Subtype);
+            Assert.Equal("Access package granted", type.Name);
+        }
+
+        [Fact]
         public async Task GetActivityLog_PassesAnErrorStatusOn()
         {
             RecordingHandler handler = new RecordingHandler(string.Empty, HttpStatusCode.NotFound);

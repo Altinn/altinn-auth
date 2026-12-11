@@ -3,6 +3,12 @@ export const activityLogAreas = ['connections', 'request', 'maskinporten'] as co
 
 export type ActivityLogArea = (typeof activityLogAreas)[number];
 
+/**
+ * The areas whose log mixes several kinds of access (packages, services, instances and roles), so
+ * that the kind can be chosen as a filter. The Maskinporten log holds scopes only.
+ */
+export const activityLogAreasWithAccessKindFilter: readonly ActivityLogArea[] = ['connections'];
+
 /** `from`: access given by the reportee. `to`: access received by the reportee. */
 export type ActivityLogDirection = 'from' | 'to';
 
@@ -11,6 +17,17 @@ export type ActivityLogType = 'Assignment' | 'Delegation' | 'Request';
 export type ActivityLogSubtype = 'Package' | 'Resource' | 'Instance';
 
 export type ActivityLogTrigger = 'Created' | 'Updated' | 'Deleted';
+
+/**
+ * The kinds of access an entry can concern, in the order the access kind filter offers them: the
+ * child record categories, and the role for the main record of an assignment.
+ */
+export const activityLogAccessKinds = ['package', 'resource', 'instance', 'role'] as const;
+
+export type ActivityLogAccessKind = (typeof activityLogAccessKinds)[number];
+
+export const isActivityLogAccessKind = (value: unknown): value is ActivityLogAccessKind =>
+  activityLogAccessKinds.includes(value as ActivityLogAccessKind);
 
 /**
  * One entry in the activity log: the fields of the API's `ActivityLogDto` that the frontend reads.
@@ -32,13 +49,33 @@ export interface ActivityLogDto {
   fromName?: string | null;
   toId?: string | null;
   toName?: string | null;
+  /** The facilitator of a delegation: the party that passed the access on. */
+  viaId?: string | null;
+  viaName?: string | null;
+  roleId?: string | null;
   roleName?: string | null;
+  packageId?: string | null;
   packageName?: string | null;
   resourceId?: string | null;
   resourceName?: string | null;
   itemId: string;
   /** The activity type catalog entry for the event */
   activityTypeId?: string | null;
+}
+
+/**
+ * A catalog entry from `GET {area}/types` (`ActivityTypeDto`): one combination of type, subtype,
+ * trigger and status, named in the user's language by the API.
+ */
+export interface ActivityTypeDto {
+  id: string;
+  type: ActivityLogType;
+  subtype?: ActivityLogSubtype | null;
+  trigger: ActivityLogTrigger;
+  /** The request status, or null when the entry matches any status. */
+  status?: string | null;
+  name: string;
+  description: string;
 }
 
 /** A value from `GET {area}/filter/{field}` (`ActivityLogFilterValueDto`). */

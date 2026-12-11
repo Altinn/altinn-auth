@@ -2,6 +2,7 @@ import type { TFunction } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
 import {
+  getActivityLogAccessKind,
   getActivityLogColor,
   getActivityLogCounterpart,
   getActivityLogDateFilterLabel,
@@ -10,6 +11,7 @@ import {
   getActivityLogObjectLabel,
   getActivityLogPartyFilterLabel,
   getActivityLogPartyOptions,
+  getActivityLogResourceTerm,
   getActivityLogSentence,
 } from './activityLogUtils';
 import type { ActivityLogDto } from './types';
@@ -61,32 +63,85 @@ describe('getActivityLogCounterpart', () => {
   });
 });
 
+describe('getActivityLogAccessKind', () => {
+  it('is the child record category of the entry', () => {
+    expect(getActivityLogAccessKind({ type: 'Assignment', subtype: 'Package' })).toBe('package');
+    expect(getActivityLogAccessKind({ type: 'Delegation', subtype: 'Resource' })).toBe('resource');
+    expect(getActivityLogAccessKind({ type: 'Assignment', subtype: 'Instance' })).toBe('instance');
+  });
+
+  it('is the role for the main record of an assignment, and nothing for that of a delegation', () => {
+    expect(getActivityLogAccessKind({ type: 'Assignment', subtype: null })).toBe('role');
+    expect(getActivityLogAccessKind({ type: 'Assignment' })).toBe('role');
+    expect(getActivityLogAccessKind({ type: 'Delegation', subtype: null })).toBeUndefined();
+  });
+});
+
+describe('getActivityLogResourceTerm', () => {
+  it('calls the resources scopes in the Maskinporten log and single services elsewhere', () => {
+    expect(getActivityLogResourceTerm('maskinporten')).toBe('scope');
+    expect(getActivityLogResourceTerm('connections')).toBe('resource');
+    expect(getActivityLogResourceTerm('request')).toBe('resource');
+  });
+});
+
 describe('getActivityLogObjectLabel', () => {
-  it('names the scope for scope entries', () => {
-    expect(getActivityLogObjectLabel(baseEntry, t)).toBe(
+  it('names the scope for resource entries in the Maskinporten log', () => {
+    expect(getActivityLogObjectLabel(baseEntry, 'maskinporten', t)).toBe(
       'activity_log_page.object.scope({"name":"altinn:lonn:read"})',
     );
+  });
+
+  it('names the single service for resource entries in the connections log', () => {
+    expect(
+      getActivityLogObjectLabel({ ...baseEntry, resourceName: 'A-melding' }, 'connections', t),
+    ).toBe('activity_log_page.object.resource({"name":"A-melding"})');
   });
 
   it('names the package for package entries', () => {
     expect(
       getActivityLogObjectLabel(
         { ...baseEntry, subtype: 'Package', resourceName: null, packageName: 'Lønn' },
+        'connections',
         t,
       ),
     ).toBe('activity_log_page.object.package({"name":"Lønn"})');
   });
 
+  it("names the instance's service for instance entries", () => {
+    expect(
+      getActivityLogObjectLabel(
+        { ...baseEntry, subtype: 'Instance', resourceName: 'Søknad om tilskudd' },
+        'connections',
+        t,
+      ),
+    ).toBe('activity_log_page.object.instance({"name":"Søknad om tilskudd"})');
+  });
+
   it('names the role for main assignment entries', () => {
     expect(
-      getActivityLogObjectLabel({ ...baseEntry, subtype: null, roleName: 'Leverandør' }, t),
+      getActivityLogObjectLabel(
+        { ...baseEntry, subtype: null, roleName: 'Leverandør' },
+        'maskinporten',
+        t,
+      ),
     ).toBe('activity_log_page.object.role({"name":"Leverandør"})');
   });
 
   it('falls back to a generic label when neither scope nor role is known', () => {
-    expect(getActivityLogObjectLabel({ ...baseEntry, subtype: null }, t)).toBe(
+    expect(getActivityLogObjectLabel({ ...baseEntry, subtype: null }, 'maskinporten', t)).toBe(
       'activity_log_page.object.access',
     );
+  });
+
+  it('falls back to a generic label for main delegation entries, whose role is the client role', () => {
+    expect(
+      getActivityLogObjectLabel(
+        { ...baseEntry, type: 'Delegation', subtype: null, roleName: 'Regnskapsfører' },
+        'connections',
+        t,
+      ),
+    ).toBe('activity_log_page.object.access');
   });
 });
 
@@ -103,6 +158,7 @@ describe('getActivityLogSentence', () => {
   it('uses the event template and fills in the names', () => {
     const sentence = getActivityLogSentence({
       entry: baseEntry,
+      area: 'maskinporten',
       direction: 'from',
       reporteeName: 'Fysioterapeutene AS',
       t,
@@ -115,13 +171,41 @@ describe('getActivityLogSentence', () => {
       reportee: 'Fysioterapeutene AS',
       counterpart: 'Lise Larsen AS',
       object: 'activity_log_page.object.scope({"name":"altinn:lonn:read"})',
+      via: '',
       by: 'Helle Hovedadmin',
+    });
+  });
+
+  it('names the facilitator in delegation entries', () => {
+    const sentence = getActivityLogSentence({
+      entry: {
+        ...baseEntry,
+        type: 'Delegation',
+        subtype: 'Package',
+        packageName: 'Regnskap',
+        viaId: 'regnskapsbyraaet',
+        viaName: 'Regnskapsbyrået AS',
+      },
+      area: 'connections',
+      direction: 'to',
+      reporteeName: 'Fysioterapeutene AS',
+      t,
+      exists: () => true,
+    });
+
+    expect(sentence.key).toBe('activity_log_page.events.delegation.created.to');
+    expect(sentence.byKey).toBe('activity_log_page.events.delegation.created.by');
+    expect(sentence.values).toMatchObject({
+      counterpart: 'Fysioterapeutene AS',
+      object: 'activity_log_page.object.package({"name":"Regnskap"})',
+      via: 'Regnskapsbyrået AS',
     });
   });
 
   it('falls back to naming the event by its trigger when no template exists', () => {
     const sentence = getActivityLogSentence({
-      entry: { ...baseEntry, type: 'Delegation', byName: null },
+      entry: { ...baseEntry, type: 'Request', byName: null },
+      area: 'connections',
       direction: 'from',
       reporteeName: 'Fysioterapeutene AS',
       t,

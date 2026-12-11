@@ -3,9 +3,20 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { RootProvider } from '@altinn/altinn-components';
 
 import { ActivityLogTabPanel } from './ActivityLogTabPanel';
-import { getSampleActivityLog, sampleFilterFields, sampleReportee } from './activityLogSampleData';
 import {
+  getSampleActivityLog,
+  sampleActivityLogEntries,
+  sampleConnectionsActivityLogEntries,
+  sampleConnectionsActivityTypes,
+  sampleConnectionsFilterFields,
+  sampleFilterFields,
+  sampleReportee,
+} from './activityLogSampleData';
+import type { ActivityLogArea } from './types';
+import {
+  getActivityLogAccessKinds,
   getActivityLogValueFilters,
+  getSelectedAccessKinds,
   getSelectedIds,
   useActivityLogQueryState,
 } from './useActivityLogQueryState';
@@ -13,18 +24,32 @@ import {
 const STORY_PAGE_SIZE = 4;
 
 interface StoryArgs {
+  area?: Extract<ActivityLogArea, 'maskinporten' | 'connections'>;
   isLoading?: boolean;
   isError?: boolean;
   empty?: boolean;
 }
 
-const ActivityLogTabPanelStory = ({ isLoading, isError, empty }: StoryArgs) => {
+const ActivityLogTabPanelStory = ({
+  area = 'maskinporten',
+  isLoading,
+  isError,
+  empty,
+}: StoryArgs) => {
   const { direction, changeDirection, filterState, changeFilterState, after, before } =
     useActivityLogQueryState();
   const [pageNo, setPageNo] = useState(0);
   const [search, setSearch] = useState<{ name: string; term: string }>();
 
-  const valueFilters = getActivityLogValueFilters(sampleFilterFields, direction);
+  // The connections log mixes kinds of access, so its catalog gives the kind filter its options.
+  const isConnections = area === 'connections';
+  const filterFields = isConnections ? sampleConnectionsFilterFields : sampleFilterFields;
+  const allEntries = isConnections ? sampleConnectionsActivityLogEntries : sampleActivityLogEntries;
+  const accessKinds = isConnections
+    ? getActivityLogAccessKinds(sampleConnectionsActivityTypes)
+    : undefined;
+
+  const valueFilters = getActivityLogValueFilters(filterFields, direction);
   const selectedIdsByName = Object.fromEntries(
     valueFilters.map((filter) => [filter.name, getSelectedIds(filterState, filter.name)]),
   );
@@ -33,18 +58,19 @@ const ActivityLogTabPanelStory = ({ isLoading, isError, empty }: StoryArgs) => {
       direction,
       valueFilters,
       selectedIdsByName,
+      accessKinds: getSelectedAccessKinds(filterState),
       search,
       after,
       before,
       pageNo,
       pageSize: STORY_PAGE_SIZE,
     },
-    empty ? [] : undefined,
+    empty ? [] : allEntries,
   );
 
   return (
     <ActivityLogTabPanel
-      area='maskinporten'
+      area={area}
       direction={direction}
       onDirectionChange={(newDirection) => {
         changeDirection(newDirection);
@@ -56,6 +82,7 @@ const ActivityLogTabPanelStory = ({ isLoading, isError, empty }: StoryArgs) => {
         changeFilterState(newFilterState);
         setPageNo(0);
       }}
+      accessKinds={accessKinds}
       valueFilters={valueFilters.map((filter) => ({
         name: filter.name,
         field: filter.field,
@@ -74,6 +101,9 @@ const ActivityLogTabPanelStory = ({ isLoading, isError, empty }: StoryArgs) => {
 const meta: Meta<StoryArgs> = {
   title: 'Features/AMUI/ActivityLog/ActivityLogTabPanel',
   render: (args) => <ActivityLogTabPanelStory {...args} />,
+  argTypes: {
+    area: { control: 'radio', options: ['maskinporten', 'connections'] },
+  },
   decorators: [
     (Story) => (
       <RootProvider>
@@ -88,6 +118,8 @@ export default meta;
 type Story = StoryObj<StoryArgs>;
 
 export const Maskinporten: Story = { args: {} };
+
+export const Connections: Story = { args: { area: 'connections' } };
 
 export const Loading: Story = { args: { isLoading: true } };
 

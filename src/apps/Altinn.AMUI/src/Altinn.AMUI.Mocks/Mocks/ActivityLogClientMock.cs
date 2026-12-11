@@ -65,6 +65,13 @@ namespace Altinn.AMUI.Mocks.Mocks
             return Task.FromResult<IEnumerable<string>>(Util.GetMockData<List<string>>(dataPath));
         }
 
+        /// <inheritdoc />
+        public Task<IEnumerable<ActivityTypeDto>> GetActivityTypes(string area, string languageCode, CancellationToken cancellationToken = default)
+        {
+            string dataPath = Path.Combine(dataFolder, $"{area}_types.json");
+            return Task.FromResult<IEnumerable<ActivityTypeDto>>(Util.GetMockData<List<ActivityTypeDto>>(dataPath));
+        }
+
         private static ActivityLogQuery WithoutOwnFilter(ActivityLogQuery query, string field)
         {
             ActivityLogQuery lookupQuery = new ActivityLogQuery

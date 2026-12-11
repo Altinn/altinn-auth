@@ -591,9 +591,17 @@
     "direction_to": "To the organisation",
     "filter_party_to": "To",
     "filter_party_from": "From",
+    "filter_access_kind": "Type of power of attorney",
+    "access_kind": {
+      "package": "Access packages",
+      "resource": "Single services",
+      "instance": "Instances",
+      "role": "Roles"
+    },
     "filter_field": {
       "by": "Performed by",
-      "resource": "Scope",
+      "resource": "Single service",
+      "scope": "Scope",
       "source": "Source",
       "activitytype": "Event type",
       "via": "Via",
@@ -614,6 +622,8 @@
     "no_results": "No activity found for the selected filter.",
     "object": {
       "scope": "the scope “{{name}}”",
+      "resource": "the single service “{{name}}”",
+      "instance": "an instance of “{{name}}”",
       "role": "the role “{{name}}”",
       "package": "the access package “{{name}}”",
       "access": "access"
@@ -639,6 +649,18 @@
           "from": "<0>{{counterpart}}</0> lost {{object}}.",
           "to": "{{reportee}} lost {{object}} from <0>{{counterpart}}</0>.",
           "by": "It was {{by}} who removed the access."
+        }
+      },
+      "delegation": {
+        "created": {
+          "from": "<0>{{counterpart}}</0> was given {{object}} via {{via}}.",
+          "to": "{{reportee}} was given {{object}} by <0>{{counterpart}}</0> via {{via}}.",
+          "by": "It was {{by}} who delegated the access."
+        },
+        "deleted": {
+          "from": "<0>{{counterpart}}</0> lost {{object}} via {{via}}.",
+          "to": "{{reportee}} lost {{object}} from <0>{{counterpart}}</0> via {{via}}.",
+          "by": "It was {{by}} who removed the delegation."
         }
       },
       "fallback": {

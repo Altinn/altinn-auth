@@ -218,6 +218,47 @@ namespace Altinn.AMUI.Tests.Controllers
         }
 
         /// <summary>
+        /// Test case: GetActivityTypes returns the area's catalog.
+        /// </summary>
+        [Fact]
+        public async Task GetActivityTypes_ReturnsCatalogOfArea()
+        {
+            SetAuthHeader();
+            List<ActivityTypeDto> expected = Util.GetMockData<List<ActivityTypeDto>>(Path.Combine(_mockDataFolder, "connections_types.json"));
+
+            List<ActivityTypeDto> actual = await GetOk<List<ActivityTypeDto>>($"{BaseUrl}/connections/types");
+
+            Assert.NotNull(actual);
+            Assert.Equivalent(expected, actual);
+            Assert.Contains(actual, type => type.Subtype == null && type.Type == "Assignment");
+            Assert.Contains(actual, type => type.Subtype == "Package" && type.Type == "Delegation");
+        }
+
+        /// <summary>
+        /// Test case: GetActivityTypes for an unknown area returns not found.
+        /// </summary>
+        [Fact]
+        public async Task GetActivityTypes_UnknownArea_ReturnsNotFound()
+        {
+            SetAuthHeader();
+
+            HttpResponseMessage response = await _client.GetAsync($"{BaseUrl}/consent/types");
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: GetActivityTypes without authentication returns unauthorized.
+        /// </summary>
+        [Fact]
+        public async Task GetActivityTypes_NoToken_ReturnsUnauthorized()
+        {
+            HttpResponseMessage response = await _client.GetAsync($"{BaseUrl}/connections/types");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        /// <summary>
         /// Test case: a socket error towards the access management API is transient. The controller must not
         /// swallow it, so that the global filter can turn it into a 503 the caller may retry on.
         /// </summary>

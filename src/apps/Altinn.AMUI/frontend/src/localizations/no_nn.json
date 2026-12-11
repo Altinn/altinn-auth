@@ -582,9 +582,17 @@
     "direction_to": "Til verksemda",
     "filter_party_to": "Til",
     "filter_party_from": "Frå",
+    "filter_access_kind": "Type fullmakt",
+    "access_kind": {
+      "package": "Tilgangspakkar",
+      "resource": "Enkelttenester",
+      "instance": "Instansar",
+      "role": "Roller"
+    },
     "filter_field": {
       "by": "Utført av",
-      "resource": "Scope",
+      "resource": "Enkeltteneste",
+      "scope": "Scope",
       "source": "Kjelde",
       "activitytype": "Hending",
       "via": "Via",
@@ -605,6 +613,8 @@
     "no_results": "Ingen aktivitet funnen for valt filter.",
     "object": {
       "scope": "scopet «{{name}}»",
+      "resource": "enkelttenesta «{{name}}»",
+      "instance": "ein instans av «{{name}}»",
       "role": "rolla «{{name}}»",
       "package": "tilgangspakken «{{name}}»",
       "access": "tilgang"
@@ -630,6 +640,18 @@
           "from": "<0>{{counterpart}}</0> vart fråteken {{object}}.",
           "to": "{{reportee}} vart fråteken {{object}} frå <0>{{counterpart}}</0>.",
           "by": "Det var {{by}} som fjerna tilgangen."
+        }
+      },
+      "delegation": {
+        "created": {
+          "from": "<0>{{counterpart}}</0> fekk {{object}} via {{via}}.",
+          "to": "{{reportee}} fekk {{object}} frå <0>{{counterpart}}</0> via {{via}}.",
+          "by": "Det var {{by}} som delegerte tilgangen."
+        },
+        "deleted": {
+          "from": "<0>{{counterpart}}</0> vart fråteken {{object}} via {{via}}.",
+          "to": "{{reportee}} vart fråteken {{object}} frå <0>{{counterpart}}</0> via {{via}}.",
+          "by": "Det var {{by}} som fjerna delegeringa."
         }
       },
       "fallback": {

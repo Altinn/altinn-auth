@@ -122,13 +122,13 @@ describe('ActivityLogPage', () => {
     expect(screen.getByTestId('activity-log-maskinporten')).toBeInTheDocument();
   });
 
-  it('shows a placeholder instead of the log in the connections and request tabs', () => {
+  it('shows the log in the connections tab and a placeholder in the request tab', () => {
     setPermissions({ isAdmin: true, isMaskinportenAdmin: false });
     renderPage();
 
-    expect(screen.queryByTestId('activity-log-connections')).not.toBeInTheDocument();
+    expect(screen.getByTestId('activity-log-connections')).toBeInTheDocument();
     expect(screen.queryByTestId('activity-log-request')).not.toBeInTheDocument();
-    expect(screen.getAllByText('activity_log_page.empty')).toHaveLength(2);
+    expect(screen.getAllByText('activity_log_page.empty')).toHaveLength(1);
   });
 
   it('shows every area for a user who is both access manager and Maskinporten admin', () => {

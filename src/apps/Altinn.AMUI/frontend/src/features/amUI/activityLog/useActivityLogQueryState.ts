@@ -3,11 +3,20 @@ import type { FilterState } from '@altinn/altinn-components';
 
 import type { ActivityLogListParam } from '@/rtk/features/activityLogApi';
 
-import { parseActivityLogPickerDate } from './activityLogUtils';
-import type { ActivityLogDirection, ActivityLogFilterValueDto } from './types';
+import { getActivityLogAccessKind, parseActivityLogPickerDate } from './activityLogUtils';
+import {
+  type ActivityLogAccessKind,
+  type ActivityLogDirection,
+  type ActivityLogFilterValueDto,
+  type ActivityTypeDto,
+  activityLogAccessKinds,
+  isActivityLogAccessKind,
+} from './types';
 
 /** Filter key for the counterpart: the receivers when the reportee gave access, else the givers. */
 export const ACTIVITY_LOG_PARTY_FILTER = 'party';
+/** Filter key for the kind of access: packages, services, instances or roles. */
+export const ACTIVITY_LOG_ACCESS_KIND_FILTER = 'accesskind';
 /**
  * Filter key for the period. `SelectDateFilter` marks it with `fromAndToDate` and keeps the chosen
  * dates (YYYY-MM-DD) under `fromDate` and `toDate` in the same filter state.
@@ -110,6 +119,34 @@ export const withoutStaleDates = (filterState: FilterState): FilterState => {
 export const getSelectedIds = (filterState: FilterState, name: string): string[] =>
   (filterState[name] ?? []).map(String);
 
+/** The kinds of access the area's catalog holds, in the order the filter offers them. */
+export const getActivityLogAccessKinds = (types: ActivityTypeDto[]): ActivityLogAccessKind[] =>
+  activityLogAccessKinds.filter((kind) =>
+    types.some((type) => getActivityLogAccessKind(type) === kind),
+  );
+
+/** The kinds chosen in the access kind filter. */
+export const getSelectedAccessKinds = (filterState: FilterState): ActivityLogAccessKind[] =>
+  getSelectedIds(filterState, ACTIVITY_LOG_ACCESS_KIND_FILTER).filter(isActivityLogAccessKind);
+
+/**
+ * The `typeId` parameter for the chosen kinds: every catalog entry of those kinds, which the API
+ * OR's. The API cannot be asked for "no subtype" directly, which is what the role kind means, so
+ * the kinds are always sent as catalog entries. Empty when no kind is chosen, so nothing is sent.
+ */
+export const getActivityLogTypeIds = (
+  types: ActivityTypeDto[],
+  kinds: ActivityLogAccessKind[],
+): string[] =>
+  kinds.length === 0
+    ? []
+    : types
+        .filter((type) => {
+          const kind = getActivityLogAccessKind(type);
+          return kind !== undefined && kinds.includes(kind);
+        })
+        .map((type) => type.id);
+
 /**
  * The options to offer in each filter picker, keyed like the input: the values the lookup
  * returned, plus any selected value the lookup no longer returns.
@@ -143,8 +180,8 @@ export const useActivityLogFilterOptions = (
 
 /**
  * Holds what the user has chosen for one area of the activity log: the direction and the filter
- * state (the value filters and the period). Changing the direction clears the party filter, since
- * the parties to choose from differ; the other filters apply to both directions.
+ * state (the value filters, the kind of access and the period). Changing the direction clears the
+ * party filter, since the parties to choose from differ; the other filters apply to both directions.
  */
 export const useActivityLogQueryState = () => {
   const [direction, setDirection] = useState<ActivityLogDirection>('from');

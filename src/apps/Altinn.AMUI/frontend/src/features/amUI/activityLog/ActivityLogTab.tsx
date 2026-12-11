@@ -7,14 +7,18 @@ import {
   useGetActivityLogFilterOptionsQuery,
   useGetActivityLogFilterValuesQuery,
   useGetActivityLogInfiniteQuery,
+  useGetActivityLogTypesQuery,
 } from '@/rtk/features/activityLogApi';
 import { useDebouncedValue } from '@/resources/hooks';
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 
 import { ActivityLogTabPanel } from './ActivityLogTabPanel';
-import type { ActivityLogArea } from './types';
+import { type ActivityLogArea, activityLogAreasWithAccessKindFilter } from './types';
 import {
+  getActivityLogAccessKinds,
+  getActivityLogTypeIds,
   getActivityLogValueFilters,
+  getSelectedAccessKinds,
   getSelectedIds,
   useActivityLogFilterOptions,
   useActivityLogQueryState,
@@ -65,6 +69,21 @@ export const ActivityLogTab = ({
     [valueFilters, filterState],
   );
 
+  // The kind of access is chosen among the kinds the area's catalog holds and sent as the catalog
+  // entries of those kinds. Until the catalog has answered the kind cannot be chosen.
+  const { data: activityTypes } = useGetActivityLogTypesQuery(
+    { area },
+    { skip: !activityLogAreasWithAccessKindFilter.includes(area) },
+  );
+  const accessKinds = useMemo(
+    () => (activityTypes ? getActivityLogAccessKinds(activityTypes) : undefined),
+    [activityTypes],
+  );
+  const typeId = useMemo(
+    () => getActivityLogTypeIds(activityTypes ?? [], getSelectedAccessKinds(filterState)),
+    [activityTypes, filterState],
+  );
+
   // The same search for the entries and the filter pickers, so the pickers only offer values that
   // give hits; the API disregards the filter for the field being looked up.
   const selectedParams: Partial<Record<ActivityLogListParam, string[]>> = {};
@@ -77,6 +96,7 @@ export const ActivityLogTab = ({
     direction,
     after,
     before,
+    typeId,
     ...selectedParams,
   };
   // The pickers show the most recent values first and let the user search the rest on the server.
@@ -130,6 +150,7 @@ export const ActivityLogTab = ({
       reporteeName={reporteeName}
       filterState={filterState}
       onFilterStateChange={changeFilterState}
+      accessKinds={accessKinds}
       valueFilters={valueFilters.map((filter) => ({
         name: filter.name,
         field: filter.field,

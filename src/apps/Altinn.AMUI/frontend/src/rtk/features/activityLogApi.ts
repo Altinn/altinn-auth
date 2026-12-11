@@ -6,6 +6,7 @@ import type {
   ActivityLogDirection,
   ActivityLogDto,
   ActivityLogFilterValueDto,
+  ActivityTypeDto,
   PaginatedResult,
 } from '@/features/amUI/activityLog/types';
 
@@ -145,6 +146,14 @@ export const activityLogApi = createApi({
       query: ({ area }) => `${area}/filter/fields`,
       transformResponse: (fields: string[]) => fields.map((field) => field.toLowerCase()),
     }),
+    /**
+     * The activity type catalog entries the area accepts: what the `typeId` parameter takes. The
+     * tab reads only their ids and kinds, so the names, which the BFF translates to the selected
+     * language cookie, need not be part of the cache key.
+     */
+    getActivityLogTypes: builder.query<ActivityTypeDto[], { area: ActivityLogArea }>({
+      query: ({ area }) => `${area}/types`,
+    }),
   }),
 });
 
@@ -153,4 +162,5 @@ export const {
   useGetActivityLogFilterValuesQuery,
   useGetActivityLogFilterOptionsQuery,
   useGetActivityLogFilterFieldsQuery,
+  useGetActivityLogTypesQuery,
 } = activityLogApi;

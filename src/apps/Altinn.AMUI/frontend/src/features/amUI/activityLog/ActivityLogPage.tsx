@@ -87,14 +87,14 @@ export const ActivityLogPage = () => {
                     key={area}
                     value={area}
                   >
-                    {area === 'maskinporten' ? (
+                    {area === 'request' ? (
+                      // The log for the request area is added in a follow-up.
+                      <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
+                    ) : (
                       <ActivityLogTab
                         area={area}
                         reporteeName={reporteeName}
                       />
-                    ) : (
-                      // The log for the other areas is added in a follow-up.
-                      <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
                     )}
                   </AmTabs.Panel>
                 ))}

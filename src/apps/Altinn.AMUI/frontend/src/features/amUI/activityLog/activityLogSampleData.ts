@@ -1,9 +1,16 @@
-import type { ActivityLogDirection, ActivityLogDto, ActivityLogFilterValueDto } from './types';
+import { getActivityLogAccessKind } from './activityLogUtils';
+import type {
+  ActivityLogAccessKind,
+  ActivityLogDirection,
+  ActivityLogDto,
+  ActivityLogFilterValueDto,
+  ActivityTypeDto,
+} from './types';
 import type { ActivityLogValueFilter } from './useActivityLogQueryState';
 
 /**
- * Sample Maskinporten activity log data for Storybook and the tests. The reportee is
- * Fysioterapeutene AS; `getSampleActivityLog` plays the part of the area endpoints.
+ * Sample activity log data for Storybook and the tests: the Maskinporten log and the connections
+ * log of Fysioterapeutene AS. `getSampleActivityLog` plays the part of the area endpoints.
  */
 
 type Party = ActivityLogFilterValueDto;
@@ -12,9 +19,11 @@ export const sampleReportee: Party = { id: 'fysioterapeutene-as', name: 'Fysiote
 const liseLarsen: Party = { id: 'lise-larsen-as', name: 'Lise Larsen AS' };
 const fysioPartner: Party = { id: 'fysio-partner-as', name: 'Fysio Partner AS' };
 const skatteetaten: Party = { id: 'skatteetaten', name: 'Skatteetaten' };
+const regnskapsbyraaet: Party = { id: 'regnskapsbyraaet-as', name: 'Regnskapsbyrået AS' };
 const helle: Party = { id: 'helle-hovedadmin', name: 'Helle Hovedadmin' };
 const kari: Party = { id: 'kari-tilgangsstyrer', name: 'Kari Tilgangsstyrer' };
 const ola: Party = { id: 'ola-nordmann', name: 'Ola Nordmann' };
+const petter: Party = { id: 'petter-partner', name: 'Petter Partner' };
 
 let nextId = 1;
 
@@ -72,12 +81,161 @@ export const sampleActivityLogEntries: ActivityLogDto[] = [
   }),
 ];
 
+const rettighetshaver = { roleId: 'rettighetshaver', roleName: 'Rettighetshaver' };
+
+/** An entry in the connections log, given by the reportee unless `from` is set. */
+const connection = (
+  when: string,
+  to: Party,
+  fields: Partial<ActivityLogDto> & Pick<ActivityLogDto, 'trigger'>,
+  from = sampleReportee,
+) => entry(when, from, to, { ...rettighetshaver, ...fields });
+
+const packageFields = (name: string) => ({
+  subtype: 'Package' as const,
+  packageId: name.toLowerCase(),
+  packageName: name,
+});
+const resourceFields = (name: string) => ({
+  subtype: 'Resource' as const,
+  resourceId: name.toLowerCase().replace(/ /g, '-'),
+  resourceName: name,
+});
+
+/** The connections log: packages, services, instances and roles, and a client delegation. */
+export const sampleConnectionsActivityLogEntries: ActivityLogDto[] = [
+  connection('2025-03-10T09:30:00', liseLarsen, { trigger: 'Created', ...packageFields('Lønn') }),
+  connection('2025-03-10T09:29:00', liseLarsen, { trigger: 'Created', subtype: null }),
+  connection('2025-03-01T16:00:00', ola, {
+    trigger: 'Deleted',
+    ...resourceFields('Søknad om tilskudd'),
+    subtype: 'Instance',
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  connection('2025-02-25T10:00:00', ola, {
+    trigger: 'Updated',
+    ...resourceFields('Søknad om tilskudd'),
+    subtype: 'Instance',
+  }),
+  connection('2025-02-21T08:45:00', ola, {
+    trigger: 'Created',
+    ...resourceFields('Søknad om tilskudd'),
+    subtype: 'Instance',
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  connection('2025-02-20T13:05:00', ola, {
+    trigger: 'Created',
+    ...resourceFields('Skattemelding for næringsdrivende'),
+  }),
+  connection('2025-01-12T15:20:00', fysioPartner, {
+    trigger: 'Deleted',
+    ...packageFields('Regnskap'),
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  connection('2024-12-15T14:30:00', fysioPartner, {
+    type: 'Delegation',
+    trigger: 'Deleted',
+    ...packageFields('Regnskap'),
+    viaId: regnskapsbyraaet.id,
+    viaName: regnskapsbyraaet.name,
+    roleId: 'regnskapsforer',
+    roleName: 'Regnskapsfører',
+    byId: petter.id,
+    byName: petter.name,
+  }),
+  connection('2024-11-05T11:01:00', fysioPartner, {
+    type: 'Delegation',
+    trigger: 'Created',
+    ...packageFields('Regnskap'),
+    viaId: regnskapsbyraaet.id,
+    viaName: regnskapsbyraaet.name,
+    roleId: 'regnskapsforer',
+    roleName: 'Regnskapsfører',
+    byId: petter.id,
+    byName: petter.name,
+  }),
+  connection(
+    '2025-01-20T12:00:00',
+    sampleReportee,
+    { trigger: 'Created', ...packageFields('Skatt næring'), byId: ola.id, byName: ola.name },
+    skatteetaten,
+  ),
+  connection(
+    '2024-06-01T00:00:00',
+    sampleReportee,
+    {
+      trigger: 'Created',
+      subtype: null,
+      roleId: 'daglig-leder',
+      roleName: 'Daglig leder',
+      byId: null,
+      byName: null,
+    },
+    liseLarsen,
+  ),
+];
+
+/** What `GET connections/activitylog/filter/fields` returns, lower-cased. */
+export const sampleConnectionsFilterFields = [
+  'from',
+  'to',
+  'via',
+  'by',
+  'role',
+  'package',
+  'resource',
+  'source',
+  'activitytype',
+];
+
+const sampleType = (
+  id: string,
+  type: ActivityTypeDto['type'],
+  subtype: ActivityTypeDto['subtype'],
+  trigger: ActivityTypeDto['trigger'],
+  name: string,
+): ActivityTypeDto => ({ id, type, subtype, trigger, status: null, name, description: '' });
+
+/** What `GET connections/activitylog/types` returns: the catalog entries of the area. */
+export const sampleConnectionsActivityTypes: ActivityTypeDto[] = [
+  sampleType('assignment-created', 'Assignment', null, 'Created', 'Rolletildeling opprettet'),
+  sampleType('assignment-deleted', 'Assignment', null, 'Deleted', 'Rolletildeling fjernet'),
+  sampleType('package-created', 'Assignment', 'Package', 'Created', 'Tilgangspakke tildelt'),
+  sampleType('package-deleted', 'Assignment', 'Package', 'Deleted', 'Tilgangspakke fjernet'),
+  sampleType('resource-created', 'Assignment', 'Resource', 'Created', 'Enkelttjeneste tildelt'),
+  sampleType('resource-deleted', 'Assignment', 'Resource', 'Deleted', 'Enkelttjeneste fjernet'),
+  sampleType('instance-created', 'Assignment', 'Instance', 'Created', 'Instanstilgang tildelt'),
+  sampleType('instance-updated', 'Assignment', 'Instance', 'Updated', 'Instanstilgang flyttet'),
+  sampleType('instance-deleted', 'Assignment', 'Instance', 'Deleted', 'Instanstilgang fjernet'),
+  sampleType('delegation-created', 'Delegation', null, 'Created', 'Klientdelegering opprettet'),
+  sampleType('delegation-deleted', 'Delegation', null, 'Deleted', 'Klientdelegering fjernet'),
+  sampleType(
+    'delegated-package-created',
+    'Delegation',
+    'Package',
+    'Created',
+    'Tilgangspakke delegert',
+  ),
+  sampleType(
+    'delegated-package-deleted',
+    'Delegation',
+    'Package',
+    'Deleted',
+    'Delegert tilgangspakke fjernet',
+  ),
+];
+
 export interface SampleActivityLogQuery {
   direction: ActivityLogDirection;
   /** The value filters on the tab, from `getActivityLogValueFilters(sampleFilterFields, direction)`. */
   valueFilters: ActivityLogValueFilter[];
   /** The ids chosen in each value filter, by filter name; empty or missing shows all. */
   selectedIdsByName: Record<string, string[]>;
+  /** The kinds of access chosen; empty or missing shows all, as `typeId` does on the API. */
+  accessKinds?: ActivityLogAccessKind[];
   /** The picker being searched and its term, narrowing that picker's options as `term` does. */
   search?: { name: string; term: string };
   /** ISO 8601 bounds on when the event happened. */
@@ -109,8 +267,14 @@ const fieldValue = (
       return item.toId ? [item.toId, item.toName] : undefined;
     case 'from':
       return item.fromId ? [item.fromId, item.fromName] : undefined;
+    case 'via':
+      return item.viaId ? [item.viaId, item.viaName] : undefined;
     case 'by':
       return item.byId ? [item.byId, item.byName] : undefined;
+    case 'role':
+      return item.roleId ? [item.roleId, item.roleName] : undefined;
+    case 'package':
+      return item.packageId ? [item.packageId, item.packageName] : undefined;
     case 'resource':
       return item.resourceId ? [item.resourceId, item.resourceName] : undefined;
     case 'source':
@@ -132,12 +296,18 @@ const inPeriod = (item: ActivityLogDto, after?: string, before?: string) => {
   );
 };
 
-/** Plays the part of the area endpoints: filters by direction, the value filters and period, and pages the result. */
+const ofKind = (item: ActivityLogDto, kinds: ActivityLogAccessKind[] = []) => {
+  const kind = getActivityLogAccessKind(item);
+  return kinds.length === 0 || (kind !== undefined && kinds.includes(kind));
+};
+
+/** Plays the part of the area endpoints: filters by direction, the filters and period, and pages the result. */
 export const getSampleActivityLog = (
   {
     direction,
     valueFilters,
     selectedIdsByName,
+    accessKinds,
     search,
     after,
     before,
@@ -168,7 +338,9 @@ export const getSampleActivityLog = (
         return (
           selected.length === 0 || selected.includes(fieldValue(item, filter.field)?.[0] ?? '')
         );
-      }) && inPeriod(item, after, before),
+      }) &&
+      ofKind(item, accessKinds) &&
+      inPeriod(item, after, before),
   );
   const visible = filtered.slice(0, (pageNo + 1) * pageSize);
 
