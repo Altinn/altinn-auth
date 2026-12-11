@@ -84,8 +84,8 @@ public class AccessManagementWrapperMock : IAccessManagementWrapper
 
         var result = new List<DelegationChangeDto>();
 
-        // ClientDelegation only considers client delegations received through the requested via-party.
-        if (input.AccessRestriction == AccessRestrictionDto.ClientDelegation)
+        // ClientDelegation and ClientDelegationAndKeyRole only consider access received through the requested via-party.
+        if (input.AccessRestriction is AccessRestrictionDto.ClientDelegation or AccessRestrictionDto.ClientDelegationAndKeyRole)
         {
             ConditionalAdd(
                 DelegationChangesTestData.Default(DelegationChangesTestData.WithResourceID("ttd-externalpdp-resource1"), DelegationChangesTestData.WithOfferedByPartyID(50005545), DelegationChangesTestData.WithToUuid(UuidTypeDto.SystemUser, Guid.Parse("47caea5b-a80b-4343-b1d3-31eb523a4e28"))),

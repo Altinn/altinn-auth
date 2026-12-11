@@ -301,6 +301,26 @@ namespace Altinn.Authorization.Tests.Integration
             await AssertAdminScopedDecision("AltinnResourceRegistry0109");
         }
 
+        /// <summary>
+        /// Admin-scoped ClientDelegationAndKeyRole request where the system user has a client delegation received through the
+        /// requested via-party. The access-restriction and via-party must be propagated to AccessManagement and give Permit.
+        /// </summary>
+        [Fact]
+        public async Task PDPExternal_Decision_ClientDelegationAndKeyRoleWithMatchingViaParty_ReturnsPermit()
+        {
+            await AssertAdminScopedDecision("AltinnResourceRegistry0110");
+        }
+
+        /// <summary>
+        /// ClientDelegationAndKeyRole requires the via-party organization attribute. An admin-scoped caller omitting it
+        /// must get Indeterminate with a missing-attribute status.
+        /// </summary>
+        [Fact]
+        public async Task PDPExternal_Decision_ClientDelegationAndKeyRoleWithoutViaParty_ReturnsIndeterminate()
+        {
+            await AssertAdminScopedDecision("AltinnResourceRegistry0111");
+        }
+
         private async Task AssertAdminScopedDecision(string testCase)
         {
             string token = PrincipalUtil.GetOrgToken("skd", "974761076", "altinn:authorization/authorize altinn:authorization/authorize.admin");

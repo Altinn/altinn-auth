@@ -273,7 +273,8 @@ namespace Altinn.AccessManagement.Core.Services
             // so the direct, keyrole and instance delegation lookups (steps 1-3) are skipped entirely.
             if (accessRestriction == AccessRestriction.ClientDelegation)
             {
-                return await FindClientAccessDelegations(subjectUserId, subjectUuid, subjectUuidType, from, resourceId, resourceMatchType, viaPartyOrganizationNumber, cancellationToken);
+                var viaPartyEntity = await GetViaPartyEntity(viaPartyOrganizationNumber, cancellationToken);
+                return await FindClientAccessDelegations(subjectUserId, subjectUuid, subjectUuidType, from, resourceId, resourceMatchType, viaPartyEntity, cancellationToken);
             }
 
             if (includeInstanceDelegations)
@@ -294,6 +295,16 @@ namespace Altinn.AccessManagement.Core.Services
                 {
                     offeredByPartyIds.Add(parent.PartyId.Value);
                 }
+            }
+
+            // ClientDelegationAndKeyRole only considers access received through the via-party organization: client-delegated
+            // access and delegations to the via-party inherited through a keyrole. Direct and instance delegations are skipped.
+            if (accessRestriction == AccessRestriction.ClientDelegationAndKeyRole)
+            {
+                var viaPartyEntity = await GetViaPartyEntity(viaPartyOrganizationNumber, cancellationToken);
+                var viaPartyDelegations = await FindClientAccessDelegations(subjectUserId, subjectUuid, subjectUuidType, from, resourceId, resourceMatchType, viaPartyEntity, cancellationToken);
+                viaPartyDelegations.AddRange(await FindKeyRoleDelegationsViaParty(subjectUserId, offeredByPartyIds, resourceIds, resourceMatchType, viaPartyEntity, cancellationToken));
+                return viaPartyDelegations;
             }
 
             // 1. Direct user delegations
@@ -411,25 +422,55 @@ namespace Altinn.AccessManagement.Core.Services
             return delegations;
         }
 
-        private async Task<List<DelegationChange>> FindClientAccessDelegations(int subjectUserId, Guid subjectUuid, UuidType subjectUuidType, DbModels.Entity from, string resourceId, ResourceAttributeMatchType resourceMatchType, string viaPartyOrganizationNumber, CancellationToken cancellationToken)
+        private async Task<DbModels.Entity> GetViaPartyEntity(string viaPartyOrganizationNumber, CancellationToken cancellationToken)
         {
-            // ClientDelegation without a via-party can't be scoped and must never grant access.
-            if (string.IsNullOrWhiteSpace(viaPartyOrganizationNumber) || !await _featureManager.IsEnabledAsync("AccessManagement.Pip.IncludeClientDelegatedResources", cancellationToken))
+            if (string.IsNullOrWhiteSpace(viaPartyOrganizationNumber))
             {
-                return [];
+                return null;
             }
 
-            var viaPartyEntity = await _dbContext.Entities
+            return await _dbContext.Entities
                 .AsNoTracking()
                 .Where(e => e.OrganizationIdentifier == viaPartyOrganizationNumber)
                 .FirstOrDefaultAsync(cancellationToken);
-            if (viaPartyEntity == null)
+        }
+
+        private async Task<List<DelegationChange>> FindClientAccessDelegations(int subjectUserId, Guid subjectUuid, UuidType subjectUuidType, DbModels.Entity from, string resourceId, ResourceAttributeMatchType resourceMatchType, DbModels.Entity viaPartyEntity, CancellationToken cancellationToken)
+        {
+            // Client-delegated access without a known via-party can't be scoped and must never grant access.
+            if (viaPartyEntity == null || !await _featureManager.IsEnabledAsync("AccessManagement.Pip.IncludeClientDelegatedResources", cancellationToken))
             {
                 return [];
             }
 
             var clientDelegations = await GetClientDelegatedResources(subjectUserId, subjectUuid, subjectUuidType, from, resourceId, resourceMatchType, cancellationToken);
             return clientDelegations.Where(d => d.ToUuid == viaPartyEntity.Id).ToList();
+        }
+
+        /// <summary>
+        /// Finds delegations from the offering parties (the reportee and its main unit) to the via-party organization,
+        /// which the subject user inherits through a keyrole in the via-party. Keyrole access is only available to users.
+        /// </summary>
+        private async Task<List<DelegationChange>> FindKeyRoleDelegationsViaParty(int subjectUserId, List<int> offeredByPartyIds, List<string> resourceIds, ResourceAttributeMatchType resourceMatchType, DbModels.Entity viaPartyEntity, CancellationToken cancellationToken)
+        {
+            if (subjectUserId <= 0 || viaPartyEntity?.PartyId.HasValue != true)
+            {
+                return [];
+            }
+
+            bool hasKeyRoleInViaParty = await _dbContext.Assignments
+                .AsNoTracking()
+                .Where(a => a.FromId == viaPartyEntity.Id && a.To.UserId == subjectUserId && a.Role.IsKeyRole)
+                .AnyAsync(cancellationToken);
+            if (!hasKeyRoleInViaParty)
+            {
+                return [];
+            }
+
+            List<int> coveredByPartyIds = [viaPartyEntity.PartyId.Value];
+            return resourceMatchType == ResourceAttributeMatchType.AltinnAppId
+                ? await _delegationRepository.GetAllCurrentAppDelegationChanges(offeredByPartyIds, resourceIds, coveredByPartyIds: coveredByPartyIds, cancellationToken: cancellationToken)
+                : await _delegationRepository.GetAllCurrentResourceRegistryDelegationChanges(offeredByPartyIds, resourceIds, coveredByPartyIds: coveredByPartyIds, cancellationToken: cancellationToken);
         }
 
         private async Task<IEnumerable<DelegationChange>> GetInstanceDelegations(List<string> resourceIds, Guid from, List<Guid> to, List<Guid> toAppControlledRightholders, CancellationToken cancellationToken = default)

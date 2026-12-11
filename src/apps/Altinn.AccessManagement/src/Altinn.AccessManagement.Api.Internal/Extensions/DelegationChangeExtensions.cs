@@ -63,6 +63,7 @@ namespace Altinn.AccessManagement.Api.Internal.Extensions
             AccessRestrictionDto.None => AccessRestriction.None,
             AccessRestrictionDto.ClientDelegation => AccessRestriction.ClientDelegation,
             AccessRestrictionDto.DirectAndHierarchy => AccessRestriction.DirectAndHierarchy,
+            AccessRestrictionDto.ClientDelegationAndKeyRole => AccessRestriction.ClientDelegationAndKeyRole,
             _ => throw new ArgumentOutOfRangeException(nameof(dto), dto, null),
         };
 
