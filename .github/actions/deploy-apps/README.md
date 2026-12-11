@@ -4,6 +4,7 @@
 
 - `deploy-apps` promotes already-built SHA-tagged manifest artifacts to the requested environment tags.
 - CI uses it for `at22`, `at23` and `yt01`; published app releases promote to `tt02`, then `prod` in a separate job.
+- Apps with `containerApp` in `conf.json` run on Azure Container Apps and have their own deploy jobs and workflows, see [Container apps](#container-apps).
 - Before deployment, release versions tag the app images selected by Docker Bake and the manifest artifact.
 - The production job uses the GitHub environment `PROD`, which has required reviewers configured.
 - Pending GitHub deployments are recorded before environment tags are promoted; Flux reconciliation and live rollout verification happen separately.
@@ -17,10 +18,11 @@ to `github.sha`) and `token`. Call it after Init has checked out the repository 
 `manifests` directory are skipped, matching CI's existing behavior.
 
 `deploy-release-app.yml` runs on `release.published` for tags starting with `app/`.
-It matches the tag against RepoCtl's exported `VERTICAL_TAG_PREFIX`, requires one
-app with manifests, and uses the tagged commit's existing manifest artifact.
-The artifact must already have been built and pushed by CI. The release workflow
-does not rebuild it.
+It matches the tag against RepoCtl's exported `VERTICAL_TAG_PREFIX` to find one app,
+which must have manifests or be a [container app](#container-apps). For an app with
+manifests, it uses the tagged commit's existing manifest artifact. CI must already
+have built and pushed it, and the release workflow does not rebuild it. For a
+container app, it calls `release-container-app.yml` instead.
 
 `release-app.yml` delegates draft creation to `repoctl ci draft-release`, keeping
 the full Git history and git-cliff installation for changelog generation. RepoCtl
@@ -39,7 +41,8 @@ specified release tag. For example:
 gh workflow run deploy-release-app.yml --ref main -f tag=app/AccessManagement-v2026.10.16
 ```
 
-Remove this temporary trigger once release deployment is stable.
+Remove this temporary trigger once release deployment is stable. Container apps
+use it to roll back, so they need another way to do that first.
 
 The `tag-images` job delegates to `repoctl ci tag-app-images`, with Flux enabled
 through Init. RepoCtl runs Docker Bake with `--var "TAG=<sha>" --print`
@@ -95,6 +98,71 @@ creating deployments or promoting artifacts. It uses `flux tag artifact` for
 promotion. Init must install a RepoCtl version that provides `ci promote-app`,
 and callers must opt into Flux setup with Init's `install_flux: true`. Deployment records created before a
 failure remain pending.
+
+## Container apps
+
+An app whose `conf.json` has a `containerApp` section runs on Azure Container Apps,
+not Flux, and has no `manifests` directory. `.github/scripts/container-app-config.sh`
+reads the section and fails for an app that has both: both deploys would write
+records with the task `deploy` to `<shortSlug>/<environment>`, and the
+[Flux callbacks](#flux-deployment-callbacks) complete the newest one.
+
+```json
+"containerApp": {
+  "image": "ghcr.io/altinn/altinn-auth/amui",
+  "container": "altinnaccessmanagementui",
+  "appConfiguration": true
+}
+```
+
+| Setting | Contents |
+| --- | --- |
+| `image` | The image repository that the app's `docker-bake.hcl` pushes to |
+| `container` | The name of the container in the Container App |
+| `appConfiguration` | Optional, default `false`. With `true`, the deploy also sets the app's Azure App Configuration settings, see the variables below. With `false`, it changes only the image |
+| `testEnvironments` | Optional, default `["at22", "at23", "yt01"]`. Where a build on `main` is deployed |
+
+Container apps are deployed from the same workflows as the Flux apps, by jobs of
+their own:
+
+- CI (`ci.yml`) deploys a container app to its test environments after a push to
+  `main` that built it, at the same point as the Flux apps: when every vertical
+  built for the push has passed its tests. CI builds an app's image only when
+  the app, its dependencies or shared files change.
+- Deploy app release (`deploy-release-app.yml`) releases container apps too, with
+  `release-container-app.yml`. That workflow builds the app's image from the
+  tagged commit as CI does, tags it `v<version>` and deploys it to `tt02`, then
+  `prod`. It doesn't reuse an image from CI, because CI builds an app's image only
+  when the app changes, so the tagged commit often has none. Container app
+  releases wait in the same queue as the Flux releases, including the approvals.
+
+Both call `deploy-container-app.yml`, which updates the Container App with
+`az containerapp update` and waits up to 7.5 minutes for the new revision to
+report `Healthy`.
+
+The deploy job runs in the GitHub environment `apps/<environment>` and reads the
+app's variables there. Their names start with the app's short slug in upper case,
+with `-` replaced by `_`, for example `AMUI_`:
+
+| Variable | Contents |
+| --- | --- |
+| `<PREFIX>_AZURE_CLIENT_ID` | The identity the job logs in to Azure with |
+| `<PREFIX>_CONTAINER_APP_NAME` | The Container App |
+| `<PREFIX>_CONTAINER_APP_RESOURCE_GROUP_NAME` | The Container App's resource group |
+| `<PREFIX>_APP_CONFIGURATION_LABEL` | Read only with `appConfiguration`. With a label, the app reads its settings and feature flags from Azure App Configuration. Without one, the deploy removes those settings |
+
+`AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are shared. The identity needs a
+federated credential with the subject
+`repo:Altinn@5949420/altinn-auth@854445147:environment:apps/<environment>`.
+`apps/tt02` and `apps/prod` require reviewers. Their deployment rules must allow
+`main` and the app's release tags, for example `app/AMUI-v*`. A release runs on its
+tag, and a rollback runs on `main`.
+
+The job sets `deployment: false`, so GitHub writes no deployment record in
+`apps/<environment>`. Like RepoCtl, it records the deployment in
+`<shortSlug>/<environment>` before the update, with the status `in_progress`. It
+sets the record to `success` when the new revision is healthy, and to `failure`
+otherwise.
 
 ## Flux deployment callbacks
 
