@@ -262,7 +262,7 @@ describe('mapPermissionsToUserSearchNodes', () => {
   it.each([
     ['StandardSystem', false],
     ['AgentSystem', false],
-    ['SystemUserLocked', false],
+    ['SystemUserLocked', true],
   ])('marks a direct %s system user permission as inherited: %s', (unitType, expectedInherited) => {
     const systemUser: PartyEntity = {
       ...person('456', 'Systembruker'),
