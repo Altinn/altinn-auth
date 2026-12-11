@@ -21,7 +21,7 @@ namespace Altinn.AccessManagement.Core.Services
             _idPortenAuthorizationClient = idPortenAuthorizationClient;
         }
 
-        public async Task<Result<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(Guid partyUuid, CancellationToken cancellationToken)
+        public async Task<Result<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(Guid partyUuid, string languageCode, CancellationToken cancellationToken)
         {
             // look up ssn from partyUuid
             string ssn = await GetSsnFromPartyUuid(partyUuid, cancellationToken);
@@ -32,7 +32,7 @@ namespace Altinn.AccessManagement.Core.Services
             }
 
             // look up authorizations from IdPorten using ssn
-            IdPortenClientResult<List<IdPortenAuthorization>> result = await _idPortenAuthorizationClient.GetIdPortenAuthorizations(ssn, cancellationToken);
+            IdPortenClientResult<List<IdPortenAuthorization>> result = await _idPortenAuthorizationClient.GetIdPortenAuthorizations(ssn, languageCode, cancellationToken);
             if (!result.IsSuccess)
             {
                 return MapToProblem(result.StatusCode);

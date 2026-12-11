@@ -20,7 +20,7 @@ namespace Altinn.AccessManagement.Tests.Mocks
             ["01124621077"] = HttpStatusCode.InternalServerError, // KARI GUNNERUD (hits the fallback arm)
         };
 
-        public Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, CancellationToken cancellationToken)
+        public Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, string languageCode, CancellationToken cancellationToken)
         {
             if (SsnToStatusCode.TryGetValue(ssn, out HttpStatusCode statusCode))
             {
