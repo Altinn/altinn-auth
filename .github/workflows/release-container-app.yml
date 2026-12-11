@@ -1,8 +1,8 @@
 name: Release container app
 
 # Deploys a release of a container app: builds its image from the released commit, then deploys
-# it to tt02 and then prod. deploy-container-app-release.yml calls this workflow for a released
-# app whose conf.json has a containerApp section, see .github/actions/deploy-apps/README.md.
+# it to tt02 and then prod. deploy-release-app.yml calls this workflow for a released app whose
+# conf.json has a containerApp section, see .github/actions/deploy-apps/README.md.
 on:
   workflow_call:
     inputs:

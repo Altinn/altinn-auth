@@ -1,7 +1,6 @@
 ## Deploy statuses
 
 - [![CI](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml) (the BFF, the image and the deploy to AT22, AT23 and YT01)
-- [![Deploy container app release](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-app-release.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/deploy-container-app-release.yml) (TT02 and PROD)
 - [![AMUI: Frontend](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml)
 
 # Frontend for access management
@@ -297,9 +296,9 @@ The deploy reads `containerApp` in `conf.json` and the `AMUI_` variables of the 
 ## Release
 
 1. Run [Release App](../../../.github/workflows/release-app.yml) with `Altinn.AMUI`. It drafts a release tagged `app/AMUI-v<date>`, with a changelog made from the commit titles.
-2. Review the draft and publish it. [Deploy container app release](../../../.github/workflows/deploy-container-app-release.yml) then builds the image from the release tag and deploys it to TT02 and then PROD. Each deploy waits until a reviewer approves its environment (`apps/tt02`, `apps/prod`).
+2. Review the draft and publish it. [Deploy app release](../../../.github/workflows/deploy-release-app.yml) then builds the image from the release tag and deploys it to TT02 and then PROD. It handles one app release at a time, so it may first wait for another app's release. Each deploy waits until a reviewer approves its environment (`apps/tt02`, `apps/prod`).
 
-To roll back TT02 or PROD, run Deploy container app release with the tag of an earlier release.
+To roll back, run Deploy app release on `main` with the tag of an earlier release. Like a release, it deploys to TT02 and then PROD.
 
 # Project organisation and code conventions 🧩
 

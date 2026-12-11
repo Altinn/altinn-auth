@@ -18,11 +18,11 @@ to `github.sha`) and `token`. Call it after Init has checked out the repository 
 `manifests` directory are skipped, matching CI's existing behavior.
 
 `deploy-release-app.yml` runs on `release.published` for tags starting with `app/`.
-It matches the tag against RepoCtl's exported `VERTICAL_TAG_PREFIX`, requires one
-app with manifests, and uses the tagged commit's existing manifest artifact.
-For a [container app](#container-apps) it deploys nothing.
-The artifact must already have been built and pushed by CI. The release workflow
-does not rebuild it.
+It matches the tag against RepoCtl's exported `VERTICAL_TAG_PREFIX` to find one app,
+which must have manifests or be a [container app](#container-apps). For an app with
+manifests, it uses the tagged commit's existing manifest artifact. CI must already
+have built and pushed it, and the release workflow does not rebuild it. For a
+container app, it calls `release-container-app.yml` instead.
 
 `release-app.yml` delegates draft creation to `repoctl ci draft-release`, keeping
 the full Git history and git-cliff installation for changelog generation. RepoCtl
@@ -41,7 +41,8 @@ specified release tag. For example:
 gh workflow run deploy-release-app.yml --ref main -f tag=app/AccessManagement-v2026.10.16
 ```
 
-Remove this temporary trigger once release deployment is stable.
+Remove this temporary trigger once release deployment is stable. Container apps
+use it to roll back, so they need another way to do that first.
 
 The `tag-images` job delegates to `repoctl ci tag-app-images`, with Flux enabled
 through Init. RepoCtl runs Docker Bake with `--var "TAG=<sha>" --print`
@@ -127,12 +128,12 @@ Container apps have their own jobs and workflows, next to the Flux ones:
   `main` that built it, at the same point as the Flux apps: when every vertical
   built for the push has passed its tests. CI builds an app's image only when
   the app, its dependencies or shared files change.
-- `deploy-container-app-release.yml` runs for published releases and deploys a
-  container app's release with `release-container-app.yml`. That workflow builds
-  the app's image from the tagged commit as CI does, tags it `v<version>` and
-  deploys it to `tt02`, then `prod`. It doesn't reuse an image from CI, because CI
-  builds an app's image only when the app changes, so the tagged commit often has
-  none. Releases of one app wait for each other, including the approvals.
+- Deploy app release (`deploy-release-app.yml`) releases container apps too, with
+  `release-container-app.yml`. That workflow builds the app's image from the
+  tagged commit as CI does, tags it `v<version>` and deploys it to `tt02`, then
+  `prod`. It doesn't reuse an image from CI, because CI builds an app's image only
+  when the app changes, so the tagged commit often has none. Container app
+  releases wait in the same queue as the Flux releases, including the approvals.
 
 Both call `deploy-container-app.yml`, which updates the Container App with
 `az containerapp update` and waits up to 7.5 minutes for the new revision to
@@ -152,17 +153,15 @@ with `-` replaced by `_`, for example `AMUI_`:
 `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` are shared. The identity needs a
 federated credential with the subject
 `repo:Altinn@5949420/altinn-auth@854445147:environment:apps/<environment>`.
-`apps/tt02` and `apps/prod` require reviewers, and their deployment rules must
-allow the app's release tags, for example `app/AMUI-v*`.
+`apps/tt02` and `apps/prod` require reviewers. Their deployment rules must allow
+`main` and the app's release tags, for example `app/AMUI-v*`. A release runs on its
+tag, and a rollback runs on `main`.
 
 The job sets `deployment: false`, so GitHub writes no deployment record in
 `apps/<environment>`. Like RepoCtl, it records the deployment in
 `<shortSlug>/<environment>` before the update, with the status `in_progress`. It
 sets the record to `success` when the new revision is healthy, and to `failure`
 otherwise.
-
-A container app release also starts `deploy-release-app.yml`, which waits its turn
-in the queue that all app releases share and then stops after resolving the tag.
 
 ## Flux deployment callbacks
 

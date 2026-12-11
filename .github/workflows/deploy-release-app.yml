@@ -15,12 +15,10 @@ on:
 permissions:
   contents: read
 
-# Serialize app releases, including the production approval wait. queue: max keeps every
-# waiting release; without it, a new release cancels the one that is already waiting.
+# Serialize app releases, including the production approval wait.
 concurrency:
   group: deploy-app-release-${{ startsWith(inputs.tag || github.event.release.tag_name, 'app/') }}
   cancel-in-progress: false
-  queue: max
 
 jobs:
   resolve:
@@ -32,6 +30,7 @@ jobs:
       sha: ${{ steps.resolve.outputs.sha }}
       version: ${{ steps.resolve.outputs.version }}
       flux: ${{ steps.resolve.outputs.flux }}
+      container-app: ${{ steps.resolve.outputs.container-app }}
     steps:
       - name: Validate manual release tag
         if: github.event_name == 'workflow_dispatch'
@@ -63,21 +62,20 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [[ ! -d "$VERTICAL_DIR/manifests" ]]; then
-            if jq -e '.containerApp' "$VERTICAL_DIR/conf.json" > /dev/null; then
-              echo "::notice::$TAG is a container app release. Deploy container app release deploys it."
-              echo "flux=false" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "::error::Released app has no manifests directory: $VERTICAL_DIR"
+          if [[ -d "$VERTICAL_DIR/manifests" ]]; then
+            echo "flux=true" >> "$GITHUB_OUTPUT"
+          elif jq -e '.containerApp' "$VERTICAL_DIR/conf.json" > /dev/null; then
+            # A container app has no manifests. Older tags have neither containerApp nor the
+            # script, so it is only called here.
+            container_app="$(bash .github/scripts/container-app-config.sh "$VERTICAL_DIR" "$VERTICAL_SHORT_SLUG")"
+            echo "container-app=$container_app" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Released app has neither a manifests directory nor a containerApp section: $VERTICAL_DIR"
             exit 1
           fi
           version="${TAG#"$VERTICAL_TAG_PREFIX"-v}"
-          {
-            echo "sha=$(git rev-parse HEAD)"
-            echo "version=$version"
-            echo "flux=true"
-          } >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
   tag-images:
     name: Tag release images
@@ -163,3 +161,23 @@ jobs:
           environments: prod
           sha: ${{ needs.resolve.outputs.sha }}
           token: ${{ github.token }}
+
+  # A container app (containerApp in conf.json) has no manifests to promote, so the jobs above
+  # skip it. Its release builds the image from the tagged commit and deploys it to tt02 and then
+  # prod, see .github/actions/deploy-apps/README.md.
+  container-app:
+    name: Release container app
+    needs: resolve
+    if: needs.resolve.outputs.container-app != ''
+    permissions:
+      contents: read
+      packages: write
+      deployments: write
+      id-token: write
+    uses: ./.github/workflows/release-container-app.yml
+    with:
+      app: ${{ needs.resolve.outputs.container-app }}
+      vertical: ${{ needs.resolve.outputs.vertical }}
+      sha: ${{ needs.resolve.outputs.sha }}
+      version: ${{ needs.resolve.outputs.version }}
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
