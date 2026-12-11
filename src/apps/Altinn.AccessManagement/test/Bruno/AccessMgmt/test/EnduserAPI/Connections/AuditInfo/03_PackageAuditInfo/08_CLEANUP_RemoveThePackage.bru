@@ -1,0 +1,40 @@
+meta {
+  name: 08_CLEANUP_RemoveThePackage
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{party}}&from={{party}}&to={{to}}&packageId=&package={{package}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  packageId: 
+  package: {{package}}
+}
+
+docs {
+  CLEANUP the package is removed from the receiving organisation.
+}
+
+script:pre-request {
+  const { loginAs, orgs } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const o = orgs();
+
+  bru.setVar("party", o.giver.partyUuid);
+  bru.setVar("to", o.receiver.partyUuid);
+  bru.setVar("package", o.package);
+
+  await loginAs(o.giver.dagligleder);
+}
+
+tests {
+  test("CLEANUP removing the package returns 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

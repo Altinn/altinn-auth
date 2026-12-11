@@ -1,0 +1,50 @@
+meta {
+  name: 08_AND_AgentsPackageListHasNoAuditInfo
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{agent}}&from={{clientB}}&to={{agent}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{agent}}
+  from: {{clientB}}
+  to: {{agent}}
+}
+
+docs {
+  AND the agent's own list of packages from the client shows the skattegrunnlag package
+  as a client delegation, without auditInfo (#3983). auditInfo is only filled in for
+  access given directly as rightholder.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("agent", td.REGN_Organisasjon.REGN_Agent.userUuid);
+  bru.setVar("clientB", td.REGN_Organisasjon.REGN_Org_Clients.client_B.partyUuid);
+
+  await loginAs(td.REGN_Organisasjon.REGN_Agent);
+}
+
+tests {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { expectNoAuditInfo } = require("./utils/auditInfoHelper.js");
+
+  test("AND the agent's package list request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the client-delegated package has auditInfo null", function() {
+    const entry = (res.getBody().data || []).find(p => p.package.urn === td.clientDelegationV2.packages.skattegrunnlag);
+    expect(entry, "expected the client-delegated package in the agent's list").to.not.be.undefined;
+    const perm = entry.permissions.find(p => p.reason.items.some(i => i.name === "client-delegation"));
+    expect(perm, "expected a client-delegation permission on the package").to.not.be.undefined;
+    expectNoAuditInfo(perm);
+  });
+}

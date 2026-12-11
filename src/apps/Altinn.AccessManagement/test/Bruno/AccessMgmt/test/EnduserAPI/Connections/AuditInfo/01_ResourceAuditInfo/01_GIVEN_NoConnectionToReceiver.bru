@@ -1,0 +1,41 @@
+meta {
+  name: 01_GIVEN_NoConnectionToReceiver
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}&to={{to}}&cascade=true
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  cascade: true
+}
+
+docs {
+  GIVEN the delegator has no connection to the receiver.
+
+  Reset step: removes a connection left over from an earlier or crashed run, with
+  everything given on it (cascade=true). Returns 204 whether or not one exists.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("GIVEN the reset delete returns 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

@@ -1,0 +1,44 @@
+meta {
+  name: 02_AND_ReceiverIsMadeRightholder
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+}
+
+body:json {
+  {
+    "personIdentifier": "{{receiverPid}}",
+    "lastName": "{{receiverLastName}}"
+  }
+}
+
+docs {
+  AND the delegator makes the receiver a rightholder.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("receiverPid", p.receiver.pid);
+  bru.setVar("receiverLastName", p.receiver.lastname);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("AND adding the receiver as rightholder returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

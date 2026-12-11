@@ -1,0 +1,48 @@
+meta {
+  name: 05_AND_ReceivingOrganisationSeesTheSameAuditInfo
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{party}}&from={{from}}&to={{party}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{from}}
+  to: {{party}}
+}
+
+docs {
+  AND the receiving organisation's list of packages received from the giver carries the
+  same auditInfo.
+}
+
+script:pre-request {
+  const { loginAs, orgs } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const o = orgs();
+
+  bru.setVar("party", o.receiver.partyUuid);
+  bru.setVar("from", o.giver.partyUuid);
+
+  await loginAs(o.receiver.dagligleder);
+}
+
+tests {
+  const { orgs, packagePermissions, withReason } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const { expectAuditInfo, expectNoAuditInfo, savedAuditInfo } = require("./utils/auditInfoHelper.js");
+  const o = orgs();
+
+  test("AND the receiving organisation's list returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the receiving organisation sees the same auditInfo as the giver", function() {
+    const perm = withReason(packagePermissions(res.getBody(), o.package), "direct");
+    expect(perm, "expected a direct permission on the package").to.not.be.undefined;
+    expect(perm.auditInfo).to.deep.equal(savedAuditInfo("ai_packageAuditInfo"));
+  });
+}
