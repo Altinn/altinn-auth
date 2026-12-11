@@ -122,7 +122,8 @@ records with the task `deploy` to `<shortSlug>/<environment>`, and the
 | `appConfiguration` | Optional, default `false`. With `true`, the deploy also sets the app's Azure App Configuration settings, see the variables below. With `false`, it changes only the image |
 | `testEnvironments` | Optional, default `["at22", "at23", "yt01"]`. Where a build on `main` is deployed |
 
-Container apps have their own jobs and workflows, next to the Flux ones:
+Container apps are deployed from the same workflows as the Flux apps, by jobs of
+their own:
 
 - CI (`ci.yml`) deploys a container app to its test environments after a push to
   `main` that built it, at the same point as the Flux apps: when every vertical
