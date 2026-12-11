@@ -67,6 +67,7 @@ jobs:
           REF: ${{ inputs.ref }}
           TAG: ${{ inputs.tag }}
           PRODUCTION: ${{ inputs.environment == 'prod' }}
+          LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # required_contexts: [] records the deployment whatever the commit's checks say.
           id=$(jq -n \
@@ -78,6 +79,11 @@ jobs:
               production_environment: $production, auto_merge: false, required_contexts: []}' \
             | gh api "repos/$GITHUB_REPOSITORY/deployments" --input - --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" \
+            -f state=in_progress \
+            -f description="Updating the Container App to $TAG" \
+            -f log_url="$LOG_URL" \
+            --silent
 
       - name: Azure login
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2

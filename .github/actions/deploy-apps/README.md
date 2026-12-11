@@ -157,8 +157,9 @@ allow the app's release tags, for example `app/AMUI-v*`.
 
 The job sets `deployment: false`, so GitHub writes no deployment record in
 `apps/<environment>`. Like RepoCtl, it records the deployment in
-`<shortSlug>/<environment>` before the update. It sets the record to `success`
-when the new revision is healthy, and to `failure` otherwise.
+`<shortSlug>/<environment>` before the update, with the status `in_progress`. It
+sets the record to `success` when the new revision is healthy, and to `failure`
+otherwise.
 
 A container app release also starts `deploy-release-app.yml`, which waits its turn
 in the queue that all app releases share and then stops after resolving the tag.
