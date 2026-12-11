@@ -1,13 +1,6 @@
-import {
-  DsAlert,
-  DsButton,
-  DsDialog,
-  DsHeading,
-  DsParagraph,
-  DsSkeleton,
-} from '@altinn/altinn-components';
-import { TrashIcon, XMarkOctagonFillIcon } from '@navikt/aksel-icons';
-import { useEffect, useMemo, useState } from 'react';
+import { DsAlert, DsButton, DsHeading, DsParagraph, DsSkeleton } from '@altinn/altinn-components';
+import { XMarkOctagonFillIcon } from '@navikt/aksel-icons';
+import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 import { Link, useLocation, useNavigate } from 'react-router';
@@ -34,21 +27,20 @@ import {
   AGENT_ROLE_REASON,
   BANKRUPTCY_ESTATE_ADMINISTRATOR_ROLE_REASON,
   DeletionLevel,
-  type DeletionStatus,
   DeletionTarget,
   GUARDIANSHIP_ROLE_REASON,
-  getDeleteUserDialogModelFromStatus,
   ER_ROLE_REASON,
   VIA_ROLE_REASON,
   type NonDeletableReason,
   type ViaParty,
+  type DeleteUserDialogModel,
 } from './deletionModalUtils';
 
 export interface DeleteUserModalContentProps {
-  status: DeletionStatus;
-  nonDeletableReasons: NonDeletableReason[];
+  dialogModel: DeleteUserDialogModel;
   viaParties?: ViaParty[];
   isRolePermissionsLoading?: boolean;
+  onClose: () => void;
 }
 
 const srmLink =
@@ -84,24 +76,16 @@ const nonDeletableReasonsIntroKeys: Record<DeletionTarget, string> = {
 };
 
 export const DeleteUserModalContent = ({
-  status,
-  nonDeletableReasons,
+  dialogModel,
   viaParties = [],
   isRolePermissionsLoading = false,
+  onClose,
 }: DeleteUserModalContentProps) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { pathname } = useLocation();
   const [isSuccess, setIsSuccess] = useState(false);
-  const [dialogVisible, setDialogVisible] = useState(false);
-
-  useEffect(() => {
-    if (dialogVisible) {
-      dispatch(roleApi.util.invalidateTags(['role-permissions', 'roles']));
-      dispatch(accessPackageApi.util.invalidateTags(['AccessPackages']));
-    }
-  }, [dialogVisible, dispatch]);
 
   const [deleteUser, { isLoading: isDeleteLoading, isError, error }] =
     useRemoveRightHolderMutation();
@@ -114,11 +98,6 @@ export const DeleteUserModalContent = ({
     selfParty,
     isLoading: isPartyRepresentationLoading,
   } = usePartyRepresentation();
-
-  const dialogModel = useMemo(
-    () => getDeleteUserDialogModelFromStatus({ status, nonDeletableReasons }),
-    [nonDeletableReasons, status],
-  );
 
   const formattedToPartyName = formatEntityDisplayName(toParty);
 
@@ -188,7 +167,7 @@ export const DeleteUserModalContent = ({
     }
 
     setIsSuccess(false);
-    setDialogVisible(false);
+    onClose();
   };
 
   const isDeletionNotAllowed = dialogModel.status.level === DeletionLevel.None;
@@ -253,7 +232,7 @@ export const DeleteUserModalContent = ({
             viaLink: (
               <Link
                 to={`/${amUIPath.Users}/${viaParty.id}`}
-                onClick={() => setDialogVisible(false)}
+                onClick={onClose}
               ></Link>
             ),
             switchLink: (
@@ -269,126 +248,105 @@ export const DeleteUserModalContent = ({
   );
 
   return (
-    <DsDialog.TriggerContext>
-      <DsDialog.Trigger
-        onClick={() => {
-          setDialogVisible(true);
-        }}
-        data-size='sm'
-        variant='tertiary'
-        disabled={!!isPartyRepresentationLoading}
-      >
-        <TrashIcon
-          style={{ fontSize: '1.4rem' }}
-          aria-hidden='true'
+    <>
+      {isLoading || isSuccess ? (
+        <LoadingAnimation
+          isLoading={isLoading}
+          displaySuccess={isSuccess}
+          onAnimationEnd={onDeleteComplete}
         />
-        {t(dialogModel.textKeys.triggerButtonKey)}
-      </DsDialog.Trigger>
-      <DsDialog
-        open={dialogVisible}
-        onClose={() => setDialogVisible(false)}
-        closedby='any'
-        closeButton={t('common.close')}
-        className={classes.modal}
-      >
-        {isLoading || isSuccess ? (
-          <LoadingAnimation
-            isLoading={isLoading}
-            displaySuccess={isSuccess}
-            onAnimationEnd={onDeleteComplete}
-          />
-        ) : isPartyRepresentationLoading ? (
-          <DsSkeleton
-            variant='text'
-            width='180'
-          />
-        ) : (
-          <div className={classes.modalContent}>
-            <div className={classes.contentBody}>
-              <DsHeading>{t(dialogModel.textKeys.headingKey)}</DsHeading>
-              {dialogModel.textKeys.fullDeletionMessageKey && (
-                <Trans
-                  i18nKey={dialogModel.textKeys.fullDeletionMessageKey}
-                  values={{
-                    to_name: formattedToPartyName,
-                    from_name: formattedFromPartyName,
-                  }}
-                  components={transComponents}
-                />
-              )}
-              {shouldShowNonDeletableReasons && (
-                <div className={classes.reasonsSection}>
-                  <div className={classes.infoLine}>
-                    <XMarkOctagonFillIcon
-                      fontSize='1.5rem'
-                      className={classes.dangerIcon}
-                      aria-hidden='true'
-                    />
-                    <DsParagraph data-size='sm'>
-                      {t(nonDeletableReasonsIntroKeys[dialogModel.status.target], {
-                        to_name: formattedToPartyName,
-                        from_name: formattedFromPartyName,
-                      })}
-                    </DsParagraph>
-                  </div>
-                  <ul className={classes.reasonList}>
-                    {nonDeletableReasonItems.map(({ key, ...transProps }) => (
-                      <li key={key}>
-                        <DsParagraph data-size='sm'>
-                          <Trans {...transProps} />
-                        </DsParagraph>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {dialogModel.partialConfirmationMessageKey && (
-                <Trans
-                  i18nKey={dialogModel.partialConfirmationMessageKey}
-                  values={{
-                    to_name: formattedToPartyName,
-                    from_name: formattedFromPartyName,
-                  }}
-                  components={transComponents}
-                />
-              )}
-              {errorDetails && (
-                <DsAlert
-                  data-size='sm'
-                  data-color='danger'
-                >
-                  <TechnicalErrorParagraphs
-                    status={errorDetails.status}
-                    time={errorDetails.time}
-                    traceId={errorDetails.traceId}
-                    size='sm'
+      ) : isPartyRepresentationLoading ? (
+        <DsSkeleton
+          variant='text'
+          width='180'
+        />
+      ) : (
+        <div className={classes.modalContent}>
+          <div className={classes.contentBody}>
+            <DsHeading>{t(dialogModel.textKeys.headingKey)}</DsHeading>
+            {dialogModel.textKeys.fullDeletionMessageKey && (
+              <Trans
+                i18nKey={dialogModel.textKeys.fullDeletionMessageKey}
+                values={{
+                  to_name: formattedToPartyName,
+                  from_name: formattedFromPartyName,
+                }}
+                components={transComponents}
+              />
+            )}
+            {shouldShowNonDeletableReasons && (
+              <div className={classes.reasonsSection}>
+                <div className={classes.infoLine}>
+                  <XMarkOctagonFillIcon
+                    fontSize='1.5rem'
+                    className={classes.dangerIcon}
+                    aria-hidden='true'
                   />
-                </DsAlert>
-              )}
-            </div>
-            {!isDeletionNotAllowed && (
-              <div className={classes.buttons}>
-                <DsButton
-                  data-color='danger'
-                  onClick={onDeleteUser}
-                  disabled={isLoading || !!isPartyRepresentationLoading}
-                >
-                  {t('delete_user.yes_button')}
-                </DsButton>
-                <DsButton
-                  variant='secondary'
-                  onClick={() => {
-                    setIsSuccess(false);
-                    setDialogVisible(false);
-                  }}
-                >
-                  {t('common.cancel')}
-                </DsButton>
+                  <DsParagraph data-size='sm'>
+                    {t(nonDeletableReasonsIntroKeys[dialogModel.status.target], {
+                      to_name: formattedToPartyName,
+                      from_name: formattedFromPartyName,
+                    })}
+                  </DsParagraph>
+                </div>
+                <ul className={classes.reasonList}>
+                  {nonDeletableReasonItems.map(({ key, ...transProps }) => (
+                    <li key={key}>
+                      <DsParagraph data-size='sm'>
+                        <Trans {...transProps} />
+                      </DsParagraph>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
+            {dialogModel.partialConfirmationMessageKey && (
+              <Trans
+                i18nKey={dialogModel.partialConfirmationMessageKey}
+                values={{
+                  to_name: formattedToPartyName,
+                  from_name: formattedFromPartyName,
+                }}
+                components={transComponents}
+              />
+            )}
+            {errorDetails && (
+              <DsAlert
+                data-size='sm'
+                data-color='danger'
+              >
+                <TechnicalErrorParagraphs
+                  status={errorDetails.status}
+                  time={errorDetails.time}
+                  traceId={errorDetails.traceId}
+                  size='sm'
+                />
+              </DsAlert>
+            )}
           </div>
-        )}
-      </DsDialog>
-    </DsDialog.TriggerContext>
+          {!isDeletionNotAllowed && (
+            <div className={classes.buttons}>
+              <DsButton
+                data-color='danger'
+                onClick={onDeleteUser}
+                disabled={isLoading || !!isPartyRepresentationLoading}
+              >
+                {t('delete_user.yes_button')}
+              </DsButton>
+              <DsButton
+                data-color='neutral'
+                variant='tertiary'
+                onClick={() => {
+                  setIsSuccess(false);
+                  onClose();
+                }}
+              >
+                {t('common.cancel')}
+              </DsButton>
+            </div>
+          )}
+        </div>
+      )}
+    </>
   );
 };

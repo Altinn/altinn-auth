@@ -95,6 +95,19 @@ export const connectionApi = createApi({
         return { status: response.status, data: new Date().toISOString() };
       },
     }),
+    /** Deletes the system user itself, with all its rights and client delegations. Used from the users page. */
+    deleteSystemUser: builder.mutation<void, { party: string; systemUser: string }>({
+      query: ({ party, systemUser }) => ({
+        url: `systemuser?party=${party}&systemUser=${systemUser}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Connections'],
+      transformErrorResponse: (response: {
+        status: string | number;
+      }): { status: string | number; data: string } => {
+        return { status: response.status, data: new Date().toISOString() };
+      },
+    }),
     getSimplifiedConnections: builder.query<SimplifiedConnection[], { partyUuid: string }>({
       query: ({ partyUuid }) => `simplified?party=${partyUuid}`,
       providesTags: ['Connections'],
@@ -106,6 +119,7 @@ export const {
   useGetRightHoldersQuery,
   useAddRightHolderMutation,
   useRemoveRightHolderMutation,
+  useDeleteSystemUserMutation: useDeleteSystemUserFromUsersMutation,
   useGetSimplifiedConnectionsQuery,
 } = connectionApi;
 

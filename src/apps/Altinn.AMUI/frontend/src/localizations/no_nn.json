@@ -387,6 +387,12 @@
     "resource_type_text": "Enkeltteneste",
     "delete_confirm_message": "Er du sikker på at du vil slette denne?"
   },
+  "delete_system_user": {
+    "trigger_button": "Slett systembrukar",
+    "heading": "Er du sikker på at du vil slette systembrukaren?",
+    "message": "<p>{{name}} blir sletta, saman med alle fullmaktene han har for {{from_name}} og alle fullmaktene han har hos klientar. Systemet som brukar systembrukaren vil ikkje lenger kunne representere dykk i Altinn. <i>Denne handlinga kan ikkje endrast.</i></p>",
+    "yes_button": "Ja, slett"
+  },
   "delete_user": {
     "user_trigger_button": "Slett brukar",
     "user_heading": "Er du sikker på at du vil slette denne brukaren?",
