@@ -74,24 +74,6 @@ resource "azurerm_private_endpoint" "service_bus_private_endpoint" {
   }
 }
 
-resource "azurerm_monitor_diagnostic_setting" "service_bus_diagnostics" {
-  name                       = azurerm_log_analytics_workspace.log_dwh.name
-  target_resource_id         = azurerm_servicebus_namespace.service_bus.id
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.log_dwh.id
-
-  enabled_log {
-    category_group = "allLogs"
-  }
-
-  enabled_log {
-    category_group = "audit"
-  }
-
-  enabled_metric {
-    category = "AllMetrics"
-  }
-}
-
 resource "azurerm_role_assignment" "service_bus_data_owner" {
   for_each = toset(var.maintainers_principal_ids)
 

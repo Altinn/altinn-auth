@@ -106,18 +106,6 @@ resource "azurerm_postgresql_flexible_server" "postgres_server" {
   tags = var.tags
 }
 
-resource "azurerm_postgresql_flexible_server_active_directory_administrator" "admin" {
-  server_name         = azurerm_postgresql_flexible_server.postgres_server.name
-  resource_group_name = var.resource_group_name
-  tenant_id           = data.azurerm_client_config.current.tenant_id
-
-  object_id      = each.value.principal_id
-  principal_name = each.value.principal_name
-  principal_type = each.value.principal_type
-
-  for_each = { for value in var.entraid_admins : value.principal_id => value }
-}
-
 resource "azurerm_postgresql_flexible_server_configuration" "configuration" {
   server_id = azurerm_postgresql_flexible_server.postgres_server.id
   name      = each.key
@@ -135,12 +123,12 @@ resource "azurerm_postgresql_flexible_server_configuration" "use_pgbouncer" {
 }
 
 
-resource "azurerm_management_lock" "postgres" {
-  name       = "Terraform Managed Lock"
-  scope      = azurerm_postgresql_flexible_server.postgres_server.id
-  lock_level = "CanNotDelete"
-  notes      = "Prevents unauthorized users from deleting the Postgres server."
-}
+# resource "azurerm_management_lock" "postgres" {
+#   name       = "Terraform Managed Lock"
+#   scope      = azurerm_postgresql_flexible_server.postgres_server.id
+#   lock_level = "CanNotDelete"
+#   notes      = "Prevents unauthorized users from deleting the Postgres server."
+# }
 
 # sleep for 20 seconds in order for admin change(s) to propegates.
 # Bootstrap may fail if ran too fast.
