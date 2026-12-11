@@ -1,10 +1,11 @@
-import { DsParagraph, DsHeading, Avatar } from '@altinn/altinn-components';
+import { DsParagraph, DsHeading, Avatar, DsAlert } from '@altinn/altinn-components';
 import { t } from 'i18next';
 
 import {
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
@@ -19,6 +20,7 @@ interface UserPageHeaderProps {
   direction: 'to' | 'from';
   displayDirection?: boolean;
   displayRoles?: boolean;
+  displayLockedSystemuserAlert?: boolean;
 }
 
 const getUserHeadline = (userName: string, user?: PartyEntity) => {
@@ -38,6 +40,7 @@ export const UserPageHeader = ({
   direction = 'to',
   displayDirection = false,
   displayRoles = true,
+  displayLockedSystemuserAlert = false,
 }: UserPageHeaderProps) => {
   const { toParty, fromParty, isLoading: loadingPartyRepresentation } = usePartyRepresentation();
   const toPartyName = formatEntityDisplayName(toParty);
@@ -106,6 +109,15 @@ export const UserPageHeader = ({
         </DsParagraph>
       )}
       {displayRoles && <div className={classes.userRoles}>{<UserRoles />}</div>}
+      {displayLockedSystemuserAlert && isRightsLocked(user) && (
+        <DsAlert
+          className={classes.rights}
+          data-color='info'
+          data-size='sm'
+        >
+          Leverandøreren styrer fullmaktene til denne brukeren. De kan ikke endres her.
+        </DsAlert>
+      )}
     </div>
   );
 };

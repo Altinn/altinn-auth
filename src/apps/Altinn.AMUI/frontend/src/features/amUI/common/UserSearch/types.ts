@@ -13,14 +13,7 @@ export interface UserSearchNode extends Pick<
   matchInChildren?: boolean;
 }
 
-export type UserActionTarget = Pick<
+export type UserActionTarget = Omit<
   UserSearchNode,
-  | 'id'
-  | 'name'
-  | 'type'
-  | 'unitType'
-  | 'organizationIdentifier'
-  | 'dateOfBirth'
-  | 'isDeleted'
-  | 'isInherited'
+  'children' | 'roles' | 'sortKey' | 'addedAt' | 'matchInChildren'
 >;

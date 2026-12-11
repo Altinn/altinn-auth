@@ -6,6 +6,7 @@ using Altinn.AMUI.Core.Models.User;
 using Altinn.AMUI.Core.Models.User.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.Register.Contracts.V1;
+using Microsoft.Extensions.Logging;
 
 namespace Altinn.AMUI.Core.Services
 {
@@ -16,18 +17,22 @@ namespace Altinn.AMUI.Core.Services
     {
         private readonly IConnectionClient _connectionClient;
         private readonly IRegisterClient _registerClient;
+        private readonly ILogger<ConnectionService> _logger;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionService"/> class.
         /// </summary>
         /// <param name="registerClient">handler for register client</param>
         /// <param name="connectionClient">handler for right holder client</param>
+        /// <param name="logger">logger for logging messages</param>
         public ConnectionService(
             IRegisterClient registerClient,
-            IConnectionClient connectionClient)
+            IConnectionClient connectionClient,
+            ILogger<ConnectionService> logger)
         {
             _registerClient = registerClient;
             _connectionClient = connectionClient;
+            _logger = logger;
         }
 
         /// <inheritdoc/>
@@ -93,14 +98,22 @@ namespace Altinn.AMUI.Core.Services
             bool includeAgentConnections = true,
             CancellationToken cancellationToken = default)
         {
-            List<Connection> connections = await _connectionClient.GetConnections(
-                party,
-                from,
-                to,
-                includeClientDelegations,
-                includeAgentConnections,
-                cancellationToken);
-            return connections?.Select(ConnectionFE.FromConnection).ToList();
+            try
+            {
+                List<Connection> connections = await _connectionClient.GetConnections(
+                    party,
+                    from,
+                    to,
+                    includeClientDelegations,
+                    includeAgentConnections,
+                    cancellationToken);
+                return connections?.Select(ConnectionFE.FromConnection).ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed fetching rightholders for {PartyUuid}", party);
+                throw;
+            }
         }
 
         /// <inheritdoc/>
