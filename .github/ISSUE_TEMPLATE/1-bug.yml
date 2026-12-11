@@ -45,15 +45,15 @@ body:
       required: true
 
   - type: dropdown
-    id: layer
+    id: skill
     attributes:
-      label: "Layer"
+      label: "Skill"
       description: "Optional. Leave it, or pick \"Not sure yet\", if it needs investigating first."
       multiple: true
       options:
         - "Backend (backend)"
         - "Frontend (frontend)"
-        - "UX (ux)"
+        - "Design (design)"
         - "Infrastructure (infra)"
         - "Test (test)"
         - "Not sure yet"

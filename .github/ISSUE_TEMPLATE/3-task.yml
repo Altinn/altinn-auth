@@ -41,15 +41,15 @@ body:
       required: true
 
   - type: dropdown
-    id: layer
+    id: skill
     attributes:
-      label: "Layer"
-      description: "Optional. Select all that apply, so the work can be filtered by layer."
+      label: "Skill"
+      description: "Optional. Select all that apply, so the work can be filtered by the skill it needs."
       multiple: true
       options:
         - "Backend (backend)"
         - "Frontend (frontend)"
-        - "UX (ux)"
+        - "Design (design)"
         - "Infrastructure (infra)"
         - "Test (test)"
         - "Not sure yet"

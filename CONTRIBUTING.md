@@ -33,14 +33,14 @@ This guide applies to everyone who changes this repository, whether you type eve
 - Write in English or Norwegian, whichever is quicker. The forms are in English.
 - One issue type and at least one `area/*` per issue. Everything else is optional.
 
-Why the model looks like this is in [ADR-0004](docs/adr/0004-issue-and-label-model.md). Until the labelling workflow ([#4357](https://github.com/Altinn/altinn-auth/issues/4357)) and `.github/labels.yml` ([#4356](https://github.com/Altinn/altinn-auth/issues/4356)) are in place, triage sets the `area/*` and layer labels by hand from the form's answers (`Backend` and `Frontend` until [#4360](https://github.com/Altinn/altinn-auth/issues/4360) renames them). What to set:
+Why the model looks like this is in [ADR-0004](docs/adr/0004-issue-and-label-model.md). Until the labelling workflow ([#4357](https://github.com/Altinn/altinn-auth/issues/4357)) and `.github/labels.yml` ([#4356](https://github.com/Altinn/altinn-auth/issues/4356)) are in place, triage sets the `area/*` and skill labels by hand from the form's answers (`Backend` and `Frontend` until [#4360](https://github.com/Altinn/altinn-auth/issues/4360) renames them). What to set:
 
 | What | How | Required |
 | --- | --- | --- |
 | Kind of work | Issue type: Bug, Feature, Task, Epic, Enhancement. The form sets it. A user story is a Feature. | yes, at triage at the latest |
 | Component | One or more `area/*`, one per component the issue touches, for example `area/register`. The form asks for them; triage sets the labels until the workflow does. | yes, at triage at the latest |
 | Capability | `feature/*`, for example `feature/consent` | no |
-| Layer | `layer/backend`, `layer/frontend`, `layer/ux`, `layer/infra`, `layer/test`. The bug, feature and task forms ask for it. | when known: as soon as the work is identified as frontend, backend and so on |
+| Skill | `skill/backend`, `skill/frontend`, `skill/design`, `skill/infra`, `skill/test`: which skill the work needs. [ADR-0005](docs/adr/0005-planning-and-flow.md) renamed the group from `layer/*`. The bug, feature and task forms ask for it. | when known: as soon as the work is identified as frontend, backend and so on |
 | Waiting for something | `status/blocked`, plus a "blocked by" link when the blocking issue is known | when it applies |
 | Release | Milestone | when planned |
 | Priority, horizon, progress | Fields on the project board | set in refinement |
