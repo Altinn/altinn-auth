@@ -1,4 +1,4 @@
-FROM ghcr.io/altinn/altinn-platform/gh-runner:v0.10.0
+FROM ghcr.io/altinn/altinn-platform/gh-runner:v0.10.0@sha256:6b245926d2dbd2bc5327c69a235a88afcf6c69230ccabc384edbbdc2e624302c
 
 USER root
 
