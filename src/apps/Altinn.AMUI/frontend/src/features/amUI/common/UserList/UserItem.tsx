@@ -63,7 +63,10 @@ export const UserItem = ({
   useRestoreFocusTarget(user.id);
   const childrenToDisplay =
     user.children?.filter(
-      (child) => child.type === PartyType.Person || child.type === PartyType.Organization,
+      (child) =>
+        child.type === PartyType.Person ||
+        child.type === PartyType.Organization ||
+        child.type === PartyType.SystemUser,
     ) || [];
   const hasInheritingUsers = childrenToDisplay.length > 0;
   const [isExpanded, setExpanded] = useState(false);
@@ -117,6 +120,8 @@ export const UserItem = ({
         (isSubOrMainUnit || subUnit
           ? `, ${t(hasSubUnitRole || subUnit ? 'common.subunit_lowercase' : 'common.mainunit_lowercase')}`
           : '');
+    } else if (user.type === PartyType.SystemUser) {
+      descriptionString += t('common.systemuser_lowercase');
     }
     if (viaRoleNames.length > 0 && viaEntity) {
       descriptionString += ` | ${viaRoleNames.join(', ')} for ${formatEntityDisplayName(viaEntity)}`;
