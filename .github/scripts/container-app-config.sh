@@ -34,7 +34,7 @@ jq -c --arg app "$short_slug" '
       error("containerApp in conf.json needs the strings image and container")
     elif (.appConfiguration // false | type) != "boolean" then
       error("containerApp.appConfiguration in conf.json must be true or false")
-    elif (.testEnvironments // [] | type) != "array"
+    elif (.testEnvironments | type) != "array" and .testEnvironments != null
       or any(.testEnvironments[]?; if type == "string" then test("^[a-z0-9]+$") | not else true end) then
       error("containerApp.testEnvironments in conf.json must be a list of environment names such as at22")
     else
