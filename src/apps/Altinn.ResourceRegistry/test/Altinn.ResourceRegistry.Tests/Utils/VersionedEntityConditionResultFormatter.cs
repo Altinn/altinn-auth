@@ -1,7 +1,7 @@
 ﻿#nullable enable
 
 using Altinn.ResourceRegistry.Core.Models.Versioned;
-using FluentAssertions.Formatting;
+using AwesomeAssertions.Formatting;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -12,7 +12,7 @@ internal class VersionedEntityConditionResultFormatter
 {
     [ModuleInitializer]
     [SuppressMessage("Usage", "CA2255:The 'ModuleInitializer' attribute should not be used in libraries",
-        Justification = "This is the recommended way to add formatters to FluentAssertions")]
+        Justification = "This is the recommended way to add formatters to AwesomeAssertions")]
     internal static void Register()
     {
         Formatter.AddFormatter(Instance);

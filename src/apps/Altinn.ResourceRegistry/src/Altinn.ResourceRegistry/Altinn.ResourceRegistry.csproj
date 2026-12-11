@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
+    <Nullable>disable</Nullable>
     <UserSecretsId>da6f8e1d-cb66-42cf-b790-59eb0762914b</UserSecretsId>
   </PropertyGroup>
 
