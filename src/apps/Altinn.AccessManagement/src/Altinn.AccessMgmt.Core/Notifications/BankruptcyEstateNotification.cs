@@ -73,19 +73,15 @@ public static class BankruptcyEstateNotification
     /// Removes a pending varsel 2 to <paramref name="adminId"/> about <paramref name="estateId"/>, for an access that is
     /// removed without varsel 3 about the estate, as when the administrator is removed and told so in one message.
     /// </summary>
-    public static async Task CancelEstateAccessAdded(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default)
-    {
-        var message = await FindPendingAndLock(
-            db,
-            RefId(EstateAccessAddedHandler, new() { EstateId = estateId, AdminId = adminId }),
-            EstateAccessAddedHandler,
-            cancellationToken);
+    public static Task CancelEstateAccessAdded(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default) =>
+        Cancel(db, EstateAccessAddedHandler, estateId, adminId, cancellationToken);
 
-        if (message is { })
-        {
-            db.OutboxMessages.Remove(message);
-        }
-    }
+    /// <summary>
+    /// Removes a pending varsel 3 to <paramref name="adminId"/> about <paramref name="estateId"/>, for an access that is
+    /// given back without varsel 2 about the estate, as when the administrator is added and told so in one message.
+    /// </summary>
+    public static Task CancelEstateAccessRemoved(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default) =>
+        Cancel(db, EstateAccessRemovedHandler, estateId, adminId, cancellationToken);
 
     /// <summary>
     /// The reference id of a message: the handler, and the recipient and what the message is about.
@@ -129,6 +125,20 @@ public static class BankruptcyEstateNotification
                 return content;
             },
             cancellationToken: cancellationToken);
+    }
+
+    private static async Task Cancel(AppDbContext db, string handler, Guid estateId, Guid adminId, CancellationToken cancellationToken)
+    {
+        var message = await FindPendingAndLock(
+            db,
+            RefId(handler, new() { EstateId = estateId, AdminId = adminId }),
+            handler,
+            cancellationToken);
+
+        if (message is { })
+        {
+            db.OutboxMessages.Remove(message);
+        }
     }
 
     /// <summary>

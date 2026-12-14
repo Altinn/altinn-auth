@@ -148,7 +148,12 @@ namespace Altinn.AccessMgmt.Core.Services
                     }
 
                     var estateIds = await GetActiveBankruptcyEstateIds(partyUuid, cancellationToken);
-                    await GrantEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken);
+                    foreach (var (estateId, adminId) in await GrantEstateAccess(estateIds.Select(estateId => (estateId, toUuid)).ToList(), cancellationToken))
+                    {
+                        // Varsel 1 above covers the estates of the party, so a varsel 3 the ER import scheduled for one
+                        // of these estates, through another bostyrer, must not be sent after the access is back.
+                        await BankruptcyEstateNotification.CancelEstateAccessRemoved(db, estateId, adminId, cancellationToken);
+                    }
                 },
                 cancellationToken) is { } conflict)
             {

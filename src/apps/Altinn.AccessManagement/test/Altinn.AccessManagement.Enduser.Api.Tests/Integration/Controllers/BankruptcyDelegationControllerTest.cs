@@ -61,6 +61,8 @@ public class BankruptcyDelegationControllerTest
     private static readonly Guid AssistantAsle = Guid.Parse("b0a7e5c1-0001-4000-8000-000000000007");
     private static readonly Guid AssistantAud = Guid.Parse("b0a7e5c1-0001-4000-8000-000000000008");
     private static readonly Guid UnconnectedUlrik = Guid.Parse("b0a7e5c1-0001-4000-8000-000000000009");
+    private static readonly Guid AssistantAlma = Guid.Parse("b0a7e5c1-0001-4000-8000-00000000000a");
+    private static readonly Guid LawyerBrede = Guid.Parse("b0a7e5c1-0001-4000-8000-00000000000b");
     private static readonly Guid EstateOne = Guid.Parse("b0a7e5c1-0002-4000-8000-000000000001");
     private static readonly Guid EstateTwo = Guid.Parse("b0a7e5c1-0002-4000-8000-000000000002");
 
@@ -368,6 +370,21 @@ public class BankruptcyDelegationControllerTest
                 var arneOnEstateOne = new Assignment { FromId = EstateOne, ToId = AssistantArne, RoleId = RoleConstants.Rightholder };
                 db.Assignments.Add(arneOnEstateOne);
                 db.AssignmentPackages.Add(new AssignmentPackage { AssignmentId = arneOnEstateOne.Id, PackageId = PackageConstants.MainAdministrator });
+
+                // Brede is also bostyrer on estate one, and Alma is his administrator with access to the estate.
+                db.Entities.AddRange(
+                    Person(LawyerBrede, "Brede Bostyrer", "19017700011", 50970011, 20970011),
+                    Person(AssistantAlma, "Alma Assistent", "19017700010", 50970010, 20970010));
+                db.Assignments.AddRange(
+                    new Assignment { FromId = EstateOne, ToId = LawyerBrede, RoleId = RoleConstants.EstateAdministrator },
+                    new Assignment { FromId = LawyerBrede, ToId = AssistantAlma, RoleId = RoleConstants.BankruptcyEstateAdministrator });
+                var almaOnEstateOne = new Assignment { FromId = EstateOne, ToId = AssistantAlma, RoleId = RoleConstants.Rightholder };
+                db.Assignments.Add(almaOnEstateOne);
+                foreach (var package in EstatePackages)
+                {
+                    db.AssignmentPackages.Add(new AssignmentPackage { AssignmentId = almaOnEstateOne.Id, PackageId = package });
+                }
+
                 db.SaveChanges();
             });
         }
@@ -493,6 +510,31 @@ public class BankruptcyDelegationControllerTest
             await AssertEstatePackages(ExistingAdmin);
             Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorRemovedHandler, LawyerBodil, ExistingAdmin));
             Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, ExistingAdmin));
+        }
+
+        /// <summary>
+        /// The ER import removes Brede as bostyrer for estate one, so Alma loses access to it and varsel 3 about the
+        /// estate is scheduled. Bodil, also bostyrer for estate one, adds Alma before it is sent. Expects varsel 3
+        /// removed, since Alma has the estate again, and varsel 1 scheduled.
+        /// </summary>
+        [Fact]
+        public async Task AddAdministrator_AfterEstateAccessRemovedNotYetNotified_RemovesIt()
+        {
+            await Fixture.QueryDb(async db =>
+            {
+                var service = new BankruptcyEstateDelegationService(db);
+                await service.RevokeEstateAccessFromAdministrators([(EstateOne, LawyerBrede)], TestContext.Current.CancellationToken);
+            });
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBrede, AssistantAlma, EstateOne));
+
+            var client = CreateClient(Fixture, LawyerBodil, AuthzConstants.SCOPE_ENDUSER_BANKRUPTCYDELEGATION_WRITE);
+            var response = await client.PostAsync($"{Route}/administrators?party={LawyerBodil}", PersonBody("19017700010", "Assistent"), TestContext.Current.CancellationToken);
+
+            await AssertStatus(HttpStatusCode.OK, response);
+            await AssertEstatePackages(AssistantAlma);
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessRemovedHandler, LawyerBrede, AssistantAlma, EstateOne));
+            Assert.Equal(0, await PendingNotifications(Fixture, BankruptcyEstateNotification.EstateAccessAddedHandler, LawyerBodil, AssistantAlma, EstateOne));
+            Assert.Equal(1, await PendingNotifications(Fixture, BankruptcyEstateNotification.AdministratorAddedHandler, LawyerBodil, AssistantAlma));
         }
 
         /// <summary>
@@ -686,6 +728,7 @@ public class BankruptcyDelegationControllerTest
             (AssistantAsle, "19017700007", null, "Assistent", 20970007),
             (AssistantAud, "19017700008", null, "Assistent", 20970008),
             (UnconnectedUlrik, "19017700009", UlrikUsername, "Ukjent", 20970009),
+            (AssistantAlma, "19017700010", null, "Assistent", 20970010),
         ];
 
         private readonly UserProfileLookupServiceMock _fallback = new();
