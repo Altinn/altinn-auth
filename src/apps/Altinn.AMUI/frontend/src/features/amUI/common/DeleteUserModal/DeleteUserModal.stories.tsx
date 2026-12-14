@@ -15,7 +15,6 @@ import {
   ER_ROLE_REASON,
   GUARDIANSHIP_ROLE_REASON,
   VIA_ROLE_REASON,
-  getDeleteUserDialogModelFromStatus,
   type DeletionStatus,
   type NonDeletableReason,
 } from './deletionModalUtils';
@@ -85,13 +84,10 @@ export default {
             actingPartyUuid='456'
           >
             <DeleteUserModalContent
-              dialogModel={getDeleteUserDialogModelFromStatus({
-                status,
-                nonDeletableReasons: args.nonDeletableReasons,
-              })}
+              status={status}
+              nonDeletableReasons={args.nonDeletableReasons}
               viaParties={mockViaParties}
               isRolePermissionsLoading={args.isRolePermissionsLoading}
-              onClose={() => {}}
             />
           </PartyRepresentationProvider>
         </RootProvider>
