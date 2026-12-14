@@ -24,8 +24,8 @@ public record ActivityLogBackfillOptions(string Source = "all", int BatchSize = 
 /// Created event, a history version whose successor changes a trigger-relevant value becomes an
 /// Updated event, and a final history version with no live row becomes a Deleted event — the
 /// same semantics as the database triggers. Each batch is one INSERT straight into
-/// dbo.activitylog, with names resolved as of each event's time through as-of lookup tables
-/// built once per run (see <c>NameLookupSql</c>), so backfilled rows carry event-time name
+/// dbo.activitylog, with party names resolved as of each event's time through an as-of lookup table
+/// built once per run (see <c>NameLookupSql</c>), so backfilled rows carry event-time party name
 /// snapshots like trigger-written rows. Batching by id keeps every chain whole, starts writing at once and
 /// keeps every transaction short. Only events strictly before the cutoff are inserted, and an
 /// anti-join on (itemid, trigger, when) skips events that already exist, so the job is
@@ -320,16 +320,15 @@ public static class ActivityLogBackfillJob
             return;
         }
 
-        run.AddLog("Building the as-of name lookups (entity, role, package, resource)...");
+        run.AddLog("Building the as-of name lookup for entities...");
         var started = DateTime.UtcNow;
 
         await conn.ExecuteAsync(new CommandDefinition(
-            NameLookupSql("al_role_at", "role") + NameLookupSql("al_package_at", "package") + NameLookupSql("al_resource_at", "resource")
-                + NameLookupSql("al_entity_at", "entity", ", typeid"),
+            NameLookupSql("al_entity_at", "entity", ", typeid"),
             commandTimeout: 0,
             cancellationToken: ct));
 
-        run.AddLog($"Name lookups built in {DateTime.UtcNow - started:hh\\:mm\\:ss}.");
+        run.AddLog($"Name lookup built in {DateTime.UtcNow - started:hh\\:mm\\:ss}.");
     }
 
     private static readonly Guid MaxUuid = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
@@ -798,18 +797,15 @@ public static class ActivityLogBackfillJob
         INSERT INTO dbo.activitylog (
             "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
             fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-            roleid, rolename, viaroleid, viarolename, packageid, packagename,
-            resourceid, resourcename, instanceid, itemid, parentid, details)
+            roleid, viaroleid, packageid,
+            resourceid, instanceid, itemid, parentid, details)
         SELECT e.type, e.subtype, e.ev_trigger, e.status, e.ev_when,
                e.byid, b.name,
                e.sourceid, e.operationid,
                e.fromid, f.name, ft.name,
                e.toid, t.name, tt.name,
                e.viaid, via.name, viat.name,
-               e.roleid, r.name,
-               e.viaroleid, vr.name,
-               e.packageid, p.name,
-               e.resourceid, rs.name,
+               e.roleid, e.viaroleid, e.packageid, e.resourceid,
                e.instanceid, e.itemid, e.parentid, e.details
         FROM pending e
         {AsOf("al_entity_at", "b", "e.byid")}
@@ -818,11 +814,7 @@ public static class ActivityLogBackfillJob
         {AsOf("al_entity_at", "t", "e.toid")}
         LEFT JOIN dbo.entitytype tt ON tt.id = t.typeid
         {AsOf("al_entity_at", "via", "e.viaid")}
-        LEFT JOIN dbo.entitytype viat ON viat.id = via.typeid
-        {AsOf("al_role_at", "r", "e.roleid")}
-        {AsOf("al_role_at", "vr", "e.viaroleid")}
-        {AsOf("al_package_at", "p", "e.packageid")}
-        {AsOf("al_resource_at", "rs", "e.resourceid")};
+        LEFT JOIN dbo.entitytype viat ON viat.id = via.typeid;
         """;
 
     private static string AsOf(string lookup, string alias, string idColumn) =>

@@ -1343,7 +1343,7 @@
 
                 <TemplateColumn Title="Rolle">
                     <CellTemplate>
-                        <MudText Typo="Typo.body2">@context.Item.RoleName</MudText>
+                        <MudText Typo="Typo.body2">@RoleLabel(context.Item.RoleId)</MudText>
                     </CellTemplate>
                 </TemplateColumn>
 
@@ -1396,10 +1396,10 @@
                                 </MudLink>
                             }
                         </MudText>
-                        @if (context.Item.ViaRoleName is not null)
+                        @if (context.Item.ViaRoleId is not null)
                         {
                             <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                                Via-rolle: @context.Item.ViaRoleName
+                                Via-rolle: @RoleLabel(context.Item.ViaRoleId)
                             </MudText>
                         }
                         @if (context.Item.Details is not null)
@@ -1417,12 +1417,18 @@
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
+    // The log stores role, package and resource ids only. Roles and packages are named from the
+    // constants; resources are shown by id, with the instance when there is one.
     private static string ObjectLabel(PersistedActivityLog item) =>
-        item.PackageName
-        ?? item.ResourceName
+        (item.PackageId is { } packageId && PackageConstants.TryGetById(packageId, out var package) ? package.Entity.Name : null)
         ?? item.InstanceId
         ?? (item.PackageId?.ToString() ?? item.ResourceId?.ToString())
         ?? string.Empty;
+
+    private static string RoleLabel(Guid? roleId) =>
+        roleId is { } id && RoleConstants.TryGetById(id, out var role)
+            ? role.Entity.Name
+            : roleId?.ToString() ?? string.Empty;
 
     private static string SourceLabel(Guid? sourceId) =>
         sourceId.HasValue && SystemEntityConstants.TryGetById(sourceId.Value, out var definition)

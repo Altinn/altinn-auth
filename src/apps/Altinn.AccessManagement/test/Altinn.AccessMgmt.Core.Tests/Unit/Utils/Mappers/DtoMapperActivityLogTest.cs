@@ -8,9 +8,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
 namespace Altinn.AccessMgmt.Core.Tests.Unit.Utils.Mappers;
 
 /// <summary>
-/// Pure-logic unit tests for the activity log entry text: the sentence
-/// <see cref="DtoMapper.Convert(ActivityLog, string)"/> builds from the catalog template
-/// and the entry's name snapshots, and the catalog templates themselves.
+/// Pure-logic unit tests for the activity log mapping: <see cref="DtoMapper.Convert(ActivityLog)"/>,
+/// the entry text <see cref="DtoMapper.BuildText(ActivityLogDto, string)"/> builds from an enriched
+/// entry, and the templates in <see cref="ActivityLogTextTemplates"/>.
 /// </summary>
 [UnitTest]
 public partial class DtoMapperActivityLogTest
@@ -27,111 +27,141 @@ public partial class DtoMapperActivityLogTest
         Trigger = trigger,
         Status = status,
         When = DateTimeOffset.UtcNow,
+        FromId = Guid.NewGuid(),
         FromName = "ACME AS",
+        ToId = Guid.NewGuid(),
         ToName = "OLA NORMANN",
+        ViaId = Guid.NewGuid(),
         ViaName = "REGNSKAP AS",
+        ById = Guid.NewGuid(),
         ByName = "KARI JOHNSEN",
-        RoleName = "Rettighetshaver",
-        PackageName = "Toll",
-        ResourceName = "Tollskjema",
+        RoleId = Guid.NewGuid(),
+        PackageId = Guid.NewGuid(),
+        ResourceId = Guid.NewGuid(),
         ItemId = Guid.NewGuid(),
     };
 
-    // ── Convert(ActivityLog) — Text ────────────────────────────────────────────
+    // What the service does when it enriches: Convert, then the looked-up names.
+    private static ActivityLogDto Enriched(ActivityLog entry)
+    {
+        var dto = DtoMapper.Convert(entry);
+        dto.RoleName = "Rettighetshaver";
+        dto.PackageName = "Toll";
+        dto.ResourceName = "Tollskjema";
+        return dto;
+    }
+
+    // ── Convert(ActivityLog) ───────────────────────────────────────────────────
+    [Fact]
+    public void Convert_ServesIdsAndPartyNames_LeavesObjectNamesAndTextNull()
+    {
+        var entry = MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created);
+
+        var dto = DtoMapper.Convert(entry);
+
+        dto.ActivityTypeId.Should().Be(ActivityTypeConstants.AssignmentResourceCreated.Id);
+        dto.RoleId.Should().Be(entry.RoleId);
+        dto.PackageId.Should().Be(entry.PackageId);
+        dto.ResourceId.Should().Be(entry.ResourceId);
+        dto.FromName.Should().Be("ACME AS");
+        dto.ToName.Should().Be("OLA NORMANN");
+        dto.ByName.Should().Be("KARI JOHNSEN");
+        dto.RoleName.Should().BeNull();
+        dto.ViaRoleName.Should().BeNull();
+        dto.PackageName.Should().BeNull();
+        dto.ResourceName.Should().BeNull();
+        dto.Text.Should().BeNull();
+    }
+
+    // ── BuildText(ActivityLogDto, languageCode) ────────────────────────────────
     [Theory]
     [InlineData(null, "OLA NORMANN fikk enkelttjenesten «Tollskjema» hos ACME AS tildelt av KARI JOHNSEN")]
     [InlineData("nno", "OLA NORMANN fekk enkelttenesta «Tollskjema» hos ACME AS tildelt av KARI JOHNSEN")]
     [InlineData("eng", "OLA NORMANN was granted the single service “Tollskjema” at ACME AS by KARI JOHNSEN")]
-    public void Convert_RendersTextInRequestedLanguage(string? languageCode, string expected)
+    public void BuildText_RendersTextInRequestedLanguage(string? languageCode, string expected)
     {
-        var entry = MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created);
+        var dto = Enriched(MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created));
 
-        var dto = DtoMapper.Convert(entry, languageCode);
-
-        dto.Text.Should().Be(expected);
+        DtoMapper.BuildText(dto, languageCode).Should().Be(expected);
     }
 
     [Theory]
-    [InlineData(null, "OLA NORMANN fikk enkelttjenesten «Tollskjema» hos ACME AS tildelt av ukjent")]
-    [InlineData("nno", "OLA NORMANN fekk enkelttenesta «Tollskjema» hos ACME AS tildelt av ukjend")]
-    [InlineData("eng", "OLA NORMANN was granted the single service “Tollskjema” at ACME AS by unknown")]
-    public void Convert_MissingName_UsesNeutralWord(string? languageCode, string expected)
+    [InlineData(null, "OLA NORMANN fikk enkelttjenesten «ukjent» hos ACME AS tildelt av ukjent")]
+    [InlineData("nno", "OLA NORMANN fekk enkelttenesta «ukjend» hos ACME AS tildelt av ukjend")]
+    [InlineData("eng", "OLA NORMANN was granted the single service “unknown” at ACME AS by unknown")]
+    public void BuildText_MissingName_UsesNeutralWord(string? languageCode, string expected)
     {
-        var entry = MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created);
-        entry.ByName = null;
+        var dto = Enriched(MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created));
+        dto.ByName = null;
+        dto.ResourceName = null;
 
-        var dto = DtoMapper.Convert(entry, languageCode);
-
-        dto.Text.Should().Be(expected);
+        DtoMapper.BuildText(dto, languageCode).Should().Be(expected);
     }
 
     [Fact]
-    public void Convert_StatusSpecificTemplateBeatsFallback()
+    public void BuildText_StatusSpecificTemplateBeatsFallback()
     {
-        var entry = MakeEntry(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Updated, RequestStatusV2.Approved);
-
-        var dto = DtoMapper.Convert(entry);
+        var dto = Enriched(MakeEntry(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Updated, RequestStatusV2.Approved));
 
         dto.ActivityTypeId.Should().Be(ActivityTypeConstants.RequestPackageUpdatedApproved.Id);
-        dto.Text.Should().Be("KARI JOHNSEN godkjente forespørselen om tilgangspakken «Toll» for OLA NORMANN hos ACME AS");
+        DtoMapper.BuildText(dto, null).Should().Be("KARI JOHNSEN godkjente forespørselen om tilgangspakken «Toll» for OLA NORMANN hos ACME AS");
     }
 
     [Fact]
-    public void Convert_NameLookingLikePlaceholder_IsNotExpanded()
+    public void BuildText_NameLookingLikePlaceholder_IsNotExpanded()
     {
-        var entry = MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created);
-        entry.ToName = "{from}";
+        var dto = Enriched(MakeEntry(ActivityLogType.Assignment, ActivityLogSubtype.Resource, ActivityLogTrigger.Created));
+        dto.ToName = "{from}";
 
-        var dto = DtoMapper.Convert(entry);
-
-        dto.Text.Should().StartWith("{from} fikk enkelttjenesten");
+        DtoMapper.BuildText(dto, null).Should().StartWith("{from} fikk enkelttjenesten");
     }
 
     [Fact]
-    public void Convert_EventWithoutCatalogEntry_HasNullText()
+    public void BuildText_EventWithoutCatalogEntry_IsNull()
     {
-        var entry = MakeEntry(ActivityLogType.Assignment, null, ActivityLogTrigger.Updated);
-
-        var dto = DtoMapper.Convert(entry);
+        var dto = Enriched(MakeEntry(ActivityLogType.Assignment, null, ActivityLogTrigger.Updated));
 
         dto.ActivityTypeId.Should().BeNull();
-        dto.Text.Should().BeNull();
+        DtoMapper.BuildText(dto, null).Should().BeNull();
     }
 
-    // ── Catalog templates ──────────────────────────────────────────────────────
+    // ── Templates ──────────────────────────────────────────────────────────────
     public static TheoryData<Guid> CatalogEntries()
         => new(ActivityTypeConstants.AllEntities().Select(d => d.Id));
 
-    [Theory]
-    [MemberData(nameof(CatalogEntries))]
-    public void Catalog_EveryEntryHasTextInAllLanguages(Guid id)
+    [Fact]
+    public void Templates_ExistOnlyForCatalogEntries()
     {
-        ActivityTypeConstants.TryGetById(id, out var definition).Should().BeTrue();
-
-        definition!.Entity.Text.Should().NotBeNullOrWhiteSpace();
-        definition.NN.Translations.Should().ContainKey("Text").WhoseValue.Should().NotBeNullOrWhiteSpace();
-        definition.EN.Translations.Should().ContainKey("Text").WhoseValue.Should().NotBeNullOrWhiteSpace();
+        ActivityLogTextTemplates.ActivityTypeIds.Should().BeEquivalentTo(ActivityTypeConstants.AllEntities().Select(d => d.Id));
     }
 
     [Theory]
     [MemberData(nameof(CatalogEntries))]
-    public void Catalog_TextUsesTheSameKnownPlaceholdersInAllLanguages(Guid id)
+    public void Templates_EveryCatalogEntryHasTextInAllLanguages(Guid id)
     {
-        ActivityTypeConstants.TryGetById(id, out var definition).Should().BeTrue();
+        foreach (var language in Languages)
+        {
+            ActivityLogTextTemplates.Get(id, language).Should().NotBeNullOrWhiteSpace(because: $"{language} needs a template");
+        }
+    }
 
-        var bokmal = Placeholders(definition!.Entity.Text);
+    [Theory]
+    [MemberData(nameof(CatalogEntries))]
+    public void Templates_UseTheSameKnownPlaceholdersInAllLanguages(Guid id)
+    {
+        var bokmal = Placeholders(ActivityLogTextTemplates.Get(id, "nob")!);
         bokmal.Should().BeSubsetOf(KnownPlaceholders);
-        Placeholders(definition.NN.Translations["Text"]).Should().BeEquivalentTo(bokmal);
-        Placeholders(definition.EN.Translations["Text"]).Should().BeEquivalentTo(bokmal);
+        Placeholders(ActivityLogTextTemplates.Get(id, "nno")!).Should().BeEquivalentTo(bokmal);
+        Placeholders(ActivityLogTextTemplates.Get(id, "eng")!).Should().BeEquivalentTo(bokmal);
     }
 
     [Theory]
     [MemberData(nameof(CatalogEntries))]
-    public void Catalog_TextOnlyNamesWhatTheEventCarries(Guid id)
+    public void Templates_OnlyNameWhatTheEventCarries(Guid id)
     {
         ActivityTypeConstants.TryGetById(id, out var definition).Should().BeTrue();
         var entity = definition!.Entity;
-        var placeholders = Placeholders(entity.Text);
+        var placeholders = Placeholders(ActivityLogTextTemplates.Get(id, "nob")!);
 
         if (placeholders.Contains("via"))
         {
@@ -151,18 +181,16 @@ public partial class DtoMapperActivityLogTest
 
     [Theory]
     [MemberData(nameof(CatalogEntries))]
-    public void Catalog_RenderedTextLeavesNoPlaceholders(Guid id)
+    public void Templates_RenderedTextLeavesNoPlaceholders(Guid id)
     {
         ActivityTypeConstants.TryGetById(id, out var definition).Should().BeTrue();
         var entity = definition!.Entity;
-        var entry = MakeEntry(entity.Type, entity.Subtype, entity.Trigger, entity.Status);
+        var dto = Enriched(MakeEntry(entity.Type, entity.Subtype, entity.Trigger, entity.Status));
 
+        dto.ActivityTypeId.Should().Be(id);
         foreach (var language in Languages)
         {
-            var dto = DtoMapper.Convert(entry, language);
-
-            dto.ActivityTypeId.Should().Be(id);
-            dto.Text.Should().NotContainAny("{", "}");
+            DtoMapper.BuildText(dto, language).Should().NotContainAny("{", "}");
         }
     }
 

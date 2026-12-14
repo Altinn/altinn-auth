@@ -118,10 +118,6 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("packageid");
 
-                    b.Property<string>("PackageName")
-                        .HasColumnType("text")
-                        .HasColumnName("packagename");
-
                     b.Property<Guid?>("ParentId")
                         .HasColumnType("uuid")
                         .HasColumnName("parentid");
@@ -130,17 +126,9 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("resourceid");
 
-                    b.Property<string>("ResourceName")
-                        .HasColumnType("text")
-                        .HasColumnName("resourcename");
-
                     b.Property<Guid?>("RoleId")
                         .HasColumnType("uuid")
                         .HasColumnName("roleid");
-
-                    b.Property<string>("RoleName")
-                        .HasColumnType("text")
-                        .HasColumnName("rolename");
 
                     b.Property<Guid?>("SourceId")
                         .HasColumnType("uuid")
@@ -185,10 +173,6 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.Property<Guid?>("ViaRoleId")
                         .HasColumnType("uuid")
                         .HasColumnName("viaroleid");
-
-                    b.Property<string>("ViaRoleName")
-                        .HasColumnType("text")
-                        .HasColumnName("viarolename");
 
                     b.Property<string>("ViaType")
                         .HasColumnType("text")
@@ -288,11 +272,6 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.Property<int?>("Subtype")
                         .HasColumnType("integer")
                         .HasColumnName("subtype");
-
-                    b.Property<string>("Text")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("text");
 
                     b.Property<int>("Trigger")
                         .HasColumnType("integer")
@@ -489,7 +468,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignment", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "08b85707557212a5")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "9e1088ba55b4fecb")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -567,7 +546,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentinstance", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "0ec988feb21e4fbd")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "a0c6b679c5ab8f79")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -618,7 +597,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "921ff5d4bc31df14")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "ce05cd276029996b")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -686,7 +665,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("assignmentresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "6377108fc0126eeb")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "7c7052cdc55d0e54")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -743,10 +722,6 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.Property<int?>("Subtype")
                         .HasColumnType("integer")
                         .HasColumnName("subtype");
-
-                    b.Property<string>("Text")
-                        .HasColumnType("text")
-                        .HasColumnName("text");
 
                     b.Property<int>("Trigger")
                         .HasColumnType("integer")
@@ -2629,7 +2604,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegation", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "74bcd0018bdd2ab0")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "16796295c559ae95")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -2691,7 +2666,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegationpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "fc45ca6427fb12ad")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "bd06f0106119d0ab")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -2749,7 +2724,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("delegationresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "31882f87fe7ecbf3")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "8c8f9ef8b0c0f6e4")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3610,7 +3585,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignment", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "568bdeb7abf7c85d")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "6511c51c9d71f812")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3666,7 +3641,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignmentpackage", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "10c526522c26dbd6")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "a867d9fc153c5566")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 
@@ -3734,7 +3709,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("requestassignmentresource", "dbo");
 
                     b
-                        .HasAnnotation("Altinn:ActivityLogVersion", "48728873f48bbf50")
+                        .HasAnnotation("Altinn:ActivityLogVersion", "b9032241d5775e27")
                         .HasAnnotation("Altinn:AuditVersion", 3);
                 });
 

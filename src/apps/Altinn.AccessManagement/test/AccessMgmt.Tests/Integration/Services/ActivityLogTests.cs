@@ -5,9 +5,11 @@ using Altinn.AccessMgmt.PersistenceEF.Data;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries;
+using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Api.Contracts.AccessManagement.ActivityLog;
 using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Altinn.AccessManagement.Tests.Integration.Services;
 
@@ -24,6 +26,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     private readonly EfDatabaseFixture _fixture;
     private readonly DbContextOptions<AppDbContext> _options;
     private readonly AppDbContext _db;
+    private readonly ActivityLogNameResolver _names;
     private readonly ActivityLogQuery _query;
 
     public ActivityLogTests(EfDatabaseFixture fixture)
@@ -35,7 +38,8 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
             .Options;
 
         _db = new AppDbContext(_options);
-        _query = new ActivityLogQuery(_db);
+        _names = new ActivityLogNameResolver(_db, new MemoryCache(new MemoryCacheOptions()));
+        _query = new ActivityLogQuery(_db, _names);
     }
 
     /// <inheritdoc />
@@ -113,7 +117,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
         Assert.Equal(from.Name, packageDeleted.FromName);
         Assert.Equal(to.Id, packageDeleted.ToId);
         Assert.Equal((Guid)RoleConstants.Rightholder, packageDeleted.RoleId);
-        Assert.Equal(package.Name, packageDeleted.PackageName);
+        Assert.Equal(package.Id, packageDeleted.PackageId);
 
         var assignmentDeleted = await SingleEvent(assignment.Id, ActivityLogTrigger.Deleted);
         Assert.Equal(from.Id, assignmentDeleted.FromId);
@@ -134,7 +138,6 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
         Assert.Equal(to.Id, entry.ToId);
         Assert.Equal(to.Name, entry.ToName);
         Assert.Equal((Guid)RoleConstants.Rightholder, entry.RoleId);
-        Assert.False(string.IsNullOrEmpty(entry.RoleName));
         Assert.Equal((Guid)SystemEntityConstants.StaticDataIngest, entry.ById);
         Assert.Equal((Guid)SystemEntityConstants.StaticDataIngest, entry.SourceId);
         Assert.False(string.IsNullOrEmpty(entry.OperationId));
@@ -156,7 +159,6 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
         Assert.Equal(ActivityLogSubtype.Package, created.Subtype);
         Assert.Equal(assignment.Id, created.ParentId);
         Assert.Equal(package.Id, created.PackageId);
-        Assert.Equal(package.Name, created.PackageName);
         Assert.Equal(from.Name, created.FromName);
         Assert.Equal(to.Name, created.ToName);
 
@@ -164,7 +166,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
         await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
 
         var deleted = await SingleEvent(assignmentPackage.Id, ActivityLogTrigger.Deleted);
-        Assert.Equal(package.Name, deleted.PackageName);
+        Assert.Equal(package.Id, deleted.PackageId);
         Assert.Equal((Guid)SystemEntityConstants.StaticDataIngest, deleted.ById);
         Assert.Equal(assignment.Id, deleted.ParentId);
     }
@@ -230,7 +232,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
 
         var packageDeleted = await SingleEvent(delegationPackage.Id, ActivityLogTrigger.Deleted);
         Assert.Equal(ActivityLogSubtype.Package, packageDeleted.Subtype);
-        Assert.Equal(package.Name, packageDeleted.PackageName);
+        Assert.Equal(package.Id, packageDeleted.PackageId);
         Assert.Equal(facilitator.Name, packageDeleted.ViaName);
 
         var assignmentDeleted = await SingleEvent(clientAssignment.Id, ActivityLogTrigger.Deleted);
@@ -319,7 +321,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
             Assert.Equal(ActivityLogSubtype.Resource, changed.Subtype);
             Assert.Equal(RequestStatusV2.Pending, changed.Status);
             Assert.Equal(request.Id, changed.ParentId);
-            Assert.Equal(resource.Name, changed.ResourceName);
+            Assert.Equal(resource.Id, changed.ResourceId);
             Assert.Contains("\"action\": \"rightkeys-test\"", changed.Details);
             Assert.DoesNotContain("previousStatus", changed.Details);
         });
@@ -387,7 +389,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
 
         var created = await SingleEvent(assignmentResource.Id, ActivityLogTrigger.Created);
         Assert.Equal(ActivityLogSubtype.Resource, created.Subtype);
-        Assert.Equal(resource.Name, created.ResourceName);
+        Assert.Equal(resource.Id, created.ResourceId);
 
         var tracked = await _db.AssignmentResources.FirstAsync(t => t.Id == assignmentResource.Id, TestContext.Current.CancellationToken);
         tracked.PolicyPath = "activitylog/test/path";
@@ -671,10 +673,131 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task FilterValueQuery_RoleAndPackage_UseCurrentNameAndMatchTermInAnyLanguage()
+    {
+        var (from, _, assignment) = await SeedAssignment();
+        var package = PackageConstants.AllEntities().First(p => p.EN is not null && p.NN is not null);
+        _db.AssignmentPackages.Add(new AssignmentPackage { Id = Guid.CreateVersion7(), AssignmentId = assignment.Id, PackageId = package.Id });
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        var filter = new ActivityLogQueryFilter { InvolvedIds = [from.Id] };
+        var ct = TestContext.Current.CancellationToken;
+
+        // The assignment and its package event both carry the role, but the role is listed once.
+        var roles = await _query.GetFilterValuesAsync(ActivityLogFilterField.Role, filter, term: null, ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        var role = Assert.Single(roles.Items);
+        Assert.Equal(RoleConstants.Rightholder.Id, role.Id);
+        Assert.Equal("Rettighetshaver", role.Name);
+
+        // An English term finds the role for a bokmål reader, and an English reader sees English.
+        var englishTerm = await _query.GetFilterValuesAsync(ActivityLogFilterField.Role, filter, term: "rightholder", ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        Assert.Equal("Rettighetshaver", Assert.Single(englishTerm.Items).Name);
+
+        var bokmalTermInEnglish = await _query.GetFilterValuesAsync(ActivityLogFilterField.Role, filter, term: "rettighets", ActivityLogFilterValueOrder.Name, 100, languageCode: "eng", cancellationToken: ct);
+        Assert.Equal("Rightholder", Assert.Single(bokmalTermInEnglish.Items).Name);
+
+        var nynorskTerm = await _query.GetFilterValuesAsync(ActivityLogFilterField.Role, filter, term: "rettshavar", ActivityLogFilterValueOrder.Name, 100, languageCode: "nno", cancellationToken: ct);
+        Assert.Equal("Rettshavar", Assert.Single(nynorskTerm.Items).Name);
+
+        var packageEnglishName = package.TranslateField("eng", "Name", null);
+        var packages = await _query.GetFilterValuesAsync(ActivityLogFilterField.Package, filter, term: packageEnglishName, ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        var packageValue = Assert.Single(packages.Items);
+        Assert.Equal(package.Id, packageValue.Id);
+        Assert.Equal(package.Entity.Name, packageValue.Name);
+
+        var noMatch = await _query.GetFilterValuesAsync(ActivityLogFilterField.Role, filter, term: "finnes-ikke-i-noe-sprak", ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        Assert.Empty(noMatch.Items);
+    }
+
+    [Fact]
+    public async Task FilterValueQuery_Resource_FollowsRenameAndMatchesTranslatedName()
+    {
+        var (from, _, assignment) = await SeedAssignment();
+        var ct = TestContext.Current.CancellationToken;
+
+        var resourceType = new ResourceType { Id = Guid.CreateVersion7(), Name = $"activitylog-rt-{Guid.NewGuid():N}" };
+        var resource = new Resource
+        {
+            Id = Guid.CreateVersion7(),
+            Name = "Aktivitetslogg Ressurs Gammel",
+            RefId = $"activitylog-resource-{Guid.NewGuid():N}",
+            Description = "Test resource for activity log",
+            TypeId = resourceType.Id,
+            ProviderId = ProviderConstants.Altinn3,
+        };
+
+        _db.Set<ResourceType>().Add(resourceType);
+        _db.Set<Resource>().Add(resource);
+        await _db.SaveChangesAsync(Seeder, ct);
+        _db.AssignmentResources.Add(new AssignmentResource { Id = Guid.CreateVersion7(), AssignmentId = assignment.Id, ResourceId = resource.Id });
+        await _db.SaveChangesAsync(Seeder, ct);
+
+        // Rename after the event and add an English translation: the value follows the current name.
+        var tracked = await _db.Set<Resource>().AsTracking().FirstAsync(r => r.Id == resource.Id, ct);
+        tracked.Name = "Aktivitetslogg Ressurs Ny";
+        _db.TranslationEntries.Add(new TranslationEntry { Id = resource.Id, Type = nameof(Resource), LanguageCode = "eng", FieldName = "Name", Value = "Activity log resource" });
+        await _db.SaveChangesAsync(Seeder, ct);
+
+        var filter = new ActivityLogQueryFilter { InvolvedIds = [from.Id] };
+
+        var resources = await _query.GetFilterValuesAsync(ActivityLogFilterField.Resource, filter, term: null, ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        var value = Assert.Single(resources.Items);
+        Assert.Equal(resource.Id, value.Id);
+        Assert.Equal("Aktivitetslogg Ressurs Ny", value.Name);
+
+        var oldName = await _query.GetFilterValuesAsync(ActivityLogFilterField.Resource, filter, term: "gammel", ActivityLogFilterValueOrder.Name, 100, cancellationToken: ct);
+        Assert.Empty(oldName.Items);
+
+        var englishTerm = await _query.GetFilterValuesAsync(ActivityLogFilterField.Resource, filter, term: "activity log resource", ActivityLogFilterValueOrder.Name, 100, languageCode: "eng", cancellationToken: ct);
+        Assert.Equal("Activity log resource", Assert.Single(englishTerm.Items).Name);
+    }
+
+    [Fact]
+    public async Task Service_Enrich_FillsCurrentNamesAndTextInLanguage()
+    {
+        var (from, _, assignment) = await SeedAssignment();
+        var package = PackageConstants.AllEntities().First(p => p.EN is not null);
+        var assignmentPackage = new AssignmentPackage { Id = Guid.CreateVersion7(), AssignmentId = assignment.Id, PackageId = package.Id };
+        _db.AssignmentPackages.Add(assignmentPackage);
+        await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
+
+        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query, _names);
+        var filter = new ActivityLogQueryFilter { ItemIds = [assignment.Id, assignmentPackage.Id] };
+
+        // Without enrich only the ids are served, and no text.
+        var plain = await service.GetConnectionsActivityLog(from.Id, direction: null, filter, 100, 0, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(2, plain.Items.Count);
+        Assert.All(plain.Items, e =>
+        {
+            Assert.Equal(RoleConstants.Rightholder.Id, e.RoleId);
+            Assert.Null(e.RoleName);
+            Assert.Null(e.PackageName);
+            Assert.Null(e.ResourceName);
+            Assert.Null(e.Text);
+        });
+
+        var bokmal = await service.GetConnectionsActivityLog(from.Id, direction: null, filter, 100, 0, enrich: true, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.All(bokmal.Items, e => Assert.Equal("Rettighetshaver", e.RoleName));
+
+        var english = await service.GetConnectionsActivityLog(from.Id, direction: null, filter, 100, 0, enrich: true, languageCode: "eng", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.All(english.Items, e => Assert.Equal("Rightholder", e.RoleName));
+        Assert.All(english.Items, e => Assert.Null(e.ViaRoleName));
+
+        var packageEntry = Assert.Single(english.Items, e => e.ItemId == assignmentPackage.Id);
+        Assert.Equal(package.TranslateField("eng", "Name", null), packageEntry.PackageName);
+        Assert.Null(Assert.Single(english.Items, e => e.ItemId == assignment.Id).PackageName);
+
+        // The text is built from the same looked-up names, in the same language.
+        Assert.Equal($"{packageEntry.ToName} was granted the access package “{packageEntry.PackageName}” at {packageEntry.FromName} by {packageEntry.ByName}", packageEntry.Text);
+        var bokmalPackageEntry = Assert.Single(bokmal.Items, e => e.ItemId == assignmentPackage.Id);
+        Assert.Equal($"{bokmalPackageEntry.ToName} fikk tilgangspakken «{package.Entity.Name}» hos {bokmalPackageEntry.FromName} tildelt av {bokmalPackageEntry.ByName}", bokmalPackageEntry.Text);
+    }
+
+    [Fact]
     public async Task FilterValueService_IgnoresOwnFieldFilterButAppliesOthers()
     {
         var (from, to, _) = await SeedAssignment();
-        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query);
+        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query, _names);
 
         var ownFieldIgnored = await service.GetConnectionsActivityLogFilterValues(
             from.Id, direction: null, ActivityLogFilterField.To,
@@ -697,7 +820,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
         _db.Assignments.Add(supplierAssignment);
         await _db.SaveChangesAsync(Seeder, TestContext.Current.CancellationToken);
 
-        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query);
+        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query, _names);
 
         // The regular surface always hides the Supplier-role (Maskinporten schema) events,
         // from entries and filter values alike.
@@ -775,7 +898,7 @@ public class ActivityLogTests : IClassFixture<EfDatabaseFixture>, IAsyncLifetime
     public async Task Service_AreaSurfacesClampTypesToTheirSlice()
     {
         var (from, _, assignment) = await SeedAssignment();
-        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query);
+        var service = new Altinn.AccessMgmt.Core.Services.ActivityLogService(_query, _names);
 
         // A type filter outside the slice narrows to nothing — it never widens the surface.
         var requestsWithAssignmentType = await service.GetRequestActivityLog(

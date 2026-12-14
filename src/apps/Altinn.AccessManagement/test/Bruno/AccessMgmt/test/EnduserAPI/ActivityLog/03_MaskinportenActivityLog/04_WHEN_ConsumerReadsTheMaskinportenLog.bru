@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/accessmanagement/api/v2/enduser/maskinporten/activitylog?party={{party}}&direction=from&to={{to}}&pageSize=50
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/maskinporten/activitylog?party={{party}}&direction=from&to={{to}}&pageSize=50&enrich=true
   body: none
   auth: inherit
 }
@@ -15,6 +15,7 @@ params:query {
   direction: from
   to: {{to}}
   pageSize: 50
+  enrich: true
 }
 
 docs {
