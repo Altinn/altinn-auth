@@ -1,0 +1,233 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { RequestDto } from '@/rtk/features/requestApi';
+import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
+
+import { DelegationAction } from '../EditModal';
+
+import { ResourceInfo } from './ResourceInfo';
+
+const createRequest = vi.fn();
+const createRequestV2 = vi.fn();
+const updateRequest = vi.fn();
+const openSnackbar = vi.fn();
+
+const resource = {
+  identifier: 'service',
+  title: 'Tjeneste',
+  delegable: true,
+} as ServiceResource;
+
+const rightsMeta = ['read', 'write', 'sign'].map((key) => ({ key, name: key }));
+
+let sentRequests: RequestDto[];
+let resourcesWithAccess: unknown[];
+let resourceRights: unknown;
+
+// DelegationAction comes from EditModal, which drags in the loading animation.
+vi.mock('lottie-react', () => ({ Lottie: () => null }));
+
+vi.mock('react-i18next', () => {
+  const t = (key: string, options?: Record<string, unknown>) =>
+    options ? `${key} ${JSON.stringify(options)}` : key;
+  return { useTranslation: () => ({ t }), Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey };
+});
+
+vi.mock('@altinn/altinn-components', async () => {
+  const actual = await vi.importActual('@altinn/altinn-components');
+  return { ...actual, useSnackbar: () => ({ openSnackbar }) };
+});
+
+vi.mock('../../PartyRepresentationContext/PartyRepresentationContext', () => {
+  const user = { id: 'user', name: 'Ola Nordmann' };
+  const org = { id: 'org', name: 'Diskret Nær Tiger AS' };
+  return {
+    usePartyRepresentation: () => ({ actingParty: user, fromParty: org, toParty: user }),
+  };
+});
+
+vi.mock('@/rtk/features/requestApi', () => ({
+  useGetSentRequestsQuery: () => ({ data: sentRequests }),
+  useGetSentResourceRequestsV2Query: () => ({ data: sentRequests }),
+  useCreateResourceRequestMutation: () => [createRequest],
+  useCreateResourceRequestV2Mutation: () => [createRequestV2],
+  useUpdateResourceRequestMutation: () => [updateRequest],
+  useWithdrawRequestMutation: () => [vi.fn()],
+}));
+
+vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
+  useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
+  useGetResourceRightsQuery: () => ({ data: resourceRights }),
+  useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
+  useDelegationCheckQuery: () => ({}),
+}));
+
+// Only used when delegating and revoking
+vi.mock('@/resources/hooks/useDelegateRights', () => ({ useDelegateRights: () => vi.fn() }));
+vi.mock('@/resources/hooks/useUpdateResource', () => ({ useUpdateResource: () => vi.fn() }));
+vi.mock('@/resources/hooks/useRevokeResource', () => ({ useRevokeResource: () => vi.fn() }));
+vi.mock('../../RevokeConfirmation', () => ({
+  useRevokeConfirmation: () => ({ confirmRevoke: vi.fn(), revokeConfirmationDialog: null }),
+  useCanRedelegateResource: () => ({ canRedelegateResource: vi.fn() }),
+}));
+
+vi.mock('../../StatusSection/StatusSection', () => ({ StatusSection: () => null }));
+vi.mock('../../ResourcePackages/ResourcePackages', () => ({ ResourcePackages: () => null }));
+vi.mock('../LastModifiedInfo', () => ({ LastModifiedInfo: () => null }));
+
+const pendingRequest = (requestedRightKeys?: string[]) =>
+  ({
+    id: 'request',
+    status: 'Pending',
+    resourceId: 'service',
+    to: { id: 'org' },
+    requestedRightKeys,
+  }) as RequestDto;
+
+const giveAccessTo = (...rightKeys: string[]) => {
+  resourcesWithAccess = [{ resource, permissions: [] }];
+  resourceRights = {
+    directRights: rightKeys.map((key) => ({ right: { key }, permissions: [] })),
+    indirectRights: [],
+  };
+};
+
+const renderRequest = async () => {
+  render(
+    <ResourceInfo
+      resource={resource}
+      availableActions={[DelegationAction.REQUEST]}
+    />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: /delegation_modal\.actions\./ }));
+};
+
+const toggle = (name: string) => userEvent.click(screen.getByRole('checkbox', { name }));
+const requestButton = () => screen.getByRole('button', { name: 'common.request_poa' });
+const updateButton = () =>
+  screen.getByRole('button', { name: 'delegation_modal.request.update_request' });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sentRequests = [];
+  resourcesWithAccess = [];
+  resourceRights = undefined;
+  window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
+  [createRequest, createRequestV2, updateRequest].forEach((mutation) =>
+    mutation.mockReturnValue({ unwrap: () => Promise.resolve() }),
+  );
+});
+
+describe('ResourceInfo when requesting access', () => {
+  it('requests the whole resource when every right is checked', async () => {
+    await renderRequest();
+    await userEvent.click(requestButton());
+
+    expect(createRequestV2).toHaveBeenCalledWith(
+      expect.objectContaining({ resource: 'service', rightKeys: undefined }),
+    );
+  });
+
+  it('requests only the checked rights', async () => {
+    await renderRequest();
+    await toggle('sign');
+    await userEvent.click(requestButton());
+
+    expect(createRequestV2).toHaveBeenCalledWith(
+      expect.objectContaining({ rightKeys: ['read', 'write'] }),
+    );
+  });
+
+  it('cannot be sent without any rights', async () => {
+    await renderRequest();
+    await toggle('read');
+    await toggle('write');
+    await toggle('sign');
+
+    expect(requestButton()).toBeDisabled();
+  });
+
+  it('uses the old request without the feature flag', async () => {
+    window.featureFlags.enableRequestRightKeys = false;
+    await renderRequest();
+    await toggle('sign');
+    await userEvent.click(requestButton());
+
+    expect(createRequest).toHaveBeenCalledWith(expect.objectContaining({ resource: 'service' }));
+    expect(createRequestV2).not.toHaveBeenCalled();
+  });
+
+  it('explains that a chosen right cannot be requested', async () => {
+    createRequestV2.mockReturnValue({ unwrap: vi.fn().mockRejectedValue({ status: 400 }) });
+    await renderRequest();
+    await userEvent.click(requestButton());
+
+    await waitFor(() =>
+      expect(openSnackbar).toHaveBeenCalledWith({
+        message: 'delegation_modal.request.invalid_rights_error',
+        color: 'danger',
+      }),
+    );
+  });
+
+  describe('with a pending request', () => {
+    it('checks only the requested rights', async () => {
+      sentRequests = [pendingRequest(['read'])];
+      await renderRequest();
+
+      expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+    });
+
+    it('checks every right when the whole resource is requested', async () => {
+      sentRequests = [pendingRequest()];
+      await renderRequest();
+
+      screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+      expect(updateButton()).toBeDisabled();
+    });
+
+    it('can be updated only after a change', async () => {
+      sentRequests = [pendingRequest(['read'])];
+      await renderRequest();
+      expect(updateButton()).toBeDisabled();
+
+      await toggle('write');
+      await userEvent.click(updateButton());
+
+      expect(updateRequest).toHaveBeenCalledWith({
+        party: 'user',
+        id: 'request',
+        rightKeys: ['read', 'write'],
+      });
+    });
+  });
+
+  describe('when the user already has some of the rights', () => {
+    beforeEach(() => giveAccessTo('read'));
+
+    it('offers a request only after a new right is checked, and leaves out the given ones', async () => {
+      await renderRequest();
+      expect(screen.queryByRole('button', { name: 'common.request_poa' })).not.toBeInTheDocument();
+
+      await toggle('write');
+      await userEvent.click(requestButton());
+
+      expect(createRequestV2).toHaveBeenCalledWith(
+        expect.objectContaining({ rightKeys: ['write'] }),
+      );
+    });
+
+    it('does not let the given rights be unchecked', async () => {
+      await renderRequest();
+      await toggle('read');
+
+      // The summary is read instead of the checkbox, which jsdom unchecks when the popover cancels the click
+      expect(
+        screen.getByText('delegation_modal.actions.partial_access {"count":1,"total":3}'),
+      ).toBeInTheDocument();
+    });
+  });
+});

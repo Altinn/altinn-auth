@@ -120,6 +120,34 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            string dataPath = Path.Combine(dataFolder, "Request", "sentRequestsWithRightKeys.json");
+            return await Task.FromResult(Util.GetMockData<PaginatedResult<Request>>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public async Task<Request> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
+        }
+
+        /// <inheritdoc />
+        public async Task<Request> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
+        }
+
+        /// <inheritdoc />
         public async Task<Request> CreatePackageRequest(Guid party, Guid to, string package, CancellationToken cancellationToken)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
@@ -240,6 +268,13 @@ namespace Altinn.AMUI.Mocks.Mocks
             }
 
             return result;
+        }
+
+        private Request GetSingleRequestWithRightKeys(IEnumerable<string> rightKeys)
+        {
+            Request request = Util.GetMockData<Request>(Path.Combine(dataFolder, "Request", "singleRequest.json"));
+            request.Resource.RequestedRightKeys = rightKeys;
+            return request;
         }
 
         private static void ThrowExceptionIfTriggerParty(string id)

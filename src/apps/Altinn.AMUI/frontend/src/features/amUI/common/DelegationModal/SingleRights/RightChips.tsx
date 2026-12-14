@@ -36,7 +36,7 @@ export const RightChips = ({ rights, setRights, editable }: RightChipsProps) => 
     );
 
   const onActionClick = (right: ChipRight, editable: boolean | undefined) => {
-    if (right.inherited) {
+    if (right.inherited || right.locked) {
       setPopoverOpen(right.rightKey);
     } else if (!editable) {
       setPopoverOpen(right.rightKey);
@@ -60,6 +60,8 @@ export const RightChips = ({ rights, setRights, editable }: RightChipsProps) => 
       });
     } else if (!editable) {
       return t('single_rights.action_popover.right_not_editable');
+    } else if (right.locked) {
+      return t('single_rights.action_popover.right_already_given');
     }
     return t('single_rights.action_popover.right_not_delegable');
   };
@@ -71,7 +73,7 @@ export const RightChips = ({ rights, setRights, editable }: RightChipsProps) => 
         .map((right: ChipRight) => {
           const actionText = right.rightName;
           const isPopoverTarget =
-            right.inherited || !editable || (!right.delegable && right.checked);
+            right.inherited || right.locked || !editable || (!right.delegable && right.checked);
           const popoverText = isPopoverTarget ? getPopoverText(right, editable) : undefined;
           return (
             <div key={right.rightKey}>

@@ -71,6 +71,8 @@ export const ResourceInfo = ({
   const hasDelegateAction = availableActions?.includes(DelegationAction.DELEGATE);
   const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE);
   const hasRevokeAction = availableActions?.includes(DelegationAction.REVOKE);
+  const canChooseRights =
+    isSingleRightRequest && window.featureFlags?.enableRequestRightKeys === true;
 
   const { data: resourceDelegations, isLoading: isResourceDelegationsLoading } =
     useGetSingleRightsForRightholderQuery(
@@ -83,6 +85,21 @@ export const ResourceInfo = ({
     );
 
   const {
+    createRequest,
+    updateRequest,
+    deleteRequest,
+    hasPendingRequest,
+    getPendingRequest,
+    isLoadingRequest,
+    isLoadingRequests,
+  } = useSingleRightRequests({
+    canRequestRights: isSingleRightRequest,
+    actingPartyUuid: actingParty?.id,
+    fromPartyUuid: fromParty?.id,
+  });
+  const pendingRequest = canChooseRights ? getPendingRequest(resource.identifier) : undefined;
+
+  const {
     rights,
     setRights,
     hasAccess,
@@ -92,14 +109,20 @@ export const ResourceInfo = ({
     delegationCheckError,
     delegationCheckedActions,
     rightsMetaTechnicalErrorDetails,
-  } = useSingleRightsDelegationRightsData({ resource, isRequest: isSingleRightRequest });
+  } = useSingleRightsDelegationRightsData({
+    resource,
+    isRequest: isSingleRightRequest,
+    pendingRequest,
+  });
 
-  const { createRequest, deleteRequest, hasPendingRequest, isLoadingRequest, isLoadingRequests } =
-    useSingleRightRequests({
-      canRequestRights: isSingleRightRequest,
-      actingPartyUuid: actingParty?.id,
-      fromPartyUuid: fromParty?.id,
-    });
+  // Only rights the user does not already have are requested
+  const newRightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
+  const pendingRightKeys = pendingRequest?.requestedRightKeys?.length
+    ? pendingRequest.requestedRightKeys
+    : rights.filter((r) => !r.delegated).map((r) => r.rightKey);
+  const hasRequestChanges =
+    newRightKeys.length !== pendingRightKeys.length ||
+    newRightKeys.some((key) => !pendingRightKeys.includes(key));
 
   const delegateRights = useDelegateRights();
   const updateResource = useUpdateResource();
@@ -274,6 +297,7 @@ export const ResourceInfo = ({
                 delegationError={delegationError}
                 missingAccess={missingAccess && hasDelegateAction ? missingAccess : null}
                 hasAccessAndNoChanges={hasAccess && !hasUnsavedChanges}
+                editable={hasDelegateAction || canChooseRights}
               />
             )}
             <div
@@ -309,14 +333,39 @@ export const ResourceInfo = ({
                   {t('common.delete_poa')}
                 </DsButton>
               )}
-              {!hasAccess && !hasPendingRequest(resource.identifier) && isSingleRightRequest && (
+              {!hasPendingRequest(resource.identifier) &&
+                isSingleRightRequest &&
+                (!hasAccess || (canChooseRights && newRightKeys.length > 0)) && (
+                  <DsButton
+                    data-size='sm'
+                    disabled={
+                      !!displayResourceAlert ||
+                      isLoadingSingleRightRequest ||
+                      (canChooseRights && newRightKeys.length === 0)
+                    }
+                    loading={isLoadingSingleRightRequest}
+                    onClick={() =>
+                      createRequest(
+                        resource,
+                        // Asking for every right without having any is a request for the whole resource
+                        canChooseRights && newRightKeys.length < rights.length
+                          ? newRightKeys
+                          : undefined,
+                      )
+                    }
+                  >
+                    {t('common.request_poa')}
+                  </DsButton>
+                )}
+              {hasPendingRequest(resource.identifier) && canChooseRights && (
                 <DsButton
                   data-size='sm'
-                  disabled={!!displayResourceAlert || isLoadingSingleRightRequest}
-                  loading={isLoadingSingleRightRequest}
-                  onClick={() => createRequest(resource)}
+                  disabled={
+                    isLoadingSingleRightRequest || !hasRequestChanges || newRightKeys.length === 0
+                  }
+                  onClick={() => updateRequest(resource, newRightKeys)}
                 >
-                  {t('common.request_poa')}
+                  {t('delegation_modal.request.update_request')}
                 </DsButton>
               )}
               {hasPendingRequest(resource.identifier) && isSingleRightRequest && (

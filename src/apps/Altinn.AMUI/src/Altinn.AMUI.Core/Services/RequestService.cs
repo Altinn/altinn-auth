@@ -114,6 +114,27 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
+        public async Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            PaginatedResult<Request> response = await _requestClient.GetSentResourceRequestsV2(party, to, status, cancellationToken);
+            return RemoveHandledItemsOlderThanOneYear(response).Select(MapToRequestFE);
+        }
+
+        /// <inheritdoc />
+        public async Task<RequestFE> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            Request response = await _requestClient.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
+            return MapToRequestFE(response);
+        }
+
+        /// <inheritdoc />
+        public async Task<RequestFE> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            Request response = await _requestClient.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
+            return MapToRequestFE(response);
+        }
+
+        /// <inheritdoc />
         public async Task<RequestFE> CreatePackageRequest(Guid party, Guid to, string package, CancellationToken cancellationToken)
         {
             Request response = await _requestClient.CreatePackageRequest(party, to, package, cancellationToken);
@@ -181,6 +202,7 @@ namespace Altinn.AMUI.Core.Services
                 Type = x.Type,
                 Status = x.Status,
                 ResourceId = x.Resource?.ReferenceId,
+                RequestedRightKeys = x.Resource?.RequestedRightKeys,
                 PackageId = x.Package?.ReferenceId,
                 LastUpdated = x.LastUpdated,
                 LastUpdatedByName = x.LastUpdatedBy?.Name
@@ -270,7 +292,9 @@ namespace Altinn.AMUI.Core.Services
         {
             return requests.Items.Where(item =>
             {
-                bool isHandled = item.Status is RequestStatus.Approved or RequestStatus.Rejected;
+                bool isHandled = item.Status == RequestStatus.Approved
+                    || item.Status == RequestStatus.ApprovedWithAdjustments
+                    || item.Status == RequestStatus.Rejected;
                 return !isHandled || item.LastUpdated > DateTimeOffset.UtcNow.AddYears(-1);
             });
         }

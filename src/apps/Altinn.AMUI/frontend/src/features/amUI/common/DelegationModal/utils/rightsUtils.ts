@@ -20,11 +20,14 @@ export type ChipRight = {
   delegationReasons: string[];
   inherited?: boolean;
   inheritedReason?: InheritedReason;
+  /** Already given and cannot be unchecked, e.g. when requesting more rights */
+  locked?: boolean;
 };
 
 type MapRightsToChipRightsOptions = {
   isDelegated?: (right: DelegationCheckedRight) => boolean;
   isInherited?: (rightKey: string) => boolean;
+  isLocked?: (right: DelegationCheckedRight) => boolean;
   isChecked?: (right: DelegationCheckedRight) => boolean;
   getInheritedReason?: (rightKey: string) => InheritedReason | undefined;
 };
@@ -35,6 +38,7 @@ export const mapRightsToChipRights = (
   {
     isDelegated = () => false,
     isInherited = () => false,
+    isLocked,
     isChecked,
     getInheritedReason,
   }: MapRightsToChipRightsOptions = {},
@@ -71,6 +75,7 @@ export const mapRightsToChipRights = (
       delegated,
       delegationReasons: right.reasonCodes,
       inherited,
+      locked: isLocked?.(right),
       inheritedReason:
         inherited && getInheritedReason ? getInheritedReason(right.right.key) : undefined,
     };

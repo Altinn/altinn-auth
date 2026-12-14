@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import {
   useCreateResourceRequestMutation,
+  useCreateResourceRequestV2Mutation,
   useGetSentRequestsQuery,
+  useGetSentResourceRequestsV2Query,
+  useUpdateResourceRequestMutation,
   useWithdrawRequestMutation,
 } from '@/rtk/features/requestApi';
 import {
@@ -37,21 +40,27 @@ export const useSingleRightRequests = ({
   const { openSnackbar } = useSnackbar();
   const { t } = useTranslation();
 
-  const {
-    data: singleRightRequests,
-    isFetching: isRefetching,
-    isLoading: isLoadingRequests,
-    isError: isLoadError,
-  } = useGetSentRequestsQuery(
+  const canChooseRights = window.featureFlags?.enableRequestRightKeys === true;
+  const skipRequests = !canRequestRights || !requestQueryParams?.party || !requestQueryParams?.to;
+
+  const v1Requests = useGetSentRequestsQuery(
     {
       ...requestQueryParams,
       status: ['Pending'],
       type: 'resource',
     },
-    {
-      skip: !canRequestRights || !requestQueryParams?.party || !requestQueryParams?.to,
-    },
+    { skip: skipRequests || canChooseRights },
   );
+  const v2Requests = useGetSentResourceRequestsV2Query(
+    { ...requestQueryParams, status: ['Pending'] },
+    { skip: skipRequests || !canChooseRights },
+  );
+  const {
+    data: singleRightRequests,
+    isFetching: isRefetching,
+    isLoading: isLoadingRequests,
+    isError: isLoadError,
+  } = canChooseRights ? v2Requests : v1Requests;
 
   useEffect(() => {
     // Clear loading states when query refetch completes, or if pending requests fail to load (might happen after a create or delete)
@@ -61,22 +70,31 @@ export const useSingleRightRequests = ({
   }, [isRefetching, isLoadError]);
 
   const [createNewRequest] = useCreateResourceRequestMutation();
+  const [createNewRequestV2] = useCreateResourceRequestV2Mutation();
+  const [updateSentRequest] = useUpdateResourceRequestMutation();
   const [deleteSentRequest] = useWithdrawRequestMutation();
 
   const getRequestId = (resourceId: string): string | undefined => {
     return getSingleRightRequestId(singleRightRequests, resourceId, requestQueryParams?.to);
   };
 
-  const createRequest = (resource: ServiceResource) => {
+  // 400: a right key that cannot be requested, 409: another pending request for the resource
+  const getRightKeysErrorMessage = (error: unknown) => {
+    const status = (error as { status?: number })?.status;
+    if (status === 400) return t('delegation_modal.request.invalid_rights_error');
+    if (status === 409) return t('delegation_modal.request.conflicting_request_error');
+    return undefined;
+  };
+
+  /** rightKeys is only used with the enableRequestRightKeys flag; leave it out to request the whole resource */
+  const createRequest = (resource: ServiceResource, rightKeys?: string[]) => {
     setLoadingByResourceId((prev) => ({
       ...prev,
       [resource.identifier]: true,
     }));
 
-    createNewRequest({
-      ...requestQueryParams,
-      resource: resource.identifier,
-    })
+    const args = { ...requestQueryParams, resource: resource.identifier };
+    (canChooseRights ? createNewRequestV2({ ...args, rightKeys }) : createNewRequest(args))
       .unwrap()
       .then(() =>
         openSnackbar({
@@ -86,7 +104,7 @@ export const useSingleRightRequests = ({
           color: 'success',
         }),
       )
-      .catch(() => {
+      .catch((error) => {
         setLoadingByResourceId((prev) => ({
           ...prev,
           [resource.identifier]: false,
@@ -95,12 +113,49 @@ export const useSingleRightRequests = ({
           onCreateRequestError(resource);
         } else {
           openSnackbar({
-            message: t('delegation_modal.request.sent_request_error', {
-              resource: resource.title,
-            }),
+            message:
+              getRightKeysErrorMessage(error) ??
+              t('delegation_modal.request.sent_request_error', {
+                resource: resource.title,
+              }),
             color: 'danger',
           });
         }
+      });
+  };
+
+  const updateRequest = (resource: ServiceResource, rightKeys: string[]) => {
+    const requestId = getRequestId(resource.identifier);
+    if (!requestId) return;
+
+    setLoadingByResourceId((prev) => ({
+      ...prev,
+      [resource.identifier]: true,
+    }));
+
+    updateSentRequest({ party: requestQueryParams.party, id: requestId, rightKeys })
+      .unwrap()
+      .then(() =>
+        openSnackbar({
+          message: t('delegation_modal.request.update_request_success', {
+            resource: resource.title,
+          }),
+          color: 'success',
+        }),
+      )
+      .catch((error) => {
+        setLoadingByResourceId((prev) => ({
+          ...prev,
+          [resource.identifier]: false,
+        }));
+        openSnackbar({
+          message:
+            getRightKeysErrorMessage(error) ??
+            t('delegation_modal.request.update_request_error', {
+              resource: resource.title,
+            }),
+          color: 'danger',
+        });
       });
   };
 
@@ -159,8 +214,11 @@ export const useSingleRightRequests = ({
 
   return {
     createRequest,
+    updateRequest,
     deleteRequest,
     hasPendingRequest: (resourceId: string) => !!getRequestId(resourceId),
+    getPendingRequest: (resourceId: string) =>
+      singleRightRequests?.find((r) => r.id === getRequestId(resourceId)),
     isLoadingRequest,
     singleRightRequests,
     isLoadingRequests,

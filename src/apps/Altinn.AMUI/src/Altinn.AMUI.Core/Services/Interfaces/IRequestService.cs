@@ -103,6 +103,37 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<RequestFE> CreateResourceRequest(Guid party, Guid to, string resource, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get resource requests sent by a party, with the requested rights
+        /// </summary>
+        /// <param name="party">The acting party asking for sent requests</param>
+        /// <param name="to">The party the requests were sent to</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>List of sent requests</returns>
+        Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Creates a new resource request for the given rights
+        /// </summary>
+        /// <param name="party">The acting party creating the request</param>
+        /// <param name="to">The party the request is directed to</param>
+        /// <param name="resource">The resource to request</param>
+        /// <param name="rightKeys">The rights to request. Null or empty requests the whole resource</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<RequestFE> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Replaces the rights asked for in a pending resource request
+        /// </summary>
+        /// <param name="party">The acting party that sent the request</param>
+        /// <param name="id">The request to change</param>
+        /// <param name="rightKeys">The rights to request instead</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<RequestFE> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Creates a new package request
         /// </summary>
         /// <param name="party">The acting party creating the request</param>

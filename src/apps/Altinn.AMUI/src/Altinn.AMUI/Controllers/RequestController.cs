@@ -8,6 +8,7 @@ using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.AMUI.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Altinn.AMUI.Controllers
 {
@@ -444,6 +445,103 @@ namespace Altinn.AMUI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Unexpected exception occurred during CreateResourceRequest: {Message}", ex.Message);
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
+            }
+        }
+
+        /// <summary>
+        ///     Endpoint for getting resource requests sent by a party, with the requested rights
+        /// </summary>
+        /// <param name="party">The acting party</param>
+        /// <param name="to">The party the requests were sent to</param>
+        /// <param name="status">Status filter</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpGet]
+        [Authorize]
+        [Route("v2/sent")]
+        [ProducesResponseType(typeof(IEnumerable<RequestFE>), StatusCodes.Status200OK)]
+        public async Task<ActionResult> GetSentResourceRequestsV2([FromQuery] Guid party, [FromQuery] Guid? to, [FromQuery] List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var returnVal = await _requestService.GetSentResourceRequestsV2(party, to, status, cancellationToken);
+                return Ok(returnVal);
+            }
+            catch (HttpStatusException statusEx)
+            {
+                string responseContent = statusEx.Message;
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected exception occurred during GetSentResourceRequestsV2: {Message}", ex.Message);
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
+            }
+        }
+
+        /// <summary>
+        ///     Endpoint for creating a resource request for the chosen rights
+        /// </summary>
+        /// <param name="party">The acting party creating the request</param>
+        /// <param name="to">The party the request is directed to</param>
+        /// <param name="resource">The resource to request</param>
+        /// <param name="rightKeys">The rights to request. Leave out to request the whole resource</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpPost]
+        [Authorize]
+        [Route("v2/resource")]
+        [ProducesResponseType(typeof(RequestFE), StatusCodes.Status200OK)]
+        public async Task<ActionResult> CreateResourceRequestV2([FromQuery] Guid party, [FromQuery] Guid to, [FromQuery] string resource, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] List<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var returnVal = await _requestService.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
+                return Ok(returnVal);
+            }
+            catch (HttpStatusException statusEx)
+            {
+                string responseContent = statusEx.Message;
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected exception occurred during CreateResourceRequestV2: {Message}", ex.Message);
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
+            }
+        }
+
+        /// <summary>
+        ///     Endpoint for changing the rights asked for in a pending resource request
+        /// </summary>
+        /// <param name="party">The acting party that sent the request</param>
+        /// <param name="id">The request to change</param>
+        /// <param name="rightKeys">The rights to request instead</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpPut]
+        [Authorize]
+        [Route("v2/sent/resource")]
+        [ProducesResponseType(typeof(RequestFE), StatusCodes.Status200OK)]
+        public async Task<ActionResult> UpdateResourceRequest([FromQuery] Guid party, [FromQuery] Guid id, [FromBody] List<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var returnVal = await _requestService.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
+                return Ok(returnVal);
+            }
+            catch (HttpStatusException statusEx)
+            {
+                string responseContent = statusEx.Message;
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected exception occurred during UpdateResourceRequest: {Message}", ex.Message);
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
             }
         }
