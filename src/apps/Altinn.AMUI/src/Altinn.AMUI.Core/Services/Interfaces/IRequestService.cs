@@ -1,5 +1,6 @@
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Models.Request.Frontend;
+using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AMUI.Core.Services.Interfaces
 {
@@ -121,7 +122,7 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <param name="rightKeys">The rights to request. Null or empty requests the whole resource</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>The request</returns>
-        Task<RequestFE> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+        Task<Result<RequestFE>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
 
         /// <summary>
         /// Replaces the rights asked for in a pending resource request
@@ -131,7 +132,7 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <param name="rightKeys">The rights to request instead</param>
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>The request</returns>
-        Task<RequestFE> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+        Task<Result<RequestFE>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
 
         /// <summary>
         /// Creates a new package request

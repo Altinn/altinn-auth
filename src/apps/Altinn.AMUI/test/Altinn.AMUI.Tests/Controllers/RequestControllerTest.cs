@@ -618,6 +618,36 @@ namespace Altinn.AMUI.Tests.Controllers
         }
 
         /// <summary>
+        ///     Test case: CreateResourceRequestV2 is given a right key the backend rejects
+        ///     Expected: Returns 400 with the validation error code from the backend
+        /// </summary>
+        [Fact]
+        public async Task CreateResourceRequestV2_InvalidRightKey_ReturnsValidationError()
+        {
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsJsonAsync("accessmanagement/api/v1/request/v2/resource?party=167536b5-f8ed-4c5a-8f48-0279507e53ae&to=feb51634-0042-4ab0-a9db-8705300141a6&resource=ske-innrapportering-boligsameie", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains("AM.VLD-00054", await httpResponse.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
+        ///     Test case: UpdateResourceRequest is given a right key the backend rejects
+        ///     Expected: Returns 400 with the validation error code from the backend
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRequest_InvalidRightKey_ReturnsValidationError()
+        {
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync("accessmanagement/api/v1/request/v2/sent/resource?party=167536b5-f8ed-4c5a-8f48-0279507e53ae&id=da45b77b-a068-4d53-b6be-0837cc9c5a3f", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains("AM.VLD-00054", await httpResponse.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
         ///     Test case: GetSentRequestsCount returns count for party
         ///     Expected: GetSentRequestsCount returns an integer count
         /// </summary>

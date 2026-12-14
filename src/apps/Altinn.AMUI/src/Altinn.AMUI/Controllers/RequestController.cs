@@ -6,6 +6,7 @@ using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.AMUI.Filters;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
@@ -499,8 +500,13 @@ namespace Altinn.AMUI.Controllers
         {
             try
             {
-                var returnVal = await _requestService.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
-                return Ok(returnVal);
+                Result<RequestFE> result = await _requestService.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
+                if (result.IsProblem)
+                {
+                    return result.Problem.ToActionResult();
+                }
+
+                return Ok(result.Value);
             }
             catch (HttpStatusException statusEx)
             {
@@ -531,8 +537,13 @@ namespace Altinn.AMUI.Controllers
         {
             try
             {
-                var returnVal = await _requestService.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
-                return Ok(returnVal);
+                Result<RequestFE> result = await _requestService.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
+                if (result.IsProblem)
+                {
+                    return result.Problem.ToActionResult();
+                }
+
+                return Ok(result.Value);
             }
             catch (HttpStatusException statusEx)
             {

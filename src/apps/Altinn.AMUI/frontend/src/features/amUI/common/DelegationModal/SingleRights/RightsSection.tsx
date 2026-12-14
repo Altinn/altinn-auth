@@ -22,7 +22,6 @@ interface RightsSectionProps {
   hasAccessAndNoChanges?: boolean;
   allAccessTitle?: string;
   actionDescription?: string;
-  /** Lets the rights be chosen. Defaults to only when delegating */
   editable?: boolean;
 }
 

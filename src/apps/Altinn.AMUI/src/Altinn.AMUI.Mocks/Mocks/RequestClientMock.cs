@@ -7,6 +7,7 @@ using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Mocks.Utils;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -130,7 +131,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<Request> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
             ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
@@ -139,7 +140,7 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
-        public async Task<Request> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
             ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
@@ -270,8 +271,13 @@ namespace Altinn.AMUI.Mocks.Mocks
             return result;
         }
 
-        private Request GetSingleRequestWithRightKeys(IEnumerable<string> rightKeys)
+        private Result<Request> GetSingleRequestWithRightKeys(IEnumerable<string> rightKeys)
         {
+            if (rightKeys?.Contains("unknown") == true)
+            {
+                return ProblemMapper.MapToAmUiValidationProblem(@"{ ""status"": 400, ""validationErrors"": [{ ""code"": ""AM.VLD-00054"" }] }");
+            }
+
             Request request = Util.GetMockData<Request>(Path.Combine(dataFolder, "Request", "singleRequest.json"));
             request.Resource.RequestedRightKeys = rightKeys;
             return request;

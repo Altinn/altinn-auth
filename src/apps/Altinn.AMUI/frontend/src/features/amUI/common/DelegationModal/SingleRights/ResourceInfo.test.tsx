@@ -64,7 +64,6 @@ vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useDelegationCheckQuery: () => ({}),
 }));
 
-// Only used when delegating and revoking
 vi.mock('@/resources/hooks/useDelegateRights', () => ({ useDelegateRights: () => vi.fn() }));
 vi.mock('@/resources/hooks/useUpdateResource', () => ({ useUpdateResource: () => vi.fn() }));
 vi.mock('@/resources/hooks/useRevokeResource', () => ({ useRevokeResource: () => vi.fn() }));
@@ -160,7 +159,12 @@ describe('ResourceInfo when requesting access', () => {
   });
 
   it('explains that a chosen right cannot be requested', async () => {
-    createRequestV2.mockReturnValue({ unwrap: vi.fn().mockRejectedValue({ status: 400 }) });
+    createRequestV2.mockReturnValue({
+      unwrap: vi.fn().mockRejectedValue({
+        status: 400,
+        data: { validationErrors: [{ code: 'AM.VLD-00055' }] },
+      }),
+    });
     await renderRequest();
     await userEvent.click(requestButton());
 
@@ -202,6 +206,42 @@ describe('ResourceInfo when requesting access', () => {
         id: 'request',
         rightKeys: ['read', 'write'],
       });
+    });
+
+    it('shows the update as loading on the update button only', async () => {
+      updateRequest.mockReturnValue({ unwrap: () => new Promise(() => {}) });
+      sentRequests = [pendingRequest(['read'])];
+      await renderRequest();
+      await toggle('write');
+      await userEvent.click(updateButton());
+
+      expect(updateButton()).toHaveAttribute('aria-busy', 'true');
+      expect(
+        screen.getByRole('button', { name: 'delegation_modal.request.delete_request' }),
+      ).not.toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('does not blame the chosen rights when the update fails for another reason', async () => {
+      updateRequest.mockReturnValue({ unwrap: vi.fn().mockRejectedValue({ status: 400 }) });
+      sentRequests = [pendingRequest(['read'])];
+      await renderRequest();
+      await toggle('write');
+      await userEvent.click(updateButton());
+
+      await waitFor(() =>
+        expect(openSnackbar).toHaveBeenCalledWith({
+          message: 'delegation_modal.request.update_request_error {"resource":"Tjeneste"}',
+          color: 'danger',
+        }),
+      );
+    });
+
+    it('cannot be updated without a change when a requested right is already given', async () => {
+      giveAccessTo('read');
+      sentRequests = [pendingRequest(['read', 'write'])];
+      await renderRequest();
+
+      expect(updateButton()).toBeDisabled();
     });
   });
 

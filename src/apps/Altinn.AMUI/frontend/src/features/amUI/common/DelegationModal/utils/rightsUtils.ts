@@ -20,7 +20,6 @@ export type ChipRight = {
   delegationReasons: string[];
   inherited?: boolean;
   inheritedReason?: InheritedReason;
-  /** Already given and cannot be unchecked, e.g. when requesting more rights */
   locked?: boolean;
 };
 

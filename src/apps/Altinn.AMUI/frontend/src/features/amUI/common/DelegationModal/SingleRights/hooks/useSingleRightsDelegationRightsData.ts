@@ -24,7 +24,6 @@ export const useSingleRightsDelegationRightsData = ({
 }: {
   resource: ServiceResource;
   isRequest?: boolean;
-  /** Only the rights asked for in this request are checked */
   pendingRequest?: RequestDto;
 }) => {
   const { toParty, fromParty, actingParty } = usePartyRepresentation();
@@ -109,7 +108,6 @@ export const useSingleRightsDelegationRightsData = ({
     const checkedActions = isRequest
       ? rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }))
       : delegationCheckedActions;
-    // A pending request without right keys is for the whole resource
     const isRequested = (rightKey: string) =>
       !!pendingRequest &&
       (!pendingRequest.requestedRightKeys?.length ||

@@ -10,6 +10,7 @@ using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Core.Models.ResourceRegistry.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
+using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AMUI.Core.Services
 {
@@ -121,17 +122,27 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
-        public async Task<RequestFE> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<RequestFE>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
-            Request response = await _requestClient.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
-            return MapToRequestFE(response);
+            Result<Request> response = await _requestClient.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
         }
 
         /// <inheritdoc />
-        public async Task<RequestFE> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<RequestFE>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
-            Request response = await _requestClient.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
-            return MapToRequestFE(response);
+            Result<Request> response = await _requestClient.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
         }
 
         /// <inheritdoc />

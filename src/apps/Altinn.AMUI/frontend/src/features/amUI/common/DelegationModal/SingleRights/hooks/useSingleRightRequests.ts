@@ -14,7 +14,10 @@ import {
   getRequestPartyQueryParams,
   getSingleRightRequestId,
 } from '@/resources/utils/singleRightRequestUtils';
+import { getActionError } from '@/resources/hooks/useActionError';
 import { type ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
+
+const INVALID_RIGHT_KEY_CODES = ['AM.VLD-00054', 'AM.VLD-00055'];
 
 interface UseSingleRightRequestsProps {
   canRequestRights?: boolean;
@@ -33,7 +36,9 @@ export const useSingleRightRequests = ({
   onDeleteRequestSuccess,
   onDeleteRequestError,
 }: UseSingleRightRequestsProps) => {
-  const [loadingByResourceId, setLoadingByResourceId] = useState<Record<string, boolean>>({});
+  const [loadingByResourceId, setLoadingByResourceId] = useState<
+    Record<string, boolean | 'update'>
+  >({});
 
   const requestQueryParams = getRequestPartyQueryParams(actingPartyUuid, fromPartyUuid);
 
@@ -78,15 +83,15 @@ export const useSingleRightRequests = ({
     return getSingleRightRequestId(singleRightRequests, resourceId, requestQueryParams?.to);
   };
 
-  // 400: a right key that cannot be requested, 409: another pending request for the resource
   const getRightKeysErrorMessage = (error: unknown) => {
-    const status = (error as { status?: number })?.status;
-    if (status === 400) return t('delegation_modal.request.invalid_rights_error');
-    if (status === 409) return t('delegation_modal.request.conflicting_request_error');
+    const { httpStatus, details } = getActionError(error);
+    if (details?.validationErrors?.some(({ code }) => INVALID_RIGHT_KEY_CODES.includes(code))) {
+      return t('delegation_modal.request.invalid_rights_error');
+    }
+    if (httpStatus === '409') return t('delegation_modal.request.conflicting_request_error');
     return undefined;
   };
 
-  /** rightKeys is only used with the enableRequestRightKeys flag; leave it out to request the whole resource */
   const createRequest = (resource: ServiceResource, rightKeys?: string[]) => {
     setLoadingByResourceId((prev) => ({
       ...prev,
@@ -130,7 +135,7 @@ export const useSingleRightRequests = ({
 
     setLoadingByResourceId((prev) => ({
       ...prev,
-      [resource.identifier]: true,
+      [resource.identifier]: 'update',
     }));
 
     updateSentRequest({ party: requestQueryParams.party, id: requestId, rightKeys })
@@ -209,7 +214,7 @@ export const useSingleRightRequests = ({
   };
 
   const isLoadingRequest = (resourceId: string): boolean => {
-    return loadingByResourceId[resourceId];
+    return !!loadingByResourceId[resourceId];
   };
 
   return {
@@ -220,6 +225,7 @@ export const useSingleRightRequests = ({
     getPendingRequest: (resourceId: string) =>
       singleRightRequests?.find((r) => r.id === getRequestId(resourceId)),
     isLoadingRequest,
+    isUpdatingRequest: (resourceId: string) => loadingByResourceId[resourceId] === 'update',
     singleRightRequests,
     isLoadingRequests,
   };

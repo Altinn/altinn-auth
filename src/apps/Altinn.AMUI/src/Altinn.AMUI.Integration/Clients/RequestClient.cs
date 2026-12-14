@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Altinn.AMUI.Core.ClientInterfaces;
@@ -8,6 +9,7 @@ using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Integration.Configuration;
 using Altinn.AMUI.Integration.Util;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -202,7 +204,7 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<Request> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             try
             {
@@ -213,7 +215,7 @@ namespace Altinn.AMUI.Integration.Clients
                     : null;
 
                 var httpResponse = await _client.PostAsync(token, endpointUrl, requestBody, cancellationToken);
-                return await ClientUtils.DeserializeIfSuccessfullStatusCode<Request>(httpResponse);
+                return await DeserializeRequestOrValidationProblem(httpResponse, cancellationToken);
             }
             catch (Exception ex)
             {
@@ -223,7 +225,7 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
-        public async Task<Request> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        public async Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             try
             {
@@ -232,7 +234,7 @@ namespace Altinn.AMUI.Integration.Clients
                 StringContent requestBody = new StringContent(JsonSerializer.Serialize(new { requestedRightKeys = rightKeys }), Encoding.UTF8, "application/json");
 
                 var httpResponse = await _client.PutAsync(token, endpointUrl, requestBody, null, cancellationToken);
-                return await ClientUtils.DeserializeIfSuccessfullStatusCode<Request>(httpResponse);
+                return await DeserializeRequestOrValidationProblem(httpResponse, cancellationToken);
             }
             catch (Exception ex)
             {
@@ -419,6 +421,17 @@ namespace Altinn.AMUI.Integration.Clients
                 _logger.LogError(ex, "AccessManagement.UI // RequestClient // GetReceivedRequestsCountForSubunits // Exception");
                 throw;
             }
+        }
+
+        private static async Task<Result<Request>> DeserializeRequestOrValidationProblem(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            if (response.StatusCode == HttpStatusCode.BadRequest
+                && ProblemMapper.MapToAmUiValidationProblem(await response.Content.ReadAsStringAsync(cancellationToken)) is { } validationProblem)
+            {
+                return validationProblem;
+            }
+
+            return await ClientUtils.DeserializeIfSuccessfullStatusCode<Request>(response);
         }
     }
 }
