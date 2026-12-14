@@ -22,19 +22,30 @@ public class BankruptcyEstateNotificationTextsTest
         BankruptcyEstateNotificationTexts.FromLanguageCode(code).Should().Be(expected);
     }
 
-    [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    public void AdministratorAdded_LessThanTwoEstates_UsesSingular(int count)
+    [Fact]
+    public void AdministratorAdded_NoEstates_SaysEstatesComeLater()
     {
-        var (_, nb) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Bokmal, "Bodil Bostyrer", count);
-        var (_, nn) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Nynorsk, "Bodil Bostyrer", count);
-        var (_, en) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.English, "Bodil Bostyrer", count);
+        var (_, nb) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Bokmal, "Bodil Bostyrer", 0);
+        var (_, nn) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Nynorsk, "Bodil Bostyrer", 0);
+        var (_, en) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.English, "Bodil Bostyrer", 0);
+
+        nb.Should().Contain("<p>I aktørlisten din i Altinn vil du foreløpig ikke se noen konkursbo, fordi bostyrer ikke har aktive konkursbo nå. Nye konkursbo blir lagt til automatisk etter hvert som de kommer.</p>");
+        nn.Should().Contain("<p>I aktørlista di i Altinn vil du førebels ikkje sjå nokon konkursbu, fordi bustyraren ikkje har aktive konkursbu no. Nye konkursbu blir lagde til automatisk etter kvart som dei kjem.</p>");
+        en.Should().Contain("<p>In your actor list in Altinn, you will not see any bankruptcy estates yet, because the trustee has no active bankruptcy estates at the moment. New bankruptcy estates will be added automatically as they come.</p>");
+        nb.Should().NotContain("konkursboet du har fått");
+    }
+
+    [Fact]
+    public void AdministratorAdded_OneEstate_UsesSingular()
+    {
+        var (_, nb) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Bokmal, "Bodil Bostyrer", 1);
+        var (_, nn) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.Nynorsk, "Bodil Bostyrer", 1);
+        var (_, en) = BankruptcyEstateNotificationTexts.AdministratorAdded(NotificationLanguage.English, "Bodil Bostyrer", 1);
 
         nb.Should().Contain("vil du se konkursboet du har fått.");
         nn.Should().Contain("vil du sjå konkursbuet du har fått.");
         en.Should().Contain("you will see the bankruptcy estate you have been given access to.");
-        nb.Should().NotContain($" {count} ");
+        nb.Should().NotContain(" 1 ");
     }
 
     [Fact]
@@ -115,5 +126,25 @@ public class BankruptcyEstateNotificationTextsTest
         body.Should().Contain("&lt;b&gt;Bodil&lt;/b&gt;");
         body.Should().Contain("Konkursbo &amp; Co");
         body.Should().NotContain("<b>Bodil</b>");
+    }
+
+    [Fact]
+    public void Names_KeepNorwegianLetters_AndEncodeQuotes()
+    {
+        var (_, body) = BankruptcyEstateNotificationTexts.AdministratorRemoved(NotificationLanguage.Bokmal, "Bjørn \"Bæ\" Åsen's");
+
+        body.Should().Contain("Bjørn &quot;Bæ&quot; Åsen&#x27;s");
+    }
+
+    [Theory]
+    [InlineData(NotificationLanguage.Bokmal, "<p>Med vennlig hilsen,<br>Altinn</p>\n<em>Denne meldingen er automatisk generert. Svar til denne adressen vil ikke bli behandlet.</em>")]
+    [InlineData(NotificationLanguage.Nynorsk, "<p>Med venleg helsing,<br>Altinn</p>\n<em>Denne meldinga er automatisk generert. Svar til denne adressa blir ikkje behandla.</em>")]
+    [InlineData(NotificationLanguage.English, "<p>Kind regards,<br>Altinn</p>\n<em>This message was generated automatically. Replies to this address will not be processed.</em>")]
+    public void Bodies_EndWithClosing(NotificationLanguage language, string closing)
+    {
+        BankruptcyEstateNotificationTexts.AdministratorAdded(language, "B", 2).Body.Should().EndWith(closing);
+        BankruptcyEstateNotificationTexts.EstateAccessAdded(language, "B", "1", "E").Body.Should().EndWith(closing);
+        BankruptcyEstateNotificationTexts.AdministratorRemoved(language, "B").Body.Should().EndWith(closing);
+        BankruptcyEstateNotificationTexts.EstateAccessRemoved(language, "B", "1", "E").Body.Should().EndWith(closing);
     }
 }
