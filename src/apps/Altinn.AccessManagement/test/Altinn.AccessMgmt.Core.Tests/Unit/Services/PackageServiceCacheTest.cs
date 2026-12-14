@@ -1,4 +1,4 @@
-using Altinn.AccessMgmt.Core.Services;
+﻿using Altinn.AccessMgmt.Core.Services;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 
