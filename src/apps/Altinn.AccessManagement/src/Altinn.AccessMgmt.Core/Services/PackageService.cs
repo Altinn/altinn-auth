@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using Altinn.AccessManagement.Core.Helpers.Extensions;
 using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
@@ -262,10 +263,21 @@ public class PackageService : IPackageService
         return result;
     }
 
-    private async Task<List<T>> GetCachedListAsync<T>(string cacheKey, Func<CancellationToken, Task<List<T>>> query, CancellationToken cancellationToken)
+    /// <summary>
+    /// Returns the cached list, or runs the query and caches its result. One query per caller rather than a factory shared
+    /// between concurrent misses: the DbContext is request scoped, and a cancelled request must not dispose it under
+    /// another request's lookup.
+    /// </summary>
+    internal async Task<List<T>> GetCachedListAsync<T>(string cacheKey, Func<CancellationToken, Task<List<T>>> query, CancellationToken cancellationToken)
     {
-        CachedList<T> entry = await _cache.GetOrCreateAsync(cacheKey, async ct => new CachedList<T>(await query(ct)), _cacheOptions, PackageTags, cancellationToken);
-        return entry.Items;
+        CachedList<T>? entry = await _cache.GetOrFetchAsync<CachedList<T>>(
+            cacheKey,
+            async ct => new CachedList<T>(await query(ct)),
+            _cacheOptions,
+            PackageTags,
+            cancellationToken);
+
+        return entry!.Items;
     }
 
     /// <summary>
