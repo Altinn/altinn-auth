@@ -1,0 +1,199 @@
+[
+  {
+    "party": {
+      "id": "167536b5-f8ed-4c5a-8f48-0279507e53ae",
+      "name": "SITRONGUL MEDALJONG",
+      "type": "Person",
+      "variant": "Person",
+      "parent": null,
+      "children": null,
+      "personIdentifier": "20838198385",
+      "dateOfBirth": "1981-03-20",
+      "partyId": 50789533
+    },
+    "roles": [
+      {
+        "id": "9e5d3acf-cef7-4bbe-b101-8e9ab7b8b3e4",
+        "code": "styreleder",
+        "children": [
+          {
+            "id": "6795081e-e69c-4efd-8d42-2bfccd346777",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "6c1fbcb9-609c-4ab8-a048-3be8d7da5a82",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "ba1c261c-20ec-44e2-9e0b-4e7cfe9f36e7",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "b3f5c1e8-4e3b-4d2a-8c3e-1f2b3d4e5f6a",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "c497b499-7e98-423d-9fe7-ad5a6c3b71ad",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "151955ec-d8aa-4c14-a435-ffa96b26a9fb",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "6828080b-e846-4c51-b670-201af4917562",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "d8b9c47b-e5a7-4912-8aa8-1d2bab75e41c",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "48f9e5ec-efd5-4863-baba-9697b8971666",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "e078bb18-f55a-4a2d-8964-c599f41b29b5",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "60abf944-cf8c-4845-b310-83bcb6c77198",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "e0684f66-a46e-4706-a754-8889b532509c",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "d9e05d40-9849-4982-bf04-aa03b19e4a66",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "98bebcac-d6bb-4343-97b8-0fe8bc744d7a",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "27e1ef41-df4d-439e-b948-df136c139e81",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "b8e6dd1c-ca10-4ce6-9c27-53cdb3c275b3",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "010b4c49-bf56-44e3-b73b-84be7b2a5eb6",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "0f276fc4-c201-4ff7-8e8a-caa3efe9c02a",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "23cade0a-287a-49e0-8957-22d5a14cb100",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "633cde7d-3604-45b2-ba8c-e16161cf2cf8",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "e427a9fb-4b6b-44b3-b873-689d174283b8",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "16857e39-441f-4dd4-8592-aed94e816c04",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "b1213d79-03fa-4837-9193-e4b9fe24eccb",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "3c99647d-10b5-447e-9f0b-7bef1c7880f7",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "dbaae9f8-107a-4222-9afd-d9f95cd5319c",
+            "code": null,
+            "children": null
+          },
+          {
+            "id": "af338fd5-3f1d-4ab5-8326-9dfecad26f71",
+            "code": null,
+            "children": null
+          }
+        ]
+      }
+    ],
+    "connections": []
+  },
+  {
+    "party": {
+      "id": "6c6a3f1e-0b8a-4a5e-9d3e-2f4b1c7d8e90",
+      "name": "RAKRYGGET UNG TIGER AS",
+      "type": "Organisasjon",
+      "variant": "AS",
+      "parent": null,
+      "children": null,
+      "organizationIdentifier": "313523497",
+      "partyId": 51234567
+    },
+    "roles": [
+      {
+        "id": "9e5d3acf-cef7-4bbe-b101-8e9ab7b8b3e4",
+        "code": "styreleder"
+      }
+    ],
+    "connections": [
+      {
+        "party": {
+          "id": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b",
+          "name": "INTELLIGENT ALBATROSS",
+          "type": "Person",
+          "variant": "Person",
+          "parent": null,
+          "children": null,
+          "personIdentifier": "19095112345",
+          "dateOfBirth": "1951-09-19",
+          "partyId": 51234568
+        },
+        "roles": [],
+        "viaRoles": [
+          {
+            "id": "55bd7d4d-08dd-46ee-ac8e-3a44d800d752",
+            "code": "daglig-leder"
+          },
+          {
+            "id": "9e5d3acf-cef7-4bbe-b101-8e9ab7b8b3e4",
+            "code": "styreleder"
+          }
+        ],
+        "connections": []
+      }
+    ]
+  }
+]

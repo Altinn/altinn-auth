@@ -1,0 +1,28 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.searchAndAdd {
+  display: flex;
+  align-items: center;
+  padding-bottom: var(--ds-spacing-4);
+  flex-wrap: wrap;
+  gap: var(--ds-size-2);
+}
+
+.searchHits {
+  margin-bottom: var(--ds-spacing-1);
+}
+
+.resourceListContainer {
+  padding-top: var(--ds-size-1);
+}
+
+.resourceListContainer.maxHeight {
+  min-height: 60px;
+  max-height: 282px;
+  overflow-y: auto;
+  overflow-x: visible;
+}

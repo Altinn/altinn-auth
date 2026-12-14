@@ -16,7 +16,10 @@ namespace Altinn.AccessManagement.Api.Metadata.Controllers
         [HttpGet]
         public ActionResult<List<SubTypeDto>> GetOrganizationSubTypes()
         {
-            return EntityVariantConstants.AllEntities().Where(t => t.Entity.TypeId == EntityTypeConstants.Organization.Id).Select(t => DtoMapper.ConvertFlat(t.Entity)).ToList();
+            return EntityVariantConstants.AllEntities()
+                .Where(t => t.Entity.TypeId == EntityTypeConstants.Organization.Id)
+                .Select(t => DtoMapper.ConvertFlat(t.Entity))
+                .ToList();
         }
     }
 }

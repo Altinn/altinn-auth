@@ -14,5 +14,11 @@
 /src/apps/Altinn.Authentication/CLAUDE.md   @TheTechArch @simen-rekkedal @acn-dgopa @Alxandr
 /src/apps/Altinn.Mockporten/AGENTS.md       @TheTechArch @Alxandr @simen-rekkedal
 /src/apps/Altinn.Mockporten/CLAUDE.md       @TheTechArch @Alxandr @simen-rekkedal
+/src/apps/Altinn.AMUI/AGENTS.md             @Magnusrm @wstrankowski @jonkjetiloye
+/src/apps/Altinn.AMUI/CLAUDE.md             @Magnusrm @wstrankowski @jonkjetiloye
+/src/apps/Altinn.AMUI/frontend/playwright/AGENTS.md @sneha-sirure @wstrankowski @jonkjetiloye
+/src/apps/Altinn.AMUI/frontend/playwright/CLAUDE.md @sneha-sirure @wstrankowski @jonkjetiloye
+/src/apps/RepoCtl.Daemon/AGENTS.md          @Alxandr
+/src/apps/RepoCtl.Daemon/CLAUDE.md          @Alxandr
 /.agents/skills/                            @TheTechArch @howieandersen @Alxandr
 /.claude/skills/                            @TheTechArch @howieandersen @Alxandr

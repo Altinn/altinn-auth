@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <Nullable>disable</Nullable>
         <!-- NuGet package properties -->
         <PackageId>Altinn.Authorization.ABAC</PackageId>
         <PackageTags>Altinn;Authorization;ABAC</PackageTags>

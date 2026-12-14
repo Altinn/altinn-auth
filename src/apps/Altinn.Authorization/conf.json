@@ -12,7 +12,6 @@
   },
   "deps": [
     "lib:Altinn.Authorization.Host",
-    "lib:Altinn.Authorization.Integration",
     "lib:Altinn.Authorization.Api.Contracts",
     "lib:Altinn.Authorization.Testing",
     "lib:Altinn.Authorization.Xacml",

@@ -37,7 +37,7 @@ namespace Altinn.ResourceRegistry.Core
         /// </summary>
         /// <param name="resource">Service resource model for update in the resource registry</param>
         /// <param name="cancellationToken">A <see cref="CancellationToken"/> for cancelling the async process.</param>
-        /// <returns>The result of the operation</returns>
+        /// <returns>The updated resource, or <see langword="null"/> if the resource does not exist or has been deleted</returns>
         Task<ServiceResource> UpdateResource(ServiceResource resource, CancellationToken cancellationToken = default);
 
         /// <summary>

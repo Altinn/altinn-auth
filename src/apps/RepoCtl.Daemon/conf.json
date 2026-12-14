@@ -1,0 +1,11 @@
+{
+  "dis": {
+    "deploy": true,
+    "manifest": "repo-ctl-daemon/manifests",
+    "syncroot": "repo-ctl-daemon/syncroot"
+  },
+  "image": {
+    "source": "src/RepoCtl.Daemon"
+  },
+  "sonarcloud": false
+}

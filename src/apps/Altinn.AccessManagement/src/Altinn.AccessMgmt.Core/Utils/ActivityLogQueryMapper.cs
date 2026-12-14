@@ -14,9 +14,9 @@ public static class ActivityLogQueryMapper
     /// <summary>
     /// Resolves activity type catalog ids to their whole-combination keys. Returns false with
     /// the offending id when one is unknown; <paramref name="keys"/> is null when no ids were
-    /// given.
+    /// given or resolution failed.
     /// </summary>
-    public static bool TryResolveTypeKeys(IReadOnlyCollection<Guid> typeIds, out List<ActivityTypeKey> keys, out Guid unknownId)
+    public static bool TryResolveTypeKeys(IReadOnlyCollection<Guid>? typeIds, out List<ActivityTypeKey>? keys, out Guid unknownId)
     {
         keys = null;
         unknownId = Guid.Empty;
@@ -46,7 +46,7 @@ public static class ActivityLogQueryMapper
     /// Builds the query filter from the bound parameters and the already resolved type keys.
     /// The party anchor is applied separately by the service.
     /// </summary>
-    public static ActivityLogQueryFilter BuildFilter(ActivityLogQueryParameters parameters, List<ActivityTypeKey> activityTypeKeys) => new()
+    public static ActivityLogQueryFilter BuildFilter(ActivityLogQueryParameters parameters, List<ActivityTypeKey>? activityTypeKeys) => new()
     {
         ActivityTypeKeys = activityTypeKeys,
         Types = parameters.Type,

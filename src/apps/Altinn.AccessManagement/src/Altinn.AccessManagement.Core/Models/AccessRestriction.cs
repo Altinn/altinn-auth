@@ -28,5 +28,13 @@ namespace Altinn.AccessManagement.Core.Models
         /// </summary>
         [EnumMember(Value = "DirectAndHierarchy")]
         DirectAndHierarchy = 2,
+
+        /// <summary>
+        /// Only access received through a specific via-party organization is considered: client-delegated access received
+        /// through the via-party, and access inherited through a keyrole the subject holds in the via-party.
+        /// Access given by the main unit of the party also applies to its subunits. Instance delegations are excluded.
+        /// </summary>
+        [EnumMember(Value = "ClientDelegationAndKeyRole")]
+        ClientDelegationAndKeyRole = 3,
     }
 }

@@ -6,3 +6,9 @@
 
 # Altinn/altinn-authentication#2231: dotnet format baseline (whitespace only)
 aefddc04c356d06cee15ee64d8991d5759770ff4
+
+# Altinn/altinn-access-management-frontend#2651: dotnet format baseline (whitespace only)
+1d8238a5da04203f7bbaec8e69977714cb471c73
+
+# Altinn/altinn-access-management-frontend#2655: code moved into the vertical, namespaces renamed
+56a5b47f666ef74911eb6f921e1d2e276a75c9a2

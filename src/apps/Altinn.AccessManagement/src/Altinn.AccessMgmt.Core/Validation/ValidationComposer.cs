@@ -11,9 +11,9 @@ public delegate void ValidationRule(ref ValidationProblemBuilder errors);
 
 /// <summary>
 /// A delegate that returns a validation rule that accepts a reference to a <see cref="ValidationProblemBuilder"/>
-/// and adds errors if validation fails.
+/// and adds errors if validation fails. Returns null when validation succeeds.
 /// </summary>
-public delegate ValidationRule RuleExpression();
+public delegate ValidationRule? RuleExpression();
 
 /// <summary>
 /// A utility class that provides methods for validating data using a series of rules.

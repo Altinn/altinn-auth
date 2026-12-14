@@ -9,7 +9,7 @@ public class AuditJWTClaimToDbAttribute : Attribute
     /// <summary>
     /// Token claim that gets set to ChangedBy. Claim must be UUID.
     /// </summary>
-    public string Claim { get; set; }
+    public string? Claim { get; set; }
 
     /// <summary>
     /// Allow system user. Will try to find system user claim if not standard claim available
@@ -19,5 +19,5 @@ public class AuditJWTClaimToDbAttribute : Attribute
     /// <summary>
     /// Which system that initiates the request.
     /// </summary>
-    public string System { get; set; }
+    public required string System { get; set; }
 }

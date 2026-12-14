@@ -18,7 +18,7 @@ internal static class ConnectionWriteValidation
     /// Look up the From and To entities in a single round-trip. Either id may be null; the returned tuple
     /// element is null for the corresponding side when the entity does not exist or no id was provided.
     /// </summary>
-    public static async Task<(Entity From, Entity To)> GetFromAndToEntitiesAsync(AppDbContext dbContext, Guid? fromId, Guid? toId, CancellationToken cancellationToken)
+    public static async Task<(Entity? From, Entity? To)> GetFromAndToEntitiesAsync(AppDbContext dbContext, Guid? fromId, Guid? toId, CancellationToken cancellationToken)
     {
         if (fromId is null && toId is null)
         {
@@ -42,7 +42,7 @@ internal static class ConnectionWriteValidation
     /// constraints) that their types are on the allow-list for write operations. Returns null on success,
     /// a populated <see cref="ValidationProblemInstance"/> otherwise.
     /// </summary>
-    public static ValidationProblemInstance ValidateWriteOpInput(Entity from, Entity to, ConnectionOptions options)
+    public static ValidationProblemInstance? ValidateWriteOpInput(Entity? from, Entity? to, ConnectionOptions options)
     {
         var problem = ValidationComposer.Validate(
             EntityValidation.FromExists(from),
@@ -53,6 +53,9 @@ internal static class ConnectionWriteValidation
         {
             return problem;
         }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
 
         if (options.AllowedWriteFromEntityTypes.Any() && options.AllowedWriteToEntityTypes.Any())
         {
