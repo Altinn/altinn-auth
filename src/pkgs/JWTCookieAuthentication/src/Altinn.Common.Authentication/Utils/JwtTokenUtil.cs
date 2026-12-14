@@ -14,16 +14,16 @@ namespace AltinnCore.Authentication.Utils
         /// </summary>
         /// <param name="context">The HTTP context that contains the token</param>
         /// <param name="cookieName">The name of the cookie where the token might be stored</param>
-        /// <returns>The JWT token string.</returns>
-        public static string GetTokenFromContext(HttpContext context, string cookieName)
+        /// <returns>The JWT token string, or null when no cookie exists and the authorization header is not a bearer token.</returns>
+        public static string? GetTokenFromContext(HttpContext context, string cookieName)
         {
             // Get the cookie from request 
-            string token = context.Request.Cookies[cookieName];
+            string? token = context.Request.Cookies[cookieName];
 
             // If no cookie present 
             if (string.IsNullOrEmpty(token))
             {
-                string authorization = context.Request.Headers["Authorization"];
+                string? authorization = context.Request.Headers["Authorization"];
 
                 // If no authorization header found, nothing to process further
                 if (string.IsNullOrEmpty(authorization))

@@ -1,0 +1,87 @@
+{
+  "id": "24c092ab-7ff0-4d13-8ab8-7dad51ca7ad3",
+  "status": "New",
+  "partyId": 51329012,
+  "partyUuid": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+  "redirectUrl": "https://smartcloudaltinn.azurewebsites.net/receipt",
+  "system": {
+    "systemId": "910493353_fiken_demo_product",
+    "systemVendorOrgNumber": "910493353",
+    "systemVendorOrgName": "LEPSØY OG TONSTAD",
+    "name": "N/A"
+  },
+  "requiredRights": [
+    {
+      "identifier": "ske-innrapportering-boligsameie",
+      "title": "Innrapportering Boligsameie",
+      "description": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene.",
+      "rightDescription": "Delegering av denne tjenesten gir andre mulighet til å rapportere opplysninger om boligsameie på vegne av deg.",
+      "homepage": null,
+      "status": "Completed",
+      "contactPoints": [
+        {
+          "category": "Innrapportering",
+          "email": "",
+          "telephone": "",
+          "contactPage": "www.skatteetaten.no"
+        }
+      ],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "Skatteetaten",
+      "resourceOwnerOrgNumber": "974761076",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/skd/skd.svg",
+      "resourceOwnerOrgcode": "skd",
+      "resourceReferences": null,
+      "priorityCounter": null,
+      "resourceType": "GenericAccessResource",
+      "keywords": []
+    }
+  ],
+  "unwantedRights": [
+    {
+      "identifier": "jks-test-resource",
+      "title": "JK's Test Ressurs",
+      "description": "Veldig fin test ressurs",
+      "rightDescription": "Du gir tilgang til denne fine test ressursen",
+      "homepage": null,
+      "status": "Active",
+      "contactPoints": [],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "JK's Test departement",
+      "resourceOwnerOrgNumber": "991825827",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg",
+      "resourceOwnerOrgcode": "ttd",
+      "resourceReferences": [],
+      "priorityCounter": null,
+      "resourceType": "GenericAccessResource",
+      "keywords": []
+    }
+  ],
+  "requiredAccessPackages": [
+    {
+      "id": "9603dd83-be41-4190-b0a7-97490f4a601d",
+      "urn": "urn:altinn:accesspackage:sjofart",
+      "name": "Sjøfart",
+      "description": "Denne fullmakten gir tilgang til tjenester knyttet til skipsarbeidstakere og fartøy til sjøs. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+      "resources": []
+    },
+    {
+      "id": "3b3bc323-207b-4d56-a21f-97b6875ccc28",
+      "name": "Lufttransport",
+      "urn": "urn:altinn:accesspackage:lufttransport",
+      "description": "Denne fullmakten gir tilgang til tjenester knyttet til luftfartøy og romfartøy. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+      "resources": []
+    }
+  ],
+  "unwantedAccessPackages": [
+    {
+      "id": "c5bbbc3f-605a-4dcb-a587-32124d7bb76d",
+      "urn": "urn:altinn:accesspackage:jordbruk",
+      "name": "Jordbruk",
+      "description": "Denne tilgangspakken gir tilgang til tjenester knyttet til jordbruk. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+      "resources": []
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);SA1600;CS1591</WarningsNotAsErrors>
+    <NoWarn Condition="'$(FormatTimeBuild)' == 'true'">$(NoWarn);SA1600;CS1591</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
       <_Parameter1>Altinn.AccessMgmt.Core.Tests</_Parameter1>

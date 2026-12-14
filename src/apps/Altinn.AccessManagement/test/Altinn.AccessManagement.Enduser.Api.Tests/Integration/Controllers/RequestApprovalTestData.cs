@@ -1,4 +1,6 @@
-﻿using System.Xml;
+﻿#nullable enable
+
+using System.Xml;
 using Altinn.AccessManagement.Core.Repositories.Interfaces;
 using Altinn.AccessManagement.TestUtils.Data;
 using Altinn.AccessManagement.TestUtils.Fixtures;

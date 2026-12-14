@@ -36,6 +36,7 @@ spec:
     - "authn-api.product-authentication.serviceaccount.identity.linkerd.cluster.local"
     - "proxy.default.serviceaccount.identity.linkerd.cluster.local"
     - "altinn-traefik.traefik.serviceaccount.identity.linkerd.cluster.local"
+    - "storage.product-studio-storage.serviceaccount.identity.linkerd.cluster.local"
 ---
 apiVersion: policy.linkerd.io/v1alpha1
 kind: NetworkAuthentication

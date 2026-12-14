@@ -34,6 +34,7 @@ public static partial class StaticDataIngest
         var roleRevi = RoleConstants.Auditor.Id;
         var roleFfor = RoleConstants.BusinessManager.Id;
         var roleNufRepr = RoleConstants.NorwegianRepresentativeForeignEntity.Id;
+        var roleKont = RoleConstants.ContactPerson.Id;
 
         var packageKA = PackageConstants.ClientAdministrator.Id;
         var packageTS = PackageConstants.AccessManager.Id;
@@ -462,6 +463,7 @@ public static partial class StaticDataIngest
             new RolePackage() { RoleId = roleFfor, PackageId = PackageConstants.AOrderSystem.Id, EntityVariantId = EntityVariantConstants.NUF.Id, CanDelegate = true, HasAccess = true },
             new RolePackage() { RoleId = roleFfor, PackageId = PackageConstants.AOrderSystem.Id, EntityVariantId = EntityVariantConstants.VPFO.Id, CanDelegate = true, HasAccess = true },
             new RolePackage() { RoleId = roleNufRepr, PackageId = PackageConstants.AOrderSystem.Id, EntityVariantId = null, CanDelegate = true, HasAccess = true },
+            new RolePackage() { RoleId = roleKont, PackageId = PackageConstants.AOrderSystem.Id, EntityVariantId = EntityVariantConstants.KTRF.Id, CanDelegate = false, HasAccess = true },
             new RolePackage() { RoleId = roleHadm, PackageId = PackageConstants.AOrderSystem.Id, EntityVariantId = null, CanDelegate = true, HasAccess = false },
 
             new RolePackage() { RoleId = roleDagl, PackageId = PackageConstants.KindergartenOwner.Id, EntityVariantId = null, CanDelegate = true, HasAccess = true },

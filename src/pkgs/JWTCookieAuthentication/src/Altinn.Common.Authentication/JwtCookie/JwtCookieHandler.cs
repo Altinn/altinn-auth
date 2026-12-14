@@ -52,7 +52,7 @@ namespace AltinnCore.Authentication.JwtCookie
         /// </summary>
         protected new JwtCookieEvents Events
         {
-            get => (JwtCookieEvents)base.Events;
+            get => (JwtCookieEvents)(base.Events ?? throw new InvalidOperationException("Authentication events have not been initialized."));
             set => base.Events = value;
         }
 
@@ -72,10 +72,10 @@ namespace AltinnCore.Authentication.JwtCookie
 
             try
             {
-                string token = string.Empty;
+                string? token = string.Empty;
 
                 // First get the token from authorization header
-                string authorization = Request.Headers["Authorization"];
+                string? authorization = Request.Headers["Authorization"];
 
                 // If no authorization header found, get the token
                 if (!string.IsNullOrEmpty(authorization))
@@ -90,12 +90,14 @@ namespace AltinnCore.Authentication.JwtCookie
                 if (string.IsNullOrEmpty(token))
                 {
                     // Try to get the cookie from the default cookie value
-                    token = Options.CookieManager.GetRequestCookie(Context, JwtCookieDefaults.AltinnTokenCookie);
+                    var cookieManager = Options.CookieManager ?? throw new InvalidOperationException("The cookie manager has not been initialized.");
+                    token = cookieManager.GetRequestCookie(Context, JwtCookieDefaults.AltinnTokenCookie);
 
                     if (string.IsNullOrEmpty(token))
                     {
                         // Get the cookie from the configured cookie value
-                        token = Options.CookieManager.GetRequestCookie(Context, Options.JwtCookieName);
+                        var cookieName = Options.JwtCookieName ?? throw new InvalidOperationException("The cookie name has not been initialized.");
+                        token = cookieManager.GetRequestCookie(Context, cookieName);
                     }
                 }
 
@@ -111,7 +113,7 @@ namespace AltinnCore.Authentication.JwtCookie
                     return AuthenticateResult.Fail("No SecurityTokenValidator available for token: " + token);
                 }
 
-                TokenValidationParameters validationParameters = null;
+                TokenValidationParameters? validationParameters = null;
                 string issuer = validator.ReadJwtToken(token).Issuer;
 
                 if (issuer != null && settings.Count > 0)
@@ -146,7 +148,8 @@ namespace AltinnCore.Authentication.JwtCookie
                                 return true;
                             };
 
-                            OpenIdConnectConfiguration configuration = await GetOidcConfiguration(provider.Value.WellKnownConfigEndpoint);
+                            var endpoint = provider.Value.WellKnownConfigEndpoint ?? throw new InvalidOperationException("The OIDC provider configuration endpoint has not been configured.");
+                            OpenIdConnectConfiguration configuration = await GetOidcConfiguration(endpoint);
                             if (configuration != null)
                             {
                                 var issuers = new[] { configuration.Issuer };
@@ -219,7 +222,7 @@ namespace AltinnCore.Authentication.JwtCookie
                         return jwtCookieFailedContext.Result;
                     }
 
-                    return AuthenticateResult.Fail(jwtCookieFailedContext.Exception);
+                    return AuthenticateResult.Fail(jwtCookieFailedContext.Exception ?? ex);
                 }
 
                 Logger.LogDebug("Successfully validated the token.");
@@ -237,7 +240,7 @@ namespace AltinnCore.Authentication.JwtCookie
                 }
 
                 jwtCookieValidatedContext.Success();
-                return jwtCookieValidatedContext.Result;
+                return jwtCookieValidatedContext.Result ?? throw new InvalidOperationException("Successful authentication did not produce a result.");
             }
             catch (Exception ex)
             {

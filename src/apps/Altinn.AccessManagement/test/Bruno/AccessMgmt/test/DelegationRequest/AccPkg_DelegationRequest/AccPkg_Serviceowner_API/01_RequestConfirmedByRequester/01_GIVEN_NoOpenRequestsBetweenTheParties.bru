@@ -1,0 +1,47 @@
+meta {
+  name: 01_GIVEN_NoOpenRequestsBetweenTheParties
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/{{soPkgConfirmed_cleanupRequestId}}/status
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  GIVEN no open requests exist between the parties of the scenario.
+
+  The pre-request script withdraws every draft or pending request between the parties
+  (test/DelegationRequest/serviceOwnerRequestCleanup.js). Creating a request returns
+  the open one (#5214), so a request left by an earlier or crashed run would otherwise
+  be returned instead of a new draft. The request reads the status of the last request
+  the cleanup withdrew.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  const cleanup = await h.withdrawOpenRequests(data.confirmedRequest);
+  bru.setVar("soPkgConfirmed_cleanupRequestId", cleanup.lastRequestId);
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsRead);
+}
+
+tests {
+  test("GIVEN no open requests exist, the last one is withdrawn", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody()).to.equal("Withdrawn");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
