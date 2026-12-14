@@ -1,9 +1,8 @@
 ﻿<Project>
-
-  <!-- Imported from altinn-authentication with inline package versions. Converge on altinn-auth's
-       central package management in a follow-up. -->
-  <PropertyGroup>
-    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
-  </PropertyGroup>
-
+  <Import Project="../../Directory.Packages.props" />
+  <ItemGroup>
+    <PackageVersion Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
+    <!-- Keep the service's existing Application Insights version during the build migration. -->
+    <PackageVersion Update="Microsoft.ApplicationInsights.AspNetCore" Version="3.2.0" />
+  </ItemGroup>
 </Project>

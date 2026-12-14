@@ -46,6 +46,7 @@ public class PolicyInformationPointResourcesAndInstancesTest
     private static readonly Guid OrgMainUnitId = Guid.Parse("0196b000-0001-7001-8001-000000000050");
     private static readonly Guid OrgSubUnitId = Guid.Parse("0196b000-0001-7001-8001-000000000051");
     private static readonly Guid AssignMainUnitToBobDirect = Guid.Parse("0196b000-0002-7001-8001-000000000050");
+    private static readonly Guid AssignMainUnitToOrgAcme = Guid.Parse("0196b000-0002-7001-8001-000000000051");
     private const int OrgMainUnitPartyId = 50900050;
     private const int OrgSubUnitPartyId = 50900051;
 
@@ -163,6 +164,16 @@ public class PolicyInformationPointResourcesAndInstancesTest
                 RoleId = RoleConstants.Rightholder,
             });
 
+            // Main Unit delegates resource to Acme Corp (org-to-org). Used to verify that keyrole-inherited
+            // access given by the main unit is honored for a subunit reportee under ClientDelegationAndKeyRole.
+            db.Assignments.Add(new Assignment()
+            {
+                Id = AssignMainUnitToOrgAcme,
+                FromId = OrgMainUnitId,
+                ToId = OrgAcmeId,
+                RoleId = RoleConstants.Rightholder,
+            });
+
             // Resource delegations (AssignmentResources)
             // Alice -> Bob: resource delegation on NavSykepengerDialog
             db.AssignmentResources.Add(new AssignmentResource()
@@ -192,6 +203,27 @@ public class PolicyInformationPointResourcesAndInstancesTest
                 PolicyPath = "nav_sykepenger_dialog/50900050/u20900002/delegationpolicy.xml",
                 PolicyVersion = "2024-01-03T00:00:00.0000000Z",
                 DelegationChangeId = 99000003,
+            });
+
+            // Main Unit -> Acme Corp: resource delegation on NavSykepengerDialog (offered by the main unit)
+            db.AssignmentResources.Add(new AssignmentResource()
+            {
+                AssignmentId = AssignMainUnitToOrgAcme,
+                ResourceId = TestData.NavSykepengerDialog.Id,
+                PolicyPath = "nav_sykepenger_dialog/50900050/p50900010/delegationpolicy.xml",
+                PolicyVersion = "2024-01-04T00:00:00.0000000Z",
+                DelegationChangeId = 99000004,
+            });
+
+            // Alice -> Acme Corp: app delegation on SiriusSkattemelding. Used to verify the keyrole-inherited
+            // app delegation lookup under ClientDelegationAndKeyRole.
+            db.AssignmentResources.Add(new AssignmentResource()
+            {
+                AssignmentId = AssignAliceToOrgAcme,
+                ResourceId = TestData.SiriusSkattemelding.Id,
+                PolicyPath = "skd/sirius-skattemelding-v1/50900001/p50900010/delegationpolicy.xml",
+                PolicyVersion = "2024-01-05T00:00:00.0000000Z",
+                DelegationChangeId = 99000005,
             });
 
             db.SaveChanges();
@@ -371,5 +403,116 @@ public class PolicyInformationPointResourcesAndInstancesTest
             d.ResourceId == "nav_sykepenger_dialog" &&
             d.OfferedByPartyId == OrgMainUnitPartyId &&
             d.CoveredByUserId == BobUserId);
+    }
+
+    /// <summary>
+    /// Test: ClientDelegationAndKeyRole includes keyrole-inherited access through the via-party.
+    /// Alice delegated NavSykepengerDialog to Acme Corp and Charlie is Managing Director of Acme Corp.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_KeyRoleInViaParty_ReturnsInheritedDelegation()
+    {
+        var result = await PostClientDelegationAndKeyRoleRequest(CharlieUserId, AlicePartyId, "399900001");
+
+        Assert.Contains(result, d =>
+            d.ResourceId == "nav_sykepenger_dialog" &&
+            d.OfferedByPartyId == AlicePartyId &&
+            d.CoveredByPartyId == OrgAcmePartyId);
+    }
+
+    /// <summary>
+    /// Test: ClientDelegationAndKeyRole honors main-unit inheritance for a subunit reportee.
+    /// Main Unit delegated NavSykepengerDialog to Acme Corp, Charlie is Managing Director of Acme Corp, and the query party is the subunit.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_KeyRoleInViaParty_ReturnsMainUnitDelegationForSubUnitReportee()
+    {
+        var result = await PostClientDelegationAndKeyRoleRequest(CharlieUserId, OrgSubUnitPartyId, "399900001");
+
+        Assert.Contains(result, d =>
+            d.ResourceId == "nav_sykepenger_dialog" &&
+            d.OfferedByPartyId == OrgMainUnitPartyId &&
+            d.CoveredByPartyId == OrgAcmePartyId);
+    }
+
+    /// <summary>
+    /// Test: ClientDelegationAndKeyRole excludes keyrole-inherited access through another organization than the via-party.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_KeyRoleInOtherOrganization_ReturnsEmpty()
+    {
+        var result = await PostClientDelegationAndKeyRoleRequest(CharlieUserId, AlicePartyId, "399900050");
+
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// Test: ClientDelegationAndKeyRole excludes direct delegations to the subject.
+    /// Alice delegated NavSykepengerDialog directly to Bob, who has no keyrole in the via-party.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_DirectDelegation_ReturnsEmpty()
+    {
+        var result = await PostClientDelegationAndKeyRoleRequest(BobUserId, AlicePartyId, "399900001");
+
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// Test: ClientDelegationAndKeyRole includes keyrole-inherited app delegations through the via-party.
+    /// Alice delegated the SiriusSkattemelding app to Acme Corp and Charlie is Managing Director of Acme Corp.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_KeyRoleInViaParty_ReturnsInheritedAppDelegation()
+    {
+        var request = new
+        {
+            subject = new { id = "urn:altinn:userid", value = CharlieUserId.ToString() },
+            party = new { id = "urn:altinn:partyid", value = AlicePartyId.ToString() },
+            resource = new[]
+            {
+                new { id = "urn:altinn:org", value = "skd" },
+                new { id = "urn:altinn:app", value = "sirius-skattemelding-v1" }
+            },
+            accessRestriction = "ClientDelegationAndKeyRole",
+            viaPartyOrganizationNumber = "399900001"
+        };
+
+        var response = await _client.PostAsJsonAsync(
+            "accessmanagement/api/v1/policyinformation/getdelegationchanges",
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<List<DelegationChangeDto>>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Contains(result, d =>
+            d.OfferedByPartyId == AlicePartyId &&
+            d.CoveredByPartyId == OrgAcmePartyId &&
+            d.BlobStoragePolicyPath == "skd/sirius-skattemelding-v1/50900001/p50900010/delegationpolicy.xml");
+    }
+
+    private async Task<List<DelegationChangeDto>> PostClientDelegationAndKeyRoleRequest(int subjectUserId, int partyId, string viaPartyOrganizationNumber)
+    {
+        var request = new
+        {
+            subject = new { id = "urn:altinn:userid", value = subjectUserId.ToString() },
+            party = new { id = "urn:altinn:partyid", value = partyId.ToString() },
+            resource = new[] { new { id = "urn:altinn:resource", value = "nav_sykepenger_dialog" } },
+            accessRestriction = "ClientDelegationAndKeyRole",
+            viaPartyOrganizationNumber
+        };
+
+        var response = await _client.PostAsJsonAsync(
+            "accessmanagement/api/v1/policyinformation/getdelegationchanges",
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<List<DelegationChangeDto>>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        return result;
     }
 }

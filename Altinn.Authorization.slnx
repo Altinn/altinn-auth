@@ -1,5 +1,15 @@
 <Solution>
   <Folder Name="/apps/" />
+  <Folder Name="/apps/Altinn.AMUI/" />
+  <Folder Name="/apps/Altinn.AMUI/src/">
+    <Project Path="src/apps/Altinn.AMUI/src/Altinn.AMUI/Altinn.AMUI.csproj" />
+    <Project Path="src/apps/Altinn.AMUI/src/Altinn.AMUI.Core/Altinn.AMUI.Core.csproj" />
+    <Project Path="src/apps/Altinn.AMUI/src/Altinn.AMUI.Integration/Altinn.AMUI.Integration.csproj" />
+    <Project Path="src/apps/Altinn.AMUI/src/Altinn.AMUI.Mocks/Altinn.AMUI.Mocks.csproj" />
+  </Folder>
+  <Folder Name="/apps/Altinn.AMUI/test/">
+    <Project Path="src/apps/Altinn.AMUI/test/Altinn.AMUI.Tests/Altinn.AMUI.Tests.csproj" />
+  </Folder>
   <Folder Name="/apps/Altinn.AccessManagement/" />
   <Folder Name="/apps/Altinn.AccessManagement/src/">
     <Project Path="src/apps/Altinn.AccessManagement/src/Altinn.AccessManagement/Altinn.AccessManagement.csproj" />

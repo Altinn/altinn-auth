@@ -316,6 +316,96 @@ public class PolicyInformationPointClientDelegationResourceTest
         Assert.DoesNotContain(result, d => d.BlobStoragePolicyPath == ResourcePolicyPath);
     }
 
+    /// <summary>
+    /// ClientDelegationAndKeyRole through the via-party the client delegation was received through.
+    /// Expects the client-delegated resource to be returned.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRoleWithMatchingViaParty_ReturnsClientDelegation()
+    {
+        var result = await PostAccessRestrictionRequest("ClientDelegationAndKeyRole", "399900023");
+
+        Assert.Contains(result, d =>
+            d.ResourceId == "nav_sykepenger_dialog" &&
+            d.BlobStoragePolicyPath == ResourcePolicyPath &&
+            d.ToUuid == ClientProviderId &&
+            d.CoveredByPartyId == ClientProviderPartyId);
+    }
+
+    /// <summary>
+    /// ClientDelegationAndKeyRole through an existing organization that is not the via-party of the client delegation.
+    /// Expects no delegations.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRoleWithNonMatchingViaParty_ReturnsEmpty()
+    {
+        var result = await PostAccessRestrictionRequest("ClientDelegationAndKeyRole", "399900020");
+
+        Assert.Empty(result);
+    }
+
+    /// <summary>
+    /// ClientDelegationAndKeyRole for a system user. Keyroles don't apply to system users, so only the
+    /// client delegation received through the via-party is returned.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_SubjectSystemUser_ReturnsOnlyClientDelegation()
+    {
+        var request = new
+        {
+            subject = new { id = "urn:altinn:systemuser:uuid", value = SystemUserRecipientId.ToString() },
+            party = new { id = "urn:altinn:partyid", value = OrgMainUnitPartyId.ToString() },
+            resource = new[] { new { id = "urn:altinn:resource", value = "nav_sykepenger_dialog" } },
+            accessRestriction = "ClientDelegationAndKeyRole",
+            viaPartyOrganizationNumber = "399900023"
+        };
+
+        var response = await _client.PostAsJsonAsync(
+            "accessmanagement/api/v1/policyinformation/getdelegationchanges",
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<List<DelegationChangeDto>>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        var delegation = Assert.Single(result);
+        Assert.Equal(ResourcePolicyPath, delegation.BlobStoragePolicyPath);
+        Assert.Equal(ClientProviderId, delegation.ToUuid);
+    }
+
+    /// <summary>
+    /// ClientDelegationAndKeyRole with the resource specified as AltinnAppId (org/app format).
+    /// Expects the client-delegated app to be returned through the via-party.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_AltinnAppIdResource_ReturnsClientDelegation()
+    {
+        var request = new
+        {
+            subject = new { id = "urn:altinn:userid", value = RecipientUserId.ToString() },
+            party = new { id = "urn:altinn:partyid", value = OrgMainUnitPartyId.ToString() },
+            resource = new[]
+            {
+                new { id = "urn:altinn:org", value = "skd" },
+                new { id = "urn:altinn:app", value = "sirius-skattemelding-v1" }
+            },
+            accessRestriction = "ClientDelegationAndKeyRole",
+            viaPartyOrganizationNumber = "399900023"
+        };
+
+        var response = await _client.PostAsJsonAsync(
+            "accessmanagement/api/v1/policyinformation/getdelegationchanges",
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<List<DelegationChangeDto>>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Contains(result, d => d.BlobStoragePolicyPath == AppPolicyPath && d.ToUuid == ClientProviderId);
+    }
+
     private async Task<List<DelegationChangeDto>> PostAccessRestrictionRequest(string accessRestriction, string viaPartyOrganizationNumber)
     {
         var request = new

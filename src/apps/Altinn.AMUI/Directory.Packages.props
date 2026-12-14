@@ -1,0 +1,9 @@
+<Project>
+
+  <!-- Imported from altinn-access-management-frontend with the package versions in the csproj files.
+       Move to altinn-auth's central package management in a follow-up. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+</Project>

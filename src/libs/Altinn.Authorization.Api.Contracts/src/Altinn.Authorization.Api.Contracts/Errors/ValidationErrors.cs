@@ -344,9 +344,14 @@ public static class ValidationErrors
         = _factory.Create(63, "Resource is delegated through a client delegation.");
 
     /// <summary>
-    /// Gets a validation error descriptor for when a request is changed after it has left the status Pending,
-    /// for example because it was approved, rejected or withdrawn.
+    /// Gets a validation error descriptor for when a list has more values than the endpoint allows.
     /// </summary>
-    public static ValidationErrorDescriptor RequestNotPending { get; }
-        = _factory.Create(64, "Only a pending request can be changed.");
+    public static ValidationErrorDescriptor TooManyValues { get; }
+        = _factory.Create(65, "The list has too many values.");
+
+    /// <summary>
+    /// Gets a validation error descriptor for when a field holds a value that is not one of the values the field allows.
+    /// </summary>
+    public static ValidationErrorDescriptor ValueNotAllowed { get; }
+        = _factory.Create(66, "The value is not one of the allowed values.");
 }

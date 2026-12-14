@@ -63,20 +63,16 @@ namespace Altinn.ResourceRegistry.Core.Services
         }
 
         /// <inheritdoc/>
-        public async Task UpdateResource(ServiceResource serviceResource, CancellationToken cancellationToken = default)
+        public async Task<ServiceResource> UpdateResource(ServiceResource serviceResource, CancellationToken cancellationToken = default)
         {
-            await _repository.UpdateResource(serviceResource, cancellationToken);
+            return await _repository.UpdateResource(serviceResource, cancellationToken);
         }
 
         /// <inheritdoc/>
         public async Task Delete(string id, CancellationToken cancellationToken = default)
         {
-            bool deletePolicyResult = await _policyRepository.TryDeletePolicyAsync(id, cancellationToken);
-            if (!deletePolicyResult)
-            {
-                throw new AccessManagementUpdateException($"Deleting policy for resource {id} failed");
-            }
-
+            // The repository deletes the resource together with its access list connections, its
+            // policy and the subjects from that policy.
             await _repository.DeleteResource(id, cancellationToken);
         }
 

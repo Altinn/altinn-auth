@@ -1,4 +1,6 @@
-﻿using System.Net;
+﻿#nullable enable
+
+using System.Net;
 using System.Net.Http.Json;
 using System.Net.Mime;
 using System.Security.Claims;
@@ -68,7 +70,9 @@ public class RequestControllerTest
     private static async Task<AltinnValidationProblemDetails> ReadProblem(HttpResponseMessage response)
     {
         var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        return JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        var problemDetails = JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(problemDetails);
+        return problemDetails;
     }
 
     #region POST — Create resource request with right keys
@@ -104,6 +108,7 @@ public class RequestControllerTest
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
 
             var request = await response.Content.ReadFromJsonAsync<RequestDtoV2>(TestContext.Current.CancellationToken);
+            Assert.NotNull(request);
             Assert.Equal(RequestStatusV2.Pending, request.Status.Value);
             Assert.Equal(delegableKeys, request.Resource.RequestedRightKeys);
 
@@ -116,6 +121,7 @@ public class RequestControllerTest
             var getResponse = await client.GetAsync($"{Route}?party={TestData.KnutVik.Id}&id={request.Id}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
             var fetched = await getResponse.Content.ReadFromJsonAsync<RequestDtoV2>(TestContext.Current.CancellationToken);
+            Assert.NotNull(fetched);
             Assert.Equal(delegableKeys, fetched.Resource.RequestedRightKeys);
         }
 
@@ -137,6 +143,7 @@ public class RequestControllerTest
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
 
             var request = await response.Content.ReadFromJsonAsync<RequestDtoV2>(TestContext.Current.CancellationToken);
+            Assert.NotNull(request);
             Assert.Equal(RequestStatusV2.Pending, request.Status.Value);
             Assert.Equal(TestData.SvendsenAutomobil.Id, request.From.Id);
             Assert.Equal(TestData.KaosMagicDesignAndArts.Id, request.To.Id);
@@ -146,6 +153,7 @@ public class RequestControllerTest
             var getResponse = await client.GetAsync($"{Route}?party={TestData.SvendsenAutomobil.Id}&id={request.Id}", TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
             var fetched = await getResponse.Content.ReadFromJsonAsync<RequestDtoV2>(TestContext.Current.CancellationToken);
+            Assert.NotNull(fetched);
             Assert.Equal(delegableKeys, fetched.Resource.RequestedRightKeys);
         }
 
@@ -166,6 +174,7 @@ public class RequestControllerTest
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
 
             var request = JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(request);
             Assert.Equal(RequestStatusV2.Pending, request.Status.Value);
             Assert.Null(request.Resource.RequestedRightKeys);
 
@@ -321,7 +330,9 @@ public class RequestControllerTest
         {
             var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
-            return JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var request = JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(request);
+            return request;
         }
 
         private static async Task AssertPendingRequestWithOtherRightKeys(HttpResponseMessage response, Guid pendingRequestId)
@@ -329,6 +340,7 @@ public class RequestControllerTest
             var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.Conflict, $"Expected Conflict but got {response.StatusCode}. Response body: {content}");
             var problem = JsonSerializer.Deserialize<AltinnProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(problem);
             Assert.Equal(Problems.PendingRequestWithOtherRightKeys.ErrorCode, problem.ErrorCode);
 
             // The problem names the pending request, so the client can change or withdraw it
@@ -440,6 +452,7 @@ public class RequestControllerTest
             Assert.False(doc.RootElement.TryGetProperty("statusV2", out _));
 
             var request = JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(request);
             Assert.Equal(RequestStatusV2.ApprovedWithAdjustments, request.Status.Value);
         }
 
@@ -584,6 +597,7 @@ public class RequestControllerTest
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
             var check = await response.Content.ReadFromJsonAsync<ResourceCheckDto>(TestContext.Current.CancellationToken);
+            Assert.NotNull(check);
             return [.. check.Rights.Where(r => r.Result).Select(r => r.Right.Key).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
         }
 
@@ -591,7 +605,9 @@ public class RequestControllerTest
         {
             var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
-            return JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var request = JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(request);
+            return request;
         }
 
         private async Task<RequestDtoV2> GetRequest(Guid id)
@@ -654,6 +670,7 @@ public class RequestControllerTest
             var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
             var request = JsonSerializer.Deserialize<RequestDto>(content, options);
+            Assert.NotNull(request);
             Assert.Equal(RequestStatus.Approved, request.Status);
             Assert.Equal(RequestStatusV2.ApprovedWithAdjustments, request.StatusV2.Value);
 
@@ -719,6 +736,7 @@ public class RequestControllerTest
 
             Assert.Equal(RequestStatusV2.Approved, request.Status.Value);
             Assert.Null(request.Resource.RequestedRightKeys);
+            Assert.NotNull(request.Resource.ApprovedRightKeys);
             Assert.Equal(delegable.Order(StringComparer.Ordinal), request.Resource.ApprovedRightKeys.Order(StringComparer.Ordinal));
             Assert.Equal(delegable.Order(StringComparer.Ordinal), GetDelegatedRightKeys(Fixture, TestData.HildeStrand).Order(StringComparer.Ordinal));
         }
@@ -732,6 +750,7 @@ public class RequestControllerTest
 
             Assert.Equal(RequestStatusV2.Approved, request.Status.Value);
             var delegated = GetDelegatedRightKeys(Fixture, TestData.MittRegnskap);
+            Assert.NotNull(request.Resource.ApprovedRightKeys);
             Assert.Equal(delegated.Order(StringComparer.Ordinal), request.Resource.ApprovedRightKeys.Order(StringComparer.Ordinal));
             Assert.Subset(roleKeys.ToHashSet(), delegated);
             Assert.DoesNotContain(delegated, orgOnlyKeys.Contains);
@@ -789,6 +808,7 @@ public class RequestControllerTest
             var request = await ReadRequest(await client.PutAsync(ApproveUrl(id), body, TestContext.Current.CancellationToken));
 
             Assert.Equal(RequestStatusV2.Approved, request.Status.Value);
+            Assert.NotNull(request.Resource.ApprovedRightKeys);
             Assert.Equal([roleKeys[0], roleKeys[1]], request.Resource.ApprovedRightKeys.Order(StringComparer.Ordinal));
             Assert.Equal([roleKeys[0], roleKeys[1]], GetDelegatedRightKeys(Fixture, requester).Order(StringComparer.Ordinal));
         }
@@ -1009,7 +1029,9 @@ public class RequestControllerTest
         {
             var content = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Response body: {content}");
-            return JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            var request = JsonSerializer.Deserialize<RequestDtoV2>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            Assert.NotNull(request);
+            return request;
         }
 
         private static async Task AssertValidationError(HttpResponseMessage response, ValidationErrorDescriptor expected)
@@ -1052,14 +1074,15 @@ public class RequestControllerTest
         }
 
         [Fact]
-        public async Task WithTheSameRightKeysInOtherOrderAndWithDuplicates_Returns200_AndLeavesTheRequestUnchanged()
+        public async Task WithTheSameRightKeysInOtherOrderAndWithDuplicates_StoresTheGivenOrderWithoutDuplicates()
         {
+            // The keys are stored in the order given, as when a request is created
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var updated = await ReadRequest(await Update(TestData.EinarBerg, SameKeysId, [roleKeys[1], roleKeys[0], roleKeys[1]]));
 
-            Assert.Equal([roleKeys[0], roleKeys[1]], updated.Resource.RequestedRightKeys);
-            Assert.Equal([roleKeys[0], roleKeys[1]], await GetStoredRightKeys(SameKeysId));
+            Assert.Equal([roleKeys[1], roleKeys[0]], updated.Resource.RequestedRightKeys);
+            Assert.Equal([roleKeys[1], roleKeys[0]], await GetStoredRightKeys(SameKeysId));
         }
 
         [Fact]
@@ -1073,7 +1096,7 @@ public class RequestControllerTest
         }
 
         [Fact]
-        public async Task ByAnotherParty_Returns400_AndLeavesTheRequestUnchanged()
+        public async Task ByAnotherParty_Returns400RequestNotFound_AndLeavesTheRequestUnchanged()
         {
             // The recipient cannot change the request either, only the requester
             var (roleKeys, _) = GetAppPolicyKeys();
@@ -1084,29 +1107,47 @@ public class RequestControllerTest
                 new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
                 TestContext.Current.CancellationToken);
 
-            await AssertValidationError(response, ValidationErrors.RequestUnauthorizedStatusUpdate);
+            await AssertValidationError(response, ValidationErrors.RequestNotFound);
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(OtherRequesterId));
         }
 
         [Fact]
-        public async Task ForApprovedRequest_Returns400RequestNotPending_AndLeavesTheRequestUnchanged()
+        public async Task ByAnotherParty_ForApprovedRequest_DoesNotRevealTheStatus()
+        {
+            // A party that did not send the request gets the same answer whatever the status of the request is
+            var (roleKeys, _) = GetAppPolicyKeys();
+            var client = CreateClient(Fixture, TestData.MalinEmilie.Id);
+
+            var response = await client.PutAsJsonAsync(
+                UpdateUrl(TestData.DumboAdventures.Id, ApprovedId),
+                new RequestedRightKeysDto { RequestedRightKeys = [roleKeys[1]] },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            var error = Assert.Single((await ReadProblem(response)).Errors);
+            Assert.Equal(ValidationErrors.RequestNotFound.ErrorCode, error.ErrorCode);
+        }
+
+        [Fact]
+        public async Task ForApprovedRequest_Returns400_AndLeavesTheRequestUnchanged()
         {
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var response = await Update(TestData.RandiLie, ApprovedId, [roleKeys[1]]);
 
-            await AssertValidationError(response, ValidationErrors.RequestNotPending);
+            await AssertValidationError(response, ValidationErrors.RequestUnsupportedStatusUpdate);
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(ApprovedId));
         }
 
         [Fact]
-        public async Task ForPackageRequest_Returns400RightKeysNotAllowedForRequestType()
+        public async Task ForPackageRequest_Returns400RequestNotFound()
         {
+            // Only resource requests are looked up, so the id of a package request is not found
             var (roleKeys, _) = GetAppPolicyKeys();
 
             var response = await Update(TestData.AstridJohansen, PackageRequestId, [roleKeys[0]]);
 
-            await AssertValidationError(response, ValidationErrors.RightKeysNotAllowedForRequestType);
+            await AssertValidationError(response, ValidationErrors.RequestNotFound);
         }
 
         [Fact]
@@ -1117,9 +1158,9 @@ public class RequestControllerTest
             var client = CreateClient(Fixture, TestData.VegardSolberg.Id);
 
             var noBody = await client.PutAsync(UpdateUrl(TestData.VegardSolberg.Id, NoKeysId), null, TestContext.Current.CancellationToken);
-            await AssertValidationError(noBody, ValidationErrors.Required);
+            await AssertValidationError(noBody, ValidationErrors.EmptyList);
 
-            await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, "{}"), ValidationErrors.Required);
+            await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, "{}"), ValidationErrors.EmptyList);
             await AssertValidationError(await UpdateWithJson(TestData.VegardSolberg, NoKeysId, """{ "requestedRightKeys": [] }"""), ValidationErrors.EmptyList);
 
             Assert.Equal([roleKeys[0]], await GetStoredRightKeys(NoKeysId));
