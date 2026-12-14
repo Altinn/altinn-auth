@@ -387,6 +387,44 @@ namespace Altinn.Platform.Authentication.Tests.Clients
             Assert.DoesNotContain("match", body);
         }
 
+        [Fact]
+        public async Task LookupClientForFacilitator_ParsesV2ClientResponse()
+        {
+            // Shape of Access Management's PaginatedResult<ContractsV2.ClientDto>, including fields we don't model.
+            Guid clientId = Guid.NewGuid();
+            Guid packageId = Guid.NewGuid();
+            string responseBody = $$"""
+            {
+              "links": { "next": null },
+              "data": [
+                {
+                  "client": { "id": "{{clientId}}", "name": "Acme AS", "type": "Organisasjon", "variant": "AS", "parent": null, "children": [] },
+                  "access": [
+                    {
+                      "role": { "id": "{{Guid.NewGuid()}}", "code": "regnskapsforer", "urn": "urn:altinn:external-role:ccr:regnskapsforer", "children": null },
+                      "packages": [ { "id": "{{packageId}}", "urn": "urn:altinn:accesspackage:skattnaering", "areaId": "{{Guid.NewGuid()}}" } ],
+                      "resources": [ { "urn": "urn:altinn:resource:some-resource" } ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+            var client = CreateClient(CreateHttpClient(HttpStatusCode.OK, responseBody));
+
+            var result = await client.LookupClientForFacilitator(Guid.NewGuid(), clientId, ["urn:altinn:accesspackage:skattnaering"], CancellationToken.None);
+
+            Assert.False(result.IsProblem);
+            var single = Assert.Single(result.Value);
+            Assert.Equal(clientId, single.Client.Id);
+            Assert.Equal("Acme AS", single.Client.Name);
+            var access = Assert.Single(single.Access);
+            Assert.Equal("urn:altinn:external-role:ccr:regnskapsforer", access.Role.Urn);
+            var package = Assert.Single(access.Packages);
+            Assert.Equal(packageId, package.Id);
+            Assert.Equal("urn:altinn:accesspackage:skattnaering", package.Urn);
+        }
+
         [Theory]
         [InlineData(HttpStatusCode.BadRequest)]
         [InlineData(HttpStatusCode.Unauthorized)]
