@@ -76,12 +76,15 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
         Registry.GetResourceCalls.Clear();
         Registry.ResourceFactory = id => id == refId ? Success(NewResourceModel(refId)) : Problem<ResourceModel>();
         Registry.ChangePagesFactory = _ => [ChangesPage(NextLink1, refId)];
-        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(new ResourceUpdatedModel
-        {
-            SubjectUrn = "urn:altinn:rolecode:priv",
-            ResourceUrn = "urn:altinn:resource:" + refId,
-            UpdatedAt = DateTime.UtcNow,
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            UpdatedPage(new ResourceUpdatedModel
+            {
+                SubjectUrn = "urn:altinn:rolecode:priv",
+                ResourceUrn = "urn:altinn:resource:" + refId,
+                UpdatedAt = DateTime.UtcNow,
+            }),
+        ];
 
         var lease = new FakeLease();
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
@@ -130,12 +133,15 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
     {
         Registry.StreamCalls.Clear();
         Registry.ChangePagesFactory = _ => [Problem<PageStream<ResourceChangeModel>>()];
-        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(new ResourceUpdatedModel
-        {
-            SubjectUrn = "urn:altinn:rolecode:priv",
-            ResourceUrn = "urn:altinn:resource:rsst-never",
-            UpdatedAt = DateTime.UtcNow,
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            UpdatedPage(new ResourceUpdatedModel
+            {
+                SubjectUrn = "urn:altinn:rolecode:priv",
+                ResourceUrn = "urn:altinn:resource:rsst-never",
+                UpdatedAt = DateTime.UtcNow,
+            }),
+        ];
 
         var lease = new FakeLease { Data = new ResourceRegistryLease { ResourceChangesNextPageLink = NextLink1 } };
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
@@ -328,13 +334,16 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
         Registry.GetResourceCalls.Clear();
         Registry.ChangePagesFactory = _ => [];
         Registry.ResourceFactory = id => Success(NewResourceModel(id));
-        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(new ResourceUpdatedModel
-        {
-            SubjectUrn = "urn:altinn:rolecode:priv",
-            ResourceUrn = "urn:altinn:resource:" + refId,
-            UpdatedAt = deletedAt,
-            Deleted = true,
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            UpdatedPage(new ResourceUpdatedModel
+            {
+                SubjectUrn = "urn:altinn:rolecode:priv",
+                ResourceUrn = "urn:altinn:resource:" + refId,
+                UpdatedAt = deletedAt,
+                Deleted = true,
+            }),
+        ];
 
         var lease = new FakeLease();
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
@@ -368,13 +377,16 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
         // Second run: no metadata change, and the role is removed from the policy.
         Registry.GetResourceCalls.Clear();
         Registry.ChangePagesFactory = _ => [ChangesPage(null)];
-        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(new ResourceUpdatedModel
-        {
-            SubjectUrn = subject.SubjectUrn,
-            ResourceUrn = subject.ResourceUrn,
-            UpdatedAt = DateTime.UtcNow,
-            Deleted = true,
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            UpdatedPage(new ResourceUpdatedModel
+            {
+                SubjectUrn = subject.SubjectUrn,
+                ResourceUrn = subject.ResourceUrn,
+                UpdatedAt = DateTime.UtcNow,
+                Deleted = true,
+            }),
+        ];
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
 
         Assert.Empty(Registry.GetResourceCalls);

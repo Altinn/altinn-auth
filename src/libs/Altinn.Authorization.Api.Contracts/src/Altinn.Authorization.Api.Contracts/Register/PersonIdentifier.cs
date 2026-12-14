@@ -53,8 +53,8 @@ public sealed class PersonIdentifier
     /// <inheritdoc/>
     public static PersonIdentifier Parse(string s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid SSN");
+            ? result
+            : throw new FormatException("Invalid SSN");
 
     /// <inheritdoc cref="ISpanParsable{TSelf}.Parse(ReadOnlySpan{char}, IFormatProvider?)"/>
     public static PersonIdentifier Parse(ReadOnlySpan<char> s)
@@ -63,8 +63,8 @@ public sealed class PersonIdentifier
     /// <inheritdoc/>
     public static PersonIdentifier Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid SSN");
+            ? result
+            : throw new FormatException("Invalid SSN");
 
     /// <inheritdoc/>
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out PersonIdentifier result)

@@ -15,5 +15,5 @@ public interface IResourceSyncService
     /// <summary>
     /// Sync resource mapping
     /// </summary>
-    Task SyncResources(ILease ls, CancellationToken cancellationToken);
+    Task SyncResources(ILease lease, CancellationToken cancellationToken);
 }

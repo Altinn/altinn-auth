@@ -108,7 +108,7 @@ public class RegisterHostedServiceShutdownTest
             }
         }
 
-        public Task SyncResources(ILease ls, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task SyncResources(ILease lease, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeLeaseService : ILeaseService

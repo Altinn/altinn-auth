@@ -50,7 +50,7 @@ public class TranslationServiceTests : IClassFixture<EfDatabaseFixture>
     #region Norwegian Bokmål (Base Language) Tests
 
     [Fact]
-    public async Task TranslateAsync_WithNorwegianBokmål_ReturnsOriginalWithoutTranslation()
+    public async Task TranslateAsync_WithNorwegianBokmal_ReturnsOriginalWithoutTranslation()
     {
         // Arrange
         var role = new RoleDto
@@ -69,7 +69,7 @@ public class TranslationServiceTests : IClassFixture<EfDatabaseFixture>
     }
 
     [Fact]
-    public async Task TranslateAsync_WithNorwegianBokmål_Nob_ReturnsOriginal()
+    public async Task TranslateAsync_WithNorwegianBokmal_Nob_ReturnsOriginal()
     {
         // Arrange
         var role = new RoleDto
@@ -87,7 +87,7 @@ public class TranslationServiceTests : IClassFixture<EfDatabaseFixture>
     }
 
     [Fact]
-    public async Task TranslateAsync_WithEmptyLanguageCode_DefaultsToNorwegianBokmål()
+    public async Task TranslateAsync_WithEmptyLanguageCode_DefaultsToNorwegianBokmal()
     {
         // Arrange
         var role = new RoleDto
@@ -257,7 +257,7 @@ public class TranslationServiceTests : IClassFixture<EfDatabaseFixture>
     }
 
     [Fact]
-    public async Task TranslateCollectionAsync_WithNorwegianBokmål_ReturnsOriginals()
+    public async Task TranslateCollectionAsync_WithNorwegianBokmal_ReturnsOriginals()
     {
         // Arrange
         var roles = new List<RoleDto>
@@ -340,7 +340,7 @@ public class TranslationServiceTests : IClassFixture<EfDatabaseFixture>
     }
 
     [Fact]
-    public async Task TryTranslateAsync_WithNorwegianBokmål_ReturnsSuccessWithOriginal()
+    public async Task TryTranslateAsync_WithNorwegianBokmal_ReturnsSuccessWithOriginal()
     {
         // Arrange
         var role = new RoleDto

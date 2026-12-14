@@ -81,14 +81,14 @@ namespace Altinn.Platform.Authorization.Services.Implementation
         }
 
         /// <inheritdoc/>
-        public async Task<XacmlContextRequest> Enrich(XacmlContextRequest request, bool isExternalRequest, SortedDictionary<string, AuthInfo> appInstanceInfo, CancellationToken cancellationToken = default)
+        public async Task<XacmlContextRequest> Enrich(XacmlContextRequest decisionRequest, bool isExternalRequest, SortedDictionary<string, AuthInfo> appInstanceInfo, CancellationToken cancellationToken = default)
         {
             // The cache is per-request scratch space; callers that don't have one
             // (notably standalone unit tests of EnrichResourceAttributes) are
             // semantically equivalent to "start from an empty cache".
             appInstanceInfo ??= new SortedDictionary<string, AuthInfo>(StringComparer.Ordinal);
-            await EnrichResourceAttributes(request, isExternalRequest, appInstanceInfo);
-            return await Task.FromResult(request);
+            await EnrichResourceAttributes(decisionRequest, isExternalRequest, appInstanceInfo);
+            return await Task.FromResult(decisionRequest);
         }
 
         /// <summary>

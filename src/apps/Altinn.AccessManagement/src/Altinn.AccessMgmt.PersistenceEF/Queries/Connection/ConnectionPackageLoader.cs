@@ -123,11 +123,12 @@ internal class ConnectionPackageLoader(AppDbContext db)
         }
 
         var delegationIds = keys.Select(k => k.DelegationId).Where(id => id != null).Select(id => id!.Value).Distinct().ToHashSet();
-        var delegationPackagesRaw = delegationIds.Count == 0 ? [] :
-            await db.DelegationPackages.Where(d => delegationIds.Contains(d.DelegationId))
-            .WhereIf(packageSet is not null, p => packageSet!.Contains(p.PackageId))
-            .Select(d => new { d.PackageId, d.DelegationId })
-            .ToListAsync(ct);
+        var delegationPackagesRaw = delegationIds.Count == 0
+            ? []
+            : await db.DelegationPackages.Where(d => delegationIds.Contains(d.DelegationId))
+                .WhereIf(packageSet is not null, p => packageSet!.Contains(p.PackageId))
+                .Select(d => new { d.PackageId, d.DelegationId })
+                .ToListAsync(ct);
         SortedList<Guid, List<Guid>> delegationPackages = [];
         SortedSet<Guid> delegationPackageIds = [];
         foreach (var delegationPackage in delegationPackagesRaw)

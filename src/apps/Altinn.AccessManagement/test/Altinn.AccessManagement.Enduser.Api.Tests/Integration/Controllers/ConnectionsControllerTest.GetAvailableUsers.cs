@@ -89,9 +89,12 @@ public partial class ConnectionsControllerTest
             Assert.NotNull(result);
             Assert.NotNull(result.Items);
 
-            List<SimplifiedPartyDto> allParties = [.. result.Items
-                .SelectMany(c => new[] { c }.Concat(c.Connections ?? []))
-                .Select(c => c.Party)];
+            List<SimplifiedPartyDto> allParties =
+            [
+                .. result.Items
+                    .SelectMany(c => new[] { c }.Concat(c.Connections ?? []))
+                    .Select(c => c.Party),
+            ];
 
             Assert.Contains(allParties, p => p.Id == TestData.Thea.Id);
         }

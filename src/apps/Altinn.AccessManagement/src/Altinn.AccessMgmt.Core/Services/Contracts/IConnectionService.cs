@@ -153,13 +153,13 @@ public interface IConnectionService
     /// </summary>
     /// <param name="fromId">ID of the entity from which the assignment originates.</param>
     /// <param name="toId">ID of the entity to which the assignment was made.</param>
-    /// <param name="package">Package</param>
+    /// <param name="packageUrn">Package</param>
     /// <param name="configureConnection">ConnectionOptions</param>
     /// <param name="cancellationToken">Token to monitor for cancellation requests.</param>
     /// <returns>
     /// A <see cref="ValidationProblemInstance"/> indicating success or describing any validation errors.
     /// </returns>
-    Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string package, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+    Task<ValidationProblemInstance?> RemovePackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Removes a package (by package name or code) from assignment based on a specific role between two entities.

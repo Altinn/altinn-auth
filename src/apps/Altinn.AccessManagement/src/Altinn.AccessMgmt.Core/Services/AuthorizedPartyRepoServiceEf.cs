@@ -15,11 +15,11 @@ namespace Altinn.AccessMgmt.Core.Services;
 public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery connectionQuery, IFeatureManager featureManager) : IAuthorizedPartyRepoServiceEf
 {
     /// <inheritdoc/>
-    public async Task<Entity?> GetEntity(Guid id, CancellationToken ct = default) =>
+    public async Task<Entity?> GetEntity(Guid id, CancellationToken cancellationToken = default) =>
         await db.Entities
             .AsNoTracking()
             .Where(t => t.Id == id)
-            .FirstOrDefaultAsync(ct);
+            .FirstOrDefaultAsync(cancellationToken);
 
     /// <inheritdoc/>
     public async Task<Entity?> GetEntityByPartyId(int partyId, CancellationToken ct = default) =>

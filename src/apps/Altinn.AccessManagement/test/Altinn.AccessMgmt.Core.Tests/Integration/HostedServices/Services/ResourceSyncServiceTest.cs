@@ -176,32 +176,35 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
             _ => Problem<ResourceModel>(),
         };
 
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "urn:altinn:resource:" + roleRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:accesspackage:jordbruk",
-                    ResourceUrn = "urn:altinn:resource:" + packageRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:unknown:something",
-                    ResourceUrn = "urn:altinn:resource:" + roleRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "urn:altinn:resource:" + roleRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:accesspackage:jordbruk",
+                        ResourceUrn = "urn:altinn:resource:" + packageRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:unknown:something",
+                        ResourceUrn = "urn:altinn:resource:" + roleRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                ],
+            }),
+        ];
 
         var lease = new FakeLease();
         var svc = ResolveService();
@@ -238,59 +241,65 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
             ? Success(NewResourceModel(roleRefId))
             : identifier == packageRefId ? Success(NewResourceModel(packageRefId)) : Problem<ResourceModel>();
 
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "urn:altinn:resource:" + roleRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:accesspackage:jordbruk",
-                    ResourceUrn = "urn:altinn:resource:" + packageRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "urn:altinn:resource:" + roleRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:accesspackage:jordbruk",
+                        ResourceUrn = "urn:altinn:resource:" + packageRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                ],
+            }),
+        ];
 
         await ResolveService().SyncResources(new FakeLease(), TestContext.Current.CancellationToken);
 
         // Then run a second pass with Deleted=true.
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "urn:altinn:resource:" + roleRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                    Deleted = true,
-                },
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:accesspackage:jordbruk",
-                    ResourceUrn = "urn:altinn:resource:" + packageRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                    Deleted = true,
-                },
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:unknown:x",
-                    ResourceUrn = "urn:altinn:resource:" + roleRefId,
-                    UpdatedAt = DateTime.UtcNow,
-                    Deleted = true,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "urn:altinn:resource:" + roleRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                        Deleted = true,
+                    },
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:accesspackage:jordbruk",
+                        ResourceUrn = "urn:altinn:resource:" + packageRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                        Deleted = true,
+                    },
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:unknown:x",
+                        ResourceUrn = "urn:altinn:resource:" + roleRefId,
+                        UpdatedAt = DateTime.UtcNow,
+                        Deleted = true,
+                    },
+                ],
+            }),
+        ];
 
         await ResolveService().SyncResources(new FakeLease(), TestContext.Current.CancellationToken);
 
@@ -315,20 +324,23 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
     {
         var refId = "rsst-noprefix-" + Guid.NewGuid().ToString("N");
         Registry.ResourceFactory = _ => Problem<ResourceModel>();
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "totally-not-a-urn:" + refId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "totally-not-a-urn:" + refId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                ],
+            }),
+        ];
 
         var lease = new FakeLease();
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
@@ -356,20 +368,23 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
             HasCompetentAuthority = null,
             ResourceType = "GenericAccessResource",
         });
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "urn:altinn:resource:" + refId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "urn:altinn:resource:" + refId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                ],
+            }),
+        ];
 
         var lease = new FakeLease();
         await ResolveService().SyncResources(lease, TestContext.Current.CancellationToken);
@@ -400,20 +415,23 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
     {
         var refId = "rsst-updated-scopes-" + Guid.NewGuid().ToString("N");
         Registry.ResourceFactory = id => Success(MaskinportenResourceModel(id, delegable: false, "Enabled", "test:scope.a"));
-        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
-        {
-            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
-            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
-            Data =
-            [
-                new ResourceUpdatedModel
-                {
-                    SubjectUrn = "urn:altinn:rolecode:priv",
-                    ResourceUrn = "urn:altinn:resource:" + refId,
-                    UpdatedAt = DateTime.UtcNow,
-                },
-            ],
-        })];
+        Registry.StreamPagesFactory = (_, _) =>
+        [
+            Success(new PageStream<ResourceUpdatedModel>
+            {
+                Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+                Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+                Data =
+                [
+                    new ResourceUpdatedModel
+                    {
+                        SubjectUrn = "urn:altinn:rolecode:priv",
+                        ResourceUrn = "urn:altinn:resource:" + refId,
+                        UpdatedAt = DateTime.UtcNow,
+                    },
+                ],
+            }),
+        ];
 
         await ResolveService().SyncResources(new FakeLease(), TestContext.Current.CancellationToken);
 

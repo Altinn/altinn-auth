@@ -612,7 +612,7 @@ namespace Altinn.Platform.Authentication.Helpers.Tests
                     },
                     Result = false
                 },
-                new RightCheckDto()
+               new RightCheckDto()
                 {
                     Right = new()
                     {

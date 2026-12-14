@@ -80,13 +80,15 @@ public partial class DtoMapper : IDtoMapper
             Type = request.Type,
             LastUpdated = request.LastUpdated,
             LastUpdatedBy = request.LastUpdatedBy,
-            Resource = request.Resource is null ? null : new RequestResourceReferenceDto
-            {
-                Id = request.Resource.Id,
-                ReferenceId = request.Resource.ReferenceId,
-                RequestedRightKeys = request.RequestedRightKeys,
-                ApprovedRightKeys = request.ApprovedRightKeys,
-            },
+            Resource = request.Resource is null
+                ? null
+                : new RequestResourceReferenceDto
+                {
+                    Id = request.Resource.Id,
+                    ReferenceId = request.Resource.ReferenceId,
+                    RequestedRightKeys = request.RequestedRightKeys,
+                    ApprovedRightKeys = request.ApprovedRightKeys,
+                },
             Package = request.Package,
             From = request.From,
             To = request.To,

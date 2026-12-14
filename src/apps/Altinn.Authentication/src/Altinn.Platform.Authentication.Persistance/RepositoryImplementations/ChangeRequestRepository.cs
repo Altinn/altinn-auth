@@ -94,7 +94,7 @@ public class ChangeRequestRepository(
     }
 
     /// <inheritdoc/>
-    public async Task<bool> PersistApprovalOfChangeRequest(Guid requestId, SystemUserInternalDTO toBeChanged, int userId, CancellationToken cancellationToken)
+    public async Task<bool> PersistApprovalOfChangeRequest(Guid requestId, SystemUserInternalDTO toBeInserted, int userId, CancellationToken cancellationToken)
     {
         string changed_by = "userId:" + userId.ToString();
 
@@ -118,7 +118,7 @@ public class ChangeRequestRepository(
 
             bool isUpdated = await command.ExecuteNonQueryAsync(cancellationToken) > 0;
 
-            var changed = await systemUserRepository.ChangeSystemUser(toBeChanged, userId);
+            var changed = await systemUserRepository.ChangeSystemUser(toBeInserted, userId);
 
             await transaction.CommitAsync(cancellationToken);
 

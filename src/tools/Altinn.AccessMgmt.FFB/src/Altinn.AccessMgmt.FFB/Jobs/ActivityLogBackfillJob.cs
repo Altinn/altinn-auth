@@ -383,18 +383,22 @@ public static class ActivityLogBackfillJob
         var (table, dataColumns, leadColumns, _) = Parts(source);
         var updatedCondition = UpdatedCondition(source);
 
-        var updatedBranch = updatedCondition is null ? string.Empty : $"""
+        var updatedBranch = updatedCondition is null
+            ? string.Empty
+            : $"""
 
                 UNION ALL
                 SELECT 2 AS ev_trigger, c.audit_validto AS ev_when, c.id AS itemid FROM chain c WHERE c.verno < c.vercount AND ({updatedCondition})
             """;
 
-        var antiJoin = includeAntiJoin ? """
+        var antiJoin = includeAntiJoin
+            ? """
 
               AND NOT EXISTS (
                   SELECT 1 FROM dbo.activitylog al
                   WHERE al.itemid = e.itemid AND al."trigger" = e.ev_trigger AND al."when" = e.ev_when)
-            """ : string.Empty;
+            """
+            : string.Empty;
 
         return $"""
             {VersionChain(table, dataColumns, leadColumns)},

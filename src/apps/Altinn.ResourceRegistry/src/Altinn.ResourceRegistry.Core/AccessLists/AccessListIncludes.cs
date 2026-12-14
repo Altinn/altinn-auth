@@ -29,5 +29,5 @@ public enum AccessListIncludes : uint
     /// <summary>
     /// Include resource connections and their actions.
     /// </summary>
-    ResourceConnectionsActions = ResourceConnections | 1 << 2,
+    ResourceConnectionsActions = ResourceConnections | (1 << 2),
 }

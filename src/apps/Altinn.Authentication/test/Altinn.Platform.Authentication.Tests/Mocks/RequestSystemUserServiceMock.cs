@@ -37,7 +37,7 @@ namespace Altinn.Platform.Authentication.Tests.Mocks
             throw new NotImplementedException();
         }
 
-        public Task<Result<AgentRequestSystemResponse>> CreateAgentRequest(CreateAgentRequestSystemUser createClientRequest, OrganisationNumber vendorOrgNo)
+        public Task<Result<AgentRequestSystemResponse>> CreateAgentRequest(CreateAgentRequestSystemUser createAgentRequest, OrganisationNumber vendorOrgNo)
         {
             throw new NotImplementedException();
         }
@@ -72,7 +72,7 @@ namespace Altinn.Platform.Authentication.Tests.Mocks
             return await Task.FromResult("https://smartcloudaltinn.azurewebsites.net/request");
         }
 
-        public async Task<Result<string>> GetRedirectByAgentRequestId(Guid agentRequestId)
+        public async Task<Result<string>> GetRedirectByAgentRequestId(Guid requestId)
         {
             return await Task.FromResult("https://smartcloudaltinn.azurewebsites.net/agentrequest");
         }
@@ -92,12 +92,12 @@ namespace Altinn.Platform.Authentication.Tests.Mocks
             throw new NotImplementedException();
         }
 
-        public Task<Result<bool>> RejectAgentSystemUser(int party, Guid requestId, int userId, CancellationToken cancellationToken)
+        public Task<Result<bool>> RejectAgentSystemUser(int partyId, Guid requestId, int userId, CancellationToken cancellationToken)
         {
             throw new NotImplementedException();
         }
 
-        public Task<Result<bool>> RejectSystemUser(int party, Guid requestId, int userId, CancellationToken cancellationToken)
+        public Task<Result<bool>> RejectSystemUser(int partyId, Guid requestId, int userId, CancellationToken cancellationToken)
         {
             throw new NotImplementedException();
         }

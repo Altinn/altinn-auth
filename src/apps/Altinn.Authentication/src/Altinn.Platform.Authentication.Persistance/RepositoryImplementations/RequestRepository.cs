@@ -107,7 +107,7 @@ public class RequestRepository : IRequestRepository
     }
 
     /// <inheritdoc/>
-    public async Task<Result<bool>> CreateAgentRequest(AgentRequestSystemResponse createAgentRequest)
+    public async Task<Result<bool>> CreateAgentRequest(AgentRequestSystemResponse created)
     {
         const string QUERY = /*strpsql*/@"
             INSERT INTO business_application.request(
@@ -136,18 +136,18 @@ public class RequestRepository : IRequestRepository
         {
             await using NpgsqlCommand command = _dataSource.CreateCommand(QUERY);
 
-            command.Parameters.AddWithValue("id", createAgentRequest.Id);
-            command.Parameters.AddWithValue("integration_title", createAgentRequest.IntegrationTitle ?? string.Empty);
-            command.Parameters.AddWithValue("external_ref", createAgentRequest.ExternalRef!);
-            command.Parameters.AddWithValue("system_id", createAgentRequest.SystemId);
-            command.Parameters.AddWithValue("party_org_no", createAgentRequest.PartyOrgNo);
-            command.Parameters.Add(new("accesspackages", NpgsqlDbType.Jsonb) { Value = createAgentRequest.AccessPackages });
-            command.Parameters.AddWithValue("status", createAgentRequest.Status);
+            command.Parameters.AddWithValue("id", created.Id);
+            command.Parameters.AddWithValue("integration_title", created.IntegrationTitle ?? string.Empty);
+            command.Parameters.AddWithValue("external_ref", created.ExternalRef!);
+            command.Parameters.AddWithValue("system_id", created.SystemId);
+            command.Parameters.AddWithValue("party_org_no", created.PartyOrgNo);
+            command.Parameters.Add(new("accesspackages", NpgsqlDbType.Jsonb) { Value = created.AccessPackages });
+            command.Parameters.AddWithValue("status", created.Status);
             command.Parameters.Add<SystemUserType>("systemuser_type").TypedValue = SystemUserType.Agent;
 
-            if (createAgentRequest.RedirectUrl is not null)
+            if (created.RedirectUrl is not null)
             {
-                command.Parameters.Add(new("redirect_urls", NpgsqlDbType.Varchar) { Value = createAgentRequest.RedirectUrl });
+                command.Parameters.Add(new("redirect_urls", NpgsqlDbType.Varchar) { Value = created.RedirectUrl });
             }
             else
             {
@@ -157,7 +157,7 @@ public class RequestRepository : IRequestRepository
             await using NpgsqlDataReader reader = await command.ExecuteReaderAsync();
             if (await reader.ReadAsync())
             {
-                createAgentRequest.Created = reader.GetFieldValue<DateTime>("created");
+                created.Created = reader.GetFieldValue<DateTime>("created");
                 return true;
             }
 
