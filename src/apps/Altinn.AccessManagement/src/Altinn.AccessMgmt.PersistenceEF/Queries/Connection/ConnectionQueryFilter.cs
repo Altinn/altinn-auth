@@ -4,7 +4,7 @@
 /// Represents a filter for querying connections based on various criteria.
 /// </summary>
 /// <remarks>This class provides properties to specify different filtering criteria for connection queries, such
-/// as filtering by IDs of entities involved in the connection, roles, packages, and resources. It also includes options
+/// as filtering by IDs of entities involved in the connection, roles, and resources. It also includes options
 /// to control the inclusion of additional data.</remarks>
 public sealed class ConnectionQueryFilter
 {
