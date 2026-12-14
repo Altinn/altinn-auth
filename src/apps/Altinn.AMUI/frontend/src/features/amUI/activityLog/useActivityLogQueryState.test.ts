@@ -198,7 +198,6 @@ describe('useActivityLogQueryState', () => {
     const { result } = renderHook(() => useActivityLogQueryState());
 
     expect(result.current.direction).toBe('from');
-    expect(result.current.counterpartField).toBe('to');
     expect(result.current.filterState).toEqual({});
     expect(result.current.after).toBeUndefined();
     expect(result.current.before).toBeUndefined();
@@ -221,7 +220,7 @@ describe('useActivityLogQueryState', () => {
     expect(result.current.before).toBe(localInstant('2025-01-31T23:59:59.999'));
   });
 
-  it('exposes the selected parties and the side of the entries they apply to', () => {
+  it('exposes the selected parties', () => {
     const { result } = renderHook(() => useActivityLogQueryState());
 
     act(() => result.current.changeFilterState({ [ACTIVITY_LOG_PARTY_FILTER]: ['lise', 'fysio'] }));
@@ -229,10 +228,6 @@ describe('useActivityLogQueryState', () => {
       'lise',
       'fysio',
     ]);
-    expect(result.current.counterpartField).toBe('to');
-
-    act(() => result.current.changeDirection('to'));
-    expect(result.current.counterpartField).toBe('from');
   });
 
   it('drops the dates left behind when the date filter is removed', () => {

@@ -29,8 +29,8 @@ import {
 import {
   getActivityLogDateFilterLabel,
   getActivityLogLocale,
-  getActivityLogPartyFilterLabel,
-  getActivityLogPartyOptions,
+  getActivityLogFilterLabel,
+  getActivityLogFilterOptions,
   getActivityLogResourceTerm,
 } from './activityLogUtils';
 import { ActivityLogTimeline } from './ActivityLogTimeline';
@@ -86,44 +86,43 @@ interface ValueFilterSettings {
   isLoading?: boolean;
   /** Whether choosing a value replaces the previous choice instead of adding to it. */
   singleSelect?: boolean;
+  /** Whether the picker has a search box; left out for a short, fixed list of values. */
+  searchable?: boolean;
 }
 
-/**
- * A searchable picker over (id, name) pairs: a single choice for the party filter, any number for
- * the other value filters. The picker also narrows the options it has client-side, with the same substring match as the server,
- * so the server's hits stay visible while a lookup is under way.
- */
 const toValueFilter = (
   name: string,
   title: string,
   values: ActivityLogFilterValueDto[],
-  { onSearch, isLoading, singleSelect = false }: ValueFilterSettings,
+  { onSearch, isLoading, singleSelect = false, searchable = true }: ValueFilterSettings,
 ): FilterProps => ({
   id: name,
   name,
   title,
   label: title,
   removable: true,
-  searchable: true,
   loading: isLoading,
-  search: {
-    name: `${name}-search`,
-    onChange: (event) => onSearch?.((event.target as HTMLInputElement).value),
-    onClear: () => onSearch?.(''),
-  },
-  // The picker's own search box starts out empty each time it opens, so the lookup must too.
-  onOpenChange: (open) => {
-    if (!open) {
-      onSearch?.('');
-    }
-  },
+  ...(searchable && {
+    searchable: true,
+    search: {
+      name: `${name}-search`,
+      onChange: (event) => onSearch?.((event.target as HTMLInputElement).value),
+      onClear: () => onSearch?.(''),
+    },
+    // The picker's own search box starts out empty each time it opens, so the lookup must too.
+    onOpenChange: (open) => {
+      if (!open) {
+        onSearch?.('');
+      }
+    },
+  }),
   items: values.map((value) => ({
     id: `${name}-${value.id}`,
     value: value.id,
     name,
     role: singleSelect ? 'radio' : 'checkbox',
     label: value.name,
-    searchWords: [value.name],
+    ...(searchable && { searchWords: [value.name] }),
   })),
 });
 
@@ -165,7 +164,7 @@ export const ActivityLogTabPanel = ({
   const valueFilterOptions = useMemo(
     () =>
       Object.fromEntries(
-        valueFilters.map((filter) => [filter.name, getActivityLogPartyOptions(filter.options)]),
+        valueFilters.map((filter) => [filter.name, getActivityLogFilterOptions(filter.options)]),
       ),
     [valueFilters],
   );
@@ -186,22 +185,11 @@ export const ActivityLogTabPanel = ({
       })),
     [accessKinds, t],
   );
-  const accessKindFilter: FilterProps | undefined =
+  const accessKindFilter =
     accessKindOptions.length > 0
-      ? {
-          id: ACTIVITY_LOG_ACCESS_KIND_FILTER,
-          name: ACTIVITY_LOG_ACCESS_KIND_FILTER,
-          title: accessKindLabel,
-          label: accessKindLabel,
-          removable: true,
-          items: accessKindOptions.map((option) => ({
-            id: `${ACTIVITY_LOG_ACCESS_KIND_FILTER}-${option.id}`,
-            value: option.id,
-            name: ACTIVITY_LOG_ACCESS_KIND_FILTER,
-            role: 'checkbox',
-            label: option.name,
-          })),
-        }
+      ? toValueFilter(ACTIVITY_LOG_ACCESS_KIND_FILTER, accessKindLabel, accessKindOptions, {
+          searchable: false,
+        })
       : undefined;
   const dateFilter: FilterProps = {
     id: ACTIVITY_LOG_DATE_FILTER,
@@ -224,7 +212,7 @@ export const ActivityLogTabPanel = ({
 
   const getFilterLabel = (name: string, values?: (string | number)[]) => {
     if (name === ACTIVITY_LOG_ACCESS_KIND_FILTER) {
-      return getActivityLogPartyFilterLabel(accessKindLabel, values, accessKindOptions);
+      return getActivityLogFilterLabel(accessKindLabel, values, accessKindOptions);
     }
     if (name === ACTIVITY_LOG_DATE_FILTER) {
       return getActivityLogDateFilterLabel({
@@ -237,7 +225,7 @@ export const ActivityLogTabPanel = ({
     }
     const filter = valueFilters.find((candidate) => candidate.name === name);
     return filter
-      ? getActivityLogPartyFilterLabel(valueFilterLabel(filter), values, valueFilterOptions[name])
+      ? getActivityLogFilterLabel(valueFilterLabel(filter), values, valueFilterOptions[name])
       : undefined;
   };
 

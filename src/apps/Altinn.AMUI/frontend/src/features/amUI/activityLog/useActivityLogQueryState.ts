@@ -47,7 +47,7 @@ export interface ActivityLogValueFilter {
 }
 
 /** The side of the entries the party filter applies to: the receivers when the reportee gave access. */
-export const getActivityLogCounterpartField = (direction: ActivityLogDirection): 'to' | 'from' =>
+const getActivityLogCounterpartField = (direction: ActivityLogDirection): 'to' | 'from' =>
   direction === 'from' ? 'to' : 'from';
 
 /**
@@ -210,6 +210,5 @@ export const useActivityLogQueryState = () => {
     changeFilterState,
     after,
     before,
-    counterpartField: getActivityLogCounterpartField(direction),
   } as const;
 };

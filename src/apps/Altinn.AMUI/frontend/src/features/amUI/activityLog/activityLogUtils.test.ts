@@ -9,8 +9,8 @@ import {
   getActivityLogEventKey,
   getActivityLogLocale,
   getActivityLogObjectLabel,
-  getActivityLogPartyFilterLabel,
-  getActivityLogPartyOptions,
+  getActivityLogFilterLabel,
+  getActivityLogFilterOptions,
   getActivityLogResourceTerm,
   getActivityLogSentence,
 } from './activityLogUtils';
@@ -226,10 +226,10 @@ describe('getActivityLogLocale', () => {
   });
 });
 
-describe('getActivityLogPartyOptions', () => {
+describe('getActivityLogFilterOptions', () => {
   it('folds the historical names of a renamed party into one option', () => {
     expect(
-      getActivityLogPartyOptions([
+      getActivityLogFilterOptions([
         { id: 'lise', name: 'Lise Larsen AS' },
         { id: 'fysio', name: 'Fysio Partner AS' },
         { id: 'lise', name: 'Larsen Fysioterapi AS' },
@@ -242,27 +242,25 @@ describe('getActivityLogPartyOptions', () => {
   });
 });
 
-describe('getActivityLogPartyFilterLabel', () => {
+describe('getActivityLogFilterLabel', () => {
   const options = [
     { id: 'lise', name: 'Lise Larsen AS' },
     { id: 'fysio', name: 'Fysio Partner AS' },
   ];
 
   it('is the prefix alone when nothing is selected', () => {
-    expect(getActivityLogPartyFilterLabel('Til', undefined, options)).toBe('Til');
-    expect(getActivityLogPartyFilterLabel('Til', [], options)).toBe('Til');
+    expect(getActivityLogFilterLabel('Til', undefined, options)).toBe('Til');
+    expect(getActivityLogFilterLabel('Til', [], options)).toBe('Til');
   });
 
-  it('lists the selected party names after the prefix', () => {
-    expect(getActivityLogPartyFilterLabel('Til', ['fysio', 'lise'], options)).toBe(
+  it('lists the names of the selected options after the prefix', () => {
+    expect(getActivityLogFilterLabel('Til', ['fysio', 'lise'], options)).toBe(
       'Til: Fysio Partner AS, Lise Larsen AS',
     );
   });
 
   it('skips ids that are no longer among the options', () => {
-    expect(getActivityLogPartyFilterLabel('Til', ['gone', 'lise'], options)).toBe(
-      'Til: Lise Larsen AS',
-    );
+    expect(getActivityLogFilterLabel('Til', ['gone', 'lise'], options)).toBe('Til: Lise Larsen AS');
   });
 });
 
