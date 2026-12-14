@@ -20,6 +20,9 @@ namespace Altinn.AccessMgmt.Core.Notifications;
 /// pending message and schedules nothing, because the change was undone before anyone was told about it.
 /// Each kind has its own reference id, as in the other notifications, so a message and its opposite never compete for
 /// the one pending message per reference id that the outbox allows.
+/// The callers run in a transaction. A pending message that is to be removed is locked first, so the outbox worker,
+/// which claims messages with <c>FOR UPDATE SKIP LOCKED</c>, cannot send it before the removal is committed. A
+/// message the worker has already claimed is no longer pending: it is sent, and the opposite is scheduled after it.
 /// </remarks>
 public static class BankruptcyEstateNotification
 {
@@ -67,11 +70,19 @@ public static class BankruptcyEstateNotification
     /// Removes a pending varsel 2 to <paramref name="adminId"/> about <paramref name="estateId"/>, for an access that is
     /// removed without varsel 3 about the estate, as when the administrator is removed and told so in one message.
     /// </summary>
-    public static Task CancelEstateAccessAdded(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default) =>
-        db.OutboxMessages.CancelOutboxAsync(
+    public static async Task CancelEstateAccessAdded(AppDbContext db, Guid estateId, Guid adminId, CancellationToken cancellationToken = default)
+    {
+        var message = await FindPendingAndLock(
+            db,
             RefId(EstateAccessAddedHandler, new() { EstateId = estateId, AdminId = adminId }),
             EstateAccessAddedHandler,
             cancellationToken);
+
+        if (message is { })
+        {
+            db.OutboxMessages.Remove(message);
+        }
+    }
 
     /// <summary>
     /// The reference id of a message: the handler, and the recipient and what the message is about.
@@ -97,11 +108,7 @@ public static class BankruptcyEstateNotification
         var refId = RefId(handler, content);
         var oppositeRefId = RefId(oppositeHandler, content);
 
-        var opposite = db.OutboxMessages.Local.FirstOrDefault(o => IsPending(o, oppositeRefId, oppositeHandler))
-            ?? await db.OutboxMessages
-                .AsTracking()
-                .FirstOrDefaultAsync(o => o.RefId == oppositeRefId && o.Handler == oppositeHandler && o.Status == OutboxStatus.Pending, cancellationToken);
-
+        var opposite = await FindPendingAndLock(db, oppositeRefId, oppositeHandler, cancellationToken);
         if (opposite is { })
         {
             db.OutboxMessages.Remove(opposite);
@@ -121,8 +128,44 @@ public static class BankruptcyEstateNotification
             cancellationToken: cancellationToken);
     }
 
-    private static bool IsPending(OutboxMessage message, string refId, string handler) =>
-        message.RefId == refId && message.Handler == handler && message.Status == OutboxStatus.Pending;
+    /// <summary>
+    /// Finds the pending message with the reference id and handler: one added in this context and not saved yet, or
+    /// one in the database, which is locked until the caller's transaction ends.
+    /// </summary>
+    /// <remarks>
+    /// Only added messages are taken from the context. A message read from the database earlier may have been claimed
+    /// by the outbox worker since, so the database is asked again. The status is checked under the lock, which waits
+    /// for a worker that is claiming the message, and the worker skips the message while it is locked here.
+    /// </remarks>
+    private static async Task<OutboxMessage?> FindPendingAndLock(AppDbContext db, string refId, string handler, CancellationToken cancellationToken)
+    {
+        if (db.Database.CurrentTransaction is null)
+        {
+            throw new InvalidOperationException("Bankruptcy estate notifications must be scheduled in a transaction.");
+        }
+
+        var added = db.ChangeTracker.Entries<OutboxMessage>()
+            .FirstOrDefault(e => e.State == EntityState.Added
+                && e.Entity.RefId == refId
+                && e.Entity.Handler == handler
+                && e.Entity.Status == OutboxStatus.Pending);
+        if (added is { })
+        {
+            return added.Entity;
+        }
+
+        var locked = await db.OutboxMessages
+            .FromSql($"""
+                SELECT *
+                FROM dbo.outboxmessage
+                WHERE refid = {refId} AND handler = {handler} AND status = 'Pending'
+                FOR UPDATE
+                """)
+            .AsTracking()
+            .ToListAsync(cancellationToken);
+
+        return locked.SingleOrDefault();
+    }
 }
 
 /// <summary>
