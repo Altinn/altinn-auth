@@ -24,7 +24,6 @@ public class ConnectionQueryFilterTest
             FromIds = [],
             ToIds = [],
             RoleIds = [],
-            PackageIds = [],
             ResourceIds = [],
             InstanceIds = [],
         }.HasAny.Should().BeFalse();
@@ -34,7 +33,6 @@ public class ConnectionQueryFilterTest
     [InlineData("FromIds")]
     [InlineData("ToIds")]
     [InlineData("RoleIds")]
-    [InlineData("PackageIds")]
     [InlineData("ResourceIds")]
     public void HasAny_OnlyOneGuidCollectionPopulated_ReturnsTrue(string field)
     {
@@ -44,7 +42,6 @@ public class ConnectionQueryFilterTest
             "FromIds" => new ConnectionQueryFilter { FromIds = guids },
             "ToIds" => new ConnectionQueryFilter { ToIds = guids },
             "RoleIds" => new ConnectionQueryFilter { RoleIds = guids },
-            "PackageIds" => new ConnectionQueryFilter { PackageIds = guids },
             "ResourceIds" => new ConnectionQueryFilter { ResourceIds = guids },
             _ => throw new ArgumentException(field),
         };

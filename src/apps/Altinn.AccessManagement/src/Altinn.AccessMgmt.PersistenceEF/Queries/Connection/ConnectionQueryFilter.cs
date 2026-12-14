@@ -39,11 +39,6 @@ public sealed class ConnectionQueryFilter
     public IReadOnlyCollection<Guid> ExcludeRoleIds { get; init; }
 
     /// <summary>
-    /// Gets the collection of package identifiers.
-    /// </summary>
-    public IReadOnlyCollection<Guid> PackageIds { get; init; }
-
-    /// <summary>
     /// Gets the collection of resource identifiers.
     /// </summary>
     public IReadOnlyCollection<Guid> ResourceIds { get; init; }
@@ -142,7 +137,6 @@ public sealed class ConnectionQueryFilter
         FromIds?.Count > 0 ||
         ToIds?.Count > 0 ||
         RoleIds?.Count > 0 ||
-        PackageIds?.Count > 0 ||
         ResourceIds?.Count > 0 ||
         InstanceIds?.Count > 0;
 
