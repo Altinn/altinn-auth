@@ -16,7 +16,7 @@
     <PackageReference Include="Altinn.App.Common" Version="6.0.2" />
     <PackageReference Include="Altinn.Common.PEP" Version="4.2.3" />
     <PackageReference Include="JWTCookieAuthentication" Version="4.0.4" />
-    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
