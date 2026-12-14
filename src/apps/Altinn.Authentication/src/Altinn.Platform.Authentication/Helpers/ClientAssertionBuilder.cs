@@ -345,9 +345,11 @@ namespace Altinn.Platform.Authentication.Helpers
         }
 
         private static string? FirstNonEmpty(string? configured, string? fromKey)
-            => !string.IsNullOrWhiteSpace(configured) ? configured
-                : !string.IsNullOrWhiteSpace(fromKey) ? fromKey
-                : null;
+            => !string.IsNullOrWhiteSpace(configured)
+                ? configured
+                : !string.IsNullOrWhiteSpace(fromKey)
+                    ? fromKey
+                    : null;
 
         private static SigningCredentials CreateSigningCredentials(OidcProvider provider, ImportedKey imported)
         {

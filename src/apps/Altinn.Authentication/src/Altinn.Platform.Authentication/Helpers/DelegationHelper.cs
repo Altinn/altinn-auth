@@ -539,9 +539,9 @@ public class DelegationHelper(
             ProblemInstance problem = reasonEntries.Count == 0
                 ? Problem.AccessPackage_Delegation_MissingRequiredAccess
                 : Problem.AccessPackage_Delegation_MissingRequiredAccess.Create(ProblemExtensionData.Create(
-                [
-                    new KeyValuePair<string, string>("delegationReasons", JsonSerializer.Serialize(reasonEntries, ReasonSerializerOptions))
-                ]));
+                    [
+                        new KeyValuePair<string, string>("delegationReasons", JsonSerializer.Serialize(reasonEntries, ReasonSerializerOptions))
+                    ]));
 
             return new Result<AccessPackageDelegationCheckResult>(problem);
         }
