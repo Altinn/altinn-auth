@@ -163,7 +163,8 @@ public static class AccessAddedNotification
             return;
         }
 
-        var data = JsonSerializer.Deserialize<AccessAddedNotificationMessage>(message.Data);
+        var data = JsonSerializer.Deserialize<AccessAddedNotificationMessage>(message.Data)
+            ?? throw new JsonException("Notification message data cannot be null.");
         var updatedData = RemoveValue(resourceId, packageId, data);
         updatedData.Updated++;
         message.Data = JsonSerializer.Serialize(updatedData);

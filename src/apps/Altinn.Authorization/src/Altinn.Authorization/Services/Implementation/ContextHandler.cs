@@ -2,6 +2,7 @@
 using Altinn.Authorization.ABAC.Xacml;
 using Altinn.Authorization.Api.Contracts.Authorization;
 using Altinn.Authorization.Api.Contracts.Register;
+using Altinn.Authorization.Extensions;
 using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Constants;
@@ -630,11 +631,11 @@ namespace Altinn.Platform.Authorization.Services.Implementation
                 return;
             }
 
-            // In ClientDelegation mode only access received through client delegations via the via-party is considered.
+            // In via-party scoped modes (ClientDelegation, ClientDelegationAndKeyRole) only access received through the via-party is considered.
             // OED roles can't be scoped by via-party and are therefore skipped.
-            bool isClientDelegation = resourceAttr.AccessRestriction == Altinn.Authorization.Enums.AccessRestriction.ClientDelegation;
+            bool isViaPartyScoped = resourceAttr.AccessRestriction.RequiresViaParty();
 
-            if (!isClientDelegation && policySubjectAttributes.ContainsKey(AltinnXacmlConstants.MatchAttributeIdentifiers.OedRoleAttribute))
+            if (!isViaPartyScoped && policySubjectAttributes.ContainsKey(AltinnXacmlConstants.MatchAttributeIdentifiers.OedRoleAttribute))
             {
                 if (string.IsNullOrEmpty(subjectSsn))
                 {
@@ -832,8 +833,8 @@ namespace Altinn.Platform.Authorization.Services.Implementation
         /// <returns>list of OED/Digitalt dodsbo Role Assignments</returns>
         protected async Task<List<OedRoleAssignment>> GetOedRoleAssignments(string from, string to)
         {
-            // The factory caches whatever the OED PIP answers for RoleCacheTimeout minutes. The wrapper returns an empty
-            // list when the PIP fails, and that empty list is cached too, as it was before.
+            // The factory caches whatever the OED PIP answers for RoleCacheTimeout minutes. That includes the
+            // empty list for a 400 or 404. A PIP that fails throws (DependencyCall), and then nothing is cached.
             return await _cache.GetOrCreateAsync(
                 GetOedRoleassignmentCacheKey(from, to),
                 (Wrapper: _oedRolesWrapper, From: from, To: to),

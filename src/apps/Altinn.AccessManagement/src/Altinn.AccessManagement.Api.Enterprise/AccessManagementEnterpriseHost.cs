@@ -40,12 +40,13 @@ namespace Altinn.AccessManagement.Api.Enterprise
                     }
 
                     var chain = new List<string>();
+                    Type? current = t;
                     do
                     {
-                        chain.Add(originalIdSelector(t));
-                        t = t.DeclaringType;
+                        chain.Add(originalIdSelector(current));
+                        current = current.DeclaringType;
                     }
-                    while (t != null);
+                    while (current != null);
                     chain.Reverse();
                     return string.Join(".", chain);
                 };

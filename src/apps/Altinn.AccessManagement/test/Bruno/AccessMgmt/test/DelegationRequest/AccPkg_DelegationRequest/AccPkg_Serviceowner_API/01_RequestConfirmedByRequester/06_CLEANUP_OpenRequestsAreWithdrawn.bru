@@ -1,0 +1,45 @@
+meta {
+  name: 06_CLEANUP_OpenRequestsAreWithdrawn
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/{{soPkgConfirmed_requestId}}/status
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  CLEANUP every open request between the parties is withdrawn.
+
+  The pre-request script withdraws every draft or pending request between the parties,
+  as the GIVEN step does, so nothing is left open in the shared environment even when an
+  earlier step failed. The request reads the status of the request the scenario created.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/AccPkg_DelegationRequest/AccPkg_Serviceowner_API/helpers.js");
+  const data = h.td();
+
+  const cleanup = await h.withdrawOpenRequests(data.confirmedRequest);
+  bru.setVar("soPkgConfirmed_cleanupRequestId", cleanup.lastRequestId);
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsRead);
+}
+
+tests {
+  test("CLEANUP the scenario's request is withdrawn", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody()).to.equal("Withdrawn");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

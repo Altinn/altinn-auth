@@ -9,7 +9,7 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentPackageValidation
 {
-    internal static RuleExpression HasAssignedPackages(IEnumerable<AssignmentPackage> packages, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedPackages(IEnumerable<AssignmentPackage>? packages, string paramName = "cascade") => () =>
     {
         if (packages is { } && packages.Any())
         {

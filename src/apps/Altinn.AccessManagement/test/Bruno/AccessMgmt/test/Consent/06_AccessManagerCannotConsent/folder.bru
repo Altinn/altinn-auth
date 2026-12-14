@@ -1,0 +1,43 @@
+meta {
+  name: 06_AccessManagerCannotConsent
+  seq: 6
+}
+
+docs {
+  Scenario: An access manager for a private person cannot handle the person's consents
+
+    Given the person has no connection to the access manager
+    And the person makes the access manager a rightholder
+    And the person gives the access manager the access management package for private persons
+    And the person checks the consent right they can delegate
+    And the person delegates the consent right to the access manager
+    And the access manager can read the person's connections
+    And the access manager can delegate the consent right
+    And the enterprise has created a consent request for the person
+    When the access manager reads the request, the request is forbidden
+    When the access manager counts the person's requests, the request is unauthorized
+    When the access manager lists the person's requests, the request is unauthorized
+    When the access manager accepts the request, the request is forbidden
+    When the access manager rejects the request, the request is forbidden
+    And the person accepts the request
+    When the access manager reads the consent, the request is forbidden
+    When the access manager revokes the consent, the request is forbidden
+    And the consent is revoked by the person to close it
+    And the connection to the access manager is removed
+
+  The BFF consent endpoints authorize against the system resource
+  altinn_access_management_consent. It is a copy of altinn_access_management without the
+  access package innbygger-tilgangsstyring-privatperson, so for a private person only the
+  person themselves (role PRIV) may handle consents. The access manager holds that package,
+  and step 06 shows that it still gives access to access management for the person.
+
+  Read request, accept and reject first check, in ConsentService, that the user can
+  delegate every requested right. The person therefore also delegates the consent right
+  on the consent resource to the access manager, and step 07 shows the access manager
+  passes that check. The refusals in steps 09, 12 and 13 then come from the system
+  resource: they carry no problem code, where the delegation check answers AM-00000.
+  Count, list, read consent and revoke are guarded by the system resource alone.
+
+  The consent request ends revoked and the connection is removed with cascade, so the run
+  leaves nothing behind. Step 01 removes a connection left over from a crashed run.
+}

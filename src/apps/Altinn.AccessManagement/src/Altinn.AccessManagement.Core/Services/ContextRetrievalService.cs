@@ -88,13 +88,6 @@ public class ContextRetrievalService : IContextRetrievalService
     }
 
     /// <inheritdoc/>
-    public async Task<Party> GetPartyAsync(int partyId, CancellationToken cancellationToken = default)
-    {
-        List<Party> result = await GetPartiesAsync(partyId.SingleToList(), cancellationToken: cancellationToken);
-        return result.FirstOrDefault();
-    }
-
-    /// <inheritdoc/>
     public async Task<List<Party>> GetPartiesAsync(List<int> partyIds, bool includeSubunits = false, CancellationToken cancellationToken = default)
     {
         List<Party> parties = new List<Party>();
@@ -217,28 +210,6 @@ public class ContextRetrievalService : IContextRetrievalService
     }
 
     /// <inheritdoc/>
-    public async Task<Party> GetPartyForOrganization(string organizationNumber, CancellationToken cancellationToken = default)
-    {
-        string cacheKey = $"orgNo:{organizationNumber}";
-
-        if (!_memoryCache.TryGetValue(cacheKey, out Party party))
-        {
-            party = await _partiesClient.LookupPartyBySSNOrOrgNo(new PartyLookup { OrgNo = organizationNumber }, cancellationToken);
-
-            if (party != null)
-            {
-                var cacheEntryOptions = new MemoryCacheEntryOptions()
-               .SetPriority(CacheItemPriority.High)
-               .SetAbsoluteExpiration(new TimeSpan(0, _cacheConfig.PartyCacheTimeout, 0));
-
-                _memoryCache.Set(cacheKey, party, cacheEntryOptions);
-            }
-        }
-
-        return party;
-    }
-
-    /// <inheritdoc/>
     public async Task<Party> GetPartyForPerson(string ssn, CancellationToken cancellationToken = default)
     {
         string cacheKey = $"ssn:{ssn}";
@@ -355,6 +326,7 @@ public class ContextRetrievalService : IContextRetrievalService
     /// <inheritdoc/>
     public async Task<List<RightDto>> GetResourcePolicyV2(string resourceRegistryId, string languageCode = "nb", CancellationToken cancellationToken = default)
     {
+        languageCode = ToResourceRegistryLanguage(languageCode);
         string cacheKey = $"rrRkId:{resourceRegistryId}:{languageCode}";
 
         if (!_memoryCache.TryGetValue(cacheKey, out List<RightDto> resourceKeys))
@@ -394,74 +366,6 @@ public class ContextRetrievalService : IContextRetrievalService
         }
 
         return resources;
-    }
-
-    /// <inheritdoc/>
-    public async Task<List<ServiceResource>> GetResourceList(CancellationToken cancellationToken = default)
-    {
-        string cacheKey = $"resources:resourceList";
-
-        if (!_memoryCache.TryGetValue(cacheKey, out List<ServiceResource> resources))
-        {
-            resources = await _resourceRegistryClient.GetResourceList(cancellationToken);
-
-            if (resources?.Count > 0)
-            {
-                var cacheEntryOptions = new MemoryCacheEntryOptions()
-               .SetPriority(CacheItemPriority.High)
-               .SetAbsoluteExpiration(new TimeSpan(0, _cacheConfig.ResourceRegistryResourceCacheTimeout, 0));
-
-                _memoryCache.Set(cacheKey, resources, cacheEntryOptions);
-            }
-        }
-
-        return resources;
-    }
-
-    /// <inheritdoc/>
-    public async Task<ServiceResource> GetResourceFromResourceList(string resourceId = null, string org = null, string app = null, string serviceCode = null, string serviceEditionCode = null, CancellationToken cancellationToken = default)
-    {
-        string cacheKey = $"r:{resourceId},o:{org},a:{app},sc:{serviceCode},sec:{serviceEditionCode}";
-
-        if (!_memoryCache.TryGetValue(cacheKey, out ServiceResource resource))
-        {
-            List<ServiceResource> resources = await GetResourceList(cancellationToken);
-            foreach (ServiceResource serviceResource in resources)
-            {
-                if (resourceId != null && (serviceResource.ResourceType != ResourceType.Altinn2Service || serviceResource.ResourceType != ResourceType.AltinnApp || serviceResource.ResourceType != ResourceType.MigratedApp) &&
-                    serviceResource.Identifier == resourceId)
-                {
-                    resource = serviceResource;
-                    break;
-                }
-
-                if (org != null && app != null && (serviceResource.ResourceType == ResourceType.AltinnApp || serviceResource.ResourceType == ResourceType.MigratedApp) &&
-                    serviceResource.ResourceReferences.Exists(rf => rf.ReferenceType == ReferenceType.ApplicationId && string.Equals(rf.Reference, $"{org}/{app}", StringComparison.OrdinalIgnoreCase)))
-                {
-                    resource = serviceResource;
-                    break;
-                }
-
-                if (serviceCode != null && serviceEditionCode != null && serviceResource.ResourceType == ResourceType.Altinn2Service &&
-                    serviceResource.ResourceReferences.Exists(rf => rf.ReferenceType == ReferenceType.ServiceCode && string.Equals(rf.Reference, $"{serviceCode}", StringComparison.OrdinalIgnoreCase)) &&
-                    serviceResource.ResourceReferences.Exists(rf => rf.ReferenceType == ReferenceType.ServiceEditionCode && string.Equals(rf.Reference, $"{serviceEditionCode}", StringComparison.OrdinalIgnoreCase)))
-                {
-                    resource = serviceResource;
-                    break;
-                }
-            }
-
-            if (resource != null)
-            {
-                var cacheEntryOptions = new MemoryCacheEntryOptions()
-               .SetPriority(CacheItemPriority.High)
-               .SetAbsoluteExpiration(new TimeSpan(0, _cacheConfig.ResourceRegistryResourceCacheTimeout, 0));
-
-                _memoryCache.Set(cacheKey, resource, cacheEntryOptions);
-            }
-        }
-
-        return resource;
     }
 
     /// <inheritdoc/>
@@ -570,4 +474,17 @@ public class ContextRetrievalService : IContextRetrievalService
 
         return userprofile;
     }
+
+    /// <summary>
+    /// Resource Registry names rights by the two-letter language codes in Accept-Language (nb, nn, en),
+    /// while Access Management carries ISO 639-2 codes (nob, nno, eng) once TranslationMiddleware has run.
+    /// Anything else is passed through, and an empty code means bokmål.
+    /// </summary>
+    private static string ToResourceRegistryLanguage(string languageCode) => languageCode?.Trim().ToLowerInvariant() switch
+    {
+        null or "" or "nob" or "no" => "nb",
+        "nno" => "nn",
+        "eng" => "en",
+        var code => code,
+    };
 }

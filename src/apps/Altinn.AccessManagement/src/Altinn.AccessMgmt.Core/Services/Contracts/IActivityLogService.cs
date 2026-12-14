@@ -69,7 +69,7 @@ public interface IActivityLogService
     /// value names (the activity type field); applied before term matching and ordering.
     /// Null means bokmål. Snapshot names are data and are never translated.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    Task<ActivityLogFilterValuePage> GetConnectionsActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default);
+    Task<ActivityLogFilterValuePage> GetConnectionsActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns one page of values occurring in the party's slice of the request surface for
@@ -86,7 +86,7 @@ public interface IActivityLogService
     /// <param name="pageNumber">Zero-based page number.</param>
     /// <param name="languageCode">Three-letter language code ("eng", "nno") for catalog-backed value names.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    Task<ActivityLogFilterValuePage> GetRequestActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default);
+    Task<ActivityLogFilterValuePage> GetRequestActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns one page of values occurring in the party's Maskinporten schema events for the
@@ -103,7 +103,7 @@ public interface IActivityLogService
     /// <param name="pageNumber">Zero-based page number.</param>
     /// <param name="languageCode">Three-letter language code ("eng", "nno") for catalog-backed value names.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    Task<ActivityLogFilterValuePage> GetMaskinportenSchemaActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default);
+    Task<ActivityLogFilterValuePage> GetMaskinportenSchemaActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -1,0 +1,22 @@
+meta {
+  name: 15_ClientLookup
+  seq: 15
+}
+
+docs {
+  Scenario: specific clients are looked up with their identifiers in the request body
+
+    When the facilitator looks up a client by party uuid, by organization number or
+      with several identifier types in one request
+    Then only the clients that match any of the identifiers are returned
+    And the roles, packages and resources filters and match work as on GET clients,
+      on the looked up clients only
+    And identifiers that are not clients of the facilitator return an empty list
+    And a malformed urn, an empty list or a list over the maximum is rejected with 400
+
+  POST clients/lookup returns the same as GET clients, narrowed to the clients in the
+  body. The identifiers are sent in the body because a person identifier must not be
+  part of a url. clients is always OR; match applies only to roles, packages and
+  resources. The scenario only reads: it relies on the CCR relation the CCR client
+  already has to the facilitator and creates nothing.
+}
