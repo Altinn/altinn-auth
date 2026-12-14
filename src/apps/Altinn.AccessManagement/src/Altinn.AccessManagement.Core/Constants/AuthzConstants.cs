@@ -216,6 +216,29 @@
         public const string POLICY_ENDUSER_REQUESTS_WRITE = "POLICY_ENDUSER_REQUESTS_WRITE";
 
         /// <summary>
+        /// Policy tag for authorizing enduser read access to the requests a party has sent:
+        /// the requests read scope, and the person access-manager rule, so an access manager
+        /// for a person cannot read the requests that person has sent.
+        /// </summary>
+        public const string POLICY_ENDUSER_REQUESTS_SENT_READ = "POLICY_ENDUSER_REQUESTS_SENT_READ";
+
+        /// <summary>
+        /// Policy tag for authorizing enduser write access to the requests a party sends:
+        /// the requests write scope, and the person access-manager rule, so an access manager
+        /// for a person cannot send requests for that person, nor confirm, change or withdraw
+        /// the requests that person has sent.
+        /// </summary>
+        public const string POLICY_ENDUSER_REQUESTS_SENT_WRITE = "POLICY_ENDUSER_REQUESTS_SENT_WRITE";
+
+        /// <summary>
+        /// Policy tag for authorizing enduser read access to the request activity log: the
+        /// requests read scope, and the person access-manager rule keyed on the activity log's
+        /// direction parameter, so an access manager for a person can read the received-request
+        /// activity (direction=to) but not the sent-request activity (direction=from).
+        /// </summary>
+        public const string POLICY_ENDUSER_REQUESTS_ACTIVITYLOG_READ = "POLICY_ENDUSER_REQUESTS_ACTIVITYLOG_READ";
+
+        /// <summary>
         /// Enduser scope giving access to read operations on requests
         /// </summary>
         public const string SCOPE_ENDUSER_REQUESTS_READ = "altinn:accessmanagement/enduser:requests.read";

@@ -32,7 +32,7 @@ public partial class RegisterHostedService(
     private readonly IResourceSyncService resourceSyncService = resourceSyncService;
     private readonly IPartySyncService partySyncService = partySyncService;
     private readonly IRoleSyncService roleSyncService = roleSyncService;
-    private Timer _timer = null;
+    private Timer? _timer;
     private readonly CancellationTokenSource _stop = new();
     private readonly Lock _syncLock = new();
     private Task _sync = Task.CompletedTask;

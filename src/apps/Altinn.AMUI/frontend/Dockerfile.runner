@@ -1,0 +1,26 @@
+FROM ghcr.io/altinn/altinn-platform/gh-runner:v0.10.0@sha256:6b245926d2dbd2bc5327c69a235a88afcf6c69230ccabc384edbbdc2e624302c
+
+USER root
+
+WORKDIR /tmp/playwright-install
+
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY .yarn/ .yarn/
+COPY playwright/package.json ./playwright/package.json
+
+RUN yarn install --immutable && \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+    yarn workspace playwright exec playwright install --with-deps && \
+    rm -rf /tmp/playwright-install && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /home/runner
+
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+RUN chmod -R 755 /ms-playwright
+
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+USER runner

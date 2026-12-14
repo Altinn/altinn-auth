@@ -327,6 +327,117 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
     }
 
     [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_PetterFromBakerJohnsenViaRegnskaperne_ReturnsKeyRoleInheritedRolesAndPackages()
+    {
+        // Petter is ManagingDirector (keyrole) of Regnskaperne, and Baker Johnsen has Regnskaperne as Accountant.
+        var from = TestData.GetEntity("Baker Johnsen").Id;
+        var to = TestData.GetEntity("Petter").Id;
+        var viaParty = TestData.GetEntity("Regnskaperne").OrganizationIdentifier;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole&viaParty={viaParty}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-med-signeringsrettighet"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-lonn"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-uten-signeringsrettighet"));
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:external-role:ccr:regnskapsforer"));
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:rolecode:regn"));
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_PetterFromBakerJohnsenSubunitViaRegnskaperne_ReturnsMainUnitKeyRoleInheritedPackages()
+    {
+        // The Accountant role is given by the main unit Baker Johnsen to Regnskaperne. Main-unit inheritance must still apply
+        // for the subunit, even though the hierarchy projection replaces the via-party with the main unit.
+        var from = TestData.GetEntity("Baker Johnsen - Oslo").Id;
+        var to = TestData.GetEntity("Petter").Id;
+        var viaParty = TestData.GetEntity("Regnskaperne").OrganizationIdentifier;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole&viaParty={viaParty}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-med-signeringsrettighet"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-lonn"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-uten-signeringsrettighet"));
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_PetterFromBakerJohnsenViaOtherParty_ReturnsEmpty()
+    {
+        var from = TestData.GetEntity("Baker Johnsen").Id;
+        var to = TestData.GetEntity("Petter").Id;
+        var viaParty = TestData.GetEntity("Baker Johnsen").OrganizationIdentifier;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole&viaParty={viaParty}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Empty(result.AccessPackages);
+        Assert.Empty(result.Roles);
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_GunnarFromBakerJohnsenViaRegnskaperne_ReturnsClientDelegatedPackages()
+    {
+        var from = TestData.GetEntity("Baker Johnsen").Id;
+        var to = TestData.GetEntity("Gunnar").Id;
+        var viaParty = TestData.GetEntity("Regnskaperne").OrganizationIdentifier;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole&viaParty={viaParty}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-med-signeringsrettighet"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-lonn"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:regnskapsforer-uten-signeringsrettighet"));
+        Assert.Empty(result.Roles);
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_PetterFromRegnskaperne_ExcludesDirectAccess()
+    {
+        // Petter's ManagingDirector role for Regnskaperne is direct access, not access received through the via-party.
+        var from = TestData.GetEntity("Regnskaperne").Id;
+        var to = TestData.GetEntity("Petter").Id;
+        var viaParty = TestData.GetEntity("Regnskaperne").OrganizationIdentifier;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole&viaParty={viaParty}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Empty(result.AccessPackages);
+        Assert.Empty(result.Roles);
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_ClientDelegationAndKeyRole_WithoutViaParty_ReturnsEmpty()
+    {
+        var from = TestData.GetEntity("Baker Johnsen").Id;
+        var to = TestData.GetEntity("Petter").Id;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}&AccessRestriction=ClientDelegationAndKeyRole", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Empty(result.AccessPackages);
+        Assert.Empty(result.Roles);
+    }
+
+    [Fact]
     public async Task GetRolesAndAccessPackages_PetterFromBakerJohnsenViaKeyRole_ReturnsAccountantRolesAndPackages()
     {
         // Petter is ManagingDirector of Regnskaperne, and Baker Johnsen has Regnskaperne as Accountant.
@@ -472,6 +583,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -501,6 +613,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -528,6 +641,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -555,6 +669,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -591,6 +706,7 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
     }
 
     [Fact]
@@ -627,5 +743,48 @@ public class PolicyInformationPointRolesAndAccessPackagesTest
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:lonn-personopplysninger-saerlig-kategori"));
         Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:oppgi-naermeste-leder"));
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:rapportering-statistikk"));
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_KristinContactPersonFromKtrfOrg_ReturnsAOrderSystemPackage()
+    {
+        // Kristin is ContactPerson (KONT) of Kontorfellesskapet, which is a shared office (KTRF).
+        // ContactPerson gets the A-ordning package only when the organization is KTRF.
+        var from = TestData.GetEntity("Kontorfellesskapet").Id;
+        var to = TestData.GetEntity("Kristin").Id;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:external-role:ccr:kontaktperson"));
+
+        // RolePackage: ContactPerson in a KTRF organization should get A-ordning, and nothing else
+        Assert.Contains(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
+        Assert.Single(result.AccessPackages);
+    }
+
+    [Fact]
+    public async Task GetRolesAndAccessPackages_KristinContactPersonFromNonKtrfOrg_ExcludesAOrderSystemPackage()
+    {
+        // Kristin is also ContactPerson (KONT) of Non-KTRF Kontakt AS, which is not a shared office (AS).
+        // The A-ordning package is restricted to KTRF, so ContactPerson gets no access packages here.
+        var from = TestData.GetEntity("Non-KTRF Kontakt AS").Id;
+        var to = TestData.GetEntity("Kristin").Id;
+
+        var response = await _client.GetAsync($"accessmanagement/api/v1/policyinformation/roles-and-accesspackages?from={from}&to={to}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<PipResponseDto>(_options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+
+        Assert.Contains(result.Roles, r => r == RoleUrn.Parse("urn:altinn:external-role:ccr:kontaktperson"));
+        Assert.DoesNotContain(result.AccessPackages, p => p == AccessPackageUrn.Parse("urn:altinn:accesspackage:a-ordning"));
+        Assert.Empty(result.AccessPackages);
     }
 }

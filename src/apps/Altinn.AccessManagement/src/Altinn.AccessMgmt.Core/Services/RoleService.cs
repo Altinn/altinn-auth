@@ -143,7 +143,7 @@ public class RoleService : IRoleService
         return Db.RolePackages.AsNoTracking()
             .Where(rp => rp.RoleId == roleId)
             .WhereIf(!variantId.HasValue, rp => rp.EntityVariantId == null)
-            .WhereIf(variantId.HasValue, rp => (rp.EntityVariantId == null || rp.EntityVariantId == variantId.Value))
+            .WhereIf(variantId.HasValue, rp => rp.EntityVariantId == null || rp.EntityVariantId == variantId!.Value)
             .Join(Db.Packages, rp => rp.PackageId, p => p.Id, (rp, p) => p)
             .Include(t => t.Area)
             .Include(t => t.EntityType)

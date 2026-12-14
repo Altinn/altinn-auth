@@ -53,7 +53,7 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
     public async Task<Entity?> GetEntityByUsername(string username, CancellationToken ct = default) =>
         await db.Entities
             .AsNoTracking()
-            .Where(e => e.Username.ToLower() == username.ToLower())
+            .Where(e => e.Username!.ToLower() == username.ToLower())
             .FirstOrDefaultAsync(ct);
 
     /// <inheritdoc/>
@@ -178,6 +178,24 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
         return result.ToHashSet();
     }
 
+    /// <inheritdoc />
+    public async Task<HashSet<Guid>> GetAssignmentIdsToParty(IEnumerable<Guid> assignmentIds, Guid toId, CancellationToken ct = default)
+    {
+        var ids = assignmentIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var result = await db.Assignments
+            .AsNoTracking()
+            .Where(a => ids.Contains(a.Id) && a.ToId == toId)
+            .Select(a => a.Id)
+            .ToListAsync(ct);
+
+        return result.ToHashSet();
+    }
+
     public async Task<List<Resource>> GetResources(string? providerCode = null, IEnumerable<string>? resourceIds = null, CancellationToken ct = default)
     {
         return await db.Resources
@@ -217,7 +235,7 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
             .Include(pr => pr.Resource)
                 .ThenInclude(res => res.Provider)
             .WhereIf(providerCode != null, pr => pr.Resource.Provider.Code == providerCode)
-            .WhereIf(resourceIds != null, pr => resourceIds.Contains(pr.Resource.RefId))
+            .WhereIf(resourceIds != null, pr => resourceIds!.Contains(pr.Resource.RefId))
             .ToListAsync(ct);
     }
 
@@ -226,8 +244,8 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
         return await db.RolePackages
             .AsNoTracking()
             .Include(rp => rp.Role)
-            .WhereIf(roleIds != null, rp => roleIds.Contains(rp.RoleId))
-            .WhereIf(packageIds != null, rp => packageIds.Contains(rp.PackageId))
+            .WhereIf(roleIds != null, rp => roleIds!.Contains(rp.RoleId))
+            .WhereIf(packageIds != null, rp => packageIds!.Contains(rp.PackageId))
             .Where(t => t.HasAccess == true)
             .ToListAsync(ct);
     }

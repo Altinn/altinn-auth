@@ -67,13 +67,13 @@
 
         /// <summary>
         /// xacml string that represents the via-party organization (Norwegian organization number)
-        /// through which client-delegated access was received
+        /// through which client-delegated or keyrole-inherited access was received
         /// </summary>
         public const string ViaPartyOrganizationIdentifierNoAttribute = "urn:altinn:via-party:organization:identifier-no";
 
         /// <summary>
-        /// xacml string that represents the access restriction mode controlling how client-delegated
-        /// access is considered when authorizing the request. Specified per request (Resource category).
+        /// xacml string that represents the access restriction mode restricting which kinds of
+        /// access are considered when authorizing the request. Specified per request (Resource category).
         /// </summary>
         public const string AccessRestrictionAttribute = "urn:altinn:authorization:access-restriction";
 

@@ -8,7 +8,7 @@ using Altinn.AccessManagement.Core.Models.ResourceRegistry;
 using Altinn.AccessManagement.Core.Services.Interfaces;
 using Altinn.AccessMgmt.Core;
 using Altinn.AccessMgmt.Core.Utils;
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.FeatureManagement;

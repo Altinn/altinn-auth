@@ -360,7 +360,7 @@ public class RequestControllerTest
         [Fact]
         public async Task Sender_GetSentRequests_ContainsSeededRequest()
         {
-            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+            var client = CreateSystemClient(Fixture, TestData.LarsBakke.Id);
 
             var response = await client.GetAsync(
                 $"{Route}/sent?party={TestData.LarsBakke.Id}&to={TestData.BakerJohnsen.Id}",
@@ -788,7 +788,7 @@ public class RequestControllerTest
         [Fact]
         public async Task Sender_GetSentRequestsCount_ReturnsAtLeastOne()
         {
-            var client = CreateSystemClient(Fixture, TestData.BakerJohnsen.Id);
+            var client = CreateSystemClient(Fixture, TestData.MaritEriksen.Id);
 
             var response = await client.GetAsync(
                 $"{Route}/sent/count?party={TestData.MaritEriksen.Id}&to={TestData.BakerJohnsen.Id}",

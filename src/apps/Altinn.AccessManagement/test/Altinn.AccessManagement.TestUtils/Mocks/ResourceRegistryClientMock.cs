@@ -1,4 +1,7 @@
-﻿using System.Text;
+﻿#nullable enable
+
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using System.Text.Json;
 using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Helpers;
@@ -31,23 +34,23 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<ServiceResource> GetResource(string resourceId, CancellationToken cancellationToken = default)
+        public async Task<ServiceResource?> GetResource(string resourceId, CancellationToken cancellationToken = default)
         {
-            ServiceResource resource = null;
+            ServiceResource? resource = null;
             string rolesPath = GetResourcePath(resourceId);
             if (File.Exists(rolesPath))
             {
                 string content = File.ReadAllText(rolesPath);
-                resource = (ServiceResource)JsonSerializer.Deserialize(content, typeof(ServiceResource), _serializerOptions);
+                resource = JsonSerializer.Deserialize<ServiceResource>(content, _serializerOptions);
             }
 
             return await Task.FromResult(resource);
         }
 
         /// <inheritdoc/>
-        public Task<List<ServiceResource>> GetResources(CancellationToken cancellationToken = default, string? searchParams = null)
+        public Task<List<ServiceResource>?> GetResources(CancellationToken cancellationToken = default, string? searchParams = null)
         {
-            List<ServiceResource> resources = new List<ServiceResource>();
+            List<ServiceResource>? resources = new List<ServiceResource>();
 
             string path = GetDataPathForResources();
             if (Directory.Exists(path))
@@ -67,10 +70,10 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
         }
 
         /// <inheritdoc/>
-        public Task<List<ServiceResource>> GetResourceList(CancellationToken cancellationToken = default)
+        public Task<List<ServiceResource>?> GetResourceList(CancellationToken cancellationToken = default)
         {
             string content = File.ReadAllText(TestDataDirectory.Combine("Resources", "resourceList.json"));
-            List<ServiceResource> resources = (List<ServiceResource>)JsonSerializer.Deserialize(content, typeof(List<ServiceResource>), _serializerOptions);
+            List<ServiceResource>? resources = JsonSerializer.Deserialize<List<ServiceResource>>(content, _serializerOptions);
 
             return Task.FromResult(resources);
         }
@@ -79,7 +82,7 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
         public Task<IDictionary<string, IEnumerable<BaseAttribute>>> GetSubjectResources(IEnumerable<string> subjects, CancellationToken cancellationToken = default)
         {
             string content = File.ReadAllText(TestDataDirectory.Combine("Resources", "subjectResources.json"));
-            PaginatedResult<SubjectResources> allSubjectResources = (PaginatedResult<SubjectResources>)JsonSerializer.Deserialize(content, typeof(PaginatedResult<SubjectResources>), _serializerOptions);
+            PaginatedResult<SubjectResources>? allSubjectResources = JsonSerializer.Deserialize<PaginatedResult<SubjectResources>>(content, _serializerOptions);
 
             IDictionary<string, IEnumerable<BaseAttribute>> result = new Dictionary<string, IEnumerable<BaseAttribute>>();
             if (allSubjectResources != null && allSubjectResources.Items != null)
@@ -93,7 +96,7 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
             return Task.FromResult(result);
         }
 
-        public async Task<ConsentTemplate> GetConsentTemplate(string templateId, int? version, CancellationToken cancellationToken = default)
+        public async Task<ConsentTemplate?> GetConsentTemplate(string templateId, int? version, CancellationToken cancellationToken = default)
         {
             string path = GetDataPathConsentTemplate();
             if (!File.Exists(path))
@@ -102,7 +105,7 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
             }
 
             using FileStream stream = File.OpenRead(path);
-            List<ConsentTemplate> allTemplates = await JsonSerializer.DeserializeAsync<List<ConsentTemplate>>(stream, _serializerOptions, cancellationToken);
+            List<ConsentTemplate>? allTemplates = await JsonSerializer.DeserializeAsync<List<ConsentTemplate>>(stream, _serializerOptions, cancellationToken);
             return allTemplates?.FirstOrDefault(ct => ct.Id == templateId);
         }
 
@@ -149,7 +152,7 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
 
                 foreach (Models.ResourceRegistry.Right rightWithKey in rightsWithKeys)
                 {
-                    if (!rights.TryGetValue(rightWithKey.Key, out Models.ResourceRegistry.Right value))
+                    if (!rights.TryGetValue(rightWithKey.Key, out Models.ResourceRegistry.Right? value))
                     {
                         rightWithKey.AccessorUrns = [.. ruleSubjects];
                         rights.Add(rightWithKey.Key, rightWithKey);
@@ -394,7 +397,8 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
             return sb.ToString();
         }
 
-        private string UppercaseFirstLetter(string input)
+        [return: NotNullIfNotNull(nameof(input))]
+        private string? UppercaseFirstLetter(string? input)
         {
             if (string.IsNullOrEmpty(input))
             {
@@ -404,7 +408,8 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
             return char.ToUpper(input[0]) + input.Substring(1);
         }
 
-        private string GetActionName(string actionName, string language)
+        [return: NotNullIfNotNull(nameof(actionName))]
+        private string? GetActionName(string? actionName, string? language)
         {
             if (language == null)
             {
@@ -420,7 +425,7 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
 
             if (actionDictionary != null)
             {
-                if (actionDictionary.TryGetValue(actionName.ToLowerInvariant(), out string translatedAction))
+                if (actionDictionary.TryGetValue(actionName.ToLowerInvariant(), out string? translatedAction))
                 {
                     return translatedAction;
                 }
@@ -434,10 +439,11 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
             Dictionary<string, Dictionary<string, string>> actionDictionary = new Dictionary<string, Dictionary<string, string>>()
                 {
                     { "nb", new Dictionary<string, string>() { { "read", "les" }, { "write", "skriv" }, { "delete", "slett" } } },
+                    { "nn", new Dictionary<string, string>() { { "read", "les" }, { "write", "skriv" }, { "delete", "slett" } } },
                     { "en", new Dictionary<string, string>() { { "read", "read" }, { "write", "write" }, { "delete", "delete" } } }
                 };
 
-            if (actionDictionary.TryGetValue(language.ToLowerInvariant(), out Dictionary<string, string> translatedActions))
+            if (actionDictionary.TryGetValue(language.ToLowerInvariant(), out Dictionary<string, string>? translatedActions))
             {
                 return translatedActions;
             }

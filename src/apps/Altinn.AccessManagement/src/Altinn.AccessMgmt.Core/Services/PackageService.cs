@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Extensions;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Utils.Models;
@@ -132,7 +133,7 @@ public class PackageService : IPackageService
 
         if (string.IsNullOrWhiteSpace(term))
         {
-            return data.Select(t => new SearchObject<PackageDto> { Object = t, Score = 0, Fields = [] });
+            return SortedByAreaAndName(data, translation.LanguageCode);
         }
 
         var tokens = term.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -159,7 +160,7 @@ public class PackageService : IPackageService
 
         if (string.IsNullOrEmpty(term))
         {
-            return data.Select(t => new SearchObject<PackageDto>() { Object = t, Score = 0, Fields = [] });
+            return SortedByAreaAndName(data, languageCode);
         }
 
         bool detailed = false;
@@ -194,30 +195,46 @@ public class PackageService : IPackageService
         return results.OrderByDescending(t => t.Score).ToList();
     }
 
+    /// <summary>
+    /// Wraps unscored packages as search results, sorted by translated area name and then package name,
+    /// so that packages in the same area come together and in alphabetical order for the given language.
+    /// </summary>
+    private static List<SearchObject<PackageDto>> SortedByAreaAndName(IEnumerable<PackageDto> packages, string languageCode)
+    {
+        var comparer = TranslatedNameComparer.ForLanguage(languageCode);
+
+        return packages
+            .OrderBy(p => p.Area?.Name, comparer)
+            .ThenBy(p => p.Name, comparer)
+            .Select(p => new SearchObject<PackageDto> { Object = p, Score = 0, Fields = [] })
+            .ToList();
+    }
+
     private async Task<List<PackageDto>> GetSearchData(List<string>? resourceProviderCodes = null, Guid? typeId = null, string languageCode = "nbNO", bool allowPartialTranslation = false, CancellationToken cancellationToken = default)
     {
         bool filterResourceProviders = resourceProviderCodes != null && resourceProviderCodes.Any();
 
         string cacheKey = "packageSvcAreas";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<Area> areas))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<Area>? areas))
         {
             areas = await DbContext.Areas.AsNoTracking().ToListAsync(cancellationToken);
             _memoryCache.Set(cacheKey, areas, _cacheOptions);
         }
 
         cacheKey = "packageSvcPackages";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<Package> allPackages))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<Package>? allPackages))
         {
             allPackages = await DbContext.Packages.AsNoTracking().Include(t => t.EntityType).ToListAsync(cancellationToken);
             _memoryCache.Set(cacheKey, allPackages, _cacheOptions);
         }
 
+        Debug.Assert(allPackages is not null);
         var packages = allPackages.Where(p => typeId.HasValue && typeId.Value != Guid.Empty ? p.EntityTypeId == typeId.Value : true);
 
         var result = new List<PackageDto>();
 
         cacheKey = "packageSvcPackageResources";
-        if (!_memoryCache.TryGetValue(cacheKey, out List<PackageResource> allPackageResources))
+        if (!_memoryCache.TryGetValue(cacheKey, out List<PackageResource>? allPackageResources))
         {
             allPackageResources = await DbContext.PackageResources.AsNoTracking()
                 .Include(t => t.Resource)
@@ -227,11 +244,13 @@ public class PackageService : IPackageService
             _memoryCache.Set(cacheKey, allPackageResources, _cacheOptions);
         }
 
+        Debug.Assert(allPackageResources is not null);
         var packageResources = allPackageResources
-            .Where(pr => filterResourceProviders ? resourceProviderCodes.Any(code => pr.Resource?.Provider?.Code?.Contains(code, StringComparison.OrdinalIgnoreCase) == true) : true)
+            .Where(pr => filterResourceProviders ? resourceProviderCodes!.Any(code => pr.Resource?.Provider?.Code?.Contains(code, StringComparison.OrdinalIgnoreCase) == true) : true)
             .ToList();
         var resourcesByPackage = packageResources.ToLookup(t => t.PackageId);
 
+        Debug.Assert(areas is not null);
         foreach (var package in packages)
         {
             // Skip package if the package does not have a valid filtered resource
@@ -252,7 +271,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackageByUrnValue(string urnValue, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackageByUrnValue(string urnValue, CancellationToken cancellationToken = default)
     {
         if (!urnValue.StartsWith("urn:") && !urnValue.StartsWith(':'))
         {
@@ -260,7 +279,7 @@ public class PackageService : IPackageService
         }
 
         var packages = await DbContext.Packages.AsNoTracking().Where(t => t.Urn.ToLower().EndsWith(urnValue.ToLower())).Include(t => t.Area).Include(t => t.EntityType).ToListAsync(cancellationToken);
-        if (packages == null || packages.Count() != 1)
+        if (packages.Count != 1)
         {
             return null;
         }
@@ -273,7 +292,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackage(Guid id, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackage(Guid id, CancellationToken cancellationToken = default)
     {
         var package = await DbContext.Packages.AsNoTracking().Include(t => t.Area).Include(t => t.EntityType).SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
 
@@ -288,7 +307,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<PackageDto> GetPackage(RequestReferenceDto reference, CancellationToken cancellationToken = default)
+    public async Task<PackageDto?> GetPackage(RequestReferenceDto reference, CancellationToken cancellationToken = default)
     {
         if (reference.Id == null && string.IsNullOrEmpty(reference.ReferenceId))
         {
@@ -298,14 +317,9 @@ public class PackageService : IPackageService
         var package = await DbContext.Packages.AsNoTracking()
             .Include(t => t.Area)
             .Include(t => t.EntityType)
-            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id.Value)
+            .WhereIf(reference.Id.HasValue && reference.Id.Value != Guid.Empty, t => t.Id == reference.Id!.Value)
             .WhereIf(!string.IsNullOrEmpty(reference.ReferenceId), t => t.Urn == reference.ReferenceId)
             .SingleAsync(cancellationToken);
-
-        if (package == null)
-        {
-            return null;
-        }
 
         var resources = await GetDbPackageResources(package.Id, cancellationToken);
 
@@ -353,7 +367,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<AreaGroupDto> GetAreaGroup(Guid id, CancellationToken cancellationToken = default)
+    public async Task<AreaGroupDto?> GetAreaGroup(Guid id, CancellationToken cancellationToken = default)
     {
         var group = await DbContext.AreaGroups.AsNoTracking().Include(t => t.EntityType).SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
         return group == null ? null : DtoMapper.Convert(group);
@@ -366,7 +380,7 @@ public class PackageService : IPackageService
     }
 
     /// <inheritdoc/>
-    public async Task<AreaDto> GetArea(Guid id, CancellationToken cancellationToken = default)
+    public async Task<AreaDto?> GetArea(Guid id, CancellationToken cancellationToken = default)
     {
         var area = await DbContext.Areas.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
         return area == null ? null : DtoMapper.Convert(area);

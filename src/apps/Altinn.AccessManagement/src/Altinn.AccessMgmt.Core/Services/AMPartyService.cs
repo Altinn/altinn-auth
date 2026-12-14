@@ -12,7 +12,7 @@ namespace Altinn.AccessMgmt.Core.Services;
 public class AMPartyService(IEntityService entityService) : IAmPartyRepository
 {
     /// <inheritdoc />
-    public async Task<MinimalParty> GetByOrgNo(OrganizationNumber orgNo, CancellationToken cancellationToken = default)
+    public async Task<MinimalParty?> GetByOrgNo(OrganizationNumber orgNo, CancellationToken cancellationToken = default)
     {
         var entity = await entityService.GetByOrgNo(orgNo.ToString(), cancellationToken: cancellationToken);
 
@@ -32,7 +32,7 @@ public class AMPartyService(IEntityService entityService) : IAmPartyRepository
     }
 
     /// <inheritdoc />
-    public async Task<MinimalParty> GetByPartyId(int partyId, CancellationToken cancellationToken = default)
+    public async Task<MinimalParty?> GetByPartyId(int partyId, CancellationToken cancellationToken = default)
     {
         var entity = await entityService.GetByPartyId(partyId.ToString(), cancellationToken: cancellationToken);
 
@@ -63,7 +63,7 @@ public class AMPartyService(IEntityService entityService) : IAmPartyRepository
     }
 
     /// <inheritdoc />
-    public async Task<MinimalParty> GetByPersonNo(PersonIdentifier personNo, CancellationToken cancellationToken = default)
+    public async Task<MinimalParty?> GetByPersonNo(PersonIdentifier personNo, CancellationToken cancellationToken = default)
     {
         var entity = await entityService.GetByPersNo(personNo.ToString(), cancellationToken: cancellationToken);
 
@@ -82,7 +82,7 @@ public class AMPartyService(IEntityService entityService) : IAmPartyRepository
         };
     }
 
-    public async Task<MinimalParty> GetByUserId(int userId, CancellationToken cancellationToken = default)
+    public async Task<MinimalParty?> GetByUserId(int userId, CancellationToken cancellationToken = default)
     {
         var entity = await entityService.GetByUserId(userId.ToString(), cancellationToken: cancellationToken);
 
@@ -108,7 +108,7 @@ public class AMPartyService(IEntityService entityService) : IAmPartyRepository
     }
 
     /// <inheritdoc />
-    public async Task<MinimalParty> GetByUuid(Guid partyUuid, CancellationToken cancellationToken = default)
+    public async Task<MinimalParty?> GetByUuid(Guid partyUuid, CancellationToken cancellationToken = default)
     {
         var entity = await entityService.GetEntity(partyUuid, cancellationToken: cancellationToken);
 

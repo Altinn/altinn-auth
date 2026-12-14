@@ -54,6 +54,9 @@ internal static class ConnectionWriteValidation
             return problem;
         }
 
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
+
         if (options.AllowedWriteFromEntityTypes.Any() && options.AllowedWriteToEntityTypes.Any())
         {
             problem = ValidationComposer.Validate(

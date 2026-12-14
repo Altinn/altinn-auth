@@ -17,6 +17,9 @@ docs {
   - `GET sent/count`: how many requests a party has sent.
   - `GET received/count`: how many requests a party has received.
 
+  `03_ReceivedExcludesDrafts` checks with the version 2 endpoints that a received list and
+  count without a status filter leave drafts out. It is skipped until #5190 is fixed.
+
   Each subfolder is one scenario, with steps named `NN_GIVEN|WHEN|THEN|AND|CLEANUP_...`
   and ordered by `seq`. Every scenario starts by having the service owner create a draft
   package request through

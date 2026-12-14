@@ -29,7 +29,7 @@ inputs:
   repoctl_version:
     description: Version of the RepoCtl tool to install.
     # renovate: datasource=nuget depName=Altinn.Authorization.RepoCtl.Cli
-    default: "2.3.0"
+    default: "2.3.1"
     type: string
 
   install_dotnet:
@@ -82,4 +82,4 @@ runs:
 
     - name: Setup Flux CLI
       if: ${{ inputs.install_flux == 'true' || inputs.install_flux == true }}
-      uses: fluxcd/flux2/action@3fa784edd773d56630bb9f62645e08f70c2cff0a # v2.10.0
+      uses: fluxcd/flux2/action@23dcfe98fe672acdf44ecd9c60cbac41b57f5de8 # v2.10.1

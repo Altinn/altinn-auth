@@ -72,7 +72,7 @@ public class ActivityLogService(ActivityLogQuery activityLogQuery) : IActivityLo
     // exclusion survives WithoutOwnField so the Supplier role never shows up as a role filter
     // value. Types and catalog combinations are clamped to the slice — they can only narrow
     // to nothing (null, served as an empty page), never widen past it.
-    private static ActivityLogQueryFilter Slice(ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema)
+    private static ActivityLogQueryFilter? Slice(ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema)
     {
         IReadOnlyCollection<ActivityLogType> types = filter.Types is { Count: > 0 }
             ? [.. filter.Types.Where(sliceTypes.Contains)]

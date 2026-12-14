@@ -36,9 +36,11 @@ public class EntityService : IEntityService
     public async ValueTask<Entity?> GetOrCreateEntity(Guid id, string name, string refId, string type, string variant, CancellationToken cancellationToken = default)
     {
         var et = await Db.EntityTypes
-            .FirstOrDefaultAsync(t => t.Name == type);
+            .FirstOrDefaultAsync(t => t.Name == type)
+            ?? throw new ArgumentException($"Entity type '{type}' does not exist.", nameof(type));
         var ev = await Db.EntityVariants
-            .FirstOrDefaultAsync(t => t.Name == variant && t.TypeId == et.Id);
+            .FirstOrDefaultAsync(t => t.Name == variant && t.TypeId == et.Id)
+            ?? throw new ArgumentException($"Entity variant '{variant}' does not exist for type '{type}'.", nameof(variant));
 
         var entity = await GetEntity(id);
 

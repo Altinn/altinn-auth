@@ -1,0 +1,67 @@
+[
+  {
+    "id": "55bd7d4d-08dd-46ee-ac8e-3a44d800d752",
+    "urn": "urn:altinn:package:daglig-leder",
+    "name": "Daglig leder",
+    "isAssignable": true,
+    "isDelegable": true,
+    "description": "Gir rollen Daglig leder oversikt og tilgang til å administrere virksomhetens roller og rettigheter.",
+    "area": {
+      "id": "17e78c5f-f6d6-4bbd-95d9-4dd9c9f3b001",
+      "name": "Tilgangsstyring",
+      "description": "Styr tilgang til virksomhetens tjenester",
+      "iconUrl": "https://altinncdn.no/icons/tilgangsstyring.svg",
+      "groupId": "00000000-0000-0000-0000-000000000000",
+      "urn": "urn:altinn:area:tilgangsstyring",
+      "group": {
+        "id": "6c571ad3-1d73-44c1-8bc4-89be55c00001",
+        "name": "Virksomhet",
+        "description": "Rettigheter for virksomhetsbrukere",
+        "entityTypeId": "00000000-0000-0000-0000-000000000000",
+        "urn": "urn:altinn:areagroup:virksomhet"
+      }
+    },
+    "type": null,
+    "resources": [
+      {
+        "identifier": "altinn-studio",
+        "title": "Altinn Studio",
+        "description": "Administrere apper og tildele roller",
+        "rightDescription": null,
+        "homepage": null,
+        "status": null,
+        "contactPoints": null,
+        "delegable": true,
+        "visible": true,
+        "resourceOwnerName": "Digitaliseringsdirektoratet",
+        "resourceOwnerOrgNumber": "991825827",
+        "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+        "resourceOwnerOrgcode": "digdir",
+        "resourceReferences": null,
+        "priorityCounter": null,
+        "resourceType": "Default",
+        "keywords": []
+      },
+      {
+        "identifier": "altinn-authorization",
+        "title": "Altinn Autorisasjon",
+        "description": "Full oversikt over roller og rettigheter",
+        "rightDescription": null,
+        "homepage": null,
+        "status": null,
+        "contactPoints": null,
+        "delegable": true,
+        "visible": true,
+        "resourceOwnerName": "Digitaliseringsdirektoratet",
+        "resourceOwnerOrgNumber": "991825827",
+        "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+        "resourceOwnerOrgcode": "digdir",
+        "resourceReferences": null,
+        "priorityCounter": null,
+        "resourceType": "Default",
+        "keywords": []
+      }
+    ],
+    "permissions": null
+  }
+]

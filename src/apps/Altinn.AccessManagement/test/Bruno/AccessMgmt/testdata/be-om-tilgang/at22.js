@@ -197,6 +197,28 @@ module.exports = {
       partyuuid: "093895ff-20f3-4b72-aa2b-84108de4d2f3"
     },
   },
+  // ORGL main unit with 86 subunits in Access Management: 76 BEDR and 10 ADOS.
+  // Found with testudo (find organizations --unit-type ADOS). Used to check that ADOS
+  // subunits are listed like BEDR subunits in received/count/subunits.
+  Bot_Org_SubUnits_Ados: {
+    name: "UMUSIKALSK LYKKELIG PIGGSVIN",
+    org_no: "313607682",
+    partyid: 51289362,
+    partyuuid: "344f5016-826f-4d6e-9760-b0f5b26fdd13",
+    dagligleder: {
+      lastname: "BUSSE",
+      pid: "07847299244",
+      partyid: 51169391,
+      userid: 20578504,
+      partyuuid: "77b29f99-ffcb-44f6-a66e-82e9ee79cc4a",
+    },
+    adosSubunit: {
+      name: "ARITMETISK SØVNIG PANDA",
+      org_no: "313240142",
+      partyid: 51618568,
+      partyuuid: "6cc95404-69dc-4509-bdea-30ee8af6fdc6"
+    },
+  },
    
   Bot_Org_2: {
     name: "RIMELIG FAST HEST BORETTSLAG",

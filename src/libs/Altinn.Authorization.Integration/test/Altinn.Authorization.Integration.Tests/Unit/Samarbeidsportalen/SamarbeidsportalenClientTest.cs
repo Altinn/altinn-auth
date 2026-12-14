@@ -2,8 +2,8 @@
 
 using System.Net;
 using System.Text;
-using Altinn.Authorization.Integration.Platform.Extensions;
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -81,6 +81,26 @@ public class SamarbeidsportalenClientTest
     {
         var handler = new FakeHandler(HttpStatusCode.OK, "[]");
         var target = CreateClient(null, handler);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => target.GetScopePrefixes(TestContext.Current.CancellationToken));
+        Assert.Null(handler.Request);
+    }
+
+    [Fact]
+    public async Task GetScopePrefixes_EndpointEmptyInConfiguration_Throws()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["SamarbeidsportalenSettings:PrefixEndpoint"] = string.Empty })
+            .Build();
+
+        var handler = new FakeHandler(HttpStatusCode.OK, "[]");
+        var services = new ServiceCollection();
+        services.AddSamarbeidsportalen(opts => configuration.GetSection("SamarbeidsportalenSettings").Bind(opts));
+        services.AddHttpClient(SamarbeidsportalenClient.HttpClientName)
+            .ConfigurePrimaryHttpMessageHandler(() => handler);
+
+        using var provider = services.BuildServiceProvider();
+        var target = provider.GetRequiredService<ISamarbeidsportalenClient>();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => target.GetScopePrefixes(TestContext.Current.CancellationToken));
         Assert.Null(handler.Request);

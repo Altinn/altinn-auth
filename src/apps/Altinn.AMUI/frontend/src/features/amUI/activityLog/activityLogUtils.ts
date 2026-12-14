@@ -1,0 +1,205 @@
+import type { TFunction } from 'i18next';
+import type { Color, LanguageCode } from '@altinn/altinn-components';
+
+import { formatDateToNorwegianWithMonthName } from '@/resources/utils/dateUtils';
+
+import type { ActivityLogDirection, ActivityLogDto, ActivityLogFilterValueDto } from './types';
+
+type TranslateFunction = TFunction<'translation', undefined>;
+
+const EVENTS_KEY = 'activity_log_page.events';
+const OBJECT_KEY = 'activity_log_page.object';
+const TRIGGER_KEY = 'activity_log_page.trigger';
+
+const localeByLanguage: Record<LanguageCode, string> = {
+  nb: 'nb-NO',
+  nn: 'nn-NO',
+  en: 'en-GB',
+};
+
+/** The BCP 47 locale to format dates with for the current UI language. */
+export const getActivityLogLocale = (language: LanguageCode): string =>
+  localeByLanguage[language] ?? localeByLanguage.nb;
+
+export const formatActivityLogTimestamp = (
+  timestamp: string,
+  t: TranslateFunction,
+  locale = localeByLanguage.nb,
+): string => {
+  const date = new Date(timestamp);
+  if (isNaN(date.getTime())) {
+    return timestamp;
+  }
+  return t('activity_log_page.timestamp', {
+    date: formatDateToNorwegianWithMonthName(timestamp, locale),
+    time: date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+  });
+};
+
+/** Blue for access given, red for access taken away, neutral for the rest. */
+export const getActivityLogColor = (entry: ActivityLogDto): Color => {
+  switch (entry.trigger) {
+    case 'Created':
+      return 'company';
+    case 'Deleted':
+      return 'danger';
+    default:
+      return 'neutral';
+  }
+};
+
+/** The other party in the entry: the receiver when the reportee gave access, the giver when it received. */
+export const getActivityLogCounterpart = (
+  entry: ActivityLogDto,
+  direction: ActivityLogDirection,
+): ActivityLogFilterValueDto | undefined => {
+  const id = direction === 'from' ? entry.toId : entry.fromId;
+  const name = direction === 'from' ? entry.toName : entry.fromName;
+  return id && name ? { id, name } : undefined;
+};
+
+/**
+ * The thing the entry concerns, as a translated label: the scope for scope entries, the package
+ * for package entries, else the role.
+ */
+export const getActivityLogObjectLabel = (entry: ActivityLogDto, t: TranslateFunction): string => {
+  if (entry.subtype === 'Resource') {
+    return t(`${OBJECT_KEY}.scope`, { name: entry.resourceName ?? '' });
+  }
+  if (entry.subtype === 'Package') {
+    return t(`${OBJECT_KEY}.package`, { name: entry.packageName ?? '' });
+  }
+  return entry.roleName
+    ? t(`${OBJECT_KEY}.role`, { name: entry.roleName })
+    : t(`${OBJECT_KEY}.access`);
+};
+
+/**
+ * One filter option per party. `GET {area}/filter/{to|from}` returns a pair per historical name,
+ * so a renamed party recurs with the same id; its names are folded into one option so that what
+ * the user picks is what the active filter shows, while every historical name stays findable.
+ */
+export const getActivityLogPartyOptions = (
+  parties: ActivityLogFilterValueDto[],
+): ActivityLogFilterValueDto[] => {
+  const namesById = new Map<string, string[]>();
+  for (const party of parties) {
+    const names = namesById.get(party.id) ?? [];
+    if (!names.includes(party.name)) {
+      names.push(party.name);
+    }
+    namesById.set(party.id, names);
+  }
+  return [...namesById].map(([id, names]) => ({ id, name: names.join(' / ') }));
+};
+
+/** The active-filter chip text: the prefix alone, or the prefix followed by the selected party names. */
+export const getActivityLogPartyFilterLabel = (
+  prefix: string,
+  selectedIds: (string | number)[] | undefined,
+  partyOptions: ActivityLogFilterValueDto[],
+): string => {
+  const names = (selectedIds ?? [])
+    .map((id) => partyOptions.find((party) => party.id === String(id))?.name)
+    .filter(Boolean);
+  return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
+};
+
+interface GetActivityLogDateFilterLabelParams {
+  prefix: string;
+  /** The first day of the period, YYYY-MM-DD. */
+  fromDate?: string;
+  /** The last day of the period, YYYY-MM-DD. */
+  toDate?: string;
+  locale: string;
+  t: TranslateFunction;
+}
+
+/** The start of the day the date picker chose (YYYY-MM-DD), in the user's time zone. */
+export const parseActivityLogPickerDate = (date: string | undefined): Date | undefined => {
+  if (!date) {
+    return undefined;
+  }
+  const parsed = new Date(`${date}T00:00:00`);
+  return isNaN(parsed.getTime()) ? undefined : parsed;
+};
+
+/** The date filter chip text: the prefix alone, or the prefix followed by the chosen period. */
+export const getActivityLogDateFilterLabel = ({
+  prefix,
+  fromDate,
+  toDate,
+  locale,
+  t,
+}: GetActivityLogDateFilterLabelParams): string => {
+  const format = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const from = parseActivityLogPickerDate(fromDate);
+  const to = parseActivityLogPickerDate(toDate);
+  if (from && to) {
+    return `${prefix}: ${format.formatRange(from, to)}`;
+  }
+  if (from) {
+    return `${prefix}: ${t('activity_log_page.filter_date_from', { date: format.format(from) })}`;
+  }
+  if (to) {
+    return `${prefix}: ${t('activity_log_page.filter_date_to', { date: format.format(to) })}`;
+  }
+  return prefix;
+};
+
+/** The translation key for the entry's event: `events.<type>.<trigger>`. */
+export const getActivityLogEventKey = (entry: ActivityLogDto): string =>
+  `${EVENTS_KEY}.${entry.type.toLowerCase()}.${entry.trigger.toLowerCase()}`;
+
+interface ActivityLogSentence {
+  /** Key of the sentence describing what happened. */
+  key: string;
+  /** Key of the sentence naming who performed the change, when it is known. */
+  byKey?: string;
+  values: {
+    reportee: string;
+    counterpart: string;
+    object: string;
+    by: string;
+    typeName: string;
+  };
+}
+
+interface GetActivityLogSentenceParams {
+  entry: ActivityLogDto;
+  direction: ActivityLogDirection;
+  /** Display name of the reportee the log is shown for. */
+  reporteeName: string;
+  t: TranslateFunction;
+  /** Whether a translation key exists, normally `i18n.exists`. */
+  exists: (key: string) => boolean;
+}
+
+/** Resolves the sentence that describes an entry from the reportee's point of view. */
+export const getActivityLogSentence = ({
+  entry,
+  direction,
+  reporteeName,
+  t,
+  exists,
+}: GetActivityLogSentenceParams): ActivityLogSentence => {
+  const candidateKey = getActivityLogEventKey(entry);
+  const eventKey = exists(`${candidateKey}.${direction}`) ? candidateKey : `${EVENTS_KEY}.fallback`;
+  const byKey = `${eventKey}.by`;
+
+  return {
+    key: `${eventKey}.${direction}`,
+    byKey: entry.byName && exists(byKey) ? byKey : undefined,
+    values: {
+      reportee: reporteeName,
+      counterpart: getActivityLogCounterpart(entry, direction)?.name ?? '',
+      object: getActivityLogObjectLabel(entry, t),
+      by: entry.byName ?? '',
+      typeName: t(`${TRIGGER_KEY}.${entry.trigger.toLowerCase()}`),
+    },
+  };
+};

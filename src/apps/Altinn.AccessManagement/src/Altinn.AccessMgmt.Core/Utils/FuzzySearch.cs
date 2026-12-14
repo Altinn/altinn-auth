@@ -72,7 +72,7 @@ public static class FuzzySearch
                 var (fieldThreshold, fieldMaxDistance) = FuzzynessSettings[fuzzyness];
 
                 var valueObj = selector(obj) ?? string.Empty;
-                string value = valueObj.ToString();
+                string value = valueObj.ToString() ?? string.Empty;
                 List<SearchWord> words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word => new SearchWord() { Content = word, LowercaseContent = word.ToLower(), IsMatch = false, Score = 0 }).ToList();
                 double fieldScore = 0;
 
@@ -419,10 +419,11 @@ public class SearchPropertyBuilder<T>
     private static string GetFullPropertyName(MemberExpression member)
     {
         List<string> parts = [];
-        while (member != null)
+        MemberExpression? current = member;
+        while (current != null)
         {
-            parts.Add(member.Member.Name);
-            member = member.Expression as MemberExpression;
+            parts.Add(current.Member.Name);
+            current = current.Expression as MemberExpression;
         }
 
         parts.Reverse();

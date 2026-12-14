@@ -9,7 +9,7 @@ using Altinn.AccessManagement.Tests.Mocks;
 using Altinn.AccessManagement.Tests.Util;
 using Altinn.AccessManagement.TestUtils.Mocks;
 using Altinn.AccessMgmt.Core;
-using Altinn.Authorization.Integration.Platform.Samarbeidsportalen;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.Common.AccessToken.Services;
 using Altinn.Common.PEP.Interfaces;
 using AltinnCore.Authentication.JwtCookie;

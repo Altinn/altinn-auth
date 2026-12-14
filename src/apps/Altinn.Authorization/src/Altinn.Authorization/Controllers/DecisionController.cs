@@ -10,6 +10,7 @@ using Altinn.Authorization.Api.Contracts.Register;
 using Altinn.Authorization.Api.Contracts.ResourceRegistry;
 using Altinn.Authorization.Api.Contracts.ResourceRegistry.Enums;
 using Altinn.Authorization.Enums;
+using Altinn.Authorization.Extensions;
 using Altinn.Authorization.Models.ResourceRegistry;
 using Altinn.Authorization.ProblemDetails;
 using Altinn.Authorization.Xacml.Constants;
@@ -496,13 +497,13 @@ namespace Altinn.Platform.Authorization.Controllers
                 });
             }
 
-            // ClientDelegation requires the via-party organization attribute to scope both access package and delegation lookups.
+            // Access restrictions scoped to a via-party require the via-party organization attribute to scope both access package and delegation lookups.
             // Validated before evaluation so the missing-attribute result is returned as-is for this request.
-            if (accessRestriction == AccessRestriction.ClientDelegation && string.IsNullOrWhiteSpace(resourceAttributes.ViaPartyOrganizationNumber))
+            if (accessRestriction.RequiresViaParty() && string.IsNullOrWhiteSpace(resourceAttributes.ViaPartyOrganizationNumber))
             {
                 return new XacmlContextResponse(new XacmlContextResult(XacmlContextDecision.Indeterminate)
                 {
-                    Status = new XacmlContextStatus(XacmlContextStatusCode.MissingAttribute) { StatusMessage = $"The '{AccessRestriction.ClientDelegation}' access restriction requires the '{XacmlRequestAttribute.ViaPartyOrganizationIdentifierNoAttribute}' attribute." },
+                    Status = new XacmlContextStatus(XacmlContextStatusCode.MissingAttribute) { StatusMessage = $"The '{accessRestriction}' access restriction requires the '{XacmlRequestAttribute.ViaPartyOrganizationIdentifierNoAttribute}' attribute." },
                 });
             }
 
@@ -515,9 +516,9 @@ namespace Altinn.Platform.Authorization.Controllers
                 throw new ArgumentException("Policy not found for resource");
             }
 
-            // In ClientDelegation mode the subject enrichment above scopes the roles and access packages returned by the
-            // AccessManagement PIP to client delegations received through the via-party organization, so the
-            // role-based evaluation only reflects client access.
+            // In ClientDelegation and ClientDelegationAndKeyRole modes the subject enrichment above scopes the roles and access packages
+            // returned by the AccessManagement PIP to access received through the via-party organization, so the
+            // role-based evaluation only reflects access through the via-party.
             XacmlContextResponse rolesContextResponse = _pdp.Authorize(decisionRequest, policy);
             XacmlContextResult roleResult = rolesContextResponse.Results.First();
 
@@ -775,6 +776,7 @@ namespace Altinn.Platform.Authorization.Controllers
             {
                 AccessRestriction.ClientDelegation => AccessRestrictionDto.ClientDelegation,
                 AccessRestriction.DirectAndHierarchy => AccessRestrictionDto.DirectAndHierarchy,
+                AccessRestriction.ClientDelegationAndKeyRole => AccessRestrictionDto.ClientDelegationAndKeyRole,
                 _ => AccessRestrictionDto.None,
             };
             input.ViaPartyOrganizationNumber = resourceAttributes.ViaPartyOrganizationNumber;

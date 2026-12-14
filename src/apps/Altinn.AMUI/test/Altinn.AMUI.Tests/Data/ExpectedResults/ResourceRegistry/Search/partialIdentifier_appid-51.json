@@ -1,0 +1,110 @@
+{
+  "page": 1,
+  "numEntriesTotal": 4,
+  "pageList": [
+    {
+      "identifier": "appid-510",
+      "title": "DigDir WiFi",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "rightDescription": "Her er en beskrivelse.",
+      "homepage": null,
+      "status": null,
+      "contactPoints": [
+        {
+          "category": "Some category",
+          "email": "email@someemaildigdir.no",
+          "telephone": "12345678",
+          "contactPage": "Some page (webpage maybe?)"
+        }
+      ],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "Digitaliseringsdirektoratet",
+      "resourceOwnerOrgNumber": "991825827",
+      "resourceReferences": [],
+      "priorityCounter": 1,
+      "resourceType": "Default",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+      "resourceOwnerOrgcode": "DIGDIR",
+      "keywords": []
+    },
+    {
+      "identifier": "appid-511",
+      "title": "DigDir Sommerfest",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "rightDescription": "Her er en beskrivelse.",
+      "homepage": null,
+      "status": null,
+      "contactPoints": [
+        {
+          "category": "Some category",
+          "email": "email@someemaildigdir.no",
+          "telephone": "12345678",
+          "contactPage": "Some page (webpage maybe?)"
+        }
+      ],
+      "delegable": false,
+      "visible": true,
+      "resourceOwnerName": "Digitaliseringsdirektoratet",
+      "resourceOwnerOrgNumber": "991825827",
+      "resourceReferences": [],
+      "priorityCounter": 1,
+      "resourceType": "Default",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+      "resourceOwnerOrgcode": "DIGDIR",
+      "keywords": []
+    },
+    {
+      "identifier": "appid-512",
+      "title": "Lønningsoversikt",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "rightDescription": "Her er en beskrivelse.",
+      "homepage": null,
+      "status": null,
+      "contactPoints": [
+        {
+          "category": "Some category",
+          "email": "email@someemaildigdir.no",
+          "telephone": "12345678",
+          "contactPage": "Some page (webpage maybe?)"
+        }
+      ],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "Digitaliseringsdirektoratet",
+      "resourceOwnerOrgNumber": "991825827",
+      "resourceReferences": [],
+      "priorityCounter": 1,
+      "resourceType": "Default",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+      "resourceOwnerOrgcode": "DIGDIR",
+      "keywords": []
+    },
+    {
+      "identifier": "appid-513",
+      "title": "Inngangsdøra på kontoret",
+      "description": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "rightDescription": "Her er en beskrivelse.",
+      "homepage": null,
+      "status": null,
+      "contactPoints": [
+        {
+          "category": "Some category",
+          "email": "email@someemaildigdir.no",
+          "telephone": "12345678",
+          "contactPage": "Some page (webpage maybe?)"
+        }
+      ],
+      "delegable": true,
+      "visible": true,
+      "resourceOwnerName": "Digitaliseringsdirektoratet",
+      "resourceOwnerOrgNumber": "991825827",
+      "resourceReferences": [],
+      "priorityCounter": 1,
+      "resourceType": "Default",
+      "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/digdir/digdir.svg",
+      "resourceOwnerOrgcode": "DIGDIR",
+      "keywords": []
+    }
+  ]
+}

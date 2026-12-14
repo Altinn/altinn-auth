@@ -236,9 +236,9 @@ public class IngestService : IIngestService
         var table = GetTableName<T>(entityModel);
 
         var entityTypes = entityModel.GetEntityTypes();
-        if (entityTypes is null || !entityTypes.Any())
+        if (!entityTypes.Any())
         {
-            return null;
+            throw new InvalidOperationException("The entity model contains no entity types.");
         }
 
         var et = entityTypes.FirstOrDefault(x => x.GetTableName() == table.TableName && x.GetSchema() == BaseConfiguration.BaseSchema);
@@ -246,15 +246,15 @@ public class IngestService : IIngestService
 
         if (et is null)
         {
-            return null;
+            throw new InvalidOperationException($"No entity mapping found for {table.SchemaName}.{table.TableName}.");
         }
 
         return et.GetProperties()
             .Where(n => (!n.Name.StartsWith("audit_", StringComparison.OrdinalIgnoreCase)) || n.Name.Equals("audit_validfrom", StringComparison.OrdinalIgnoreCase))
             .Select(p => new IngestColumnDefinition()
             {
-                Name = p.GetColumnName(storeObject),
-                Property = p.PropertyInfo,
+                Name = p.GetColumnName(storeObject) ?? throw new InvalidOperationException($"Property '{p.Name}' has no column mapping for {table.SchemaName}.{table.TableName}."),
+                Property = p.PropertyInfo ?? throw new InvalidOperationException($"Property '{p.Name}' on {table.SchemaName}.{table.TableName} has no CLR property and cannot be ingested."),
                 DbTypeName = p.GetColumnType(),
                 IsFK = p.IsForeignKey(),
                 IsPK = p.IsPrimaryKey()
