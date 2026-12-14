@@ -760,7 +760,7 @@ public class AccessManagementClient : IAccessManagementClient
 
         try
         {
-            HttpResponseMessage response = await _client.PostAsync(token, endpointUrl, JsonContent.Create(body), cancellationToken: cancellationToken);
+            HttpResponseMessage response = await _client.PostAsync(token, endpointUrl, JsonContent.Create(body));
             return await ReadClientsResponse(response, nameof(LookupClientForFacilitator), cancellationToken);
         }
         catch (Exception ex)
