@@ -38,6 +38,9 @@ public static class BankruptcyEstateNotification
     /// <summary>Varsel 3: the ER import has removed an administrator's access to an estate of the bostyrer.</summary>
     public const string EstateAccessRemovedHandler = "bankruptcy_estate_access_removed";
 
+    /// <summary>
+    /// How long a notification waits before it is sent, so a change that is undone in that time sends nothing.
+    /// </summary>
     public const int DefaultNotifyInSeconds = 60 * 2;
 
     /// <summary>
