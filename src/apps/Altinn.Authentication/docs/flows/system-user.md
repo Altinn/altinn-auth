@@ -83,6 +83,7 @@ An **agent** system user acts on behalf of **multiple clients** — the classic 
 
 - `systemuser/request/vendor/agent` creates an *agent* request.
 - `enduser/systemuser` + the `systemuser/agent/...` endpoints manage **client delegations** — which clients (customers) a given agent system user may act for, plus the agent's own ("self") delegations and the customer list. See `SystemUserClientDelegationController` and the `agent/...` routes in `SystemUserController`.
+- Adding a client (`POST enduser/systemuser/clients` and `POST systemuser/agent/{party}/{systemUserId}`) validates that one client through Access Management's `POST v2/enduser/clientdelegations/clients/lookup`, not the facilitator's whole client list, so the cost does not grow with the portfolio. The lookup sends no `match`, so it uses Access Management's default `Any`: a client holding only some of the packages is still returned, and gives `AgentSystemUser_ClientMissingAccessPackages` rather than `AgentSystemUser_ClientNotFound`. The customer list (`GET enduser/systemuser/clients/available`) still fetches the whole list.
 
 ## Where to look in code
 

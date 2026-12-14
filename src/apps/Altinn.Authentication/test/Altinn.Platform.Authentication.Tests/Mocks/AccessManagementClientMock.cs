@@ -349,6 +349,19 @@ public class AccessManagementClientMock : IAccessManagementClient
         return Task.FromResult<Result<List<ClientDelegationDto>>>(clients);
     }
 
+    public async Task<Result<List<ClientDelegationDto>>> LookupClientForFacilitator(Guid facilitatorId, Guid clientId, List<string> packages, CancellationToken cancellationToken = default)
+    {
+        // Same test data and error cases as the client list, narrowed to the one client. Like Access
+        // Management's lookup without match, a client is returned when it holds ANY of the packages.
+        Result<List<ClientDelegationDto>> clients = await GetClientsForFacilitator(facilitatorId, packages, matchAllPackages: false, cancellationToken);
+        if (clients.IsProblem)
+        {
+            return clients.Problem;
+        }
+
+        return clients.Value.Where(c => c.Client?.Id == clientId).ToList();
+    }
+
     public async Task<Result<bool>> RevokeSystemUserAsAgent(Guid partyUuid, Guid systemuser, bool cascade = false, CancellationToken cancellationToken = default)
     {
         return true;
