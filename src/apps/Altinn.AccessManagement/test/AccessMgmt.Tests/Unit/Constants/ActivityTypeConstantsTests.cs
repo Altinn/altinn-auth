@@ -48,6 +48,11 @@ public class ActivityTypeConstantsTests
             }
         }
 
+        foreach (var status in Enum.GetValues<RequestStatusV2>())
+        {
+            data.Add(ActivityLogType.Request, ActivityLogSubtype.Resource, ActivityLogTrigger.RightsChanged, status);
+        }
+
         return data;
     }
 
@@ -82,21 +87,30 @@ public class ActivityTypeConstantsTests
     }
 
     [Fact]
-    public void Resolve_PackagePartialApprove_ResolvesItsOwnEntry()
+    public void Resolve_PackageApprovedWithAdjustments_ResolvesItsOwnEntry()
     {
-        var resolved = ActivityTypeConstants.Resolve(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Updated, RequestStatusV2.PartialApprove);
+        var resolved = ActivityTypeConstants.Resolve(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Updated, RequestStatusV2.ApprovedWithAdjustments);
 
         Assert.NotNull(resolved);
-        Assert.Equal(ActivityTypeConstants.RequestPackageUpdatedPartialApprove.Id, resolved.Id);
+        Assert.Equal(ActivityTypeConstants.RequestPackageUpdatedApprovedWithAdjustments.Id, resolved.Id);
     }
 
     [Fact]
-    public void Resolve_ResourcePartialApprove_ResolvesItsOwnEntry()
+    public void Resolve_ResourceApprovedWithAdjustments_ResolvesItsOwnEntry()
     {
-        var resolved = ActivityTypeConstants.Resolve(ActivityLogType.Request, ActivityLogSubtype.Resource, ActivityLogTrigger.Updated, RequestStatusV2.PartialApprove);
+        var resolved = ActivityTypeConstants.Resolve(ActivityLogType.Request, ActivityLogSubtype.Resource, ActivityLogTrigger.Updated, RequestStatusV2.ApprovedWithAdjustments);
 
         Assert.NotNull(resolved);
-        Assert.Equal(ActivityTypeConstants.RequestResourceUpdatedPartialApprove.Id, resolved.Id);
+        Assert.Equal(ActivityTypeConstants.RequestResourceUpdatedApprovedWithAdjustments.Id, resolved.Id);
+    }
+
+    [Fact]
+    public void Resolve_ResourceRightsChanged_ResolvesItsOwnEntry()
+    {
+        var resolved = ActivityTypeConstants.Resolve(ActivityLogType.Request, ActivityLogSubtype.Resource, ActivityLogTrigger.RightsChanged, RequestStatusV2.Pending);
+
+        Assert.NotNull(resolved);
+        Assert.Equal(ActivityTypeConstants.RequestResourceRightsChanged.Id, resolved.Id);
     }
 
     [Fact]

@@ -1,0 +1,60 @@
+meta {
+  name: 06_WHEN_UrnIsMalformedThenRequestFails
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "clients": [
+      "urn:altinn:party:uuid:{{clientA}}",
+      "urn:altinn:person:identifier-no:12345678901"
+    ]
+  }
+}
+
+docs {
+  WHEN one of the client urns is malformed, the request fails with 400. The second
+  value has the form of a person identifier but is not a valid one.
+
+  The validation error points at the position of the value (/clients[1]) and never
+  repeats the value itself, since it can be a person identifier.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+  bru.setVar("clientA", td.REGN_Organisasjon.REGN_Org_Clients.client_A.partyUuid);
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  test("WHEN a client urn is malformed, the request returns 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("THEN the validation error points at the position of the invalid urn", function() {
+    const body = res.getBody();
+    expect(body.code).to.equal("STD-00000");
+    expect(body.validationErrors).to.have.lengthOf(1);
+    expect(body.validationErrors[0].code).to.equal("AM.VLD-00001");
+    expect(body.validationErrors[0].paths).to.include("/clients[1]");
+  });
+
+  test("AND the response does not repeat the value", function() {
+    expect(JSON.stringify(res.getBody())).to.not.include("12345678901");
+  });
+}

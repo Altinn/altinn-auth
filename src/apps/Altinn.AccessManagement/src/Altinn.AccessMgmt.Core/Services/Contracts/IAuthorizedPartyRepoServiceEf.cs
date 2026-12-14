@@ -97,13 +97,13 @@ public interface IAuthorizedPartyRepoServiceEf
     /// Get all connections the to party has any access to in one query.
     /// </summary>
     /// <returns>List of connection records matching the provided filters</returns>
-    Task<List<ConnectionQueryExtendedRecord>> GetConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters filters = null, bool enrichEntities = false, CancellationToken ct = default);
+    Task<List<ConnectionQueryExtendedRecord>> GetConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters? filters = null, bool enrichEntities = false, CancellationToken ct = default);
 
     /// <summary>
     /// Get list of packages the to party has access to, on behalf of the from party
     /// </summary>
     /// <returns>Enumerable of package permissions</returns>
-    Task<List<ConnectionQueryExtendedRecord>> GetPipConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters filters = null, CancellationToken ct = default);
+    Task<List<ConnectionQueryExtendedRecord>> GetPipConnectionsFromOthers(Guid toId, AuthorizedPartiesFilters? filters = null, CancellationToken ct = default);
 
     /// <summary>
     /// Gets the ids of the given client delegations that were received through the given via-party.
@@ -115,6 +115,17 @@ public interface IAuthorizedPartyRepoServiceEf
     /// <param name="ct">The <see cref="CancellationToken"/></param>
     /// <returns>The subset of the delegation ids received through the via-party</returns>
     Task<HashSet<Guid>> GetDelegationIdsViaParty(IEnumerable<Guid> delegationIds, Guid viaPartyId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Gets the ids of the given assignments that were given to the given party.
+    /// Used to resolve the keyrole party of keyrole connections, also for connections projected through
+    /// main-unit hierarchy where the connection via-party is replaced by the main unit.
+    /// </summary>
+    /// <param name="assignmentIds">The assignment ids to check</param>
+    /// <param name="toId">The party the assignments must have been given to</param>
+    /// <param name="ct">The <see cref="CancellationToken"/></param>
+    /// <returns>The subset of the assignment ids given to the party</returns>
+    Task<HashSet<Guid>> GetAssignmentIdsToParty(IEnumerable<Guid> assignmentIds, Guid toId, CancellationToken ct = default);
 
     /// <summary>
     /// Get resources by provider code and/or resource ids

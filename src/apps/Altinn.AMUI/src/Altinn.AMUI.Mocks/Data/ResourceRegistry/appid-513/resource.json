@@ -1,0 +1,45 @@
+{
+  "title": {
+    "en": "Office entrance",
+    "nb": "Inngangsdøra på kontoret",
+    "nn": "Inngangsdøra på kontoret"
+  },
+  "sector": null,
+  "status": null,
+  "homepage": null,
+  "keywords": null,
+  "identifier": "appid-513",
+  "contactPoints": [
+    {
+      "category": "Some category",
+      "email": "email@someemaildigdir.no",
+      "telephone": "12345678",
+      "contactPage": "Some page (webpage maybe?)"
+    }
+  ],
+  "visible": true,
+  "delegable": true,
+  "description": {
+    "en": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+    "nb": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+    "nn": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis"
+  },
+  "resourceType": "Default",
+  "thematicArea": null,
+  "isPublicService": true,
+  "rightDescription": {
+    "en": "Here's a description'",
+    "nb": "Her er en beskrivelse.",
+    "nn": "Her er en beskrivelse."
+  },
+  "resourceReferences": [],
+  "hasCompetentAuthority": {
+    "orgcode": "DIGDIR",
+    "organization": "991825827",
+    "name": {
+      "en": "Digitaliseringsdirektoratet",
+      "nb": "Digitaliseringsdirektoratet",
+      "nn": "Digitaliseringsdirektoratet"
+    }
+  }
+}

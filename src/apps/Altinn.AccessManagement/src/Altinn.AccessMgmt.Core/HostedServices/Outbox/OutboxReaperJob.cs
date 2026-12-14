@@ -1,6 +1,7 @@
 ﻿using Altinn.AccessMgmt.PersistenceEF.Audit;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Models.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -82,15 +83,33 @@ internal partial class OutboxReaperJob(
         .ToListAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Makes failed, timed out and interrupted messages pending again, up to <see cref="BaseOutboxMessage.MaxRetries"/>
+    /// times.
+    /// </summary>
+    /// <remarks>
+    /// Only one message per reference id may be pending (<c>uq_outboxmessage_refid_pending</c>), and one violation
+    /// fails the whole update and stops the reaper. A message is therefore skipped while another message with the same
+    /// reference id is pending, or while an older one with that reference id is also waiting for a retry. It is retried
+    /// on a later run, when the other message is no longer pending.
+    /// </remarks>
     private static async Task ProcessFailedJobs(AppDbContext db, CancellationToken cancellationToken)
     {
-        await db.OutboxMessages.FromSqlRaw(/*strpgsql*/
-        """
+        await db.OutboxMessages.FromSql(/*strpgsql*/
+        $"""
             WITH locked_rows AS (
-                SELECT id
-                FROM dbo.outboxmessage
-                WHERE (status = 'Failed' OR status = 'TimedOut' OR status = 'Interrupted') AND retries < 2
-                FOR UPDATE SKIP LOCKED
+                SELECT m.id
+                FROM dbo.outboxmessage m
+                WHERE (m.status = 'Failed' OR m.status = 'TimedOut' OR m.status = 'Interrupted') AND m.retries < {BaseOutboxMessage.MaxRetries}
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM dbo.outboxmessage o
+                        WHERE o.refid = m.refid
+                            AND o.id <> m.id
+                            AND (
+                                o.status = 'Pending'
+                                OR ((o.status = 'Failed' OR o.status = 'TimedOut' OR o.status = 'Interrupted') AND o.retries < {BaseOutboxMessage.MaxRetries} AND o.id < m.id)))
+                FOR UPDATE OF m SKIP LOCKED
             )
             UPDATE dbo.outboxmessage
             SET

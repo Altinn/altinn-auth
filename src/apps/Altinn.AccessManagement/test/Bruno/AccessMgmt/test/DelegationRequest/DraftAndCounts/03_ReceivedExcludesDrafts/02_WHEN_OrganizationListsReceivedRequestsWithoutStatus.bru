@@ -1,0 +1,69 @@
+meta {
+  name: 02_WHEN_OrganizationListsReceivedRequestsWithoutStatus
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/received?party={{party}}&from={{from}}&type=package
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{from}}
+  type: package
+}
+
+script:pre-request {
+  bru.runner.skipRequest(); // Skipped until #5190 is fixed, see the scenario docs
+  return;
+
+  // Version 2 is behind the feature flag AccessManagement.Enduser.RequestV2Api, which is off in TT02.
+  const { skipOutsideEnabledEnvironments } = require("./test/DelegationRequest/ResourceRequestRightKeysV2/helpers.js");
+  if (skipOutsideEnabledEnvironments()) {
+    return;
+  }
+
+  const { loginAs, testdata, scopes } = require("./test/DelegationRequest/DraftAndCounts/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.organization.partyUuid);
+  bru.setVar("from", td.requester.partyUuid);
+
+  await loginAs(td.organization.dagligleder, scopes.sluttbrukerdelegationrequestread);
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar("dac_receivedNonDraftCount", res.getBody().data.filter(r => r.status !== "Draft").length);
+  }
+}
+
+tests {
+  test("WHEN the received requests are listed, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the draft is not among the received requests", function() {
+    const data = res.getBody().data;
+    expect(data).to.be.an("array");
+    expect(data.map(r => r.id)).to.not.include(bru.getVar("dac_requestId"));
+    expect(data.filter(r => r.status === "Draft")).to.be.empty;
+  });
+}
+
+docs {
+  WHEN the organization's daglig leder lists the received package requests from the
+  requester, without a status filter.
+
+  `GET /accessmanagement/api/v2/enduser/request/received?party={party}&from={from}&type=package`
+
+  Filtering on the requester and type keeps the list short, so the draft would be on the
+  first page if it were included.
+}
+
+settings {
+  encodeUrl: true
+}

@@ -66,7 +66,7 @@ public partial class DtoMapper : IDtoMapper
     /// <summary>
     /// Maps an activity type catalog constant to its external contract.
     /// </summary>
-    public static ActivityTypeDto ToActivityTypeDto(ConstantDefinition<ActivityType> definition, string languageCode = null) => new()
+    public static ActivityTypeDto ToActivityTypeDto(ConstantDefinition<ActivityType> definition, string? languageCode = null) => new()
     {
         Id = definition.Id,
         Type = definition.Entity.Type,
@@ -77,11 +77,11 @@ public partial class DtoMapper : IDtoMapper
         Description = definition.TranslateField(languageCode, "Description", definition.Entity.Description),
     };
 
-    private static string ResolveSystemEntityName(Guid? sourceId)
+    private static string? ResolveSystemEntityName(Guid? sourceId)
         => sourceId.HasValue && SystemEntityConstants.TryGetById(sourceId.Value, out var definition)
             ? definition.Entity.Name
             : null;
 
-    private static JsonElement? ParseDetails(string details)
+    private static JsonElement? ParseDetails(string? details)
         => string.IsNullOrEmpty(details) ? null : JsonSerializer.Deserialize<JsonElement>(details);
 }

@@ -1,0 +1,44 @@
+meta {
+  name: 01_GIVEN_NoConnectionToAccessManager
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}&to={{to}}&cascade=true
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  cascade: true
+}
+
+docs {
+  GIVEN the person has no connection to the access manager.
+
+  DELETE /accessmanagement/api/v1/enduser/connections?party={party}&from={party}&to={to}&cascade=true
+
+  Reset step: removes a rightholder connection left over from an earlier or crashed run,
+  with everything given on it (cascade=true). The delete is idempotent and returns 204
+  whether or not a connection exists.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("to", td.accessManager.partyUuid);
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  test("GIVEN no connection to the access manager, the reset delete returns 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

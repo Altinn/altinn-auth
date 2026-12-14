@@ -8,12 +8,12 @@ internal class RegisterLease()
     /// <summary>
     /// The URL of the next page of Party data.
     /// </summary>
-    public string PartyStreamNextPageLink { get; set; }
+    public string? PartyStreamNextPageLink { get; set; }
 
     /// <summary>
     /// The URL of the next page of AssignmentSuccess data.
     /// </summary>
-    public string RoleStreamNextPageLink { get; set; }
+    public string? RoleStreamNextPageLink { get; set; }
 
     /// <summary>
     /// Specifies if current newest data has been written.

@@ -11,7 +11,6 @@ using Altinn.AccessMgmt.PersistenceEF.Queries.Connection;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Host.Database;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
@@ -205,7 +204,7 @@ public static class ServiceCollectionExtensions
     private static void AddMigrationDbContext(IServiceProvider sp, DbContextOptionsBuilder options, AccessManagementDatabaseOptions databaseOptions)
     {
         options.UseAsyncSeeding(async (dbcontext, anyChanges, ct) => await StaticDataIngest.IngestAll((AppDbContext)dbcontext, ct));
-        options.UseNpgsql(databaseOptions.MigrationConnectionString, ConfigureNpgsql).ReplaceService<IMigrationsSqlGenerator, CustomMigrationsSqlGenerator>();
+        options.UseNpgsql(databaseOptions.MigrationConnectionString, ConfigureNpgsql).UseTriggerMigrations();
     }
 
     private static void AddAppDbContext(IServiceProvider sp, DbContextOptionsBuilder options, AccessManagementDatabaseOptions databaseOptions)
@@ -214,7 +213,7 @@ public static class ServiceCollectionExtensions
         // Source = App (Program.cs Init() in RunIntegrationTests mode), and the plain Npgsql
         // generator would apply migrations without audit/activitylog trigger DDL, grants and
         // the activitylog PARTITION BY clause. It only affects migration SQL, never queries.
-        options.UseNpgsql(databaseOptions.AppConnectionString, ConfigureNpgsql).ReplaceService<IMigrationsSqlGenerator, CustomMigrationsSqlGenerator>();
+        options.UseNpgsql(databaseOptions.AppConnectionString, ConfigureNpgsql).UseTriggerMigrations();
     }
 }
 

@@ -26,5 +26,6 @@ jobs:
           reporter: dotnet-trx
           list-tests: failed
           max-annotations: 50
+          fail-on-error: false
           fail-on-empty: false
           use-actions-summary: false

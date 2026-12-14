@@ -1,4 +1,6 @@
-﻿using System.Net;
+﻿#nullable enable
+
+using System.Net;
 using System.Text;
 using Altinn.Authorization.Integration.Platform;
 

@@ -91,6 +91,12 @@ public class BaseOutboxMessage
     public string Handler { get; set; }
 
     /// <summary>
+    /// How many times a failed, timed out or interrupted message is retried. A message with this many
+    /// <see cref="Retries"/> is not retried again.
+    /// </summary>
+    public const int MaxRetries = 2;
+
+    /// <summary>
     /// Gets or sets the number of times the message processing has been retried.
     /// </summary>
     /// <remarks>

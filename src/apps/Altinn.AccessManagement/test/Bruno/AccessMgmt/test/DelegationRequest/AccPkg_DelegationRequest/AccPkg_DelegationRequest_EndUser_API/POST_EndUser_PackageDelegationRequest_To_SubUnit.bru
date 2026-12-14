@@ -1,0 +1,69 @@
+meta {
+  name: POST_EndUser_PackageDelegationRequest_To_SubUnit
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/package?party={{party}}&to={{toSubUnit}}&package={{package}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{toSubUnit}}
+  package: {{package}}
+}
+
+script:pre-request {
+  // Version 2 is behind the feature flag AccessManagement.Enduser.RequestV2Api, which is off in TT02.
+  const { skipOutsideEnabledEnvironments } = require("./test/DelegationRequest/ResourceRequestRightKeysV2/helpers.js");
+  if (skipOutsideEnabledEnvironments()) {
+    return;
+  }
+
+  const sharedtestdata = require(`./testdata/sharedtestdata.js`);
+    const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
+    
+    bru.setVar("party", testdata.Bot_Org_SubUnits.dagligleder.partyuuid);
+    bru.setVar("toSubUnit", testdata.Bot_Org_SubUnits.underenhet01.partyuuid);
+    bru.setVar("package", testdata.package_to_delegate.package_id_virksomhet);
+    
+    var getTokenParameters = {
+      auth_userId: testdata.Bot_Org_SubUnits.dagligleder.userid,
+      auth_partyId: testdata.Bot_Org_SubUnits.dagligleder.partyid,
+      auth_partyUuid: testdata.Bot_Org_SubUnits.dagligleder.partyuuid,
+      auth_ssn: testdata.Bot_Org_SubUnits.dagligleder.pid,
+      auth_tokenType: sharedtestdata.authTokenType.personal,
+      auth_scopes: sharedtestdata.auth_scopes.sluttbrukerdelegationrequestwrite
+    }
+    
+    const testTokenGenerator = require(`./TestToolsTokenGenerator.js`);
+    const token = await testTokenGenerator.getToken(getTokenParameters);
+    bru.setVar("bearerToken", token);
+}
+
+script:post-response {
+  const data = res.getBody();
+    expect(data).to.exist;
+    expect(data.id).to.exist;
+    bru.setVar("subUnitRequestId", data.id);
+}
+
+tests {
+  const testdata = require(`./testdata/be-om-tilgang/${bru.getEnvVar("tokenEnv")}.js`);
+    test("Create package request to a subunit", function() {
+      const data = res.getBody();
+      expect(res.status).to.equal(200);
+      expect(data).to.have.property("status", "Pending");
+      expect(data).to.have.property("type", "package");
+      expect(data.from).to.have.property("id", testdata.Bot_Org_SubUnits.dagligleder.partyuuid);
+      expect(data.to).to.have.property("id", testdata.Bot_Org_SubUnits.underenhet01.partyuuid);
+    });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

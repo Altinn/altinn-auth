@@ -526,4 +526,33 @@ public class PolicyInformationPointRuntimeDelegatedSigningTest
             d.ToUuid == OrgMegaCorpId &&
             d.InstanceId == InstanceIdMegaCorp);
     }
+
+    /// <summary>
+    /// Test: Erica holds a key role in TechCorp and gets the instance delegations to TechCorp and its sub-unit
+    /// by default. With ClientDelegationAndKeyRole through TechCorp, instance delegations must not be returned.
+    /// </summary>
+    [Fact]
+    public async Task GetDelegationChanges_ClientDelegationAndKeyRole_UserHasKeyRoleInViaParty_ExcludesInstanceDelegations()
+    {
+        var request = new
+        {
+            subject = new { id = "urn:altinn:userid", value = EricaUserId.ToString() },
+            party = new { id = "urn:altinn:partyid", value = FrankPartyId.ToString() },
+            resource = new[] { new { id = "urn:altinn:resource", value = "nav_sykepenger_dialog" } },
+            accessRestriction = "ClientDelegationAndKeyRole",
+            viaPartyOrganizationNumber = "499900001"
+        };
+
+        var response = await _client.PostAsJsonAsync(
+            "accessmanagement/api/v1/policyinformation/getdelegationchanges",
+            request,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var result = await response.Content.ReadFromJsonAsync<List<DelegationChangeDto>>(
+            _options, TestContext.Current.CancellationToken);
+        Assert.NotNull(result);
+        Assert.Empty(result);
+    }
 }

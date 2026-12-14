@@ -29,7 +29,7 @@ public partial class ResourceSyncService : IResourceSyncService
     private readonly IAltinnResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
 
-    private KeyValuePair<string, object> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
+    private KeyValuePair<string, object?> OtelTags { get; } = new KeyValuePair<string, object?>("service", nameof(ResourceSyncService));
 
     /// <summary>
     /// Constructor
@@ -55,7 +55,7 @@ public partial class ResourceSyncService : IResourceSyncService
         }
 
         using var scope = _serviceProvider.CreateScope();
-        var dbContext = scope.ServiceProvider.GetService<AppDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var dbProviders = await dbContext.Providers.ToListAsync(cancellationToken);
 
         using var activity = CoreTelemetry.ActivitySource.CreateActivity(nameof(ResourceSyncService), ActivityKind.Internal);
@@ -100,7 +100,7 @@ public partial class ResourceSyncService : IResourceSyncService
     {
         var options = new AuditValues(SystemEntityConstants.ResourceRegistryImportSystem);
         using var scope = _serviceProvider.CreateEFScope(options);
-        var dbContext = scope.ServiceProvider.GetService<AppDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         ResourceTypes = await dbContext.ResourceTypes.ToListAsync(cancellationToken);
         var leaseData = await lease.Get<ResourceRegistryLease>(cancellationToken);
@@ -548,9 +548,9 @@ public partial class ResourceSyncService : IResourceSyncService
         return string.Empty;
     }
 
-    public IEnumerable<ResourceType> ResourceTypes { get; set; }
+    public IEnumerable<ResourceType> ResourceTypes { get; set; } = [];
 
-    private async Task<Resource> ConvertToResource(AppDbContext dbContext, ResourceModel model, CancellationToken cancellationToken)
+    private async Task<Resource?> ConvertToResource(AppDbContext dbContext, ResourceModel model, CancellationToken cancellationToken)
     {
         var provider = await dbContext.Providers
         .AsNoTracking()
@@ -630,6 +630,7 @@ public partial class ResourceSyncService : IResourceSyncService
             await LoadResourceTypes(dbContext, cancellationToken);
         }
 
+        Debug.Assert(ResourceTypes is not null);
         var type = ResourceTypes.FirstOrDefault(t => t.Name.Equals(model.ResourceType, StringComparison.OrdinalIgnoreCase));
 
         if (type == null)
