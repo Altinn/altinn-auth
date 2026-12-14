@@ -28,6 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Lifts the transitive version from Microsoft.IdentityModel.Tokens, which has a known vulnerability (CVE-2026-128145). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
   </ItemGroup>
 
