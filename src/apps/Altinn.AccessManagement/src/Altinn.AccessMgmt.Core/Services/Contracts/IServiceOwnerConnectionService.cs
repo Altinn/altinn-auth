@@ -16,7 +16,7 @@ namespace Altinn.AccessMgmt.Core.Services.Contracts
         /// <param name="configureConnection">An optional action to configure connection options.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>It returns a result indicating whether the operation was successful and includes the details of the assignment package if it was added successfully.</returns>
-        Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default);
+        Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Allows service owners to revoke packages to an assignment connecting two entities,
@@ -42,7 +42,7 @@ namespace Altinn.AccessMgmt.Core.Services.Contracts
         /// <param name="configureConnection">An optional action to configure connection options.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>A result indicating whether the operation was successful, including the details of the assignment resource if it was added successfully.</returns>
-        Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions> configureConnection = null, CancellationToken cancellationToken = default);
+        Task<Result<AssignmentResourceDto>> AddResource(Guid fromId, Guid toId, Resource resource, IEnumerable<string> rightKeys, Guid authenticatedServiceOwnerId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Allows service owners to revoke a resource delegation from an assignment connecting two entities.

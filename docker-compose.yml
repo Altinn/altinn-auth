@@ -1,7 +1,7 @@
 name: altinn_authorization
 services:
   valkey:
-    image: valkey/valkey:9.0-alpine3.24
+    image: valkey/valkey:9.2-alpine3.24
     container_name: altinn_authorization_valkey
     ports:
       - "8002:6379"

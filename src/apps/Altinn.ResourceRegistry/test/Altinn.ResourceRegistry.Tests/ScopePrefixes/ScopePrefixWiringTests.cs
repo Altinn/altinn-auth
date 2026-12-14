@@ -1,10 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http;
 using System.Text;
-using Altinn.ResourceRegistry.Core.Configuration;
-using Altinn.ResourceRegistry.Core.ScopePrefixes;
-using Altinn.ResourceRegistry.Core.Services;
-using Altinn.ResourceRegistry.Integration.Clients;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.ResourceRegistry.TestUtils;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,8 +32,9 @@ public class ScopePrefixWiringTests(DbFixture dbFixture, WebApplicationFixture w
 
     protected override void ConfigureTestServices(IServiceCollection services)
     {
-        // Replace only the network below the real typed client, so no request leaves the test
-        services.AddHttpClient(nameof(ISamarbeidsportalenClient))
+        // Replace only the network below the real client, so no request leaves the test. The name is
+        // the library's internal SamarbeidsportalenClient.HttpClientName; if it changes, the fetch test fails.
+        services.AddHttpClient("Samarbeidsportalen")
             .ConfigurePrimaryHttpMessageHandler(() => _handler);
 
         base.ConfigureTestServices(services);
@@ -45,19 +43,21 @@ public class ScopePrefixWiringTests(DbFixture dbFixture, WebApplicationFixture w
     [Fact]
     public void Settings_AreBoundFromConfiguration()
     {
-        var settings = Services.GetRequiredService<IOptions<SamarbeidsportalenSettings>>().Value;
+        var options = Services.GetRequiredService<IOptions<SamarbeidsportalenOptions>>().Value;
 
-        Assert.Equal(Endpoint, settings.PrefixEndpoint);
+        Assert.Equal(new Uri(Endpoint), options.PrefixEndpoint);
     }
 
     [Fact]
     public void RealClientAndValidator_AreRegistered()
     {
-        Assert.IsType<SamarbeidsportalenClient>(Services.GetRequiredService<ISamarbeidsportalenClient>());
+        // the implementations are internal to the library, so check where they come from
+        var library = typeof(ISamarbeidsportalenClient).Assembly;
+        Assert.Same(library, Services.GetRequiredService<ISamarbeidsportalenClient>().GetType().Assembly);
 
         // singleton, so every request shares the cached prefix list
         var validator = Services.GetRequiredService<IScopePrefixValidator>();
-        Assert.IsType<ScopePrefixValidator>(validator);
+        Assert.Same(library, validator.GetType().Assembly);
         Assert.Same(validator, Services.GetRequiredService<IScopePrefixValidator>());
     }
 

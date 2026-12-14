@@ -1,0 +1,1343 @@
+[
+  {
+    "title": {
+      "en": "Automation Regression",
+      "nb": "Automation Regression",
+      "nn": "Automation Regression"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-136",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "description": null,
+    "resourceType": "MaskinportenSchema",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Allows you to test maskinporten changes as part of automation testing",
+      "nb": "Gir anledning til a teste maskinporten som en del av automatiserte tester",
+      "nn": "Gjer hove til a teste maskinporten som en del av automatiserte tester"
+    },
+    "resourceReferences": [
+      {
+        "reference": "911f9e93-1541-429d-a8c6-a06f9a52d827",
+        "referenceType": "DelegationSchemeId",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "altinn:test/theworld.write",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "altinn:test/theworld.admin",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "AppId:136",
+        "referenceType": "ServiceCode",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "1",
+        "referenceType": "ServiceEditionCode",
+        "referenceSource": "Altinn2"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "SKD",
+      "organization": "974761076",
+      "name": {
+        "en": "Skatteetaten",
+        "nb": "Skatteetaten",
+        "nn": "Skatteetaten"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Humbug Registry",
+      "nb": "Tulleregisteret",
+      "nn": "Tulleregisteret"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-400",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "description": {
+      "en": "Humbug Registry",
+      "nb": "Tulleregisteret",
+      "nn": "Tulleregisteret"
+    },
+    "resourceType": "MaskinportenSchema",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to silly things.",
+      "nb": "Gir tilgang til tullete ting.",
+      "nn": "Gir tilgang til tullete ting."
+    },
+    "resourceReferences": [
+      {
+        "reference": "8f08210a-d792-48f5-9e27-0f029e41111e",
+        "referenceType": "DelegationSchemeId",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:paa/v1/luring",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "AppId:400",
+        "referenceType": "ServiceCode",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "1",
+        "referenceType": "ServiceEditionCode",
+        "referenceSource": "Altinn2"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "PAA",
+      "organization": "985399077",
+      "name": {
+        "en": "DEPARTMENT OF HUMBUG",
+        "nb": "PÅFUNNSETATEN",
+        "nn": "PÅFUNNSETATEN"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The Flowergarden",
+      "nb": "Blomsterhagen",
+      "nn": "Blomsterhagen"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-401",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "description": {
+      "en": "The Flowergarden",
+      "nb": "Blomsterhagen",
+      "nn": "Blomsterhagen"
+    },
+    "resourceType": "MaskinportenSchema",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to beautiful flowers.",
+      "nb": "Gir tilgang til vakre blomster.",
+      "nn": "Gir tilgang til vakre blomster."
+    },
+    "resourceReferences": [
+      {
+        "reference": "8f08210a-d792-48f5-9e27-0f029e41111e",
+        "referenceType": "DelegationSchemeId",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:aareg/v1/arbeidsforhold/otp",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:bfinn/v1/hagen",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "AppId:401",
+        "referenceType": "ServiceCode",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "1",
+        "referenceType": "ServiceEditionCode",
+        "referenceSource": "Altinn2"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "BFINN",
+      "organization": "994598759",
+      "name": {
+        "en": "BLOMSTERFINN",
+        "nb": "BLOMSTERFINN",
+        "nn": "BLOMSTERFINN"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The Magic Closet",
+      "nb": "Det magiske klesskapet",
+      "nn": "Det magiske klesskapet"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-402",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "description": {
+      "en": "The Magic Closet",
+      "nb": "Det magiske klesskapet",
+      "nn": "Det magiske klesskapet"
+    },
+    "resourceType": "MaskinportenSchema",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to Narnia.",
+      "nb": "Gir tilgang til Narnia.",
+      "nn": "Gir tilgang til Narnia."
+    },
+    "resourceReferences": [
+      {
+        "reference": "8f08210a-d792-48f5-9e27-0f029e41111e",
+        "referenceType": "DelegationSchemeId",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:nrna/v1/kaape/otp",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:nrna/huset/dettommerommet",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "AppId:402",
+        "referenceType": "ServiceCode",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "1",
+        "referenceType": "ServiceEditionCode",
+        "referenceSource": "Altinn2"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "NRNA",
+      "organization": "777777777",
+      "name": {
+        "en": "NARNIA",
+        "nb": "NARNIA",
+        "nn": "NARNIA"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The Shortcut",
+      "nb": "Snarveien",
+      "nn": "Snarvegen"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-403",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "description": {
+      "en": "The Shortcut",
+      "nb": "Snarveien",
+      "nn": "Snarvegen"
+    },
+    "resourceType": "MaskinportenSchema",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to shortcuts.",
+      "nb": "Gir tilgang til snarveier.",
+      "nn": "Gir tilgang til snarveger."
+    },
+    "resourceReferences": [
+      {
+        "reference": "8f08210a-d792-48f5-9e27-0f029e41111e",
+        "referenceType": "DelegationSchemeId",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "nav:paa/v1/snartenkt",
+        "referenceType": "MaskinportenScope",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "AppId:400",
+        "referenceType": "ServiceCode",
+        "referenceSource": "Altinn2"
+      },
+      {
+        "reference": "1",
+        "referenceType": "ServiceEditionCode",
+        "referenceSource": "Altinn2"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "PAA",
+      "organization": "130000000",
+      "name": {
+        "en": "DEPARTMENT OF HUMBUG",
+        "nb": "PÅFUNNSETATEN",
+        "nn": "PÅFUNNSETATEN"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The Magic Closet - linked service",
+      "nb": "Det magiske klesskapet - lenketjeneste",
+      "nn": "Det magiske klesskapet - lenketjeneste"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": [
+      {
+        "language": "nb",
+        "word": "klesskapet_kw"
+      },
+      {
+        "language": "en",
+        "word": "closet_kw"
+      }
+    ],
+    "identifier": "appid-502",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "The Magic Closet",
+      "nb": "Det magiske klesskapet",
+      "nn": "Det magiske klesskapet"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to Narnia.",
+      "nb": "Gir tilgang til Narnia.",
+      "nn": "Gir tilgang til Narnia."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "NRNA",
+      "organization": "777777777",
+      "name": {
+        "en": "NARNIA",
+        "nb": "NARNIA",
+        "nn": "NARNIA"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The Shortcut - linked service",
+      "nb": "Snarveien - lenketjeneste",
+      "nn": "Snarvegen - lenketjeneste"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-503",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "The Shortcut som lenketjeneste",
+      "nb": "Snarveien som lenketjeneste",
+      "nn": "Snarvegen som lenketjeneste"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to shortcuts.",
+      "nb": "Gir tilgang til snarveier.",
+      "nn": "Gir tilgang til snarveger."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "PAA",
+      "organization": "130000000",
+      "name": {
+        "en": "DEPARTMENT OF HUMBUG",
+        "nb": "PÅFUNNSETATEN",
+        "nn": "PÅFUNNSETATEN"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "A3 app",
+      "nb": "A3 app",
+      "nn": "A3 app"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "app_ttd_a3-app",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An Altinn 3 app",
+      "nb": "En Altinn 3 app",
+      "nn": "En Altinn 3 app"
+    },
+    "resourceType": "AltinnApp",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access an A3 app.",
+      "nb": "Gir tilgang til en A3 app.",
+      "nn": "Gir tilgang til en A3 app."
+    },
+    "resourceReferences": [
+      {
+        "referenceSource": "Altinn3",
+        "reference": "ttd/a3-app",
+        "referenceType": "ApplicationId"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "A2 form",
+      "nb": "A2 skjema",
+      "nn": "A2 skjema"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "se_3225_1596",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An Altinn 2 form",
+      "nb": "Et Altinn 2 skjema",
+      "nn": "Et Altinn 2 skjema"
+    },
+    "resourceType": "Altinn2Service",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access an A2 form.",
+      "nb": "Gir tilgang til et A2 skjema.",
+      "nn": "Gir tilgang til et A2 skjema."
+    },
+    "resourceReferences": [
+      {
+        "referenceSource": "Altinn2",
+        "reference": "3225",
+        "referenceType": "ServiceCode"
+      },
+      {
+        "referenceSource": "Altinn2",
+        "reference": "1596",
+        "referenceType": "ServiceEditionCode"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "A3 app 2",
+      "nb": "A3 app 2",
+      "nn": "A3 app 2"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "app_ttd_a3-app2",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An Altinn 3 app",
+      "nb": "En Altinn 3 app",
+      "nn": "En Altinn 3 app"
+    },
+    "resourceType": "AltinnApp",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access an A3 app.",
+      "nb": "Gir tilgang til en A3 app.",
+      "nn": "Gir tilgang til en A3 app."
+    },
+    "resourceReferences": [
+      {
+        "referenceSource": "Altinn3",
+        "reference": "ttd/a3-app2",
+        "referenceType": "ApplicationId"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "A2 form 2",
+      "nb": "A2 skjema 2",
+      "nn": "A2 skjema 2"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "se_322a_159b",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An Altinn 2 form",
+      "nb": "Et Altinn 2 skjema",
+      "nn": "Et Altinn 2 skjema"
+    },
+    "resourceType": "Altinn2Service",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access an A2 form.",
+      "nb": "Gir tilgang til et A2 skjema.",
+      "nn": "Gir tilgang til et A2 skjema."
+    },
+    "resourceReferences": [
+      {
+        "referenceSource": "Altinn2",
+        "reference": "322a",
+        "referenceType": "ServiceCode"
+      },
+      {
+        "referenceSource": "Altinn2",
+        "reference": "159b",
+        "referenceType": "ServiceEditionCode"
+      }
+    ],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "The firetruck in Brønnøysund",
+      "nb": "Brannbilen i Brønnøysund",
+      "nn": "Brannbilen i Brønnøysund"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-508",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "The Firetruck",
+      "nb": "Brannbilen - det er bare én ja",
+      "nn": "Brannbilen - det er bare én ja"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to the Firetruck.",
+      "nb": "Gir tilgang til brannbilen.",
+      "nn": "Gir tilgang til brannbilen."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "FD",
+      "organization": "110110110",
+      "name": {
+        "en": "Fire Department",
+        "nb": "Brannvesenet",
+        "nn": "Brannvesenet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Coffee machine on 4th floor",
+      "nb": "Kaffemaskinen i 4. etasje",
+      "nn": "Kaffemaskinen i 4. etasje"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-509",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Barista, mazagran and sit barista mazagran, trifecta roast sweet single origin froth. French press, and cinnamon, eu beans ristretto, viennese, and crema roast decaffeinated whipped. Extraction sweet as trifecta java half and half crema rich arabica. Rich, instant, to go sugar macchiato froth, mug macchiato wings iced pumpkin spice.",
+      "nb": "Barista, mazagran and sit barista mazagran, trifecta roast sweet single origin froth. French press, and cinnamon, eu beans ristretto, viennese, and crema roast decaffeinated whipped. Extraction sweet as trifecta java half and half crema rich arabica. Rich, instant, to go sugar macchiato froth, mug macchiato wings iced pumpkin spice.",
+      "nn": "Barista, mazagran and sit barista mazagran, trifecta roast sweet single origin froth. French press, and cinnamon, eu beans ristretto, viennese, and crema roast decaffeinated whipped. Extraction sweet as trifecta java half and half crema rich arabica. Rich, instant, to go sugar macchiato froth, mug macchiato wings iced pumpkin spice."
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Gives access to the coffee mashine.",
+      "nb": "Gir tilgang til kaffemaskinen.",
+      "nn": "Gir tilgang til kaffemaskinen."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "OP",
+      "organization": "904111111",
+      "name": {
+        "en": "ØkernPortal",
+        "nb": "ØkernPortal",
+        "nn": "ØkernPortal"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Digdir WiFi",
+      "nb": "DigDir WiFi",
+      "nn": "DigDir WiFi"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-510",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nb": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nn": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Here's a description'",
+      "nb": "Her er en beskrivelse.",
+      "nn": "Her er en beskrivelse."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "DIGDIR",
+      "organization": "991825827",
+      "name": {
+        "en": "Digitaliseringsdirektoratet",
+        "nb": "Digitaliseringsdirektoratet",
+        "nn": "Digitaliseringsdirektoratet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Digdir Summer Party",
+      "nb": "DigDir Sommerfest",
+      "nn": "DigDir Sommerfest"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-511",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": false,
+    "description": {
+      "en": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nb": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nn": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Here's a description'",
+      "nb": "Her er en beskrivelse.",
+      "nn": "Her er en beskrivelse."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "DIGDIR",
+      "organization": "991825827",
+      "name": {
+        "en": "Digitaliseringsdirektoratet",
+        "nb": "Digitaliseringsdirektoratet",
+        "nn": "Digitaliseringsdirektoratet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Worker Salaries",
+      "nb": "Lønningsoversikt",
+      "nn": "Lønningsoversikt"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-512",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nb": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nn": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Here's a description'",
+      "nb": "Her er en beskrivelse.",
+      "nn": "Her er en beskrivelse."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "DIGDIR",
+      "organization": "991825827",
+      "name": {
+        "en": "Digitaliseringsdirektoratet",
+        "nb": "Digitaliseringsdirektoratet",
+        "nn": "Digitaliseringsdirektoratet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Office entrance",
+      "nb": "Inngangsdøra på kontoret",
+      "nn": "Inngangsdøra på kontoret"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "appid-513",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nb": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis",
+      "nn": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus orci turpis, vehicula a dignissim eget, condimentum at diam. Etiam iaculis, purus vel venenatis condimentum, lectus arcu tempor est, et tempor lorem elit ut nunc. Donec eu bibendum leo. Ut ac dolor erat. Vestibulum posuere fringilla iaculis"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Here's a description'",
+      "nb": "Her er en beskrivelse.",
+      "nn": "Her er en beskrivelse."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "DIGDIR",
+      "organization": "991825827",
+      "name": {
+        "en": "Digitaliseringsdirektoratet",
+        "nb": "Digitaliseringsdirektoratet",
+        "nn": "Digitaliseringsdirektoratet"
+      }
+    }
+  },
+  {
+    "identifier": "jks-test-resource",
+    "title": {
+      "en": "JK's Test Resource",
+      "nb": "JK's Test Ressurs",
+      "nn": "JK's Test Ressurs"
+    },
+    "description": {
+      "en": "Very nice test resource",
+      "nb": "Veldig fin test ressurs",
+      "nn": "Steikje fine test ressurs"
+    },
+    "rightDescription": {
+      "en": "You'll give access to this nice test resource",
+      "nb": "Du gir tilgang til denne fine test ressursen",
+      "nn": "Du gir tilgong til dinne steikje fine test ressursen"
+    },
+    "homepage": "https://www.altinn.no",
+    "status": "Active",
+    "contactPoints": [],
+    "resourceReferences": [],
+    "delegable": true,
+    "visible": true,
+    "hasCompetentAuthority": {
+      "name": {
+        "en": "JK's Testing department",
+        "nb": "JK's Test departement",
+        "nn": "JK's Test departement"
+      },
+      "organization": "991825827",
+      "orgcode": "ttd"
+    },
+    "keywords": [],
+    "accessListMode": "Disabled",
+    "resourceType": "GenericAccessResource"
+  },
+  {
+    "identifier": "ske-innrapportering-boligsameie",
+    "version": "1",
+    "title": {
+      "en": "Submission Jointly owned housing property",
+      "nb": "Innrapportering Boligsameie",
+      "nn": "Innrapportering Bustadsameige"
+    },
+    "description": {
+      "en": "Jointly owned housing property must submit information to the Directorate of Taxes about the unit owner/shareholder's share of any income, expenses, assets and liabilities.",
+      "nb": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene.",
+      "nn": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene."
+    },
+    "rightDescription": {
+      "en": "Provide access to using the form for submitting information on Jointly owned housing property",
+      "nb": "Delegering av denne tjenesten gir andre mulighet til å rapportere opplysninger om boligsameie på vegne av deg.",
+      "nn": "Delegering av denne tjenesten gir andre mulighet til å rapportere opplysninger om bustadsameige på vegne av deg."
+    },
+    "status": "Completed",
+    "contactPoints": [
+      {
+        "category": "Innrapportering",
+        "email": "",
+        "telephone": "",
+        "contactPage": "www.skatteetaten.no"
+      }
+    ],
+    "delegable": true,
+    "visible": true,
+    "hasCompetentAuthority": {
+      "name": {
+        "en": "Norwegian Tax Administration",
+        "nb": "Skatteetaten",
+        "nn": "Skatteetaten"
+      },
+      "organization": "974761076",
+      "orgcode": "skd"
+    },
+    "keywords": [
+      {
+        "word": "Boligsameie",
+        "language": "nb"
+      },
+      {
+        "word": "innrapportering",
+        "language": "nb"
+      }
+    ],
+    "accessListMode": "Disabled",
+    "resourceType": "GenericAccessResource",
+    "availableForType": [
+      "LegalEntityEnterprise"
+    ]
+  },
+  {
+    "identifier": "appid-520",
+    "title": {
+      "en": "Ownerless Resource",
+      "nb": "Ressurs uten eiernavn",
+      "nn": "Ressurs utan eigarnamn"
+    },
+    "description": {
+      "en": "Test resource without owner name set in resource registry.",
+      "nb": "Testressurs uten eiernavn i ressursregisteret.",
+      "nn": "Testressurs utan eigarnamn i ressursregisteret."
+    },
+    "rightDescription": {
+      "en": "Delegating grants access despite the missing owner name entry.",
+      "nb": "Delegering gir tilgang selv om eiernavn mangler.",
+      "nn": "Delegasjon gir tilgang sjølv om eigarnamn manglar."
+    },
+    "status": "Active",
+    "contactPoints": [],
+    "delegable": true,
+    "visible": true,
+    "hasCompetentAuthority": {
+      "name": null,
+      "organization": "123456789",
+      "orgcode": "zzzdemo"
+    },
+    "keywords": [],
+    "resourceType": "MaskinportenSchema",
+    "resourceReferences": []
+  },
+  {
+    "title": {
+      "en": "Archived Service - MigratedApp",
+      "nb": "Arkivert tjeneste - MigratedApp",
+      "nn": "Arkivert teneste - MigratedApp"
+    },
+    "identifier": "migratedapp-test-resource",
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An archived MigratedApp resource",
+      "nb": "En arkivert MigratedApp-ressurs",
+      "nn": "Ein arkivert MigratedApp-ressurs"
+    },
+    "rightDescription": {
+      "en": "Grants access to archived data",
+      "nb": "Gir tilgang til arkiverte data",
+      "nn": "Gir tilgang til arkiverte data"
+    },
+    "resourceType": "MigratedApp",
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Archived Service - MigratedCorrespondence",
+      "nb": "Arkivert tjeneste - MigratedCorrespondence",
+      "nn": "Arkivert teneste - MigratedCorrespondence"
+    },
+    "identifier": "migratedcorrespondence-test-resource",
+    "status": "Deprecated",
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An archived correspondence resource",
+      "nb": "En arkivert korrespondanseressurs",
+      "nn": "Ein arkivert korrespondanseressurs"
+    },
+    "rightDescription": {
+      "en": "Grants access to archived correspondence data",
+      "nb": "Gir tilgang til arkiverte korrespondansedata",
+      "nn": "Gir tilgang til arkiverte korrespondansedata"
+    },
+    "resourceType": "GenericAccessResource",
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Withdrawn Service",
+      "nb": "Tilbaketrukket tjeneste",
+      "nn": "Tilbaketrekt teneste"
+    },
+    "identifier": "withdrawn-test-resource",
+    "status": "Withdrawn",
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "A resource that is no longer provided",
+      "nb": "En ressurs som ikke lenger tilbys",
+      "nn": "Ein ressurs som ikkje lenger blir tilbydd"
+    },
+    "rightDescription": {
+      "en": "Grants access to a withdrawn service",
+      "nb": "Gir tilgang til en tilbaketrukket tjeneste",
+      "nn": "Gir tilgang til ei tilbaketrekt teneste"
+    },
+    "resourceType": "GenericAccessResource",
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Active Service - MigratedCorrespondence",
+      "nb": "Aktiv tjeneste - MigratedCorrespondence",
+      "nn": "Aktiv teneste - MigratedCorrespondence"
+    },
+    "identifier": "migratedcorrespondence-active-resource",
+    "status": "Active",
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "An active correspondence resource",
+      "nb": "En aktiv korrespondanseressurs",
+      "nn": "Ein aktiv korrespondanseressurs"
+    },
+    "rightDescription": {
+      "en": "Grants access to correspondence data",
+      "nb": "Gir tilgang til korrespondansedata",
+      "nn": "Gir tilgang til korrespondansedata"
+    },
+    "resourceType": "GenericAccessResource",
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "GSI - Administration",
+      "nb": "GSI - Administrasjon",
+      "nn": "GSI - Administrasjon"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "gsi-administrasjon",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "National register for geographic information.",
+      "nb": "Nasjonalt register for geografisk stedfestet informasjon.",
+      "nn": "Nasjonalt register for geografisk stadfesta informasjon."
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Grants access to GSI.",
+      "nb": "Gir tilgang til GSI.",
+      "nn": "Gir tilgang til GSI."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "DIGDIR",
+      "organization": "991825827",
+      "name": {
+        "en": "Digitaliseringsdirektoratet",
+        "nb": "Digitaliseringsdirektoratet",
+        "nn": "Digitaliseringsdirektoratet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Accounting services for municipalities",
+      "nb": "Regnskapstjenester for kommuner",
+      "nn": "Rekneskapstenester for kommunar"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "regnskap-bergsiden",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Covers accounting and logistics for the Bergsiden area of the municipality.",
+      "nb": "Dekker regnskap og logistikk for Bergsiden-området i kommunen.",
+      "nn": "Dekker rekneskap og logistikk for Bergsiden-området i kommunen."
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Grants access to accounting data.",
+      "nb": "Gir tilgang til regnskapsdata.",
+      "nn": "Gir tilgang til rekneskapsdata."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Claims and payments",
+      "nb": "Krav og betalinger",
+      "nn": "Krav og betalinger"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "ske-krav-og-betalinger",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Claims and payments",
+      "nb": "Krav og betalinger",
+      "nn": "Krav og betalinger"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Grants access to claims and payments.",
+      "nb": "Gir tilgang til krav og betalinger.",
+      "nn": "Gir tilgang til krav og betalingar."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  },
+  {
+    "title": {
+      "en": "Neighbour notice",
+      "nb": "Nabovarsel",
+      "nn": "Nabovarsel"
+    },
+    "sector": null,
+    "status": null,
+    "homepage": null,
+    "keywords": null,
+    "identifier": "app_dibk_nabovarsel-v5",
+    "contactPoints": [
+      {
+        "category": "Some category",
+        "email": "email@someemaildigdir.no",
+        "telephone": "12345678",
+        "contactPage": "Some page (webpage maybe?)"
+      }
+    ],
+    "visible": true,
+    "delegable": true,
+    "description": {
+      "en": "Neighbour notice",
+      "nb": "Nabovarsel",
+      "nn": "Nabovarsel"
+    },
+    "resourceType": "Default",
+    "thematicArea": null,
+    "isPublicService": true,
+    "rightDescription": {
+      "en": "Grants access to neighbour notices.",
+      "nb": "Gir tilgang til nabovarsel.",
+      "nn": "Gir tilgang til nabovarsel."
+    },
+    "resourceReferences": [],
+    "hasCompetentAuthority": {
+      "orgcode": "TTD",
+      "organization": "974760746",
+      "name": {
+        "en": "Testdepartementet",
+        "nb": "Testdepartementet",
+        "nn": "Testdepartementet"
+      }
+    }
+  }
+]

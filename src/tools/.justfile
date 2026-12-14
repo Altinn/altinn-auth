@@ -6,7 +6,7 @@ set windows-shell := ["pwsh.exe", "-NoLogo", "-Command"]
 
 set dotenv-load := true
 
-cli := "dotnet run --project './Altinn.Authorization.Cli/src/Altinn.Authorization.Cli' --no-launch-profile --"
+cli := "dotnet run --project './Altinn.Authorization.Cli/src/Altinn.Authorization.Cli' --no-launch-profile --framework net10.0 --"
 
 [private]
 @default:

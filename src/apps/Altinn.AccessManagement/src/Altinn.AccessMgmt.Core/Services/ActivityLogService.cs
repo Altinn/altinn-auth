@@ -22,15 +22,15 @@ public class ActivityLogService(ActivityLogQuery activityLogQuery) : IActivityLo
         => GetCore(party, direction, filter, ActivityLogSlices.Maskinporten, maskinportenSchema: true, pageSize, pageNumber, cancellationToken);
 
     /// <inheritdoc />
-    public Task<ActivityLogFilterValuePage> GetConnectionsActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default)
+    public Task<ActivityLogFilterValuePage> GetConnectionsActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default)
         => GetFilterValuesCore(party, direction, field, filter, ActivityLogSlices.Connections, maskinportenSchema: false, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken);
 
     /// <inheritdoc />
-    public Task<ActivityLogFilterValuePage> GetRequestActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default)
+    public Task<ActivityLogFilterValuePage> GetRequestActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default)
         => GetFilterValuesCore(party, direction, field, filter, ActivityLogSlices.Request, maskinportenSchema: false, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken);
 
     /// <inheritdoc />
-    public Task<ActivityLogFilterValuePage> GetMaskinportenSchemaActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode = null, CancellationToken cancellationToken = default)
+    public Task<ActivityLogFilterValuePage> GetMaskinportenSchemaActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default)
         => GetFilterValuesCore(party, direction, field, filter, ActivityLogSlices.Maskinporten, maskinportenSchema: true, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken);
 
     private async Task<ActivityLogPage> GetCore(Guid party, ActivityLogDirection? direction, ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema, int pageSize, int pageNumber, CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ public class ActivityLogService(ActivityLogQuery activityLogQuery) : IActivityLo
         return new ActivityLogPage(items, page.HasMore);
     }
 
-    private async Task<ActivityLogFilterValuePage> GetFilterValuesCore(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string languageCode, CancellationToken cancellationToken)
+    private async Task<ActivityLogFilterValuePage> GetFilterValuesCore(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode, CancellationToken cancellationToken)
     {
         // Slice after WithoutOwnField so a role-field lookup cannot escape the slice.
         var sliced = Slice(WithoutOwnField(field, filter ?? new ActivityLogQueryFilter()), sliceTypes, maskinportenSchema);
@@ -72,7 +72,7 @@ public class ActivityLogService(ActivityLogQuery activityLogQuery) : IActivityLo
     // exclusion survives WithoutOwnField so the Supplier role never shows up as a role filter
     // value. Types and catalog combinations are clamped to the slice — they can only narrow
     // to nothing (null, served as an empty page), never widen past it.
-    private static ActivityLogQueryFilter Slice(ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema)
+    private static ActivityLogQueryFilter? Slice(ActivityLogQueryFilter filter, IReadOnlyList<ActivityLogType> sliceTypes, bool maskinportenSchema)
     {
         IReadOnlyCollection<ActivityLogType> types = filter.Types is { Count: > 0 }
             ? [.. filter.Types.Where(sliceTypes.Contains)]

@@ -70,14 +70,14 @@ public class ContextRetrievalServiceCacheTest
     }
 
     [Fact]
-    public async Task GetPartyForOrganization_ClientReturnsNull_IsNotCached()
+    public async Task GetPartyForPerson_ClientReturnsNull_IsNotCached()
     {
         _partiesClient
-            .Setup(c => c.LookupPartyBySSNOrOrgNo(It.Is<PartyLookup>(l => l.OrgNo == "910000000"), It.IsAny<CancellationToken>()))
+            .Setup(c => c.LookupPartyBySSNOrOrgNo(It.Is<PartyLookup>(l => l.Ssn == "01017012345"), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Party)null);
 
-        Party first = await _sut.GetPartyForOrganization("910000000", TestContext.Current.CancellationToken);
-        Party second = await _sut.GetPartyForOrganization("910000000", TestContext.Current.CancellationToken);
+        Party first = await _sut.GetPartyForPerson("01017012345", TestContext.Current.CancellationToken);
+        Party second = await _sut.GetPartyForPerson("01017012345", TestContext.Current.CancellationToken);
 
         first.Should().BeNull();
         second.Should().BeNull();
@@ -86,19 +86,19 @@ public class ContextRetrievalServiceCacheTest
     }
 
     [Fact]
-    public async Task GetResourceList_Twice_ReturnsTheSameInstanceAndNeverReachesTheDistributedTier()
+    public async Task GetResources_Twice_ReturnsTheSameInstanceAndNeverReachesTheDistributedTier()
     {
         List<ServiceResource> list = [new ServiceResource { Identifier = "r1" }, new ServiceResource { Identifier = "r2" }];
         _resourceRegistryClient
-            .Setup(c => c.GetResourceList(It.IsAny<CancellationToken>()))
+            .Setup(c => c.GetResources(It.IsAny<CancellationToken>()))
             .ReturnsAsync(list);
 
-        List<ServiceResource> first = await _sut.GetResourceList(TestContext.Current.CancellationToken);
-        List<ServiceResource> second = await _sut.GetResourceList(TestContext.Current.CancellationToken);
+        List<ServiceResource> first = await _sut.GetResources(TestContext.Current.CancellationToken);
+        List<ServiceResource> second = await _sut.GetResources(TestContext.Current.CancellationToken);
 
         first.Should().BeSameAs(list);
         second.Should().BeSameAs(list, "the whole-registry list is kept in memory as one instance, never serialized");
-        _resourceRegistryClient.Verify(c => c.GetResourceList(It.IsAny<CancellationToken>()), Times.Once);
+        _resourceRegistryClient.Verify(c => c.GetResources(It.IsAny<CancellationToken>()), Times.Once);
         _distributedCache.WrittenKeys.Should().BeEmpty();
     }
 

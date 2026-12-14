@@ -6,3 +6,29 @@ meta {
 auth {
   mode: inherit
 }
+
+docs {
+  # Delegation requests for resources: service owner API
+
+  BDD scenarios for `POST /accessmanagement/api/v1/serviceowner/delegationrequests/resource`:
+  a service owner asks a party to grant another party a resource it owns. The party
+  confirms the draft in the portal (end-user API).
+
+  Each subfolder is one scenario. The files inside are the scenario steps, named
+  `NN_GIVEN|WHEN|THEN|CLEANUP_...` and ordered by `seq`. A scenario that creates a
+  request starts by withdrawing every open request between its parties and ends by doing
+  it again, so it can run standalone, repeatedly, and after a crashed run.
+
+  ## Tokens and fixtures
+
+  `helpers.js` mints the tokens: an enterprise token for ttd, which owns the requested
+  resource (`loginAsServiceOwner`), and a personal token for the person who confirms
+  (`loginAsPerson`). The validation scenario uses digdir, which owns neither resource it
+  requests. The parties and resources come from `testdata/be-om-tilgang/<env>.js`, and
+  `td()` names the request each scenario makes. The cleanup is
+  `test/DelegationRequest/serviceOwnerRequestCleanup.js`.
+
+  ## Environments
+
+  Verified on AT22 and TT02.
+}

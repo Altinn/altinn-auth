@@ -1,0 +1,149 @@
+[
+  {
+    "provider": {
+      "id": "cd35779b-b174-4ecc-bbef-ece13611be7f",
+      "partyId": 500099,
+      "name": "ACME Accounting AS",
+      "type": "Organization",
+      "unitType": "org",
+      "organizationIdentifier": "987654321",
+      "dateOfBirth": null,
+      "isDeleted": false,
+      "children": null,
+      "parent": null
+    },
+    "clients": [
+      {
+        "client": {
+          "id": "77777777-7777-7777-7777-777777777777",
+          "partyId": 500000,
+          "name": "ACME AS",
+          "type": "Organization",
+          "unitType": "org",
+          "organizationIdentifier": "123456789",
+          "dateOfBirth": null,
+          "isDeleted": false,
+          "children": null,
+          "parent": null
+        },
+        "access": [
+          {
+            "role": {
+              "id": "11111111-1111-1111-1111-111111111111",
+              "code": "DAGL",
+              "urn": null,
+              "legacyUrn": null,
+              "children": null
+            },
+            "packages": [
+              {
+                "id": "22222222-2222-2222-2222-222222222222",
+                "urn": "urn:altinn:accesspackage:demo",
+                "areaId": "33333333-3333-3333-3333-333333333333"
+              }
+            ],
+            "resources": [
+              {
+                "id": "44444444-4444-4444-4444-444444444444",
+                "refId": "generic-access-resource",
+                "details": {
+                  "identifier": "generic-access-resource",
+                  "title": "generic-access-resource",
+                  "description": "An Altinn 3 app",
+                  "rightDescription": null,
+                  "homepage": null,
+                  "status": null,
+                  "contactPoints": null,
+                  "delegable": true,
+                  "visible": true,
+                  "resourceOwnerName": "Testdepartementet",
+                  "resourceOwnerOrgNumber": "",
+                  "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/ttd/ttd.svg",
+                  "resourceOwnerOrgcode": "TTD",
+                  "resourceReferences": null,
+                  "priorityCounter": null,
+                  "resourceType": "AltinnApp",
+                  "keywords": []
+                }
+              },
+              {
+                "id": "55555555-5555-5555-5555-555555555555",
+                "refId": "ske-innrapportering-boligsameie",
+                "details": {
+                  "identifier": "ske-innrapportering-boligsameie",
+                  "title": "Innrapportering Boligsameie",
+                  "description": "Sameier med 9 eller flere boligseksjoner skal levere opplysninger om sameiers andel av felles inntekter, utgifter, formue og gjeld. Det er vanligvis sameiets styre eller forretningsfører som leverer opplysningene.",
+                  "rightDescription": "Delegering av denne tjenesten gir andre mulighet til å rapportere opplysninger om boligsameie på vegne av deg.",
+                  "homepage": null,
+                  "status": "Completed",
+                  "contactPoints": [
+                    {
+                      "category": "Innrapportering",
+                      "email": "",
+                      "telephone": "",
+                      "contactPage": "www.skatteetaten.no"
+                    }
+                  ],
+                  "delegable": true,
+                  "visible": true,
+                  "resourceOwnerName": "Skatteetaten",
+                  "resourceOwnerOrgNumber": "974761076",
+                  "resourceOwnerLogoUrl": "https://altinncdn.no/orgs/skd/skd.svg",
+                  "resourceOwnerOrgcode": "skd",
+                  "resourceReferences": null,
+                  "priorityCounter": null,
+                  "resourceType": "GenericAccessResource",
+                  "keywords": []
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "client": {
+          "id": "4e3c6b21-9c5a-4e1f-8c2b-0e7a6ec3f3c8",
+          "partyId": 500011,
+          "name": "NORDIC DATA AS",
+          "type": "Organization",
+          "unitType": "org",
+          "organizationIdentifier": "910111213",
+          "dateOfBirth": null,
+          "isDeleted": false,
+          "children": null,
+          "parent": {
+            "id": "f1c4cc73-9ec1-4f11-8a3c-f2ad3d7c1e2a",
+            "partyId": 500010,
+            "name": "NORDIC GROUP AS",
+            "type": "Organization",
+            "unitType": "org",
+            "organizationIdentifier": "999888777",
+            "dateOfBirth": null,
+            "isDeleted": false,
+            "children": null,
+            "parent": null
+          }
+        },
+        "access": [
+          {
+            "role": {
+              "id": "c1db67c2-0178-4b68-8b3f-9d048393ca5b",
+              "code": "HADM",
+              "urn": null,
+              "legacyUrn": null,
+              "children": null
+            },
+            "packages": [
+              {
+                "id": "2e1c4c0a-3d3d-4b9c-b6ed-1c65e1c665a8",
+                "urn": "urn:altinn:accesspackage:agent",
+                "areaId": "a2d8b1b0-36c6-4e39-8a9a-002c1bfe7a24"
+              }
+            ],
+            "resources": []
+          }
+        ]
+      }
+    ]
+  }
+]

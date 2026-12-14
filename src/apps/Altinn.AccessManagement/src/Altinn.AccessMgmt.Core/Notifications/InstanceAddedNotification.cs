@@ -163,7 +163,8 @@ public static class InstanceAddedNotification
             return;
         }
 
-        var data = JsonSerializer.Deserialize<InstanceAddedNotificationMessage>(message.Data);
+        var data = JsonSerializer.Deserialize<InstanceAddedNotificationMessage>(message.Data)
+            ?? throw new JsonException("Notification message data cannot be null.");
         var updatedData = RemoveValue(resourceId, instanceId, data);
         updatedData.Updated++;
         message.Data = JsonSerializer.Serialize(updatedData);

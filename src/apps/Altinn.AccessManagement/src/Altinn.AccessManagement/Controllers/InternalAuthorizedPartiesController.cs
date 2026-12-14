@@ -1,4 +1,6 @@
-﻿using System.Net.Mime;
+﻿#nullable enable
+
+using System.Net.Mime;
 using Altinn.AccessManagement.Core.Configuration;
 using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Helpers;
@@ -64,7 +66,7 @@ public class InternalAuthorizedPartiesController(
         [FromQuery] AuthorizedPartiesIncludeFilter includeSubParties = AuthorizedPartiesIncludeFilter.Auto,
         [FromQuery] AuthorizedPartiesIncludeFilter includeInactiveParties = AuthorizedPartiesIncludeFilter.Auto,
         [FromQuery] IEnumerable<Guid>? partyFilter = null,
-        [FromQuery] string[] anyOfResourceIds = null,
+        [FromQuery] string[]? anyOfResourceIds = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -146,7 +148,7 @@ public class InternalAuthorizedPartiesController(
         [FromQuery] AuthorizedPartiesIncludeFilter includePartiesViaKeyRoles = AuthorizedPartiesIncludeFilter.Auto,
         [FromQuery] AuthorizedPartiesIncludeFilter includeSubParties = AuthorizedPartiesIncludeFilter.Auto,
         [FromQuery] AuthorizedPartiesIncludeFilter includeInactiveParties = AuthorizedPartiesIncludeFilter.Auto,
-        [FromQuery] string[] anyOfResourceIds = null,
+        [FromQuery] string[]? anyOfResourceIds = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -184,7 +186,7 @@ public class InternalAuthorizedPartiesController(
             }
 
             List<AuthorizedParty> authorizedParties = await authorizedPartiesService.GetAuthorizedPartiesByUserId(userId, filters, cancellationToken);
-            AuthorizedParty authorizedParty = authorizedParties.Find(ap => ap.PartyId == partyId && !ap.OnlyHierarchyElementWithNoAccess)
+            AuthorizedParty? authorizedParty = authorizedParties.Find(ap => ap.PartyId == partyId && !ap.OnlyHierarchyElementWithNoAccess)
                 ?? authorizedParties.SelectMany(ap => ap.Subunits).FirstOrDefault(subunit => subunit.PartyId == partyId);
 
             if (authorizedParty == null)
@@ -258,7 +260,8 @@ public class InternalAuthorizedPartiesController(
                 return Forbid();
             }
 
-            List<AuthorizedParty> authorizedParties = await authorizedPartiesService.GetAuthorizedPartiesByPartyId(entity.PartyId.Value, filters, cancellationToken);
+            int entityPartyId = entity.PartyId ?? throw new InvalidOperationException("The authorized entity has no party id.");
+            List<AuthorizedParty> authorizedParties = await authorizedPartiesService.GetAuthorizedPartiesByPartyId(entityPartyId, filters, cancellationToken);
             return mapper.Map<List<AuthorizedPartyDto>>(authorizedParties);
         }
         catch (ArgumentException ex)

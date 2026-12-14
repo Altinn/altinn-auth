@@ -1,0 +1,58 @@
+meta {
+  name: 02_AND_AccessManagerIsMadeRightholder
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+}
+
+body:json {
+  {
+    "personIdentifier": "{{accessManagerPid}}",
+    "lastName": "{{accessManagerLastName}}"
+  }
+}
+
+docs {
+  AND the person makes the access manager a rightholder, identified by person number and
+  last name.
+
+  POST /accessmanagement/api/v1/enduser/connections?party={party}&from={party}
+
+  Expects 200 with the created assignment.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("accessManagerPid", td.accessManager.pid);
+  bru.setVar("accessManagerLastName", td.accessManager.lastname);
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  test("AND the access manager is made rightholder, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the assignment connects the person to the access manager", function() {
+    const body = res.getBody();
+    expect(body.fromId.toLowerCase()).to.equal(td.consentingPerson.partyUuid);
+    expect(body.toId.toLowerCase()).to.equal(td.accessManager.partyUuid);
+  });
+}

@@ -6,6 +6,7 @@
   },
   "deps": [
     "lib:Altinn.Authorization.Api.Contracts",
+    "lib:Altinn.Authorization.Integration",
     "lib:Altinn.Authorization.Xacml",
     "pkg:Altinn.Authorization.ABAC"
   ],

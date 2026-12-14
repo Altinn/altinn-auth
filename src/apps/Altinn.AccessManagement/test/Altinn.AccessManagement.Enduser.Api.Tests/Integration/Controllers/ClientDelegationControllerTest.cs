@@ -569,6 +569,7 @@ public class ClientDelegationControllerTest
             Assert.Contains(nufClientAccess.Packages, package => package.Id == PackageConstants.AOrderSystem);
             Assert.Contains(nufClientAccess.Packages, package => package.Id == PackageConstants.SalarySpecialCategory);
             Assert.Contains(nufClientAccess.Packages, package => package.Id == PackageConstants.OppgiNaermesteLeder);
+            Assert.Contains(nufClientAccess.Packages, package => package.Id == PackageConstants.StatisticsReporting);
 
             // Non-NUF clients (BRL, BEDR) should NOT have the NUF-specific packages
             var brlClient = result.Items.FirstOrDefault(c => c.Client.Id == TestEntities.OrganizationOkernBorettslag);
@@ -585,6 +586,7 @@ public class ClientDelegationControllerTest
             Assert.DoesNotContain(brlClientAccess.Packages, package => package.Id == PackageConstants.AOrderSystem);
             Assert.DoesNotContain(brlClientAccess.Packages, package => package.Id == PackageConstants.SalarySpecialCategory);
             Assert.DoesNotContain(brlClientAccess.Packages, package => package.Id == PackageConstants.OppgiNaermesteLeder);
+            Assert.DoesNotContain(brlClientAccess.Packages, package => package.Id == PackageConstants.StatisticsReporting);
 
             var bedrClient = result.Items.FirstOrDefault(c => c.Client.Id == TestEntities.MainUnitNordis);
             Assert.NotNull(bedrClient);
@@ -600,6 +602,7 @@ public class ClientDelegationControllerTest
             Assert.DoesNotContain(bedrClientAccess.Packages, package => package.Id == PackageConstants.AOrderSystem);
             Assert.DoesNotContain(bedrClientAccess.Packages, package => package.Id == PackageConstants.SalarySpecialCategory);
             Assert.DoesNotContain(bedrClientAccess.Packages, package => package.Id == PackageConstants.OppgiNaermesteLeder);
+            Assert.DoesNotContain(bedrClientAccess.Packages, package => package.Id == PackageConstants.StatisticsReporting);
         }
 
         [Fact]
