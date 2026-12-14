@@ -106,6 +106,16 @@ resource "azurerm_postgresql_flexible_server" "postgres_server" {
   tags = var.tags
 }
 
+# Entra ID administrators are no longer managed here. The existing administrators
+# are forgotten from state rather than destroyed, leaving them untouched in Azure.
+removed {
+  from = azurerm_postgresql_flexible_server_active_directory_administrator.admin
+
+  lifecycle {
+    destroy = false
+  }
+}
+
 resource "azurerm_postgresql_flexible_server_configuration" "configuration" {
   server_id = azurerm_postgresql_flexible_server.postgres_server.id
   name      = each.key
