@@ -44,9 +44,10 @@ public abstract class BankruptcyEstateNotificationHandler(
             ?? throw new InvalidOperationException("Data is empty. Can't send notification without content.");
 
         var admin = await GetEntity(content.AdminId, cancellationToken);
+        // The API only makes persons administrators, so anything else is an error, not a notification to skip.
         if (admin.TypeId != EntityTypeConstants.Person || string.IsNullOrEmpty(admin.PersonIdentifier))
         {
-            return await Complete(message, $"The administrator must be a person with a national identity number, not {admin.TypeId}.", cancellationToken);
+            return await Fail(message, $"The administrator must be a person with a national identity number, not {admin.TypeId}.", cancellationToken);
         }
 
         // An administrator who has died is removed by the dead person cleanup, and is not told about anything.
@@ -148,6 +149,13 @@ public abstract class BankruptcyEstateNotificationHandler(
         db.OutboxMessageLogs.Add(message, reason);
         await db.SaveChangesAsync(cancellationToken);
         return OutboxStatus.Completed;
+    }
+
+    private async Task<OutboxStatus> Fail(OutboxMessage message, string reason, CancellationToken cancellationToken)
+    {
+        db.OutboxMessageLogs.Add(message, reason);
+        await db.SaveChangesAsync(cancellationToken);
+        return OutboxStatus.Failed;
     }
 }
 
