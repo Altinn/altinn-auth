@@ -111,7 +111,7 @@ public static class TestDataSeeds
 
         db.Providers.AddRange([
             TestData.ServiceOwnerNAV,
-            ]);
+        ]);
 
         #region Assignments
         db.Assignments.AddRange([

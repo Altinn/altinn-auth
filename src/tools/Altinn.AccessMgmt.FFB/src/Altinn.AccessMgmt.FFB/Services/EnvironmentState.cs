@@ -15,7 +15,11 @@ public class EnvironmentState
 
     public string Current
     {
-        get => _current;
+        get
+        {
+            return _current;
+        }
+
         set
         {
             if (_current == value)

@@ -9,10 +9,6 @@ using RequestResourceReferenceDto = Altinn.Authorization.Api.Contracts.AccessMan
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
-/// <summary>
-/// The DtoMapper is a partial class for converting database models and dto models
-/// Create a new file for the diffrent areas
-/// </summary>
 public partial class DtoMapper : IDtoMapper
 {
     public static AccessRequest Convert(RequestAssignmentPackage request)

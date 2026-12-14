@@ -23,10 +23,10 @@ using Moq;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Tests that the delegation check reads <c>Delegable</c> and <c>AccessListMode</c> from the
 /// imported resource in the database, not from the Resource Registry.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

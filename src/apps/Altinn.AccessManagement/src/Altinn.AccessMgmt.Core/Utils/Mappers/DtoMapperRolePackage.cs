@@ -4,9 +4,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
-/// <summary>
+/// <content>
 /// Maps EF entities to API DTOs.
-/// </summary>
+/// </content>
 public partial class DtoMapper : IDtoMapper
 {
     /// <summary>Convert Package to PackageDto.</summary>

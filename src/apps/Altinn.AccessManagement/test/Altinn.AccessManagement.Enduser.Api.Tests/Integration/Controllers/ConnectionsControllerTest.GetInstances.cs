@@ -11,12 +11,12 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial class for connections controller tests. This part focuses on testing the GetInstances endpoint,
 /// which retrieves instance permissions associated with a connection between two parties. The tests cover
 /// different actor perspectives (Jinx as MD of Kaos, Josephine as rightholder), delegation directions
 /// (from-others vs to-others), and scope-based authorization scenarios.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

@@ -16,7 +16,8 @@ using Microsoft.FeatureManagement;
 
 namespace Altinn.AccessMgmt.Core.Outbox;
 
-public class RightholderRemovedNotificationHandler(AppDbContext db,
+public class RightholderRemovedNotificationHandler(
+    AppDbContext db,
     IAltinnNotification notification,
     IFeatureManager featureManager,
     IEntityService entityService) : IOutboxHandler

@@ -251,7 +251,7 @@ namespace Altinn.AccessManagement.Core.Services
                 throw new NotSupportedException("Must specify the resource match type");
             }
 
-            if ((subjectUserId == 0 ^ subjectPartyId == 0 ^ subjectUuidType == UuidType.NotSpecified) || (subjectUserId != 0 && subjectPartyId != 0 && subjectUuidType != UuidType.NotSpecified))
+            if (((subjectUserId == 0) ^ (subjectPartyId == 0) ^ (subjectUuidType == UuidType.NotSpecified)) || (subjectUserId != 0 && subjectPartyId != 0 && subjectUuidType != UuidType.NotSpecified))
             {
                 throw new NotSupportedException("Must specify the single subjectUserId, subjectPartyId or subjectUuid");
             }

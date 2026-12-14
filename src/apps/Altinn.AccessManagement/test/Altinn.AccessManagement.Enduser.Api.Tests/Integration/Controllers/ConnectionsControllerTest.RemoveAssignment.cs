@@ -14,12 +14,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the RemoveAssignment
 /// (DELETE /connections) endpoint which removes a rightholder connection between two parties.
 /// Tests cover basic removal, cascade behavior when packages/delegations exist,
 /// removal from both delegator and receiver perspectives, and scope enforcement.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

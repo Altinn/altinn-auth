@@ -3,9 +3,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
-/// <summary>
+/// <content>
 /// Mapper extension for simplified connections
-/// </summary>
+/// </content>
 public partial class DtoMapper
 {
     /// <summary>

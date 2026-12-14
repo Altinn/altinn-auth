@@ -116,7 +116,7 @@ public sealed class PersonIdentifier
             var k1 = digits[9];
             var k2 = digits[10];
 
-            return (k1 == k1c_1 | k1 == k1c_2 | k1 == k1c_3 | k1 == k1c_4) & k2 == k2c;
+            return ((k1 == k1c_1) | (k1 == k1c_2) | (k1 == k1c_3) | (k1 == k1c_4)) & (k2 == k2c);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

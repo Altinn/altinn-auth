@@ -4,9 +4,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement.Enums;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
-/// <summary>
+/// <content>
 /// Maps internal entities to API DTOs.
-/// </summary>
+/// </content>
 public partial class DtoMapper : IDtoMapper
 {
     /// <summary>AuthorizedParty to AuthorizedPartyDto</summary>

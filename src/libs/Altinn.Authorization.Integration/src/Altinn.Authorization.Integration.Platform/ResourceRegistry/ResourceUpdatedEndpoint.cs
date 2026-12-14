@@ -3,9 +3,9 @@ using System.Text.Json.Serialization;
 
 namespace Altinn.Authorization.Integration.Platform.ResourceRegistry;
 
-/// <summary>
+/// <content>
 /// Client for interacting with endpoint that provides information regarding updated resources.
-/// </summary>
+/// </content>
 public partial class AltinnResourceRegistryClient
 {
     /// <inheritdoc/>

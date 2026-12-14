@@ -15,9 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the GetResourceRights endpoint which returns direct and indirect rights for a specific resource between two parties. The tests cover both to-others and from-others query directions, verifying correct scope requirements and response content based on seeded data and actor perspectives.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

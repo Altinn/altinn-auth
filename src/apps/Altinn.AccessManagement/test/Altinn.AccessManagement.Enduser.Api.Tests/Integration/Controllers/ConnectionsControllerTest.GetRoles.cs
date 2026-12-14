@@ -12,11 +12,11 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the GetRoles
 /// (GET /connections/roles) endpoint which returns roles between two parties.
 /// Reuses the default seed where Dumbo→Malin is ManagingDirector and Dumbo→Thea is Rightholder.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

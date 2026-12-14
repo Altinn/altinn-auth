@@ -15,12 +15,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial class for connections controller tests. This part focuses on testing the GetInstanceRights endpoint,
 /// which returns direct and indirect rights for a specific instance delegation between two parties.
 /// The tests reuse seeded instance delegation data (Kaos → Josephine) with XACML delegation policies
 /// that define the specific rights (read, write) delegated for each instance.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

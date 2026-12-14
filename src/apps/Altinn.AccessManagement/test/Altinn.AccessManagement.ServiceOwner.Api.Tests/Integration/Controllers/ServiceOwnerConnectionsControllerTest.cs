@@ -15,9 +15,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Altinn.AccessManagement.ServiceOwner.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Tests for <see cref="ConnectionsController"/> in the ServiceOwner API.
-/// </summary>
+/// </content>
 public partial class ServiceOwnerConnectionsControllerTest
 {
     public const string Route = "accessmanagement/api/v1/serviceowner/connections";
