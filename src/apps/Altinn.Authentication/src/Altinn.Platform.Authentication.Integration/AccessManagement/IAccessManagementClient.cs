@@ -84,17 +84,13 @@ public interface IAccessManagementClient
     Task<Result<List<ClientDelegationDto>>> GetClientsForFacilitator(Guid provider, List<string> packages, bool matchAllPackages = true, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Looks up a single client of the facilitator, instead of fetching the whole client list.
-    /// Calls Access Management's <c>POST v2/enduser/clientdelegations/clients/lookup</c>.
+    /// Looks up a single client of the facilitator.
     /// </summary>
-    /// <param name="provider">The partyUuid of the VIA organisation (the facilitator)</param>
+    /// <param name="provider">The partyUuid of the VIA organisation</param>
     /// <param name="client">The partyUuid of the client</param>
-    /// <param name="packages">
-    /// Access package URNs. A client is returned when it holds ANY of them, and its access shows only
-    /// the matched packages.
-    /// </param>
+    /// <param name="packages">Access package URNs, matched with ANY</param>
     /// <param name="cancellationToken">The cancellation token</param>
-    /// <returns>The client, or an empty list when it is not a client of the provider or holds none of the packages</returns>
+    /// <returns>The client, or an empty list if not found</returns>
     Task<Result<List<ClientDelegationDto>>> LookupClientForFacilitator(Guid provider, Guid client, List<string> packages, CancellationToken cancellationToken = default);
 
     /// <summary>

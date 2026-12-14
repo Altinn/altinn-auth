@@ -747,10 +747,6 @@ public class AccessManagementClient : IAccessManagementClient
             return Problem.Reportee_Orgno_NotFound;
         }
 
-        // The client goes in the body, not the query. match is left out on purpose: Access Management then
-        // returns the client when it holds ANY of the packages, so the caller can tell a client that is
-        // missing some packages (AgentSystemUser_ClientMissingAccessPackages) from one that is not a
-        // client at all (AgentSystemUser_ClientNotFound).
         string endpointUrl = $"{_clientDelegationsBaseUrl}/clients/lookup?party={facilitatorId}";
         ClientLookupInputDto body = new()
         {

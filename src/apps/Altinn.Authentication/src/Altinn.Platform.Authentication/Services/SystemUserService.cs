@@ -972,11 +972,7 @@ namespace Altinn.Platform.Authentication.Services
             bool[] outerValidationSet = new bool[packages.Count];
             List<string> packageUrns = [.. packages.Select(p => p.Urn!)];
 
-            // Look up only this client instead of the facilitator's whole client list, so the cost no longer
-            // grows with the size of the portfolio (#5026). The lookup matches ANY of the requested packages,
-            // so a client that holds some of them is returned and the per-package check below reports
-            // AgentSystemUser_ClientMissingAccessPackages. With match=all Access Management would filter that
-            // client out, and the caller would get the less precise AgentSystemUser_ClientNotFound.
+            // Lookup matches ANY package, so a partial match gives ClientMissingAccessPackages, not ClientNotFound.
             Result<List<ClientDelegationDto>> clients = await _accessManagementClient.LookupClientForFacilitator(provider, client, packageUrns, cancellationToken);
             if (clients.IsProblem)
             {
