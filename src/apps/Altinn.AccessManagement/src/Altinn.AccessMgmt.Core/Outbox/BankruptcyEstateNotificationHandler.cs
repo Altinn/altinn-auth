@@ -44,6 +44,7 @@ public abstract class BankruptcyEstateNotificationHandler(
             ?? throw new InvalidOperationException("Data is empty. Can't send notification without content.");
 
         var admin = await GetEntity(content.AdminId, cancellationToken);
+
         // The API only makes persons administrators, so anything else is an error, not a notification to skip.
         if (admin.TypeId != EntityTypeConstants.Person || string.IsNullOrEmpty(admin.PersonIdentifier))
         {
