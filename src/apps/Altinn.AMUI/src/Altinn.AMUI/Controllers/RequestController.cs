@@ -750,5 +750,42 @@ namespace Altinn.AMUI.Controllers
                 return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
             }
         }
+
+        /// <summary>
+        ///     Endpoint for approving a pending request, giving the selected rights
+        /// </summary>
+        /// <param name="party">The acting party approving the request</param>
+        /// <param name="id">The request id to approve</param>
+        /// <param name="rightKeys">The rights to give, for a resource request. Leave out the body to give what was requested. An empty list is not allowed</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <response code="400">Bad Request</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpPut]
+        [Authorize]
+        [Route("v2/received/approve")]
+        [ProducesResponseType(typeof(RequestFE), StatusCodes.Status200OK)]
+        public async Task<ActionResult> ApproveRequestV2([FromQuery] Guid party, [FromQuery] Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] List<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                Result<RequestFE> result = await _requestService.ApproveRequestV2(party, id, rightKeys, cancellationToken);
+                if (result.IsProblem)
+                {
+                    return result.Problem.ToActionResult();
+                }
+
+                return Ok(result.Value);
+            }
+            catch (HttpStatusException statusEx)
+            {
+                string responseContent = statusEx.Message;
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected exception occurred during ApproveRequestV2: {Message}", ex.Message);
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
+            }
+        }
     }
 }

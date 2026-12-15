@@ -138,8 +138,10 @@ namespace Altinn.AMUI.Core.Helpers
                 {
                     "AM.VLD-00008" => AmProblem.DisallowedEntityType,
                     "AM.VLD-00034" => AmProblem.InvalidExternalIdentifiers,
+                    "AM.VLD-00036" => AmProblem.RequestUnsupportedStatusUpdate,
                     "AM.VLD-00054" => AmProblem.RightKeyNotFound,
                     "AM.VLD-00055" => AmProblem.RightKeyNotDelegable,
+                    "AM.VLD-00056" => AmProblem.RightKeyNotDelegableByUser,
                     _ => null,
                 };
 

@@ -365,6 +365,27 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
+        public async Task<Result<Request>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                string endpointUrl = $"{_platformSettings.ApiAccessManagementEndpoint}v2/enduser/request/received/approve?party={party}&id={id}";
+                string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+                StringContent requestBody = rightKeys?.Any() == true
+                    ? new StringContent(JsonSerializer.Serialize(new { rightKeys }), Encoding.UTF8, "application/json")
+                    : null;
+
+                var httpResponse = await _client.PutAsync(token, endpointUrl, requestBody, null, cancellationToken);
+                return await DeserializeRequestOrValidationProblem(httpResponse, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AccessManagement.UI // RequestClient // ApproveRequestV2 // Exception");
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
         public async Task<int> GetSentRequestsCount(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
         {
             try
