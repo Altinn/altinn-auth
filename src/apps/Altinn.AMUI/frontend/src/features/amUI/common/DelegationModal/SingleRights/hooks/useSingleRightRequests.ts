@@ -222,8 +222,10 @@ export const useSingleRightRequests = ({
     updateRequest,
     deleteRequest,
     hasPendingRequest: (resourceId: string) => !!getRequestId(resourceId),
-    getPendingRequest: (resourceId: string) =>
-      singleRightRequests?.find((r) => r.id === getRequestId(resourceId)),
+    getPendingRequest: (resourceId: string) => {
+      const requestId = getRequestId(resourceId);
+      return singleRightRequests?.find((r) => r.id === requestId);
+    },
     isLoadingRequest,
     isUpdatingRequest: (resourceId: string) => loadingByResourceId[resourceId] === 'update',
     singleRightRequests,
