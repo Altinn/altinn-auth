@@ -116,6 +116,7 @@ public partial class ResourceSyncService : IResourceSyncService
         // subject relations in phase 2 already exist, and phase 2 is skipped when it does not complete.
         var featureManager = scope.ServiceProvider.GetRequiredService<IFeatureManager>();
         var useChangeFeed = await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.HostedServicesResourceRegistrySyncChangeFeed, cancellationToken);
+
         // The caches are invalidated only when a save wrote rows. Counting the rows the feeds return is not enough: the
         // updated feed is inclusive on its since value and returns the last row again on every run, and an upsert of a
         // resource that has not changed writes nothing.
