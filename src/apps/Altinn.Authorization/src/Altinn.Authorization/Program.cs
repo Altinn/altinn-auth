@@ -354,8 +354,8 @@ void ConfigureServices(IServiceCollection services, IConfiguration config)
 
     services.AddFeatureManagement();
 
-    // Temporary registration: AddAltinnCache() from Altinn.Authorization.ServiceDefaults 6.1 replaces it
-    // before this PR merges (#155).
+    // Temporary registration: AddAltinnCache() from Altinn.Authorization.ServiceDefaults replaces it
+    // once altinn-authorization-utils#804 is released (#155).
     services.AddHybridCache();
 }
 
