@@ -1,0 +1,57 @@
+name: "AMUI: Frontend"
+
+# Lint, unit tests and build for src/apps/Altinn.AMUI/frontend. ci.yml only builds and tests
+# the .NET part of the vertical. Moved from altinn-access-management-frontend.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/apps/Altinn.AMUI/frontend/**"
+      - ".github/workflows/amui-frontend.yml"
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "src/apps/Altinn.AMUI/frontend/**"
+      - ".github/workflows/amui-frontend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: amui-frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: src/apps/Altinn.AMUI/frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: lts/*
+          package-manager-cache: false
+
+      # yarn 4 comes from yarnPath in .yarnrc.yml.
+      - name: Install
+        run: yarn --immutable
+
+      - name: Lint
+        run: yarn lint
+
+      - name: Unit tests
+        run: yarn vitest run
+
+      - name: Build
+        run: yarn build

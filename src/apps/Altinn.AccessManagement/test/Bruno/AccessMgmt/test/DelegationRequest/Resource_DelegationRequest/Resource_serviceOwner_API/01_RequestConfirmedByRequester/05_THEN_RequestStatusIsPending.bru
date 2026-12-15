@@ -1,0 +1,41 @@
+meta {
+  name: 05_THEN_RequestStatusIsPending
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/{{soResConfirmed_requestId}}/status
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+docs {
+  THEN the request status is Pending.
+
+  GET /accessmanagement/api/v1/serviceowner/delegationrequests/{id}/status, scope
+  `altinn:serviceowner/delegationrequests.read`. Returns 200 with the status as a JSON
+  string, such as Draft, Pending or Withdrawn.
+}
+
+script:pre-request {
+  const h = require("./test/DelegationRequest/Resource_DelegationRequest/Resource_serviceOwner_API/helpers.js");
+
+  await h.loginAsServiceOwner(h.scopes.delegationRequestsRead);
+}
+
+tests {
+  test("THEN the status request returns 200 with Pending", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody()).to.equal("Pending");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

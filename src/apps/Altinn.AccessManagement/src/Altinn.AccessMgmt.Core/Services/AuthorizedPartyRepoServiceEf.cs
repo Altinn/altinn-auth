@@ -178,6 +178,24 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
         return result.ToHashSet();
     }
 
+    /// <inheritdoc />
+    public async Task<HashSet<Guid>> GetAssignmentIdsToParty(IEnumerable<Guid> assignmentIds, Guid toId, CancellationToken ct = default)
+    {
+        var ids = assignmentIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var result = await db.Assignments
+            .AsNoTracking()
+            .Where(a => ids.Contains(a.Id) && a.ToId == toId)
+            .Select(a => a.Id)
+            .ToListAsync(ct);
+
+        return result.ToHashSet();
+    }
+
     public async Task<List<Resource>> GetResources(string? providerCode = null, IEnumerable<string>? resourceIds = null, CancellationToken ct = default)
     {
         return await db.Resources

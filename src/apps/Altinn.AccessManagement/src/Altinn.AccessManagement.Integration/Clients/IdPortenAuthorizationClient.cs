@@ -46,11 +46,14 @@ public class IdPortenAuthorizationClient : IIdPortenAuthorizationClient
     }
 
     /// <inheritdoc/>
-    public async Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, CancellationToken cancellationToken)
+    public async Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, string languageCode, CancellationToken cancellationToken)
     {
         try
         {
-            UriBuilder uriBuilder = new UriBuilder($"{_maskinportenClientSettings.IdPortenApiEndpoint}api-provider/authorizations");
+            UriBuilder uriBuilder = new($"{_maskinportenClientSettings.IdPortenApiEndpoint}api-provider/authorizations")
+            {
+                Query = $"locale={MapLocale(languageCode)}",
+            };
 
             var request = await CreateRequest(ssn, uriBuilder.Uri.ToString(), HttpMethod.Post, cancellationToken);
 
@@ -119,5 +122,16 @@ public class IdPortenAuthorizationClient : IIdPortenAuthorizationClient
         };
 
         return request;
+    }
+
+    private static string MapLocale(string languageCode)
+    {
+        return languageCode switch
+        {
+            "eng" => "en",
+            "nno" => "nn",
+            "nob" => "nb",
+            _ => "nb"
+        };
     }
 }

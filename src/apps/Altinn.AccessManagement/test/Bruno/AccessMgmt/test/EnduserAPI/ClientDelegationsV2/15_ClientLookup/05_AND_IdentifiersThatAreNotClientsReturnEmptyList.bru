@@ -1,0 +1,51 @@
+meta {
+  name: 05_AND_IdentifiersThatAreNotClientsReturnEmptyList
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "clients": [
+      "urn:altinn:organization:identifier-no:{{facilitatorOrgNo}}",
+      "urn:altinn:party:uuid:{{unknownParty}}"
+    ]
+  }
+}
+
+docs {
+  AND identifiers that are not clients of the facilitator return 200 with an empty
+  list: a party that exists but is not a client (the facilitator itself) and a
+  party uuid that does not exist. The response does not tell the two apart.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+  bru.setVar("facilitatorOrgNo", td.REGN_Organisasjon.orgno);
+  bru.setVar("unknownParty", require("uuid").v4());
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  test("AND identifiers that are not clients are looked up, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the list is empty", function() {
+    expect(res.getBody().data).to.be.empty;
+  });
+}

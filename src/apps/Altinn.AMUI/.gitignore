@@ -1,0 +1,6 @@
+# altinn-auth's src/.gitignore ignores folders named packages/, and on Windows also Packages/.
+# The mock and test data have Packages/ folders, so keep them visible.
+!**/Data/**/[Pp]ackages/
+
+# altinn-auth ignores .vscode everywhere. This vertical shares its VS Code settings.
+!/.vscode/
