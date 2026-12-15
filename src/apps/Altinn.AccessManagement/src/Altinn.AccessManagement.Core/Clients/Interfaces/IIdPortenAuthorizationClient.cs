@@ -12,7 +12,7 @@ namespace Altinn.AccessManagement.Core.Clients.Interfaces
         /// Returns all ID-porten authorizations for the given user.
         /// </summary>
         /// <returns></returns>
-        Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, CancellationToken cancellationToken);
+        Task<IdPortenClientResult<List<IdPortenAuthorization>>> GetIdPortenAuthorizations(string ssn, string languageCode, CancellationToken cancellationToken);
 
         /// <summary>
         /// Deletes a specific ID-porten authorization based on the id.
