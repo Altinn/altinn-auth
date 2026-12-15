@@ -115,7 +115,7 @@ export const UserPageHeader = ({
           data-color='info'
           data-size='sm'
         >
-          Leverandøreren styrer fullmaktene til denne brukeren. De kan ikke endres her.
+          {t('user_rights_page.locked_system_user_info')}
         </DsAlert>
       )}
     </div>

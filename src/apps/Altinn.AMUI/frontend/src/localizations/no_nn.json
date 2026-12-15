@@ -380,6 +380,7 @@
   },
   "user_rights_page": {
     "page_title": "Fullmakter gitt til valgt brukar - Altinn",
+    "locked_system_user_info": "Leverandøren styrer fullmaktene til denne brukaren. Dei kan ikkje endrast her.",
     "access_packages_title": "Tilgangspakkar",
     "single_rights_title": "Enkelttenester",
     "instances_title": "Delt frå innboks",
