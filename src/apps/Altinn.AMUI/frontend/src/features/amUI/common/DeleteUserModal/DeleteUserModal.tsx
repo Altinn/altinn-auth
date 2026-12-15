@@ -2,7 +2,6 @@ import { useGetRolePermissionsQuery } from '@/rtk/features/roleApi';
 import { useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
 import { useGetSingleRightsForRightholderQuery } from '@/rtk/features/singleRights/singleRightsApi';
 import { isRightsLocked } from '@/resources/utils/reporteeUtils';
-import { PartyType } from '@/dataObjects/dtos/Party';
 
 import { usePartyRepresentation } from '../PartyRepresentationContext/PartyRepresentationContext';
 
@@ -78,10 +77,6 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
   if (isRightsLocked(toParty)) {
     return null;
   }
-  const dialogModel = useMemo(
-    () => getDeleteUserDialogModelFromStatus({ status, nonDeletableReasons }),
-    [nonDeletableReasons, status],
-  );
 
   return (
     <DeleteUserModalContent
