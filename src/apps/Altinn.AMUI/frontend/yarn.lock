@@ -2314,15 +2314,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/redux-logger@npm:^3.0.13":
-  version: 3.0.13
-  resolution: "@types/redux-logger@npm:3.0.13"
-  dependencies:
-    redux: "npm:^5.0.0"
-  checksum: 10/fb8386c6a0940a3b3864039b5ceb420c5f75186e9ad2b166820e27201b3b0ca6a387bcb766d778343f69b1af768c624911e62e6bca19392e9d5b89c524ef176c
-  languageName: node
-  linkType: hard
-
 "@types/resolve@npm:^1.20.2":
   version: 1.20.6
   resolution: "@types/resolve@npm:1.20.6"
@@ -2380,7 +2371,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@typescript-eslint/parser@npm:8.74.0, @typescript-eslint/parser@npm:^8.69.0":
+"@typescript-eslint/parser@npm:8.74.0":
   version: 8.74.0
   resolution: "@typescript-eslint/parser@npm:8.74.0"
   dependencies:
@@ -3033,14 +3024,10 @@ __metadata:
     "@types/node": "npm:^22.18.0"
     "@types/react": "npm:^19.1.11"
     "@types/react-dom": "npm:^19.1.7"
-    "@types/redux-logger": "npm:^3.0.13"
-    "@typescript-eslint/parser": "npm:^8.69.0"
     "@vitejs/plugin-react": "npm:^6.1.2"
     "@vitest/coverage-istanbul": "npm:^4.0.5"
     classnames: "npm:^2.5.1"
-    csv-parser: "npm:^3.2.0"
     dompurify: "npm:^3.2.6"
-    dotenv: "npm:^17.2.1"
     eslint: "npm:^9.34.0"
     eslint-config-prettier: "npm:^10.1.8"
     eslint-import-resolver-typescript: "npm:^4.4.4"
@@ -3058,7 +3045,6 @@ __metadata:
     lottie-react: "npm:3.1.2"
     madge: "npm:^8.0.0"
     msw: "npm:2.15.0"
-    msw-storybook-addon: "npm:^3.0.3"
     prettier: "npm:^3.6.2"
     react: "npm:^19.2.0"
     react-dom: "npm:^19.2.0"
@@ -3750,22 +3736,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"csv-parse@npm:^7.0.0":
-  version: 7.0.3
-  resolution: "csv-parse@npm:7.0.3"
-  checksum: 10/98d80273b47603cbf754f4b75e7ea769ea63eb83fa18e4c92061e64b3575694eb98151100ddbb907670e7210ef7eac594ef850ecd3f23119062eeb8d9a2e2684
-  languageName: node
-  linkType: hard
-
-"csv-parser@npm:^3.2.0":
-  version: 3.2.1
-  resolution: "csv-parser@npm:3.2.1"
-  bin:
-    csv-parser: bin/csv-parser
-  checksum: 10/d267a24a0214393ceb256e6564ea2a05d84369dc223fbfd476fc114d2dd6a80c43e8f72a13ab05647989623d2707c53cbda34af0f51d7bef784b0c773de90557
-  languageName: node
-  linkType: hard
-
 "damerau-levenshtein@npm:^1.0.8":
   version: 1.0.8
   resolution: "damerau-levenshtein@npm:1.0.8"
@@ -4147,13 +4117,6 @@ __metadata:
   version: 16.6.1
   resolution: "dotenv@npm:16.6.1"
   checksum: 10/1d1897144344447ffe62aa1a6d664f4cd2e0784e0aff787eeeec1940ded32f8e4b5b506d665134fc87157baa086fce07ec6383970a2b6d2e7985beaed6a4cc14
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:^17.2.1":
-  version: 17.4.2
-  resolution: "dotenv@npm:17.4.2"
-  checksum: 10/ca1b6f54d58e39914901e1518958e86083aca8deb5aa2e7f2a51acd53291d97852479b0ab26ed949b6a45a0e9adcc7b0d1c3c72375e8ea670f7005e341c6daba
   languageName: node
   linkType: hard
 
@@ -6680,18 +6643,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"msw-storybook-addon@npm:^3.0.3":
-  version: 3.0.3
-  resolution: "msw-storybook-addon@npm:3.0.3"
-  peerDependencies:
-    msw: ">=2"
-    storybook: ^9.0.0 || ^10.0.0 || ^11.0.0-0
-  bin:
-    msw-storybook-addon: ./build/migrate.mjs
-  checksum: 10/9e371a847b75dc0c72c72c5c90e62690c2c5a2a05c42a22cb3af5973a84bad862b7e5f352b881f9976d3968fd21f53d4966a12e34ae8c8e713a3fe831e8756a7
-  languageName: node
-  linkType: hard
-
 "msw@npm:2.15.0":
   version: 2.15.0
   resolution: "msw@npm:2.15.0"
@@ -7375,7 +7326,6 @@ __metadata:
     axe-core: "npm:^4.13.0"
     axe-html-reporter: "npm:^2.2.11"
     cross-env: "npm:^7.0.3"
-    csv-parse: "npm:^7.0.0"
     dotenv: "npm:^16.6.1"
     jsonwebtoken: "npm:^9.0.2"
   languageName: unknown

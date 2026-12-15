@@ -26,7 +26,6 @@
   "dependencies": {
     "@types/jsonwebtoken": "^9.0.10",
     "cross-env": "^7.0.3",
-    "csv-parse": "^7.0.0",
     "jsonwebtoken": "^9.0.2"
   }
 }
