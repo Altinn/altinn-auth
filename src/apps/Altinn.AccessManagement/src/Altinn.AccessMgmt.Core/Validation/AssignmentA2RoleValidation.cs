@@ -9,11 +9,11 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentA2RoleValidation
 {
-    internal static RuleExpression HasAssignedA2Roles(IEnumerable<Assignment> a2Assignments, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedA2Roles(IEnumerable<Assignment>? a2Assignments, string paramName = "cascade") => () =>
     {
         if (a2Assignments is { } && a2Assignments.Any())
         {
-            return (ref ValidationErrorBuilder errors) =>
+            return (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.AssignmentHasActiveConnections, $"QUERY/{paramName}", [new("roles", $"following roles have active assignments [{string.Join(",", a2Assignments.Select(r => r.Role?.Name ?? r.RoleId.ToString()))}].")]);
         }
 

@@ -9,7 +9,7 @@ using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using ValidationErrors = Altinn.AccessMgmt.Core.Utils.Models.ValidationErrors;
+using ValidationErrors = Altinn.AccessManagement.Core.Errors.ValidationErrors;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Unit.Controllers;
 
@@ -32,7 +32,7 @@ public class MaskinportenConsumersControllerTest
 
     private static ValidationProblemInstance MakeValidationProblem() =>
         ValidationComposer.Validate(() =>
-            (ref ValidationErrorBuilder errors) =>
+            (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.InvalidPartyUrn, "QUERY/test"));
 
     #region GetConsumers
@@ -139,7 +139,7 @@ public class MaskinportenConsumersControllerTest
     public async Task GetResources_NoFilters_Success_Returns200Ok()
     {
         var svc = new Mock<IMaskinportenSupplierService>();
-        svc.Setup(s => s.GetConsumerResources(Party, null, null, It.IsAny<CancellationToken>()))
+        svc.Setup(s => s.GetConsumerResources(Party, null, null, It.IsAny<string>(), It.IsAny<CancellationToken>()))
            .ReturnsAsync(new Result<IEnumerable<ResourcePermissionDto>>([]));
 
         var result = await CreateSut(svc.Object).GetResources(Party, cancellationToken: TestContext.Current.CancellationToken);
@@ -151,7 +151,7 @@ public class MaskinportenConsumersControllerTest
     public async Task GetResources_NoFilters_Problem_ReturnsNonOk()
     {
         var svc = new Mock<IMaskinportenSupplierService>();
-        svc.Setup(s => s.GetConsumerResources(Party, null, null, It.IsAny<CancellationToken>()))
+        svc.Setup(s => s.GetConsumerResources(Party, null, null, It.IsAny<string>(), It.IsAny<CancellationToken>()))
            .ReturnsAsync(MakeValidationProblem());
 
         var result = await CreateSut(svc.Object).GetResources(Party, cancellationToken: TestContext.Current.CancellationToken);
@@ -191,7 +191,7 @@ public class MaskinportenConsumersControllerTest
            .ReturnsAsync(new Result<Entity>(SampleEntity));
         svc.Setup(s => s.GetResourceByRefId("res1", It.IsAny<CancellationToken>()))
            .ReturnsAsync(new Result<Resource>(SampleResource));
-        svc.Setup(s => s.GetConsumerResources(Party, EntityId, ResourceId, It.IsAny<CancellationToken>()))
+        svc.Setup(s => s.GetConsumerResources(Party, EntityId, ResourceId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
            .ReturnsAsync(new Result<IEnumerable<ResourcePermissionDto>>([]));
 
         var result = await CreateSut(svc.Object).GetResources(Party, consumer: "org1", resource: "res1", cancellationToken: TestContext.Current.CancellationToken);
@@ -277,7 +277,7 @@ public class MaskinportenSuppliersControllerTest
 
     private static ValidationProblemInstance MakeValidationProblem() =>
         ValidationComposer.Validate(() =>
-            (ref ValidationErrorBuilder errors) =>
+            (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.InvalidPartyUrn, "QUERY/test"));
 
     #region AddSupplier
@@ -486,7 +486,7 @@ public class MaskinportenSuppliersControllerTest
     public async Task GetResources_NoFilters_Success_Returns200Ok()
     {
         var svc = new Mock<IMaskinportenSupplierService>();
-        svc.Setup(s => s.GetSupplierResources(Party, null, null, It.IsAny<CancellationToken>()))
+        svc.Setup(s => s.GetSupplierResources(Party, null, null, It.IsAny<string>(), It.IsAny<CancellationToken>()))
            .ReturnsAsync(new Result<IEnumerable<ResourcePermissionDto>>([]));
 
         var result = await CreateSut(svc.Object).GetResources(Party, cancellationToken: TestContext.Current.CancellationToken);
@@ -498,7 +498,7 @@ public class MaskinportenSuppliersControllerTest
     public async Task GetResources_NoFilters_Problem_ReturnsNonOk()
     {
         var svc = new Mock<IMaskinportenSupplierService>();
-        svc.Setup(s => s.GetSupplierResources(Party, null, null, It.IsAny<CancellationToken>()))
+        svc.Setup(s => s.GetSupplierResources(Party, null, null, It.IsAny<string>(), It.IsAny<CancellationToken>()))
            .ReturnsAsync(MakeValidationProblem());
 
         var result = await CreateSut(svc.Object).GetResources(Party, cancellationToken: TestContext.Current.CancellationToken);

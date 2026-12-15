@@ -157,8 +157,21 @@ dotnet run --project src/Mockporten/Mockporten.csproj
 ```bash
 cd src/apps/Altinn.Mockporten
 dotnet build Altinn.Mockporten.slnx
-dotnet test  Altinn.Mockporten.slnx
+dotnet test Altinn.Mockporten.slnx
+dotnet test Altinn.Mockporten.slnx -- --filter-trait "Category=Unit"
 ```
+
+Tests use the shared xUnit v3 defaults. All tests are unit tests, with shared
+guards enforcing their categories and the absence of integration tests.
+SDK and runner selection come from the root `global.json`.
+
+The vertical imports the shared build props, targets and central package versions.
+Test packages, global usings and category guards come from those shared settings.
+Local overrides retain Application Insights 3.2.0, disable StyleCop, and preserve
+the service's disabled nullable checks and documentation generation; enabling
+those checks requires a separate cleanup of the imported code.
+
+Migration instructions drafted with Codex (GPT-6); human reader not confirmed.
 
 Unit tests (`Mockporten.Tests`) cover the load-bearing invariant: the synthetic
 Tenor gate (ordinary fnr, real D-number, broken mod11, malformed input all

@@ -13,7 +13,7 @@ namespace AltinnCore.Authentication.JwtCookie
         : IPostConfigureOptions<JwtCookieOptions>
     {
         /// <inheritdoc/>
-        public void PostConfigure(string name, JwtCookieOptions options)
+        public void PostConfigure(string? name, JwtCookieOptions options)
         {
             if (string.IsNullOrEmpty(options.JwtCookieName))
             {

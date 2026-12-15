@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 
 using AltinnCore.Authentication.JwtCookie;
 
@@ -25,6 +26,7 @@ namespace Altinn.Platform.Authentication.Tests.Fakes
                 options.CookieManager = new ChunkingCookieManager();
             }
 
+            Debug.Assert(options.MetadataAddress != null);
             if (!options.MetadataAddress.EndsWith("/", StringComparison.Ordinal))
             {
                 options.MetadataAddress += "/";

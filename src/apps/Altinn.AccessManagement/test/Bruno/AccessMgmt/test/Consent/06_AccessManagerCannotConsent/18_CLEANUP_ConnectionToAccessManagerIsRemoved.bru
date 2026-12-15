@@ -1,0 +1,41 @@
+meta {
+  name: 18_CLEANUP_ConnectionToAccessManagerIsRemoved
+  type: http
+  seq: 18
+}
+
+delete {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}&to={{to}}&cascade=true
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  cascade: true
+}
+
+docs {
+  CLEANUP the person removes the connection to the access manager, with the access
+  management package and the consent right delegation on it (cascade=true).
+
+  DELETE /accessmanagement/api/v1/enduser/connections?party={party}&from={party}&to={to}&cascade=true
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("to", td.accessManager.partyUuid);
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  test("CLEANUP the connection is removed, the request returns 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

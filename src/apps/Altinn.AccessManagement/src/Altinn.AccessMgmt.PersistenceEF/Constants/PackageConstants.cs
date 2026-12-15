@@ -53,6 +53,12 @@ public static class PackageConstants
         => ConstantLookup.TryGetById(typeof(PackageConstants), id, out result);
 
     /// <summary>
+    /// Whether the <see cref="Package"/> with this id is available in this environment.
+    /// </summary>
+    public static bool IsAvailable(Guid id)
+        => ConstantLookup.IsAvailable<Package>(typeof(PackageConstants), id);
+
+    /// <summary>
     /// Try to get <see cref="Role"/> by Urn.
     /// </summary>
     public static bool TryGetByUrn(string urn, [NotNullWhen(true)] out ConstantDefinition<Package>? result)
@@ -945,14 +951,14 @@ public static class PackageConstants
     /// - <c>Id:</c> d3ba7bba-195b-4b69-ae68-df20ecd57097
     /// - <c>URN:</c> urn:altinn:accesspackage:tilskudd-stotte-erstatning
     /// - <c>Provider:</c> Altinn3
-    /// - <c>Description:</c> Denne tilgangspakken gir fullmakter til tjenester knyttet til å søke tilskudd, støtte og erstatning. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.
+    /// - <c>Description:</c> Denne tilgangspakken gir fullmakter til tjenester knyttet til å søke og rapportere på tilskudd, støtte og erstatning. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.
     /// </remarks>
     public static ConstantDefinition<Package> GrantSupportCompensation { get; } = new ConstantDefinition<Package>("d3ba7bba-195b-4b69-ae68-df20ecd57097")
     {
         Entity = new()
         {
             Name = "Tilskudd, støtte og erstatning",
-            Description = "Denne tilgangspakken gir fullmakter til tjenester knyttet til å søke tilskudd, støtte og erstatning. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+            Description = "Denne tilgangspakken gir fullmakter til tjenester knyttet til å søke og rapportere på tilskudd, støtte og erstatning. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
             Urn = "urn:altinn:accesspackage:tilskudd-stotte-erstatning",
             Code = "tilskudd-stotte-erstatning",
             IsDelegable = true,
@@ -964,11 +970,11 @@ public static class PackageConstants
         },
         EN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Grant, support and compensation"),
-            KeyValuePair.Create("Description", "This access package provides authorizations for services related to applying for grants, support and compensation. In the event of regulatory changes or the introduction of new digital services, there may be changes in the access that the authorization provides.")
+            KeyValuePair.Create("Description", "This access package provides authorizations for services related to applying for and reporting on grants, support and compensation. In the event of regulatory changes or the introduction of new digital services, there may be changes in the access that the authorization provides.")
         ),
         NN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Tilskot, støtte og erstatning"),
-            KeyValuePair.Create("Description", "Denne tilgangspakken gir fullmakter til tenester knytt til å søkje tilskot, støtte og erstatning. Ved regelverksendringar eller innføring av nye digitale tenester kan det bli endringar i tilgangar som fullmakta gir.")
+            KeyValuePair.Create("Description", "Denne tilgangspakken gir fullmakter til tenester knytt til å søkje og rapportere på tilskot, støtte og erstatning. Ved regelverksendringar eller innføring av nye digitale tenester kan det bli endringar i tilgangar som fullmakta gir.")
         ),
     };
 
@@ -4702,6 +4708,40 @@ public static class PackageConstants
     };
 
     /// <summary>
+    /// Represents the 'Skattegrunnlag - Utvidet tilgang' access package.
+    /// </summary>
+    /// <remarks>
+    /// - <c>Id:</c> 01a1b014-d16c-71d9-b145-e7508f7c8279
+    /// - <c>URN:</c> urn:altinn:accesspackage:skattegrunnlag-utvidet-tilgang
+    /// - <c>Provider:</c> Altinn3
+    /// - <c>Description:</c> Denne tilgangspakken gir tilgang til tjenester knyttet til rapportering av tredjepartsopplysninger. Opplysningene i rapporteringstjenestene har beskyttelsesbehov, og denne tilgangspakken gir virksomheter utvidet tilgang til også å lese andres innsendinger og tilbakemeldinger for samme oppgavegiver. Noen aktører har allerede utvidet tilgang og har ikke behov for denne tilgangspakken. Dette gjelder revisorer, regnskapsførere, forretningsførere for eiendom som er registrert på oppgavegiver i Enhetsregisteret, og personer eller systembrukere som har fått delegert tilgangspakken «Skattegrunnlag» direkte fra oppgavegiver. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.
+    /// </remarks>
+    public static ConstantDefinition<Package> TaxBaseExtendedAccess { get; } = new ConstantDefinition<Package>("01a1b014-d16c-71d9-b145-e7508f7c8279")
+    {
+        Entity = new()
+        {
+            Name = "Skattegrunnlag - Utvidet tilgang",
+            Description = "Denne tilgangspakken gir tilgang til tjenester knyttet til rapportering av tredjepartsopplysninger. Opplysningene i rapporteringstjenestene har beskyttelsesbehov, og denne tilgangspakken gir virksomheter utvidet tilgang til også å lese andres innsendinger og tilbakemeldinger for samme oppgavegiver. Noen aktører har allerede utvidet tilgang og har ikke behov for denne tilgangspakken. Dette gjelder revisorer, regnskapsførere, forretningsførere for eiendom som er registrert på oppgavegiver i Enhetsregisteret, og personer eller systembrukere som har fått delegert tilgangspakken «Skattegrunnlag» direkte fra oppgavegiver. Ved regelverksendringer eller innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmakten gir.",
+            Urn = "urn:altinn:accesspackage:skattegrunnlag-utvidet-tilgang",
+            Code = "skattegrunnlag-utvidet-tilgang",
+            IsDelegable = true,
+            IsAvailableForServiceOwners = true,
+            IsAssignable = true,
+            EntityTypeId = EntityTypeConstants.Organization,
+            ProviderId = ProviderConstants.Altinn3,
+            AreaId = AreaConstants.TaxFeesAccountingAndCustoms,
+        },
+        EN = TranslationEntryList.Create(
+            KeyValuePair.Create("Name", "Tax base - Extended access"),
+            KeyValuePair.Create("Description", "This access package provides access to services related to reporting of third-party information. The information in the reporting services requires protection, and this access package gives organizations extended access to also read others' submissions and feedback for the same reporting entity. Some actors already have extended access and do not need this access package. This applies to auditors, accountants and property managers registered on the reporting entity in the Central Coordinating Register for Legal Entities, and to persons or system users who have been delegated the access package «Tax base» directly by the reporting entity. In the event of regulatory changes or the introduction of new digital services, there may be changes in the access that the authorization provides.")
+        ),
+        NN = TranslationEntryList.Create(
+            KeyValuePair.Create("Name", "Skattegrunnlag - Utvida tilgang"),
+            KeyValuePair.Create("Description", "Denne tilgangspakken gir tilgang til tenester knytt til rapportering av tredjepartsopplysningar. Opplysningane i rapporteringstenestene har behov for vern, og denne tilgangspakken gir verksemder utvida tilgang til også å lese andre sine innsendingar og tilbakemeldingar for same oppgåvegivar. Nokre aktørar har allereie utvida tilgang og har ikkje behov for denne tilgangspakken. Dette gjeld revisorar, rekneskapsførarar og forretningsførarar for eigedom som er registrerte på oppgåvegivar i Einingsregisteret, og personar eller systembrukarar som har fått delegert tilgangspakken «Skattegrunnlag» direkte frå oppgåvegivar. Ved regelverksendringar eller innføring av nye digitale tenester kan det bli endringar i tilgangar som fullmakta gir.")
+        ),
+    };
+
+    /// <summary>
     /// Represents the 'Merverdiavgift' access package.
     /// </summary>
     /// <remarks>
@@ -7489,7 +7529,7 @@ public static class PackageConstants
             IsAvailableForServiceOwners = true,
             EntityTypeId = EntityTypeConstants.Person,
             ProviderId = ProviderConstants.CivilRightsAuthority,
-            AreaId = AreaConstants.VergemalBailiff,
+            AreaId = AreaConstants.VergemalTaxAuthority,
         },
         EN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "The Tax Administration - Collection and enforcement"),

@@ -1,5 +1,4 @@
-﻿using Altinn.ResourceRegistry.Core.Models;
-using Altinn.ResourceRegistry.Core.Services;
+﻿using Altinn.Authorization.Integration.Samarbeidsportalen;
 
 namespace Altinn.ResourceRegistry.Tests.Mocks;
 

@@ -9,11 +9,11 @@ namespace Altinn.AccessMgmt.Core.Validation;
 /// </summary>
 public static class AssignmentResourceValidation
 {
-    internal static RuleExpression HasAssignedResources(IEnumerable<AssignmentResource> resources, string paramName = "cascade") => () =>
+    internal static RuleExpression HasAssignedResources(IEnumerable<AssignmentResource>? resources, string paramName = "cascade") => () =>
     {
         if (resources is { } && resources.Any())
         {
-            return (ref ValidationErrorBuilder errors) =>
+            return (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.AssignmentHasActiveConnections, $"QUERY/{paramName}", [new("resources", $"following resources have active assignments [{string.Join(",", resources.Select(p => p.Id.ToString()))}].")]);
         }
 

@@ -211,6 +211,14 @@ public class ClientDelegationController(
 
     #region Provider
 
+    /// <summary>
+    /// Lists the clients of the party.
+    /// </summary>
+    /// <remarks>
+    /// A client that has assigned the party a role but not given any packages or resources is listed
+    /// with empty access lists, unless <c>packages</c> or <c>resources</c> is set: then a client has
+    /// to hold a match.
+    /// </remarks>
     [HttpGet("clients")]
     [Authorize(Policy = AuthzConstants.SCOPE_ENDUSER_CLIENTDELEGATION_READ)]
     [Authorize(Policy = AuthzConstants.POLICY_CLIENTDELEGATION_READ)]
@@ -228,6 +236,58 @@ public class ClientDelegationController(
         CancellationToken cancellationToken = default)
     {
         var result = await clientDelegationService.GetClientsV2(party, roles, packages, resources, match, cancellationToken);
+        if (result.IsProblem)
+        {
+            return result.Problem.ToActionResult();
+        }
+
+        return Ok(PaginatedResult.Create(result.Value, null));
+    }
+
+    /// <summary>
+    /// Looks up specific clients of the party by party uuid, organization number or person identifier.
+    /// </summary>
+    /// <remarks>
+    /// Returns the same as <c>GET clients</c>, narrowed to the clients in the request body. The
+    /// identifiers are sent in the body because a person identifier must not be part of a url.
+    /// <para>
+    /// <c>clients</c> is always matched with OR: a client is included when it matches any of the
+    /// identifiers. An identifier that is unknown, or that is not a client of the party, matches
+    /// nothing, so the result can be an empty list. A client that has assigned the party a role but
+    /// not given any packages or resources is returned with empty access lists, unless
+    /// <c>packages</c> or <c>resources</c> is set: then a client has to hold a match.
+    /// </para>
+    /// <para>
+    /// <c>match</c> (<c>any</c> or <c>all</c>, default <c>any</c>) applies only to <c>roles</c>,
+    /// <c>packages</c> and <c>resources</c>, never to <c>clients</c>. With <c>any</c> the client holds
+    /// at least one value in the list, with <c>all</c> it holds every value. Packages are counted
+    /// across all the client's assignments, role packages and directly delegated packages together.
+    /// A value that does not exist can never be held, so with <c>all</c> a list that contains an
+    /// unknown role, package or resource returns no clients.
+    /// </para>
+    /// <para>
+    /// Different filters are always combined with AND. When <c>packages</c> or <c>resources</c> is
+    /// set, the response shows only the matched packages or resources.
+    /// </para>
+    /// <para>
+    /// <c>clients</c> takes between 1 and 100 values, and <c>roles</c>, <c>packages</c> and
+    /// <c>resources</c> at most 100 values each. Every value in a list counts, also when several
+    /// values identify the same client.
+    /// </para>
+    /// </remarks>
+    [HttpPost("clients/lookup")]
+    [Authorize(Policy = AuthzConstants.SCOPE_ENDUSER_CLIENTDELEGATION_READ)]
+    [Authorize(Policy = AuthzConstants.POLICY_CLIENTDELEGATION_READ)]
+    [ProducesResponseType<PaginatedResult<ContractsV2.ClientDto>>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> LookupClients(
+        [FromQuery(Name = "party")][Required] Guid party,
+        [FromBody][Required] ContractsV2.ClientLookupInputDto payload,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await clientDelegationService.LookupClientsV2(party, payload, cancellationToken);
         if (result.IsProblem)
         {
             return result.Problem.ToActionResult();

@@ -2,6 +2,7 @@
 using Altinn.Authorization.Api.Contracts.Authorization;
 using Altinn.Authorization.Tests.Data;
 using Altinn.Authorization.Tests.Util;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Authenticaiton.Extensions;
 using Altinn.Platform.Authorization.Constants;
 using Altinn.Platform.Authorization.Models;
@@ -83,8 +84,8 @@ public class AccessManagementWrapperMock : IAccessManagementWrapper
 
         var result = new List<DelegationChangeDto>();
 
-        // ClientDelegation only considers client delegations received through the requested via-party.
-        if (input.AccessRestriction == AccessRestrictionDto.ClientDelegation)
+        // ClientDelegation and ClientDelegationAndKeyRole only consider access received through the requested via-party.
+        if (input.AccessRestriction is AccessRestrictionDto.ClientDelegation or AccessRestrictionDto.ClientDelegationAndKeyRole)
         {
             ConditionalAdd(
                 DelegationChangesTestData.Default(DelegationChangesTestData.WithResourceID("ttd-externalpdp-resource1"), DelegationChangesTestData.WithOfferedByPartyID(50005545), DelegationChangesTestData.WithToUuid(UuidTypeDto.SystemUser, Guid.Parse("47caea5b-a80b-4343-b1d3-31eb523a4e28"))),
@@ -126,7 +127,7 @@ public class AccessManagementWrapperMock : IAccessManagementWrapper
 
     public static Func<DelegationChangeInputDto, bool> IfResourceID(string resourceId) => delegation =>
     {
-        return delegation.Resource.FirstOrDefault(resource => resource.Id == AltinnXacmlConstants.MatchAttributeIdentifiers.ResourceRegistry)?.Value == resourceId;
+        return delegation.Resource.FirstOrDefault(resource => resource.Id == AltinnXacmlConstants.MatchAttributeIdentifiers.ResourceRegistryAttribute)?.Value == resourceId;
     };
 
     public static Func<DelegationChangeInputDto, bool> IfToMatch(AttributeMatch to) => delegation =>

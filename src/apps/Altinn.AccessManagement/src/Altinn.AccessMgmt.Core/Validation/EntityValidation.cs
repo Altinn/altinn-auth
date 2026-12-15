@@ -21,11 +21,11 @@ public static class EntityValidation
     /// A validation rule that adds an error if any UUID is invalid or empty, 
     /// or if the party does not match either the 'from' or 'to' UUID.
     /// </returns>
-    public static RuleExpression ReadOp(string party, string from, string to) => () =>
+    public static RuleExpression ReadOp(string? party, string? from, string? to) => () =>
     {
         if (!Guid.TryParse(party, out var partyUuid))
         {
-            return (ref ValidationErrorBuilder errors) =>
+            return (ref ValidationProblemBuilder errors) =>
                 errors.Add(ValidationErrors.InvalidQueryParameter, $"QUERY/party", [new("party", $"The 'party' parameter is not valid.")]);
         }
 
@@ -39,29 +39,29 @@ public static class EntityValidation
             return null;
         }
 
-        return (ref ValidationErrorBuilder errors) =>
+        return (ref ValidationProblemBuilder errors) =>
         {
             errors.Add(ValidationErrors.InvalidQueryParameter, $"QUERY/from", [new("from", "Either the 'from' UUID or the 'to' UUID must match the 'party' UUID. Neither matches the 'party' UUID.")]);
             errors.Add(ValidationErrors.InvalidQueryParameter, $"QUERY/to", [new("to", "Either the 'to' UUID or the 'from' UUID must match the 'party' UUID. Neither matches the 'party' UUID.")]);
         };
     };
 
-    internal static RuleExpression EntityExists(Entity party, string paramName) => () =>
+    internal static RuleExpression EntityExists(Entity? party, string paramName) => () =>
     {
         if (party is { })
         {
             return null;
         }
 
-        return (ref ValidationErrorBuilder errors) => errors.Add(ValidationErrors.EntityNotExists, $"QUERY/{paramName}");
+        return (ref ValidationProblemBuilder errors) => errors.Add(ValidationErrors.EntityNotExists, $"QUERY/{paramName}");
     };
 
-    internal static RuleExpression FromExists(Entity party) => () =>
+    internal static RuleExpression FromExists(Entity? party) => () =>
     {
         return EntityExists(party, "from")();
     };
 
-    internal static RuleExpression ToExists(Entity party) => () =>
+    internal static RuleExpression ToExists(Entity? party) => () =>
     {
         return EntityExists(party, "to")();
     };
@@ -73,7 +73,7 @@ public static class EntityValidation
             return null;
         }
 
-        return (ref ValidationErrorBuilder errors) =>
+        return (ref ValidationProblemBuilder errors) =>
         {
             errors.Add(ValidationErrors.InvalidQueryParameter, $"QUERY/{fromParamName}", [new(fromParamName, "An organization cannot delegate to itself.")]);
             errors.Add(ValidationErrors.InvalidQueryParameter, $"QUERY/{toParamName}", [new(toParamName, "An organization cannot delegate to itself.")]);

@@ -175,8 +175,28 @@ public static class AccessMgmtFeatureFlags
     public const string EnableEnduserRequestActivityLogApi = "AccessManagement.Enduser.RequestActivityLogApi";
 
     /// <summary>
+    /// Enables the v2 request endpoints under enduser/request, where resource requests
+    /// can name the rights (right keys) being requested.
+    /// </summary>
+    public const string EnableEnduserRequestV2Api = "AccessManagement.Enduser.RequestV2Api";
+
+    /// <summary>
     /// Enables the activity log endpoints under enduser/maskinporten (Maskinporten schema
     /// delegation events — the Supplier-role slice of the log).
     /// </summary>
     public const string EnableEnduserMaskinportenActivityLogApi = "AccessManagement.Enduser.MaskinportenActivityLogApi";
+
+    /// <summary>
+    /// Includes who last changed each access and when (<c>auditInfo</c> on permissions) in the
+    /// enduser connections endpoints for access packages, resources and instances. Reading the audit columns turns
+    /// index-only scans into index scans with heap lookups, so turning the flag off removes that extra load at runtime;
+    /// <c>auditInfo</c> is then <c>null</c>.
+    /// </summary>
+    public const string EnableEnduserConnectionsChangeInfo = "AccessManagement.Enduser.ConnectionsChangeInfo";
+
+    /// <summary>
+    /// Checks the scope in a service owner's lookup on <c>maskinporten/delegations</c> against the prefixes
+    /// the organization owns in Samarbeidsportalen, instead of the <c>consumer_prefix</c> claims in the token.
+    /// </summary>
+    public const string MaskinportenValidateScopePrefixWithApi = "AccessManagement.Maskinporten.ValidateScopePrefixWithApi";
 }

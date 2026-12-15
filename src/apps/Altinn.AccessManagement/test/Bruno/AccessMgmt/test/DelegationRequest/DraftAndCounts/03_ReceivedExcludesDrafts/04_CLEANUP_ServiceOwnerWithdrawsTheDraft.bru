@@ -1,0 +1,35 @@
+meta {
+  name: 04_CLEANUP_ServiceOwnerWithdrawsTheDraft
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/serviceowner/delegationrequests/{{dac_requestId}}/withdraw
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  bru.runner.skipRequest(); // Skipped until #5190 is fixed, see the scenario docs
+  return;
+
+  const { loginAsServiceOwner } = require("./test/DelegationRequest/DraftAndCounts/helpers.js");
+
+  await loginAsServiceOwner();
+}
+
+tests {
+  test("CLEANUP the draft is withdrawn with 200", function() {
+    expect(res.status).to.equal(200);
+    expect(res.getBody()).to.equal("Withdrawn");
+  });
+}
+
+docs {
+  CLEANUP: the service owner withdraws the draft it created.
+}
+
+settings {
+  encodeUrl: true
+}

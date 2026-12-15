@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
+﻿using System.Collections.Concurrent;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models.Audit.Base;
@@ -29,6 +30,12 @@ public class TranslationService : ITranslationService
     private readonly IMemoryCache _cache;
     private readonly ILogger<TranslationService> _logger;
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Constant translations per constants class, indexed by entity id and language code.
+    /// Built once per class instead of materialising every translation for every entity that is translated.
+    /// </summary>
+    private static readonly ConcurrentDictionary<Type, Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>> ConstantTranslationIndex = new();
 
     public TranslationService(AppDbContext dbContext, IMemoryCache memoryCache, ILogger<TranslationService> logger)
     {
@@ -113,7 +120,8 @@ public class TranslationService : ITranslationService
         else
         {
             // Fall back to database with caching
-            var cacheKey = $"translation_{typeName}_{entityId}_{effectiveLanguageCode}";
+            var storedTypeName = GetStoredTypeName(typeName);
+            var cacheKey = $"translation_{storedTypeName}_{entityId}_{effectiveLanguageCode}";
 
             _logger.LogTrace("Checking cache for translation key: {CacheKey}", cacheKey);
 
@@ -126,7 +134,7 @@ public class TranslationService : ITranslationService
                     typeName, entityId, effectiveLanguageCode);
 
                 var dbTranslations = await _db.TranslationEntries
-                    .Where(t => t.Type == typeName &&
+                    .Where(t => t.Type == storedTypeName &&
                                 t.Id == entityId &&
                                 t.LanguageCode == effectiveLanguageCode)
                     .ToDictionaryAsync(t => t.FieldName, t => t.Value ?? string.Empty);
@@ -139,8 +147,10 @@ public class TranslationService : ITranslationService
                 }
                 else
                 {
-                    _logger.LogInformation(
-                        "No database translations found for {TypeName} with ID {EntityId} in language {LanguageCode}",
+                    // A missing translation is expected (the caller falls back to Bokmål), and deep translation
+                    // asks for thousands of entities per request. Log it at most once per cache period.
+                    _logger.LogDebug(
+                        "No translations available for {TypeName} with ID {EntityId} in language {LanguageCode}",
                         typeName, entityId, effectiveLanguageCode);
                 }
 
@@ -150,7 +160,8 @@ public class TranslationService : ITranslationService
 
         if (transMap == null || !transMap.Any())
         {
-            _logger.LogWarning(
+            // Logged once per cache period inside the cache factory above; this runs on every call.
+            _logger.LogTrace(
                 "No translations available for {TypeName} with ID {EntityId} in language {LanguageCode}",
                 typeName, entityId, effectiveLanguageCode);
             return (false, source);
@@ -249,6 +260,16 @@ public class TranslationService : ITranslationService
     }
 
     /// <summary>
+    /// Maps a DTO type name to the entity type name its translations are stored under,
+    /// so that for example a ResourceDto finds the translations the resource import writes for Resource.
+    /// </summary>
+    private static string GetStoredTypeName(string typeName) => typeName switch
+    {
+        "ResourceDto" => nameof(Models.Resource),
+        _ => typeName
+    };
+
+    /// <summary>
     /// Attempts to retrieve translations from Constants classes (RoleConstants, PackageConstants, etc.)
     /// </summary>
     private Dictionary<string, string>? TryGetConstantTranslations(string typeName, Guid entityId, string languageCode)
@@ -276,27 +297,13 @@ public class TranslationService : ITranslationService
                 "Attempting to get constant translations from {ConstantsType} for {TypeName} with ID {EntityId} in language {LanguageCode}",
                 constantsType.Name, typeName, entityId, languageCode);
 
-            // Get all translations from the Constants class
-            var allTranslationsMethod = constantsType.GetMethod("AllTranslations");
-            if (allTranslationsMethod == null)
+            var index = GetConstantTranslationIndex(constantsType);
+            if (index == null)
             {
-                _logger.LogWarning("Constants class {ConstantsType} does not have AllTranslations method", constantsType.Name);
                 return null;
             }
 
-            var allTranslations = allTranslationsMethod.Invoke(null, null) as IEnumerable<TranslationEntry>;
-            if (allTranslations == null)
-            {
-                _logger.LogWarning("AllTranslations method in {ConstantsType} returned null", constantsType.Name);
-                return null;
-            }
-
-            // Filter to the specific entity and language
-            var relevantTranslations = allTranslations
-                .Where(t => t.Id == entityId && t.LanguageCode == languageCode)
-                .ToDictionary(t => t.FieldName, t => t.Value ?? string.Empty);
-
-            if (relevantTranslations.Any())
+            if (index.TryGetValue((entityId, languageCode), out var relevantTranslations) && relevantTranslations.Count > 0)
             {
                 _logger.LogDebug(
                     "Found {Count} constant translations for {TypeName} with ID {EntityId} in language {LanguageCode}",
@@ -318,6 +325,45 @@ public class TranslationService : ITranslationService
                 typeName, entityId, languageCode);
             return null;
         }
+    }
+
+    /// <summary>
+    /// Returns the translations of a constants class indexed by entity id and language code, building the index on first use.
+    /// Returns null when the class has no usable AllTranslations method; that is not cached, so it is logged on every call as before.
+    /// </summary>
+    private Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>? GetConstantTranslationIndex(Type constantsType)
+    {
+        if (ConstantTranslationIndex.TryGetValue(constantsType, out var cached))
+        {
+            return cached;
+        }
+
+        var allTranslationsMethod = constantsType.GetMethod("AllTranslations");
+        if (allTranslationsMethod == null)
+        {
+            _logger.LogWarning("Constants class {ConstantsType} does not have AllTranslations method", constantsType.Name);
+            return null;
+        }
+
+        if (allTranslationsMethod.Invoke(null, null) is not IEnumerable<TranslationEntry> allTranslations)
+        {
+            _logger.LogWarning("AllTranslations method in {ConstantsType} returned null", constantsType.Name);
+            return null;
+        }
+
+        var index = new Dictionary<(Guid Id, string LanguageCode), Dictionary<string, string>>();
+        foreach (var translation in allTranslations)
+        {
+            if (!index.TryGetValue((translation.Id, translation.LanguageCode), out var fields))
+            {
+                fields = new Dictionary<string, string>();
+                index[(translation.Id, translation.LanguageCode)] = fields;
+            }
+
+            fields[translation.FieldName] = translation.Value ?? string.Empty;
+        }
+
+        return ConstantTranslationIndex.GetOrAdd(constantsType, index);
     }
 }
 

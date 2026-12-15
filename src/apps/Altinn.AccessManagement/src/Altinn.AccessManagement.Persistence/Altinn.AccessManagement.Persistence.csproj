@@ -1,6 +1,9 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <Nullable>disable</Nullable>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);SA1600;CS1591</WarningsNotAsErrors>
+        <NoWarn Condition="'$(FormatTimeBuild)' == 'true'">$(NoWarn);SA1600;CS1591</NoWarn>
         <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
     </PropertyGroup>
 

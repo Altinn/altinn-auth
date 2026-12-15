@@ -29,7 +29,7 @@ inputs:
   repoctl_version:
     description: Version of the RepoCtl tool to install.
     # renovate: datasource=nuget depName=Altinn.Authorization.RepoCtl.Cli
-    default: "2.1.0"
+    default: "2.3.1"
     type: string
 
   install_dotnet:
@@ -40,6 +40,11 @@ inputs:
   install_repoctl:
     description: Whether to install the RepoCtl tool for managing the monorepo.
     default: "true"
+    type: boolean
+
+  install_flux:
+    description: Whether to install the Flux CLI.
+    default: "false"
     type: boolean
 
 runs:
@@ -62,7 +67,7 @@ runs:
 
     - name: Setup .NET
       if: ${{ inputs.install_dotnet == 'true' || inputs.install_dotnet == true }}
-      uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
       with:
         dotnet-version: ${{ inputs.dotnet_version }}
 
@@ -74,3 +79,7 @@ runs:
         repoctl --version
       env:
         REPOCTL_VERSION: ${{ inputs.repoctl_version }}
+
+    - name: Setup Flux CLI
+      if: ${{ inputs.install_flux == 'true' || inputs.install_flux == true }}
+      uses: fluxcd/flux2/action@23dcfe98fe672acdf44ecd9c60cbac41b57f5de8 # v2.10.1

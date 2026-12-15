@@ -2,7 +2,9 @@ module.exports =
 {
     "scopes": {
         "read": "altinn:instances:read",
-        "k6Read": "test:am/k6.read"
+        "k6Read": "test:am/k6.read",
+        "notOwnedByDigdir": "afp:am/bruno.read",
+        "prefixLookalike": "testx:am/k6.read"
     },
     "auth_scopes": {
         "portalEnduser": "altinn:portal/enduser",
@@ -49,5 +51,5 @@ module.exports =
             "orgno": "974761076"
         }
     },
-    "expectedDaglAccessPackageCount": 133
+    "expectedDaglAccessPackageCount": 134
 };

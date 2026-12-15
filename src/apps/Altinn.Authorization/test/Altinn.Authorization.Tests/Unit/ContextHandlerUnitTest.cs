@@ -1,8 +1,11 @@
 ﻿using Altinn.Authorization.ABAC.Constants;
 using Altinn.Authorization.ABAC.Xacml;
 using Altinn.Authorization.Api.Contracts.Authorization;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Constants;
+using Altinn.Platform.Authorization.Exceptions;
+using Altinn.Platform.Authorization.Helpers;
 using Altinn.Platform.Authorization.Models;
 using Altinn.Platform.Authorization.Models.AccessManagement;
 using Altinn.Platform.Authorization.Models.Oed;
@@ -264,6 +267,7 @@ public class ContextHandlerUnitTest : IDisposable
     [InlineData("ClientDelegation", Altinn.Authorization.Enums.AccessRestriction.ClientDelegation)]
     [InlineData("clientdelegation", Altinn.Authorization.Enums.AccessRestriction.ClientDelegation)]
     [InlineData("DirectAndHierarchy", Altinn.Authorization.Enums.AccessRestriction.DirectAndHierarchy)]
+    [InlineData("ClientDelegationAndKeyRole", Altinn.Authorization.Enums.AccessRestriction.ClientDelegationAndKeyRole)]
     [InlineData("None", Altinn.Authorization.Enums.AccessRestriction.None)]
     public void GetResourceAttributeValues_AccessRestriction_ParsedCaseInsensitively(string value, Altinn.Authorization.Enums.AccessRestriction expected)
     {
@@ -532,6 +536,36 @@ public class ContextHandlerUnitTest : IDisposable
     }
 
     [Fact]
+    public async Task GetUserProfileByUserId_FailedLookup_IsNotCached()
+    {
+        var profile = new UserProfile { UserId = 42, Party = new Party { PartyId = 100 } };
+        _profileMock.SetupSequence(p => p.GetUserProfile(42, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DependencyFailedException(DependencyCall.Profile, System.Net.HttpStatusCode.ServiceUnavailable))
+            .ReturnsAsync(profile);
+
+        await Assert.ThrowsAsync<DependencyFailedException>(() => _sut.TestGetUserProfileByUserId(42, TestContext.Current.CancellationToken));
+        var result = await _sut.TestGetUserProfileByUserId(42, TestContext.Current.CancellationToken);
+
+        Assert.Same(profile, result);
+        _profileMock.Verify(p => p.GetUserProfile(42, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task GetOedRoleAssignments_FailedLookup_IsNotCached()
+    {
+        var roles = new List<OedRoleAssignment> { new() { From = "01017012345", To = "02027012345" } };
+        _oedRolesMock.SetupSequence(o => o.GetOedRoleAssignments("01017012345", "02027012345"))
+            .ThrowsAsync(new DependencyFailedException(DependencyCall.OedAuthz, System.Net.HttpStatusCode.ServiceUnavailable))
+            .ReturnsAsync(roles);
+
+        await Assert.ThrowsAsync<DependencyFailedException>(() => _sut.TestGetOedRoleAssignments("01017012345", "02027012345"));
+        var result = await _sut.TestGetOedRoleAssignments("01017012345", "02027012345");
+
+        Assert.Same(roles, result);
+        _oedRolesMock.Verify(o => o.GetOedRoleAssignments("01017012345", "02027012345"), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task GetUserProfileByPersonId_CachesAndCrossPopulatesUserId()
     {
         var profile = new UserProfile
@@ -741,6 +775,38 @@ public class ContextHandlerUnitTest : IDisposable
         AssertContainsAttributeValue(request.GetSubjectAttributes(), "urn:altinn:accesspackage", "regnskapsforer-lonn");
         _accessMgmtMock.Verify(a => a.GetRolesAndAccessPackages(It.IsAny<Guid>(), It.IsAny<Guid>(), It.Is<Altinn.Authorization.Enums.AccessRestriction>(c => c != Altinn.Authorization.Enums.AccessRestriction.ClientDelegation), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _accessMgmtMock.Verify(a => a.GetRolesAndAccessPackages(subjectPartyUuid, resourcePartyUuid, Altinn.Authorization.Enums.AccessRestriction.ClientDelegation, viaParty, It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+    }
+
+    [Theory]
+    [InlineData(Altinn.Authorization.Enums.AccessRestriction.None, 1)]
+    [InlineData(Altinn.Authorization.Enums.AccessRestriction.ClientDelegation, 0)]
+    [InlineData(Altinn.Authorization.Enums.AccessRestriction.ClientDelegationAndKeyRole, 0)]
+    public async Task EnrichSubjectAttributes_ViaPartyScopedAccessRestriction_SkipsOedRoles(Altinn.Authorization.Enums.AccessRestriction accessRestriction, int expectedOedLookups)
+    {
+        // Arrange
+        int subjectUserId = 1001;
+        int resourcePartyId = 50001337;
+        Guid subjectPartyUuid = Guid.Parse("00000000-0000-0000-0000-000000001001");
+        Guid resourcePartyUuid = Guid.Parse("00000000-0000-0000-0000-000000050001");
+
+        _profileMock.Setup(p => p.GetUserProfile(subjectUserId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserProfile { UserId = subjectUserId, Party = new Party { SSN = "01017012345", PartyTypeName = PartyType.Person, PartyUuid = subjectPartyUuid } });
+        _registerServiceMock.Setup(r => r.GetParty(resourcePartyId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Party { PartyId = resourcePartyId, SSN = "02027012345", PartyTypeName = PartyType.Person });
+        _oedRolesMock.Setup(o => o.GetOedRoleAssignments(It.IsAny<string>(), It.IsAny<string>())).ReturnsAsync([]);
+
+        var policy = CreatePolicyWithSubjectAttributes(policyHasRoles: true, policyHasAccessPackages: false, roleAttributeId: AltinnXacmlConstants.MatchAttributeIdentifiers.OedRoleAttribute);
+        _prpMock.Setup(p => p.GetPolicyAsync(It.IsAny<XacmlContextRequest>())).ReturnsAsync(policy);
+
+        var (request, resourceAttrs) = CreateEnrichSubjectRequest(subjectUserId, resourcePartyId, resourcePartyUuid);
+        resourceAttrs.AccessRestriction = accessRestriction;
+        resourceAttrs.ViaPartyOrganizationNumber = "910000000";
+
+        // Act
+        await _sut.TestEnrichSubjectAttributes(request, resourceAttrs, isExternalRequest: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        _oedRolesMock.Verify(o => o.GetOedRoleAssignments(It.IsAny<string>(), It.IsAny<string>()), Times.Exactly(expectedOedLookups));
     }
 
     [Fact]

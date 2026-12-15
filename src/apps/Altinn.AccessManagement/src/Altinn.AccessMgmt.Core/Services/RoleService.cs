@@ -1,4 +1,5 @@
-﻿using Altinn.AccessMgmt.Core.Services.Contracts;
+﻿using System.Diagnostics;
+using Altinn.AccessMgmt.Core.Services.Contracts;
 using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
@@ -18,7 +19,7 @@ public class RoleService : IRoleService
     public AppDbContext Db { get; }
 
     /// <inheritdoc />
-    public async Task<IEnumerable<RoleDto>> GetById(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<RoleDto>?> GetById(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {
         var roles = await Db.Roles
             .AsNoTracking()
@@ -27,48 +28,33 @@ public class RoleService : IRoleService
             .Where(t => ids.Contains(t.Id))
             .ToListAsync(cancellationToken);
 
-        if (roles == null || roles.Count == 0)
+        if (roles.Count == 0)
         {
             return null;
         }
 
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc/>
     public async Task<IEnumerable<RoleDto>> GetAll(CancellationToken cancellationToken = default)
     {
         var roles = await Db.Roles.AsNoTracking().Include(t => t.Provider).Include(t => t.EntityType).ToListAsync(cancellationToken);
-        if (roles == null)
-        {
-            return null;
-        }
-
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc />
     public async Task<IEnumerable<RoleDto>> GetByProvider(Guid providerId, CancellationToken cancellationToken = default)
     {
         var roles = await Db.Roles.AsNoTracking().Include(t => t.Provider).Include(t => t.EntityType).Where(t => t.ProviderId == providerId).ToListAsync(cancellationToken);
-        if (roles == null)
-        {
-            return null;
-        }
-
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc />
     public async Task<IEnumerable<RoleDto>> GetByCode(string code, CancellationToken cancellationToken = default)
     {
         var roles = await Db.Roles.AsNoTracking().Include(t => t.Provider).Include(t => t.EntityType).Where(t => t.Code == code).ToListAsync(cancellationToken);
-        if (roles == null)
-        {
-            return null;
-        }
-
-        return roles.Select(DtoMapper.Convert);
+        return roles.Select(role => DtoMapper.Convert(role));
     }
 
     /// <inheritdoc/>
@@ -120,7 +106,8 @@ public class RoleService : IRoleService
 
     private async Task<List<PackageDto>> EnrichWithResources(List<PackageDto> packages, CancellationToken cancellationToken = default)
     {
-        if (packages == null || packages.Count == 0)
+        Debug.Assert(packages is not null);
+        if (packages.Count == 0)
         {
             return packages;
         }
@@ -156,7 +143,7 @@ public class RoleService : IRoleService
         return Db.RolePackages.AsNoTracking()
             .Where(rp => rp.RoleId == roleId)
             .WhereIf(!variantId.HasValue, rp => rp.EntityVariantId == null)
-            .WhereIf(variantId.HasValue, rp => (rp.EntityVariantId == null || rp.EntityVariantId == variantId.Value))
+            .WhereIf(variantId.HasValue, rp => rp.EntityVariantId == null || rp.EntityVariantId == variantId!.Value)
             .Join(Db.Packages, rp => rp.PackageId, p => p.Id, (rp, p) => p)
             .Include(t => t.Area)
             .Include(t => t.EntityType)

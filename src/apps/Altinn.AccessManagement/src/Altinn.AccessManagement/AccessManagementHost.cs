@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿#nullable enable
+
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using Altinn.AccessManagement.Api.Enduser;
@@ -19,12 +21,14 @@ using Altinn.AccessMgmt.Core.Authorization;
 using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Notifications;
 using Altinn.AccessMgmt.Core.Outbox;
+using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.Authorization.Api.Contracts.Register;
 using Altinn.Authorization.Host.Database;
 using Altinn.Authorization.Host.Lease;
 using Altinn.Authorization.Host.Startup;
 using Altinn.Authorization.Integration.Platform.Extensions;
+using Altinn.Authorization.Integration.Samarbeidsportalen;
 using Altinn.Authorization.ServiceDefaults;
 using Altinn.Common.AccessToken;
 using Altinn.Common.AccessToken.Configuration;
@@ -66,7 +70,7 @@ internal static partial class AccessManagementHost
     public static WebApplication Create(string[] args)
     {
         Log.CreateAltinnHost(Logger);
-        var builder = AltinnHost.CreateWebApplicationBuilder("access-management", args, opts => opts.ConfigureEnabledServices(services => services.DisableApplicationInsights()));
+        var builder = AltinnHost.CreateWebApplicationBuilder("access-management", args);
         builder.ConfigureAppsettings();
         builder.ConfigureLibsHost();
         builder.Services.AddMemoryCache();
@@ -80,35 +84,9 @@ internal static partial class AccessManagementHost
 
         builder.ConfigureLibsIntegrations();
         builder.ConfigureAppsettings();
-
-        if (!builder.Environment.IsDevelopment())
-        {
-            if (builder.Configuration.GetValue<string>("ApplicationInsights:InstrumentationKey") is var key && !string.IsNullOrEmpty(key))
-            {
-                var npgsqlMinDurationMs = builder.Configuration.GetValue("Telemetry:NpgsqlMinimumDurationMs", 100);
-
-                builder.Services.AddOpenTelemetry()
-                    .UseAzureMonitor(m =>
-                    {
-                        m.ConnectionString = string.Format("InstrumentationKey={0}", key);
-                    })
-                    .WithTracing(tracing =>
-                    {
-                        tracing
-                            .AddProcessor(sp => new ApiVersionRouteProcessor(sp.GetRequiredService<IHttpContextAccessor>()))
-                            .AddProcessor(sp => new NpgsqlProcessor(
-                                TimeSpan.FromMilliseconds(npgsqlMinDurationMs),
-                                sp.GetRequiredService<IHttpContextAccessor>()));
-                    });
-            }
-        }
-
-        builder.Services.AddSingleton<AuthorizedPartiesTelemetry>();
-        builder.Services.ConfigureOpenTelemetryMeterProvider(provider => provider
-            .AddMeter(AuthorizedPartiesTelemetry.MeterName));
+        builder.ConfigureOtel();
 
         var connectionStrings = GetConnectionStrings(builder.Configuration);
-
         builder.AddAltinnDatabase(opt =>
         {
             opt.Enabled = connectionStrings.Valid;
@@ -165,7 +143,27 @@ internal static partial class AccessManagementHost
         return builder.Build();
     }
 
-    private static (string AppSource, string MigrationSource, bool Valid) GetConnectionStrings(ConfigurationManager configuration)
+    private static void ConfigureOtel(this WebApplicationBuilder builder)
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            // ServiceDefaults already wires up UseAzureMonitor (and the base tracing
+            // pipeline) when ApplicationInsights isn't disabled, so this only needs to
+            // append AM's own processors to whatever TracerProviderBuilder ends up built.
+            var npgsqlMinDurationMs = builder.Configuration.GetValue("Telemetry:NpgsqlMinimumDurationMs", 100);
+            builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing
+                .AddProcessor(sp => new ApiVersionRouteProcessor(sp.GetRequiredService<IHttpContextAccessor>()))
+                .AddProcessor(sp => new NpgsqlProcessor(
+                    TimeSpan.FromMilliseconds(npgsqlMinDurationMs),
+                    sp.GetRequiredService<IHttpContextAccessor>())));
+        }
+
+        builder.Services.AddSingleton<AuthorizedPartiesTelemetry>();
+        builder.Services.ConfigureOpenTelemetryMeterProvider(provider => provider
+            .AddMeter(AuthorizedPartiesTelemetry.MeterName));
+    }
+
+    private static (string? AppSource, string? MigrationSource, bool Valid) GetConnectionStrings(ConfigurationManager configuration)
     {
         var adminConnectionStringFmt = configuration.GetValue<string>("PostgreSQLSettings:AdminConnectionString");
         var connectionStringFmt = configuration.GetValue<string>("PostgreSQLSettings:ConnectionString");
@@ -196,6 +194,8 @@ internal static partial class AccessManagementHost
 
             return appsettings.Platform;
         });
+
+        builder.Services.AddSamarbeidsportalen(opts => builder.Configuration.GetSection("SamarbeidsportalenSettings").Bind(opts));
 
         return builder;
     }
@@ -303,23 +303,32 @@ internal static partial class AccessManagementHost
                 }
 
                 var chain = new List<string>();
+                Type? current = t;
                 do
                 {
-                    chain.Add(originalIdSelector(t));
-                    t = t.DeclaringType;
+                    chain.Add(originalIdSelector(current));
+                    current = current.DeclaringType;
                 }
-                while (t != null);
+                while (current != null);
                 chain.Reverse();
                 return string.Join(".", chain);
             };
         });
 
         builder.Services.AddUrnSwaggerSupport();
+
+        // Describes NonExhaustiveEnum<T> as the string it serializes to, instead of an object.
+        // Becomes AddNonExhaustiveSupport() with ModelUtils.Swashbuckle 3.x.
+        builder.Services.AddAuthorizationModelUtilsSwaggerSupport();
     }
 
     private static void ConfigureAppsettings(this WebApplicationBuilder builder)
     {
         var config = builder.Configuration;
+
+        // Before anything reads the constants: some cache lookups on first use.
+        ConstantLookup.IsProd = builder.Services.GetAltinnServiceDescriptor().Environment.IsProd;
+
         builder.Services.Configure<AccessManagementAppsettings>(builder.Configuration.Bind);
         builder.Services.Configure<GeneralSettings>(config.GetSection("GeneralSettings"));
         builder.Services.Configure<PlatformSettings>(config.GetSection("PlatformSettings"));
@@ -337,10 +346,12 @@ internal static partial class AccessManagementHost
 
     private static void ConfigureAuthorization(this WebApplicationBuilder builder)
     {
-        PlatformSettings platformSettings = builder.Configuration.GetSection("PlatformSettings").Get<PlatformSettings>();
-        OidcProviderSettings oidcProviders = builder.Configuration.GetSection("OidcProviders").Get<OidcProviderSettings>();
+        PlatformSettings platformSettings = builder.Configuration.GetSection("PlatformSettings").Get<PlatformSettings>()
+            ?? throw new InvalidOperationException("PlatformSettings must be configured.");
+        OidcProviderSettings oidcProviders = builder.Configuration.GetSection("OidcProviders").Get<OidcProviderSettings>()
+            ?? throw new InvalidOperationException("OidcProviders must be configured.");
 
-        if (oidcProviders.TryGetValue("altinn", out OidcProvider altinnOidcProvder))
+        if (oidcProviders.TryGetValue("altinn", out OidcProvider? altinnOidcProvder))
         {
             builder.Services.AddAuthentication(JwtCookieDefaults.AuthenticationScheme)
             .AddJwtCookie(JwtCookieDefaults.AuthenticationScheme, options =>
@@ -424,6 +435,28 @@ internal static partial class AccessManagementHost
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_CONNECTIONS_WRITE_TOOTHERS, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_READ, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_WRITE, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_WRITE])))
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_READ, policy =>
+            {
+                // The sent routes, and the routes that create a request, are about requests the
+                // party sends, asking others for access, which an access manager for a person
+                // does not administer.
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+            })
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE, policy =>
+            {
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_WRITE]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequests));
+            })
+            .AddPolicy(AuthzConstants.POLICY_ENDUSER_REQUESTS_ACTIVITYLOG_READ, policy =>
+            {
+                // direction=from is the activity of requests the party sent and direction=to of
+                // requests it received. The person rule denies the sent side, the opposite of the
+                // connections activity log, where an access manager for a person may read what
+                // the person has given (direction=from).
+                policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_PORTAL_ENDUSER, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ]));
+                policy.Requirements.Add(new PersonAccessManagerRequirement(PersonAccessManagerRestriction.SentRequestActivity));
+            })
             .AddPolicy(AuthzConstants.SCOPE_ENDUSER_SYSTEMUSER_REQUESTS_WRITE, policy => policy.Requirements.Add(new ScopeAccessRequirement([AuthzConstants.SCOPE_ENDUSER_SYSTEMUSER_REQUESTS_WRITE])))
             .AddPolicy(AuthzConstants.POLICY_ENDUSER_MASKINPORTEN_BIDIRECTIONAL_READ, policy =>
             {
@@ -462,6 +495,8 @@ internal static partial class AccessManagementHost
         var connectionStringFmt = builder.Configuration.GetValue<string>("PostgreSQLSettings:ConnectionString");
         var connectionStringPwd = builder.Configuration.GetValue<string>("PostgreSQLSettings:AuthorizationDbPwd");
 
+        ArgumentNullException.ThrowIfNull(adminConnectionStringFmt);
+        ArgumentNullException.ThrowIfNull(connectionStringFmt);
         var adminConnectionString = new NpgsqlConnectionStringBuilder(string.Format(adminConnectionStringFmt, adminConnectionStringPwd));
         var connectionString = new NpgsqlConnectionStringBuilder(string.Format(connectionStringFmt, connectionStringPwd))
         {
@@ -479,9 +514,9 @@ internal static partial class AccessManagementHost
         }
 
         builder.Configuration.AddInMemoryCollection([
-            KeyValuePair.Create($"ConnectionStrings:{serviceDescriptor.Name}_db", connectionString.ToString()),
-            KeyValuePair.Create($"ConnectionStrings:{serviceDescriptor.Name}_db_migrate", adminConnectionString.ToString()),
-            KeyValuePair.Create($"Altinn:Npgsql:{serviceDescriptor.Name}:Migrate:Enabled", runMigrations ? "true" : "false"),
+            new($"ConnectionStrings:{serviceDescriptor.Name}_db", connectionString.ToString()),
+            new($"ConnectionStrings:{serviceDescriptor.Name}_db_migrate", adminConnectionString.ToString()),
+            new($"Altinn:Npgsql:{serviceDescriptor.Name}:Migrate:Enabled", runMigrations ? "true" : "false"),
         ]);
     }
 
@@ -564,8 +599,8 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
                 baggageKeys.Add(b.Key);
                 sb.Append($";{b.Value}");
                 ++dbActivityCount;
-                var parts = b.Value.Split(':');
-                if (parts.Length == 2 && long.TryParse(parts[1], out var duration))
+                var parts = b.Value?.Split(':');
+                if (parts is { Length: 2 } && long.TryParse(parts[1], out var duration))
                 {
                     totalDbDuration += duration;
                 }
@@ -582,29 +617,34 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
                 activity.SetTag("db.stats", $"Count: {dbActivityCount}, tot dur: {totalDbDuration:N0}ms, avg dur: {totalDbDuration / dbActivityCount:N0}ms, hashes:duration: {sb.Remove(0, 1)}");
             }
 
-            LogClaims(httpContextAccessor, activity);
-        }
-    }
-
-    private static void LogClaims(IHttpContextAccessor httpContextAccessor, Activity activity)
-    {
-        foreach (var claim in httpContextAccessor.HttpContext.User.Claims)
-        {
-            switch (claim.Type)
+            if (httpContextAccessor.HttpContext is { } httpContext)
             {
-                case AltinnCoreClaimTypes.UserId:
-                case AltinnCoreClaimTypes.PartyID:
-                case AltinnCoreClaimTypes.PartyUuid:
-                case AltinnCoreClaimTypes.RepresentingPartyId:
-                case AltinnCoreClaimTypes.Org:
-                case AltinnCoreClaimTypes.OrgNumber:
-                    activity.SetTag(claim.Type, claim.Value);
-                    break;
-                case "authorization_details":
-                    SystemUserClaim claimValue = JsonSerializer.Deserialize<SystemUserClaim>(claim.Value);
-                    activity.SetTag("user.system.id", claimValue?.Systemuser_id[0] ?? null);
-                    activity.SetTag("user.system.owner.number", claimValue?.Systemuser_org.ID ?? null);
-                    break;
+                LogClaims(httpContext, activity);
+            }
+        }
+
+        static void LogClaims(HttpContext httpContext, Activity activity)
+        {
+            foreach (var claim in httpContext.User.Claims)
+            {
+                switch (claim.Type)
+                {
+                    case AltinnCoreClaimTypes.UserId:
+                    case AltinnCoreClaimTypes.PartyID:
+                    case AltinnCoreClaimTypes.PartyUuid:
+                    case AltinnCoreClaimTypes.RepresentingPartyId:
+                    case AltinnCoreClaimTypes.Org:
+                    case AltinnCoreClaimTypes.OrgNumber:
+                        // TODO: use conventional otel tag names
+                        activity.SetTag(claim.Type, claim.Value);
+                        break;
+
+                    case "authorization_details":
+                        SystemUserClaim? claimValue = JsonSerializer.Deserialize<SystemUserClaim>(claim.Value);
+                        activity.SetTag("user.system.id", claimValue?.Systemuser_id[0] ?? null);
+                        activity.SetTag("user.system.owner.number", claimValue?.Systemuser_org.ID ?? null);
+                        break;
+                }
             }
         }
     }
