@@ -233,4 +233,8 @@ public static class Problems
     /// </summary>
     public static ProblemDescriptor PendingRequestWithOtherRightKeys { get; }
     = _factory.Create(54, HttpStatusCode.Conflict, "A pending request for this resource already exists with other rights. Withdraw it before sending a new request.");
+
+    /// <summary>Gets a <see cref="ProblemDescriptor"/>.</summary>
+    public static ProblemDescriptor IdPortenAuthorizationNotFound { get; }
+    = _factory.Create(56, HttpStatusCode.NotFound, "The IdPorten authorization was not found");
 }
