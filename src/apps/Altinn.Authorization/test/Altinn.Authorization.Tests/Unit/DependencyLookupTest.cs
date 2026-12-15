@@ -199,7 +199,7 @@ public sealed class DependencyLookupTest : IDisposable
             case AmRolesAndPackages:
                 return await CreateAccessManagement(handler).GetRolesAndAccessPackages(Guid.NewGuid(), Guid.NewGuid(), cancellationToken: ct);
             case StorageAuthInfo:
-                return await new InstanceMetadataRepository(NullLogger<InstanceMetadataRepository>.Instance, new HttpClient(handler), PlatformOptions()).GetAuthInfo("50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b");
+                return await new InstanceMetadataRepository(NullLogger<InstanceMetadataRepository>.Instance, new HttpClient(handler), PlatformOptions(), Mock.Of<IAccessTokenGenerator>()).GetAuthInfo("50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b");
             default:
                 throw new ArgumentOutOfRangeException(nameof(lookup), lookup, null);
         }
