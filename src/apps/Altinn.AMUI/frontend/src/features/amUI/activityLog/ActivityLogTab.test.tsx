@@ -86,11 +86,9 @@ const renderTab = () =>
 const addFilter = async (label: string) => {
   await userEvent.click(screen.getByRole('button', { name: /activity_log_page.add_/ }));
   await userEvent.click(screen.getByText(label));
-  // The toolbar opens an added filter on the next animation frame, which jsdom does not run.
+  // The toolbar opens an added filter on the next animation frame.
   const filterButton = await screen.findByRole('button', { name: label });
-  if (filterButton.getAttribute('aria-expanded') !== 'true') {
-    await userEvent.click(filterButton);
-  }
+  await waitFor(() => expect(filterButton).toHaveAttribute('aria-expanded', 'true'));
 };
 
 describe('ActivityLogTab', () => {
