@@ -47,9 +47,14 @@ namespace Altinn.Platform.Authorization.Repositories
             }
             catch (Exception ex)
             {
-                // The production generator returns null when it cannot sign, and Storage then answers 401. The
-                // development generator fetches the token over HTTP and throws instead; both must fail this lookup only.
+                // The development generator fetches the token over HTTP and throws when that fails.
                 throw new DependencyFailedException(DependencyCall.Storage, null, ex);
+            }
+
+            if (string.IsNullOrEmpty(accessToken))
+            {
+                // The production generator logs and returns null when it cannot sign. Fail this lookup without calling Storage.
+                throw new DependencyFailedException(DependencyCall.Storage, null);
             }
 
             HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.Storage, () => _storageClient.GetAsync($"instances/{instanceId}/process/authinfo", platformAccessToken: accessToken));
