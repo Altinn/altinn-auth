@@ -483,6 +483,44 @@ namespace Altinn.AMUI.Controllers
         }
 
         /// <summary>
+        ///     Endpoint for getting enriched resource requests received by a party, with the requested and approved rights
+        /// </summary>
+        /// <param name="party">The acting party</param>
+        /// <param name="from">The party who sent the requests</param>
+        /// <param name="status">Status filter</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <response code="400">Bad Request</response>
+        /// <response code="404">Not Found</response>
+        /// <response code="500">Internal Server Error</response>
+        [HttpGet]
+        [Authorize]
+        [Route("v2/received/resource")]
+        [ProducesResponseType(typeof(IEnumerable<EnrichedResourceRequest>), StatusCodes.Status200OK)]
+        public async Task<ActionResult> GetEnrichedReceivedResourceRequestsV2([FromQuery] Guid party, [FromQuery] Guid? from, [FromQuery] List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var languageCode = LanguageHelper.GetSelectedLanguageCookieValueBackendStandard(HttpContext);
+                var returnVal = await _requestService.GetEnrichedReceivedResourceRequestsV2(party, from, status, languageCode, cancellationToken);
+                return Ok(returnVal);
+            }
+            catch (ResourceNotFoundException ex)
+            {
+                return NotFound(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)StatusCodes.Status404NotFound, "Service Resource not found", detail: ex.Message));
+            }
+            catch (HttpStatusException statusEx)
+            {
+                string responseContent = statusEx.Message;
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext, (int?)statusEx.StatusCode, "Unexpected HttpStatus response from backend", detail: responseContent));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Unexpected exception occurred during GetEnrichedReceivedResourceRequestsV2: {Message}", ex.Message);
+                return new ObjectResult(ProblemDetailsFactory.CreateProblemDetails(HttpContext));
+            }
+        }
+
+        /// <summary>
         ///     Endpoint for creating a resource request for the chosen rights
         /// </summary>
         /// <param name="party">The acting party creating the request</param>

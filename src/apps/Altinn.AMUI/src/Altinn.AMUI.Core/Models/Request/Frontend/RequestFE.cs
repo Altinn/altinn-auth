@@ -47,6 +47,11 @@ namespace Altinn.AMUI.Core.Models.Request.Frontend
         public IEnumerable<string>? RequestedRightKeys { get; set; }
 
         /// <summary>
+        /// The rights (right keys) that were given when the request was approved. Null until the request is approved
+        /// </summary>
+        public IEnumerable<string>? ApprovedRightKeys { get; set; }
+
+        /// <summary>
         /// The package id access is requested for (requests are either for a resource or a package, so only one of ResourceId and PackageId will be set)
         /// </summary>
         public string? PackageId { get; set; }

@@ -114,6 +114,17 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get enriched resource requests received by a party, with the requested and approved rights
+        /// </summary>
+        /// <param name="party">The acting party asking for received requests</param>
+        /// <param name="from">The party who sent the requests</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="languageCode">The language code for the response</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>List of received requests</returns>
+        Task<IEnumerable<EnrichedResourceRequest>> GetEnrichedReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, string languageCode, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Creates a new resource request for the given rights
         /// </summary>
         /// <param name="party">The acting party creating the request</param>

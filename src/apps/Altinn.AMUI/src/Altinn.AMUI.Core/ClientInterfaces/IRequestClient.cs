@@ -70,6 +70,16 @@ namespace Altinn.AMUI.Core.ClientInterfaces
         Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get resource requests received by a party, with the requested and approved rights, from version 2 of the request API
+        /// </summary>
+        /// <param name="party">The acting party asking for received requests</param>
+        /// <param name="from">The party who sent the requests</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Paginated list of received requests</returns>
+        Task<PaginatedResult<Request>> GetReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Create a new resource request for the given rights, through version 2 of the request API
         /// </summary>
         /// <param name="party">The acting party creating the request</param>

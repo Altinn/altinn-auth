@@ -122,6 +122,15 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
+        public async Task<IEnumerable<EnrichedResourceRequest>> GetEnrichedReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, string languageCode, CancellationToken cancellationToken)
+        {
+            PaginatedResult<Request> response = await _requestClient.GetReceivedResourceRequestsV2(party, from, status, cancellationToken);
+
+            // filter handled requests which are older than one year, so the modal matches the list
+            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+        }
+
+        /// <inheritdoc />
         public async Task<Result<RequestFE>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             Result<Request> response = await _requestClient.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
@@ -214,6 +223,7 @@ namespace Altinn.AMUI.Core.Services
                 Status = x.Status,
                 ResourceId = x.Resource?.ReferenceId,
                 RequestedRightKeys = x.Resource?.RequestedRightKeys,
+                ApprovedRightKeys = x.Resource?.ApprovedRightKeys,
                 PackageId = x.Package?.ReferenceId,
                 LastUpdated = x.LastUpdated,
                 LastUpdatedByName = x.LastUpdatedBy?.Name
@@ -246,6 +256,8 @@ namespace Altinn.AMUI.Core.Services
                     Type = request.Type,
                     Status = request.Status,
                     ResourceId = request.ResourceId,
+                    RequestedRightKeys = request.RequestedRightKeys,
+                    ApprovedRightKeys = request.ApprovedRightKeys,
                     LastUpdated = request.LastUpdated,
                     LastUpdatedByName = request.LastUpdatedByName ?? string.Empty,
                     Resource = resource

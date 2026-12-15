@@ -204,6 +204,37 @@ namespace Altinn.AMUI.Integration.Clients
         }
 
         /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var queryParams = new Dictionary<string, string>
+                {
+                    { "party", party.ToString() },
+                    { "type", "resource" }
+                };
+
+                if (from.HasValue)
+                {
+                    queryParams.Add("from", from.Value.ToString());
+                }
+
+                var statusParams = status?.Select(s => new KeyValuePair<string, string>("status", s.ToString())) ?? [];
+
+                string endpointUrl = QueryHelpers.AddQueryString($"{_platformSettings.ApiAccessManagementEndpoint}v2/enduser/request/received", queryParams.Concat(statusParams));
+                string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+
+                var httpResponse = await _client.GetAsync(token, endpointUrl, cancellationToken);
+                return await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<Request>>(httpResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AccessManagement.UI // RequestClient // GetReceivedResourceRequestsV2 // Exception");
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
         public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             try
