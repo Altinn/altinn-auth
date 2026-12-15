@@ -116,14 +116,17 @@ public partial class ResourceSyncService : IResourceSyncService
         // subject relations in phase 2 already exist, and phase 2 is skipped when it does not complete.
         var featureManager = scope.ServiceProvider.GetRequiredService<IFeatureManager>();
         var useChangeFeed = await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.HostedServicesResourceRegistrySyncChangeFeed, cancellationToken);
+        // The caches are invalidated only when a save wrote rows. Counting the rows the feeds return is not enough: the
+        // updated feed is inclusive on its since value and returns the last row again on every run, and an upsert of a
+        // resource that has not changed writes nothing.
         bool changed = false;
+        void OnSavedChanges(object? sender, SavedChangesEventArgs e) => changed |= e.EntitiesSavedCount > 0;
+        dbContext.SavedChanges += OnSavedChanges;
         try
         {
             if (useChangeFeed)
             {
-                ChangeFeedResult phase1 = await SyncResourceChanges(dbContext, lease, leaseData, activity, cancellationToken);
-                changed = phase1.Changed;
-                if (!phase1.Completed)
+                if (!await SyncResourceChanges(dbContext, lease, leaseData, activity, cancellationToken))
                 {
                     return;
                 }
@@ -152,9 +155,6 @@ public partial class ResourceSyncService : IResourceSyncService
                             {
                                 continue;
                             }
-
-                            // FindOrFetchResource and UpsertResource may have written the resource row already.
-                            changed = true;
 
                             if (updatedResource.Deleted)
                             {
@@ -192,6 +192,7 @@ public partial class ResourceSyncService : IResourceSyncService
         }
         finally
         {
+            dbContext.SavedChanges -= OnSavedChanges;
             await InvalidateCachesIfChanged(changed);
         }
     }
@@ -208,10 +209,9 @@ public partial class ResourceSyncService : IResourceSyncService
     /// open question in https://github.com/Altinn/altinn-auth/issues/4256, and handling them here is tracked in
     /// https://github.com/Altinn/altinn-auth/issues/4621.
     /// </remarks>
-    /// <returns>Whether the feed was drained (false when it stopped on an error and phase 2 should not run), and whether any resource was written.</returns>
-    private async Task<ChangeFeedResult> SyncResourceChanges(AppDbContext dbContext, ILease lease, ResourceRegistryLease leaseData, Activity? activity, CancellationToken cancellationToken)
+    /// <returns>Whether the feed was drained; false when it stopped on an error and phase 2 should not run.</returns>
+    private async Task<bool> SyncResourceChanges(AppDbContext dbContext, ILease lease, ResourceRegistryLease leaseData, Activity? activity, CancellationToken cancellationToken)
     {
-        bool changed = false;
         try
         {
             // The try covers the whole enumeration, since opening the feed and fetching later pages can throw too.
@@ -222,7 +222,7 @@ public partial class ResourceSyncService : IResourceSyncService
                 {
                     Log.FailedToReadFromChangeStream(_logger);
                     RecordFailure(activity);
-                    return new ChangeFeedResult(false, changed);
+                    return false;
                 }
 
                 foreach (var change in page.Content.Data)
@@ -242,7 +242,7 @@ public partial class ResourceSyncService : IResourceSyncService
                             // Stop without moving the cursor, so the page is retried on the next run.
                             Log.FailedToGetResource(_logger, change.ResourceId);
                             RecordFailure(activity);
-                            return new ChangeFeedResult(false, changed);
+                            return false;
                         }
 
                         // An unknown service owner is skipped rather than retried, as in the updated feed: blocking
@@ -250,10 +250,6 @@ public partial class ResourceSyncService : IResourceSyncService
                         if (await UpsertResource(dbContext, response.Content, cancellationToken) is null)
                         {
                             Log.ChangedResourceNotSynced(_logger, change.ResourceId);
-                        }
-                        else
-                        {
-                            changed = true;
                         }
                     }
                     catch (Exception ex)
@@ -276,10 +272,10 @@ public partial class ResourceSyncService : IResourceSyncService
         {
             activity?.AddException(ex);
             RecordFailure(activity);
-            return new ChangeFeedResult(false, changed);
+            return false;
         }
 
-        return new ChangeFeedResult(true, changed);
+        return true;
     }
 
     /// <summary>
@@ -304,8 +300,6 @@ public partial class ResourceSyncService : IResourceSyncService
             Log.FailedToInvalidateCaches(_logger, ex);
         }
     }
-
-    private readonly record struct ChangeFeedResult(bool Completed, bool Changed);
 
     private void RecordFailure(Activity? activity)
     {

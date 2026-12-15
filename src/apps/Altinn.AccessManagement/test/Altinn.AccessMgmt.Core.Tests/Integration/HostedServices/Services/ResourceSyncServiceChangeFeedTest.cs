@@ -91,6 +91,29 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
     }
 
     [Fact]
+    public async Task SyncResources_UpdatedFeedReturnsLastRowAgain_KeepsTaggedEntries()
+    {
+        var refId = "rsst-change-repeat-" + Guid.NewGuid().ToString("N");
+        var row = new ResourceUpdatedModel { SubjectUrn = "urn:altinn:rolecode:priv", ResourceUrn = "urn:altinn:resource:" + refId, UpdatedAt = DateTime.UtcNow };
+        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(row)];
+        Registry.ChangePagesFactory = _ => [];
+        Registry.ResourceFactory = id => id == refId ? Success(NewResourceModel(refId)) : Problem<ResourceModel>();
+        var cache = Fixture.Services.GetRequiredService<HybridCache>();
+        var ct = TestContext.Current.CancellationToken;
+        var lease = new FakeLease();
+        await ResolveService().SyncResources(lease, ct);
+        await Task.Delay(50, ct);
+
+        // The updated feed is inclusive on since, so the next run receives the same row and writes nothing.
+        await cache.SetAsync("probe:resource:repeat", "kept", tags: ["resource"], cancellationToken: ct);
+
+        await ResolveService().SyncResources(lease, ct);
+
+        var lookupOnly = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+        Assert.Equal("kept", await cache.GetOrCreateAsync<string>("probe:resource:repeat", _ => default, lookupOnly, cancellationToken: ct));
+    }
+
+    [Fact]
     public async Task SyncResources_NothingWritten_KeepsTaggedEntries()
     {
         Registry.StreamPagesFactory = (_, _) => [];
