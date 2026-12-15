@@ -56,6 +56,7 @@ app.UseSwagger(o => o.RouteTemplate = "authentication/swagger/{documentName}/swa
 app.UseSwaggerUI(c =>
 {
     c.SwaggerEndpoint("/authentication/swagger/v1/swagger.json", "Altinn Platform Authentication API");
+    c.SwaggerEndpoint("/authentication/swagger/v2/swagger.json", "Altinn Platform Authentication API v2");
     c.RoutePrefix = "authentication/swagger";
 });
 
