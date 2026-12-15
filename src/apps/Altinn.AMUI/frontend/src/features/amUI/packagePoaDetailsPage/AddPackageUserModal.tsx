@@ -134,6 +134,15 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
             recipientKinds={[
               { type: PartyType.Person, submitLabel: t('common.give_poa') },
               { type: PartyType.Organization, submitLabel: t('common.give_poa') },
+              ...(window.featureFlags?.showSystemUsersAsRightHolders
+                ? [
+                    {
+                      type: PartyType.SystemUser as const,
+                      systemUserType: 'standard' as const,
+                      submitLabel: t('common.give_poa'),
+                    },
+                  ]
+                : []),
             ]}
             isSubmitDisabled={!accessPackage || !actingParty?.id || !fromParty?.id}
             onKindChange={clearErrors}
