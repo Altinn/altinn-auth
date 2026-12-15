@@ -97,7 +97,9 @@ public sealed class ConnectionQueryFilter
 
     /// <summary>
     /// Gets or sets a value indicating whether to exclude connections to deleted parties.
-    /// Applies to the party on the other side of the query: <c>From</c> for FromOthers and <c>To</c> for ToOthers.
+    /// Applies to the party on the other side of the query: <see cref="ConnectionQueryRecord.From"/> for
+    /// <see cref="ConnectionQueryDirection.FromOthers"/> and <see cref="ConnectionQueryRecord.To"/> for
+    /// <see cref="ConnectionQueryDirection.ToOthers"/>.
     /// Only the party's own deletion status is checked, not its main unit's: an active subunit of a deleted main unit is kept
     /// when the connection is given by the subunit itself. In FromOthers, connections that a subunit inherits from a deleted
     /// main unit are excluded, since the main unit that gave them is deleted. ToOthers does not apply this rule: a query from an

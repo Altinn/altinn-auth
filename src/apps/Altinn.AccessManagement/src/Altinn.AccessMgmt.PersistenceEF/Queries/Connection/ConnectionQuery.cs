@@ -249,8 +249,9 @@ public class ConnectionQuery(AppDbContext db, bool adosSubunitInheritanceEnabled
 
     /// <summary>
     /// Removes connections to deleted parties, <see cref="ConnectionQueryFilter.ExcludeDeleted"/>.
-    /// The party is <c>From</c> for FromOthers and <c>To</c> for ToOthers. Only the deletion status of the party itself is checked,
-    /// never the status of its main unit. For FromOthers, a subunit connection inherited from a main unit is also removed when
+    /// The party is <see cref="ConnectionQueryRecord.From"/> for <see cref="ConnectionQueryDirection.FromOthers"/> and
+    /// <see cref="ConnectionQueryRecord.To"/> for <see cref="ConnectionQueryDirection.ToOthers"/>. Only the deletion status of
+    /// the party itself is checked, never the status of its main unit. For FromOthers, a subunit connection inherited from a main unit is also removed when
     /// that main unit is deleted, because the connection is the main unit's: this gives the same result whether subunits are
     /// nested in SQL or in the enricher.
     /// Only the parties already found through the connections are looked up, by primary key, so the cost follows the size of
