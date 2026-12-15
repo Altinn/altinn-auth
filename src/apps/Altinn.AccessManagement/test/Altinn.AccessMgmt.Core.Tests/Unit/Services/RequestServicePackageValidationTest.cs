@@ -100,6 +100,21 @@ public class RequestServicePackageValidationTest
     }
 
     [Fact]
+    public void PersonAsksSelfForPersonPackage_FailsAsSelfRequest()
+    {
+        var person = Person();
+
+        var problem = RequestService.ValidatePackageRequest(
+            from: person,
+            to: person,
+            package: PackageConstants.InnbyggerPensjon.Entity.Urn);
+
+        problem.Should().NotBeNull();
+        problem!.Errors.Should().ContainSingle()
+            .Which.ErrorCode.Should().Be(ValidationErrors.RequestFromSelfNotAllowed.ErrorCode);
+    }
+
+    [Fact]
     public void OrganizationAsksPersonForOrganizationPackage_FailsAsNotAssignable()
     {
         var problem = RequestService.ValidatePackageRequest(
