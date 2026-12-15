@@ -100,7 +100,13 @@ const ActivityLogTabPanelStory = ({
 
 const meta: Meta<StoryArgs> = {
   title: 'Features/AMUI/ActivityLog/ActivityLogTabPanel',
-  render: (args) => <ActivityLogTabPanelStory {...args} />,
+  // Keyed by area, so a filter chosen in one area is not kept, hidden, in the other.
+  render: (args) => (
+    <ActivityLogTabPanelStory
+      key={args.area}
+      {...args}
+    />
+  ),
   argTypes: {
     area: { control: 'radio', options: ['maskinporten', 'connections'] },
   },

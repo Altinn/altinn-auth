@@ -80,8 +80,12 @@ export const getActivityLogAccessKind = ({
       return 'resource';
     case 'Instance':
       return 'instance';
-    default:
+    case null:
+    case undefined:
       return type === 'Assignment' ? 'role' : undefined;
+    default:
+      // A subtype this version does not know is not a role.
+      return undefined;
   }
 };
 
@@ -231,9 +235,19 @@ export const getActivityLogSentence = ({
   const candidateKey = getActivityLogEventKey(entry);
   const eventKey = exists(`${candidateKey}.${direction}`) ? candidateKey : `${EVENTS_KEY}.fallback`;
   const byKey = `${eventKey}.by`;
+  // The delegation sentences name the facilitator. Without one, the assignment sentence says the
+  // same thing without the via clause.
+  const withoutViaKey = `${EVENTS_KEY}.assignment.${entry.trigger.toLowerCase()}`;
+  const sentenceKey =
+    entry.type === 'Delegation' &&
+    !entry.viaName &&
+    eventKey === candidateKey &&
+    exists(`${withoutViaKey}.${direction}`)
+      ? withoutViaKey
+      : eventKey;
 
   return {
-    key: `${eventKey}.${direction}`,
+    key: `${sentenceKey}.${direction}`,
     byKey: entry.byName && exists(byKey) ? byKey : undefined,
     values: {
       reportee: reporteeName,

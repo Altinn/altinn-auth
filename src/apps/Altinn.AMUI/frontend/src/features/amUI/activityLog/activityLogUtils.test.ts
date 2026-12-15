@@ -75,6 +75,11 @@ describe('getActivityLogAccessKind', () => {
     expect(getActivityLogAccessKind({ type: 'Assignment' })).toBe('role');
     expect(getActivityLogAccessKind({ type: 'Delegation', subtype: null })).toBeUndefined();
   });
+
+  it('is nothing for a subtype it does not know', () => {
+    const subtype = 'Unknown' as ActivityLogDto['subtype'];
+    expect(getActivityLogAccessKind({ type: 'Assignment', subtype })).toBeUndefined();
+  });
 });
 
 describe('getActivityLogResourceTerm', () => {
@@ -200,6 +205,20 @@ describe('getActivityLogSentence', () => {
       object: 'activity_log_page.object.package({"name":"Regnskap"})',
       via: 'Regnskapsbyrået AS',
     });
+  });
+
+  it('leaves the via clause out of a delegation entry without a facilitator', () => {
+    const sentence = getActivityLogSentence({
+      entry: { ...baseEntry, type: 'Delegation', subtype: 'Package', viaName: null },
+      area: 'connections',
+      direction: 'from',
+      reporteeName: 'Fysioterapeutene AS',
+      t,
+      exists: () => true,
+    });
+
+    expect(sentence.key).toBe('activity_log_page.events.assignment.created.from');
+    expect(sentence.byKey).toBe('activity_log_page.events.delegation.created.by');
   });
 
   it('falls back to naming the event by its trigger when no template exists', () => {
