@@ -6,6 +6,7 @@ import {
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useAccessPackageLookup } from '@/resources/hooks/useAccessPackageLookup';
 import type {
@@ -166,6 +167,7 @@ export const ClientAgentPackageList = ({
       id: agentId,
       name: recipient.name,
       type: userType,
+      isRightsLocked: isRightsLocked(agent.agent),
       subUnit: isSubUnitByType(agent.agent.unitType),
       deleted: agent.agent.isDeleted ?? undefined,
       collapsible: true,
