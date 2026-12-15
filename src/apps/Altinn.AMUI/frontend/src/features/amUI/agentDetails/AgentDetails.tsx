@@ -4,7 +4,7 @@ import { DsAlert, DsParagraph, DsSkeleton, Switch } from '@altinn/altinn-compone
 import { useParams } from 'react-router';
 import { skipToken } from '@reduxjs/toolkit/query';
 
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import type { Client } from '@/rtk/features/clientApi';
 import {
   useAddAgentAccessPackagesMutation,
@@ -18,6 +18,7 @@ import {
 import { useGetIsClientAdminQuery } from '@/rtk/features/userInfoApi';
 import { amUIPath } from '@/routes/paths';
 import { useBackUrl } from '@/resources/hooks';
+import { PartyType } from '@/dataObjects/dtos/Party';
 
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -223,80 +224,84 @@ export const AgentDetails = () => {
               displayDirection={false}
               displayRoles={false}
             />
-            <RestoreFocusProvider restoreFocus={restoreFocus}>
-              <RestoreFocusFallback>
-                <ClientAdminSearchField
-                  setSearchString={setSearchString}
-                  searchPlaceholder={t('my_clients_page.search_placeholder')}
-                  filters={
-                    <Switch
-                      onChange={(e) => setShowDeleted(e.target.checked)}
-                      checked={showDeleted}
-                      label={t('common.show_deleted')}
-                    />
-                  }
-                />
-                <SearchHitsStatus
-                  hits={searchHits}
-                  searchString={searchString}
-                />
-                <div className={classes.clientSections}>
-                  <section aria-labelledby={assignedSectionId}>
-                    <CollapsibleContainer
-                      heading={t('client_administration_page.agent_has_clients_tab')}
-                      searchString={searchString}
-                      id={assignedSectionId}
-                      defaultOpen
-                    >
-                      <AgentDetailsClientsList
-                        clients={clientsWithAgentAccess}
-                        agentAccessPackages={accessStateClients}
-                        agentResources={resourceAccessClients}
-                        isLoading={bulk.disabled || bulk.hasActiveRun}
-                        renderClientActions={renderClientActions}
-                        toPartyUuid={toPartyUuid}
-                        actingPartyUuid={actingPartyUuid}
-                        addAgentAccessPackages={addAgentAccessPackages}
-                        removeAgentAccessPackages={removeAgentAccessPackages}
-                        addAgentResources={addAgentResources}
-                        removeAgentResources={removeAgentResources}
-                        searchString={searchString}
-                        emptyText={t('client_administration_page.no_delegations')}
-                        expandedIds={expandedIds}
-                        onToggleExpanded={toggleExpanded}
-                        restoreFocusFallbackId={assignedSectionId}
+            {toParty?.type === PartyType.SystemUser && isRightsLocked(toParty) ? (
+              <div>TODO: låst systembruker skal ha rettighetssett</div>
+            ) : (
+              <RestoreFocusProvider restoreFocus={restoreFocus}>
+                <RestoreFocusFallback>
+                  <ClientAdminSearchField
+                    setSearchString={setSearchString}
+                    searchPlaceholder={t('my_clients_page.search_placeholder')}
+                    filters={
+                      <Switch
+                        onChange={(e) => setShowDeleted(e.target.checked)}
+                        checked={showDeleted}
+                        label={t('common.show_deleted')}
                       />
-                    </CollapsibleContainer>
-                  </section>
-                  <section aria-labelledby={unassignedSectionId}>
-                    <CollapsibleContainer
-                      heading={t('client_administration_page.agent_can_get_clients_tab')}
-                      searchString={searchString}
-                      id={unassignedSectionId}
-                    >
-                      <AgentDetailsClientsList
-                        clients={clientsWithoutAgentAccess}
-                        agentAccessPackages={accessStateClients}
-                        agentResources={resourceAccessClients}
-                        toPartyUuid={toPartyUuid}
-                        actingPartyUuid={actingPartyUuid}
-                        isLoading={bulk.disabled || bulk.hasActiveRun}
-                        renderClientActions={renderClientActions}
-                        addAgentAccessPackages={addAgentAccessPackages}
-                        removeAgentAccessPackages={removeAgentAccessPackages}
-                        addAgentResources={addAgentResources}
-                        removeAgentResources={removeAgentResources}
+                    }
+                  />
+                  <SearchHitsStatus
+                    hits={searchHits}
+                    searchString={searchString}
+                  />
+                  <div className={classes.clientSections}>
+                    <section aria-labelledby={assignedSectionId}>
+                      <CollapsibleContainer
+                        heading={t('client_administration_page.agent_has_clients_tab')}
                         searchString={searchString}
-                        emptyText={t('client_administration_page.no_clients')}
-                        expandedIds={expandedIds}
-                        onToggleExpanded={toggleExpanded}
-                        restoreFocusFallbackId={unassignedSectionId}
-                      />
-                    </CollapsibleContainer>
-                  </section>
-                </div>
-              </RestoreFocusFallback>
-            </RestoreFocusProvider>
+                        id={assignedSectionId}
+                        defaultOpen
+                      >
+                        <AgentDetailsClientsList
+                          clients={clientsWithAgentAccess}
+                          agentAccessPackages={accessStateClients}
+                          agentResources={resourceAccessClients}
+                          isLoading={bulk.disabled || bulk.hasActiveRun}
+                          renderClientActions={renderClientActions}
+                          toPartyUuid={toPartyUuid}
+                          actingPartyUuid={actingPartyUuid}
+                          addAgentAccessPackages={addAgentAccessPackages}
+                          removeAgentAccessPackages={removeAgentAccessPackages}
+                          addAgentResources={addAgentResources}
+                          removeAgentResources={removeAgentResources}
+                          searchString={searchString}
+                          emptyText={t('client_administration_page.no_delegations')}
+                          expandedIds={expandedIds}
+                          onToggleExpanded={toggleExpanded}
+                          restoreFocusFallbackId={assignedSectionId}
+                        />
+                      </CollapsibleContainer>
+                    </section>
+                    <section aria-labelledby={unassignedSectionId}>
+                      <CollapsibleContainer
+                        heading={t('client_administration_page.agent_can_get_clients_tab')}
+                        searchString={searchString}
+                        id={unassignedSectionId}
+                      >
+                        <AgentDetailsClientsList
+                          clients={clientsWithoutAgentAccess}
+                          agentAccessPackages={accessStateClients}
+                          agentResources={resourceAccessClients}
+                          toPartyUuid={toPartyUuid}
+                          actingPartyUuid={actingPartyUuid}
+                          isLoading={bulk.disabled || bulk.hasActiveRun}
+                          renderClientActions={renderClientActions}
+                          addAgentAccessPackages={addAgentAccessPackages}
+                          removeAgentAccessPackages={removeAgentAccessPackages}
+                          addAgentResources={addAgentResources}
+                          removeAgentResources={removeAgentResources}
+                          searchString={searchString}
+                          emptyText={t('client_administration_page.no_clients')}
+                          expandedIds={expandedIds}
+                          onToggleExpanded={toggleExpanded}
+                          restoreFocusFallbackId={unassignedSectionId}
+                        />
+                      </CollapsibleContainer>
+                    </section>
+                  </div>
+                </RestoreFocusFallback>
+              </RestoreFocusProvider>
+            )}
           </>
         )}
       </PageContainer>
