@@ -192,6 +192,16 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<RequestFE> ApproveRequest(Guid party, Guid id, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Approve a pending request, giving the selected rights
+        /// </summary>
+        /// <param name="party">The acting party approving the request</param>
+        /// <param name="id">The request id to approve</param>
+        /// <param name="rightKeys">The rights to give. Null gives what was requested. An empty selection is not allowed</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request, or a validation problem</returns>
+        Task<Result<RequestFE>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Get count of requests sent by a party
         /// </summary>
         /// <param name="party">The acting party asking for sent request count</param>

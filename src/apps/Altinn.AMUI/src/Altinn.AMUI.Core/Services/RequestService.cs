@@ -1,4 +1,5 @@
 using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.Constants;
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Exceptions;
 using Altinn.AMUI.Core.Helpers;
@@ -187,6 +188,28 @@ namespace Altinn.AMUI.Core.Services
         {
             Request response = await _requestClient.ApproveRequest(party, id, cancellationToken);
             return MapToRequestFE(response);
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<RequestFE>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            // The request API gives everything that was requested when the selection is empty,
+            // so an empty selection is stopped here instead of being sent on
+            if (rightKeys != null && !rightKeys.Any())
+            {
+                ValidationErrorBuilder errors = default;
+                errors.Add(AmProblem.Required, "/rightKeys");
+                errors.TryBuild(out ValidationProblemInstance emptySelection);
+                return emptySelection;
+            }
+
+            Result<Request> response = await _requestClient.ApproveRequestV2(party, id, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
         }
 
         /// <inheritdoc />
