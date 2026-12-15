@@ -48,7 +48,7 @@ script:pre-request {
   bru.setVar("clientAOrgNo", td.REGN_Organisasjon.REGN_Org_Clients.client_A.orgno);
   bru.setVar("clientB", td.REGN_Organisasjon.REGN_Org_Clients.client_B.partyUuid);
   bru.setVar("personPid", td.privatPerson.pid);
-  bru.setVar("unknownParty", require("crypto").randomUUID());
+  bru.setVar("unknownParty", require("uuid").v4());
 
   await loginAs(td.REGN_Organisasjon.dagligleder);
 }

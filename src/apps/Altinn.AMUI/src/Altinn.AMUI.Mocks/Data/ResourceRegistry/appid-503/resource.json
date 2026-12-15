@@ -1,0 +1,45 @@
+{
+  "title": {
+    "en": "The Shortcut - linked service",
+    "nb": "Snarveien - lenketjeneste",
+    "nn": "Snarvegen - lenketjeneste"
+  },
+  "sector": null,
+  "status": null,
+  "homepage": null,
+  "keywords": null,
+  "identifier": "appid-503",
+  "contactPoints": [
+    {
+      "category": "Some category",
+      "email": "email@someemaildigdir.no",
+      "telephone": "12345678",
+      "contactPage": "Some page (webpage maybe?)"
+    }
+  ],
+  "visible": true,
+  "delegable": true,
+  "description": {
+    "en": "The Shortcut som lenketjeneste",
+    "nb": "Snarveien som lenketjeneste",
+    "nn": "Snarvegen som lenketjeneste"
+  },
+  "resourceType": "Default",
+  "thematicArea": null,
+  "isPublicService": true,
+  "rightDescription": {
+    "en": "Gives access to shortcuts.",
+    "nb": "Gir tilgang til snarveier.",
+    "nn": "Gir tilgang til snarveger."
+  },
+  "resourceReferences": [],
+  "hasCompetentAuthority": {
+    "orgcode": "PAA",
+    "organization": "130000000",
+    "name": {
+      "en": "DEPARTMENT OF HUMBUG",
+      "nb": "PÅFUNNSETATEN",
+      "nn": "PÅFUNNSETATEN"
+    }
+  }
+}

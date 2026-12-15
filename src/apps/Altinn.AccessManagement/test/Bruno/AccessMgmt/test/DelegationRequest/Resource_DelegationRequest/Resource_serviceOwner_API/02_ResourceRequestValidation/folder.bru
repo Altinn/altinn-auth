@@ -1,0 +1,17 @@
+meta {
+  name: 02_ResourceRequestValidation
+  seq: 2
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: The service owner resource request endpoint rejects resources the service owner does not own
+
+    When digdir requests a Skatteetaten resource the request fails
+    When digdir requests a Maskinporten resource that ttd owns the request fails
+
+  No step creates a request, so the scenario needs no cleanup.
+}

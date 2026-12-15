@@ -14,6 +14,7 @@ namespace Mockporten.Tests
     /// multi-valued or empty acr falls through to the lowest level. Regression
     /// guard for the acr-level breakage.
     /// </summary>
+    [UnitTest]
     public class TokenServiceAcrTests
     {
         private static TokenService NewService() =>

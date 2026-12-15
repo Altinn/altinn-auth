@@ -2,7 +2,8 @@
 
     <PropertyGroup>
         <Nullable>disable</Nullable>
-        <WarningsNotAsErrors>$(WarningsNotAsErrors)</WarningsNotAsErrors>
+        <WarningsNotAsErrors>$(WarningsNotAsErrors);SA1600;CS1591</WarningsNotAsErrors>
+        <NoWarn Condition="'$(FormatTimeBuild)' == 'true'">$(NoWarn);SA1600;CS1591</NoWarn>
     </PropertyGroup>
 
   <ItemGroup>
