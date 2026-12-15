@@ -583,7 +583,11 @@
     "person_identifier_username_format_error": "Brukernavn må bestå av minst 6 tegn",
     "person_identifier_whitespace_forbidden_error": "Mellomrom er ikke tillatt i fødselsnummer eller brukernavn",
     "last_name_format_error": "Vennligst fyll inn et gyldig etternavn",
-    "org_search_result_label": "Du legger til:"
+    "org_search_result_label": "Du legger til:",
+    "system_user": "Systemtilgang",
+    "add_system_user_button": "Legg til systemtilgang",
+    "system_user_legend": "Velg systemtilgang",
+    "no_system_users": "Det finnes ingen systemtilganger som kan legges til."
   },
   "activity_log_page": {
     "document_title": "Aktivitetslogg - Altinn",

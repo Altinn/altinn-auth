@@ -9,7 +9,12 @@ import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
 import { AddUserDialog } from '../common/AddUserForm/AddUserDialog';
 import { AddUserForm } from '../common/AddUserForm/AddUserForm';
-import { toAddRightHolderArgs, type Recipient } from '../common/AddUserForm/recipient';
+import {
+  recipientName,
+  toAddRightHolderArgs,
+  type Recipient,
+  type RecipientKind,
+} from '../common/AddUserForm/recipient';
 import { SubmitErrorAlert, type SubmitError } from '../common/AddUserForm/SubmitErrorAlert';
 import { usePackageWarningDialog } from '../common/PackageWarningDialog';
 
@@ -18,7 +23,7 @@ import { DelegateErrorAlert } from './DelegateErrorAlert';
 /** The user as the dialog knows them: a person is only known by the last name that was typed. */
 export interface AddedPackageUser {
   name: string;
-  type: 'person' | 'org';
+  type: RecipientKind;
 }
 
 interface AddPackageUserButtonProps {
@@ -33,9 +38,6 @@ interface DelegateError {
   targetParty: PartyEntity;
 }
 
-const recipientName = (recipient: Recipient) =>
-  recipient.kind === 'person' ? recipient.lastName : recipient.organization.name;
-
 /**
  * The package warning and the delegation error need to know whether the recipient is a person or an
  * organisation, before they exist as a right holder, so they are given a party that holds only that
@@ -43,9 +45,9 @@ const recipientName = (recipient: Recipient) =>
  */
 const toRecipientParty = (recipient: Recipient): PartyEntity => ({
   partyId: 0,
-  id: recipient.kind === 'org' ? recipient.organization.id : '',
+  id: recipient.kind === PartyType.Organization ? recipient.organization.id : '',
   name: recipientName(recipient),
-  type: recipient.kind === 'person' ? PartyType.Person : PartyType.Organization,
+  type: recipient.kind,
   isDeleted: false,
 });
 
@@ -130,8 +132,8 @@ export const AddPackageUserButton = ({ accessPackage, onUserAdded }: AddPackageU
             heading={t('package_poa_details_page.add_user_modal.heading')}
             headingId={headingId}
             recipientKinds={[
-              { type: 'person', submitLabel: t('common.give_poa') },
-              { type: 'org', submitLabel: t('common.give_poa') },
+              { type: PartyType.Person, submitLabel: t('common.give_poa') },
+              { type: PartyType.Organization, submitLabel: t('common.give_poa') },
             ]}
             isSubmitDisabled={!accessPackage || !actingParty?.id || !fromParty?.id}
             onKindChange={clearErrors}

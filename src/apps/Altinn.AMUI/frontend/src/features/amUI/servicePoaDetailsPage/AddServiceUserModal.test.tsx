@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
+
 import { AddServiceUserButton } from './AddServiceUserModal';
 
 const addRightHolder = vi.fn();
@@ -138,7 +140,7 @@ describe('AddServiceUserModal', () => {
     });
     expect(dialog()?.open).toBe(false);
     // Reported so the page can confirm it once the list it belongs to has reloaded.
-    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: 'person' });
+    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: PartyType.Person });
   });
 
   it('delegates only the actions left checked', async () => {
@@ -172,7 +174,10 @@ describe('AddServiceUserModal', () => {
     expect(delegateRights).toHaveBeenCalledWith(
       expect.objectContaining({ toUuid: 'new-user-uuid', actionKeys: ['read', 'write'] }),
     );
-    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Diskret Nær Tiger AS', type: 'org' });
+    expect(onUserAdded).toHaveBeenCalledWith({
+      name: 'Diskret Nær Tiger AS',
+      type: PartyType.Organization,
+    });
   });
 
   const foundOrg = {
