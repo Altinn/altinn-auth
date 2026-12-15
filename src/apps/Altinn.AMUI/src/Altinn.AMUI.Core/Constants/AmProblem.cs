@@ -39,5 +39,17 @@ namespace Altinn.AMUI.Core.Constants
         /// </summary>
         public static ValidationErrorDescriptor InvalidExternalIdentifiers { get; }
             = _factory.Create(34, "Given external identifiers yielded empty result.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when a right key does not exist in the policy of the resource.
+        /// </summary>
+        public static ValidationErrorDescriptor RightKeyNotFound { get; }
+            = _factory.Create(54, "One or more right keys do not exist in the resource policy.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when a right key cannot be delegated.
+        /// </summary>
+        public static ValidationErrorDescriptor RightKeyNotDelegable { get; }
+            = _factory.Create(55, "One or more right keys cannot be delegated.");
     }
 }

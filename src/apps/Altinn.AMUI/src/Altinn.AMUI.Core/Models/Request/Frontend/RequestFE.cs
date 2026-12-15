@@ -2,6 +2,7 @@
 
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Models.Common.Frontend;
+using Altinn.Authorization.ModelUtils;
 
 namespace Altinn.AMUI.Core.Models.Request.Frontend
 {
@@ -21,9 +22,9 @@ namespace Altinn.AMUI.Core.Models.Request.Frontend
         public required string Type { get; set; }
 
         /// <summary>
-        /// Request status (e.g. draft, pending, approved, rejected, withdrawn)
+        /// Request status (e.g. draft, pending, approved, rejected, withdrawn). May hold values not known here
         /// </summary>
-        public RequestStatus Status { get; set; }
+        public NonExhaustiveEnum<RequestStatus> Status { get; set; }
 
         /// <summary>
         /// Party that is requested to grant access
@@ -39,6 +40,11 @@ namespace Altinn.AMUI.Core.Models.Request.Frontend
         /// The resource id access is requested for (requests are either for a resource or a package, so only one of ResourceId and PackageId will be set)
         /// </summary>
         public string? ResourceId { get; set; }
+
+        /// <summary>
+        /// The rights (right keys) requested for the resource. Empty or null when the whole resource is requested
+        /// </summary>
+        public IEnumerable<string>? RequestedRightKeys { get; set; }
 
         /// <summary>
         /// The package id access is requested for (requests are either for a resource or a package, so only one of ResourceId and PackageId will be set)

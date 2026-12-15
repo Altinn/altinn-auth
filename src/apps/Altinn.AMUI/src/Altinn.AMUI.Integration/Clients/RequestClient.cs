@@ -1,3 +1,6 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
 using Altinn.AMUI.Core.ClientInterfaces;
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Extensions;
@@ -6,6 +9,7 @@ using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Integration.Configuration;
 using Altinn.AMUI.Integration.Util;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
@@ -164,6 +168,77 @@ namespace Altinn.AMUI.Integration.Clients
             catch (Exception ex)
             {
                 _logger.LogError(ex, "AccessManagement.UI // RequestClient // CreateResourceRequest // Exception");
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var queryParams = new Dictionary<string, string>
+                {
+                    { "party", party.ToString() },
+                    { "type", "resource" }
+                };
+
+                if (to.HasValue)
+                {
+                    queryParams.Add("to", to.Value.ToString());
+                }
+
+                var statusParams = status?.Select(s => new KeyValuePair<string, string>("status", s.ToString())) ?? [];
+
+                string endpointUrl = QueryHelpers.AddQueryString($"{_platformSettings.ApiAccessManagementEndpoint}v2/enduser/request/sent", queryParams.Concat(statusParams));
+                string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+
+                var httpResponse = await _client.GetAsync(token, endpointUrl, cancellationToken);
+                return await ClientUtils.DeserializeIfSuccessfullStatusCode<PaginatedResult<Request>>(httpResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AccessManagement.UI // RequestClient // GetSentResourceRequestsV2 // Exception");
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                string endpointUrl = $"{_platformSettings.ApiAccessManagementEndpoint}v2/enduser/request/resource?party={party}&to={to}&resource={Uri.EscapeDataString(resource)}";
+                string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+                StringContent requestBody = rightKeys?.Any() == true
+                    ? new StringContent(JsonSerializer.Serialize(new { requestedRightKeys = rightKeys }), Encoding.UTF8, "application/json")
+                    : null;
+
+                var httpResponse = await _client.PostAsync(token, endpointUrl, requestBody, cancellationToken);
+                return await DeserializeRequestOrValidationProblem(httpResponse, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AccessManagement.UI // RequestClient // CreateResourceRequestV2 // Exception");
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            try
+            {
+                string endpointUrl = $"{_platformSettings.ApiAccessManagementEndpoint}v2/enduser/request/sent/resource?party={party}&id={id}";
+                string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _platformSettings.JwtCookieName);
+                StringContent requestBody = new StringContent(JsonSerializer.Serialize(new { requestedRightKeys = rightKeys }), Encoding.UTF8, "application/json");
+
+                var httpResponse = await _client.PutAsync(token, endpointUrl, requestBody, null, cancellationToken);
+                return await DeserializeRequestOrValidationProblem(httpResponse, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "AccessManagement.UI // RequestClient // UpdateResourceRequest // Exception");
                 throw;
             }
         }
@@ -346,6 +421,17 @@ namespace Altinn.AMUI.Integration.Clients
                 _logger.LogError(ex, "AccessManagement.UI // RequestClient // GetReceivedRequestsCountForSubunits // Exception");
                 throw;
             }
+        }
+
+        private static async Task<Result<Request>> DeserializeRequestOrValidationProblem(HttpResponseMessage response, CancellationToken cancellationToken)
+        {
+            if (response.StatusCode == HttpStatusCode.BadRequest
+                && ProblemMapper.MapToAmUiValidationProblem(await response.Content.ReadAsStringAsync(cancellationToken)) is { } validationProblem)
+            {
+                return validationProblem;
+            }
+
+            return await ClientUtils.DeserializeIfSuccessfullStatusCode<Request>(response);
         }
     }
 }

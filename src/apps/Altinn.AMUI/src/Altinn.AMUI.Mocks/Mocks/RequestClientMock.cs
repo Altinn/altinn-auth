@@ -7,6 +7,7 @@ using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Mocks.Utils;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -117,6 +118,34 @@ namespace Altinn.AMUI.Mocks.Mocks
 
             string dataPath = Path.Combine(dataFolder, "Request", "singleRequest.json");
             return await Task.FromResult(Util.GetMockData<Request>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            string dataPath = Path.Combine(dataFolder, "Request", "sentRequestsWithRightKeys.json");
+            return await Task.FromResult(Util.GetMockData<PaginatedResult<Request>>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
         }
 
         /// <inheritdoc />
@@ -240,6 +269,18 @@ namespace Altinn.AMUI.Mocks.Mocks
             }
 
             return result;
+        }
+
+        private Result<Request> GetSingleRequestWithRightKeys(IEnumerable<string> rightKeys)
+        {
+            if (rightKeys?.Contains("unknown") == true)
+            {
+                return ProblemMapper.MapToAmUiValidationProblem(@"{ ""status"": 400, ""validationErrors"": [{ ""code"": ""AM.VLD-00054"" }] }");
+            }
+
+            Request request = Util.GetMockData<Request>(Path.Combine(dataFolder, "Request", "singleRequest.json"));
+            request.Resource.RequestedRightKeys = rightKeys;
+            return request;
         }
 
         private static void ThrowExceptionIfTriggerParty(string id)

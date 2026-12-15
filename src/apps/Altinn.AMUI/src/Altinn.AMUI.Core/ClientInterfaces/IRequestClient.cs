@@ -1,6 +1,7 @@
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
+using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AMUI.Core.ClientInterfaces
 {
@@ -57,6 +58,37 @@ namespace Altinn.AMUI.Core.ClientInterfaces
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>The request</returns>
         Task<Request> CreateResourceRequest(Guid party, Guid to, string resource, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get resource requests sent by a party, with the requested rights, from version 2 of the request API
+        /// </summary>
+        /// <param name="party">The acting party asking for sent requests</param>
+        /// <param name="to">The party the requests were sent to</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>Paginated list of sent requests</returns>
+        Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Create a new resource request for the given rights, through version 2 of the request API
+        /// </summary>
+        /// <param name="party">The acting party creating the request</param>
+        /// <param name="to">The party the request is directed to</param>
+        /// <param name="resource">The resource to request</param>
+        /// <param name="rightKeys">The rights to request. Null or empty requests the whole resource</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Replace the rights asked for in a pending resource request
+        /// </summary>
+        /// <param name="party">The acting party that sent the request</param>
+        /// <param name="id">The request to change</param>
+        /// <param name="rightKeys">The rights to request instead</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
 
         /// <summary>
         /// Create a new package request

@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
 import {
+  type DelegationCheckedRight,
   type ServiceResource,
   useDelegationCheckQuery,
   useGetResourceRightsMetaQuery,
   useGetResourceRightsQuery,
 } from '@/rtk/features/singleRights/singleRightsApi';
 import { createErrorDetails } from '@/features/amUI/common/TechnicalErrorParagraphs/TechnicalErrorParagraphs';
+import type { RequestDto } from '@/rtk/features/requestApi';
 
 import { usePartyRepresentation } from '../../../PartyRepresentationContext/PartyRepresentationContext';
 import { mapRightsToChipRights, type ChipRight } from '../../utils/rightsUtils';
@@ -18,9 +20,11 @@ import { useHasResourceCheck } from './useHasResourceCheck';
 export const useSingleRightsDelegationRightsData = ({
   resource,
   isRequest = false,
+  pendingRequest,
 }: {
   resource: ServiceResource;
   isRequest?: boolean;
+  pendingRequest?: RequestDto;
 }) => {
   const { toParty, fromParty, actingParty } = usePartyRepresentation();
   const [rights, setRights] = useState<ChipRight[]>([]);
@@ -100,12 +104,24 @@ export const useSingleRightsDelegationRightsData = ({
     if (!rightsMeta || rightsMeta.length === 0) return;
     if (!delegationCheckedActions && !isDelegationCheckError && !isRequest) return;
 
+    // Every right can be requested; the backend rejects the ones that cannot be delegated
+    const checkedActions = isRequest
+      ? rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }))
+      : delegationCheckedActions;
+    const isRequested = (rightKey: string) =>
+      !!pendingRequest &&
+      (!pendingRequest.requestedRightKeys?.length ||
+        pendingRequest.requestedRightKeys.includes(rightKey));
+
     if (hasAccess && resourceRights) {
+      const isDelegated = (right: DelegationCheckedRight) =>
+        resourceRights.directRights.some((r) => r.right.key === right.right.key) ||
+        resourceRights.indirectRights.some((r) => r.right.key === right.right.key);
       setRights(
-        mapRightsToChipRights(rightsMeta, delegationCheckedActions, {
-          isDelegated: (right) =>
-            resourceRights.directRights.some((r) => r.right.key === right.right.key) ||
-            resourceRights.indirectRights.some((r) => r.right.key === right.right.key),
+        mapRightsToChipRights(rightsMeta, checkedActions, {
+          isDelegated,
+          isChecked: (right) => isDelegated(right) || isRequested(right.right.key),
+          isLocked: (right) => isRequest && isDelegated(right),
           isInherited: (rightKey) =>
             resourceRights.indirectRights.some((r) => r.right.key === rightKey),
           getInheritedReason: (rightKey) => {
@@ -130,8 +146,9 @@ export const useSingleRightsDelegationRightsData = ({
       );
     } else {
       setRights(
-        mapRightsToChipRights(rightsMeta, delegationCheckedActions, {
-          isChecked: (right) => right.result === true || isRequest === true,
+        mapRightsToChipRights(rightsMeta, checkedActions, {
+          isChecked: (right) =>
+            isRequest ? !pendingRequest || isRequested(right.right.key) : right.result === true,
         }),
       );
     }
@@ -143,6 +160,7 @@ export const useSingleRightsDelegationRightsData = ({
     hasAccess,
     resourceRights,
     isRequest,
+    pendingRequest,
     toParty,
   ]);
 
