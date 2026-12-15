@@ -430,7 +430,49 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
     }
 
     /// <inheritdoc/>
-    public async Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken = default)
+    public Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken = default)
+        => GetClientsV2(partyUuid, clientFilter: null, roles, packages, resources, filterMatch, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<Result<List<ContractsV2.ClientDto>>> LookupClientsV2(Guid partyUuid, ContractsV2.ClientLookupInputDto input, CancellationToken cancellationToken = default)
+    {
+        ValidationProblemBuilder errorBuilder = default;
+        ClientLookupFilter.TryCreate(input.Clients, ref errorBuilder, out var clientFilter);
+
+        // The filters arrive in the request body, so nothing but this check bounds their size.
+        RejectTooManyFilterValues(input.Roles, "roles", ref errorBuilder);
+        RejectTooManyFilterValues(input.Packages, "packages", ref errorBuilder);
+        RejectTooManyFilterValues(input.Resources, "resources", ref errorBuilder);
+
+        // The JSON converter also accepts numbers, so a number outside the enum binds to a value
+        // that is neither any nor all. The query below would then mix the two modes.
+        if (!Enum.IsDefined(input.Match))
+        {
+            errorBuilder.Add(ValidationErrors.ValueNotAllowed, "/match", [new("match", "Allowed values are 'any' and 'all'.")]);
+        }
+
+        if (errorBuilder.TryBuild(out var problem))
+        {
+            return problem;
+        }
+
+        return await GetClientsV2(partyUuid, clientFilter, input.Roles, input.Packages, input.Resources, input.Match, cancellationToken);
+    }
+
+    private static void RejectTooManyFilterValues(List<string>? values, string name, ref ValidationProblemBuilder errorBuilder)
+    {
+        if (values is { Count: > ContractsV2.ClientLookupInputDto.MaxFilterValues })
+        {
+            errorBuilder.Add(ValidationErrors.TooManyValues, $"/{name}", [new(name, $"At most {ContractsV2.ClientLookupInputDto.MaxFilterValues} values are allowed.")]);
+        }
+    }
+
+    /// <summary>
+    /// Gets the clients of the party. <paramref name="clientFilter"/> narrows the list to specific
+    /// clients before the role, package and resource filters are applied; without it every client
+    /// is a candidate.
+    /// </summary>
+    private async Task<Result<List<ContractsV2.ClientDto>>> GetClientsV2(Guid partyUuid, ClientLookupFilter? clientFilter, List<string>? roles, List<string>? packages, List<string>? resources, FilterMatch filterMatch, CancellationToken cancellationToken)
     {
         roles ??= [];
         packages ??= [];
@@ -455,13 +497,28 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         }
 
         // Filter values are resource registry ids matched exactly against Resource.RefId.
-        List<Guid> resourceFilter = resources.Count > 0
+        var resolvedResources = resources.Count > 0
             ? await db.Resources
                 .AsNoTracking()
                 .Where(r => resources.Contains(r.RefId))
-                .Select(r => r.Id)
+                .Select(r => new { r.Id, r.RefId })
                 .ToListAsync(cancellationToken)
             : [];
+        List<Guid> resourceFilter = resolvedResources.Select(r => r.Id).ToList();
+
+        // In all mode a client has to hold every requested value, and no client holds a value that
+        // does not exist. Without this check the unknown values would be dropped above and the
+        // client only measured against the values that did resolve.
+        if (filterMatch == FilterMatch.All)
+        {
+            var resolvedRefIds = resolvedResources.Select(r => r.RefId).ToHashSet();
+            if (roleFilter.Count < roles.Count
+                || packageFilter.Count < packages.Count
+                || resources.Any(r => !resolvedRefIds.Contains(r)))
+            {
+                return new List<ContractsV2.ClientDto>();
+            }
+        }
 
         if (roleFilter.Count == 0 && roles.Count > 0)
         {
@@ -485,6 +542,19 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .AsNoTracking()
             .Where(a => a.ToId == partyUuid && !ExcludeClientRoles.Contains(a.RoleId))
             .WhereIf(roleFilter.Count > 0, r => roleFilter.Contains(r.RoleId));
+
+        // The client filter is an OR across its identifiers, and is applied before the match logic
+        // below so that logic only ever sees the looked up clients.
+        if (clientFilter is not null)
+        {
+            var clientUuids = clientFilter.PartyUuids;
+            var clientOrganizationIdentifiers = clientFilter.OrganizationIdentifiers;
+            var clientPersonIdentifiers = clientFilter.PersonIdentifiers;
+            clientAssignments = clientAssignments.Where(a =>
+                clientUuids.Contains(a.FromId)
+                || (a.From.OrganizationIdentifier != null && clientOrganizationIdentifiers.Contains(a.From.OrganizationIdentifier))
+                || (a.From.PersonIdentifier != null && clientPersonIdentifiers.Contains(a.From.PersonIdentifier)));
+        }
 
         // In all mode a client also has to carry an assignment for every filter role. The row sets
         // below only hold assignments that have packages or resources, so role coverage is counted
@@ -548,6 +618,22 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             .WhereIf(resourceFilter.Count > 0, x => resourceFilter.Contains(x.Resource.Id))
             .ToListAsync(cancellationToken);
 
+        // A party is a client from the moment it has assigned the party a role, also before that
+        // assignment gives any package or resource. Without a packages or resources filter those
+        // clients are listed too, with empty access lists, so that a caller can tell a client that has
+        // given nothing from a party that is not a client. With such a filter set a client has to
+        // hold a match, so the bare assignments add nothing and are left out. Only roles that can
+        // give access count: a role with role packages, or the rightholder role, which carries
+        // delegated packages and resources. Other roles, such as the main unit role of a subunit or
+        // the ER address roles, never give the party anything and are left out.
+        var assignmentRows = packageFilter.Count == 0 && resourceFilter.Count == 0
+            ? await clientAssignments
+                .Where(a => a.RoleId == RoleConstants.Rightholder.Id
+                    || db.RolePackages.Any(rp => rp.RoleId == a.RoleId))
+                .Select(a => new { a.From, a.Role })
+                .ToListAsync(cancellationToken)
+            : [];
+
         // A client is included when it matches every active filter: a matching package somewhere in
         // its assignments when the packages filter is set, and a matching delegated resource when
         // the resources filter is set. The row sets are already trimmed to the matches, so in any
@@ -578,6 +664,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         var query = packageRows
             .Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)x.AssignmentPackage, RolePackage = (Package?)x.RolePackage, x.RolePackageEntityVariantId, Resource = (Resource?)null })
             .Concat(resourceRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)null, RolePackage = (Package?)null, RolePackageEntityVariantId = (Guid?)null, Resource = (Resource?)x.Resource }))
+            .Concat(assignmentRows.Select(x => new { x.From, x.Role, AssignmentPackage = (Package?)null, RolePackage = (Package?)null, RolePackageEntityVariantId = (Guid?)null, Resource = (Resource?)null }))
             .GroupBy(x => x.From.Id)
             .Where(g => roleClientIds is null || roleClientIds.Contains(g.Key))
             .Where(g => packageClientIds is null || packageClientIds.Contains(g.Key))
@@ -2292,7 +2379,8 @@ public interface IClientDelegationService
 
     /// <summary>
     /// Gets clients that have assigned roles to the party,
-    /// including delegable packages and delegated resources.
+    /// including delegable packages and delegated resources. Without a packages or resources filter,
+    /// a client whose roles give no packages or resources is listed with empty access lists.
     /// Optional role, package and resource filters can be applied.
     /// <paramref name="filterMatch"/> decides whether a client has to match any or every value in
     /// each of those filters.
@@ -2303,6 +2391,18 @@ public interface IClientDelegationService
         List<string>? packages,
         List<string>? resources,
         FilterMatch filterMatch,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks up specific clients of the party by party uuid, organization number or person
+    /// identifier. Returns the same as <see cref="GetClientsV2"/>, narrowed to the clients that match
+    /// any of the identifiers. The role, package and resource filters and the match mode of
+    /// <paramref name="input"/> then work as in <see cref="GetClientsV2"/>. An identifier that is
+    /// unknown or not a client of the party matches nothing; an invalid one is a validation problem.
+    /// </summary>
+    Task<Result<List<ContractsV2.ClientDto>>> LookupClientsV2(
+        Guid partyUuid,
+        ContractsV2.ClientLookupInputDto input,
         CancellationToken cancellationToken = default);
 
     /// <summary>

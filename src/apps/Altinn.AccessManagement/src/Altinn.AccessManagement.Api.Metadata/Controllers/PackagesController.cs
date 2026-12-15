@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using Altinn.AccessMgmt.Core.Extensions;
 using Altinn.AccessMgmt.Core.Services.Contracts;
+using Altinn.AccessMgmt.Core.Utils;
 using Altinn.AccessMgmt.Core.Utils.Models;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
@@ -102,12 +103,41 @@ public class PackagesController : ControllerBase
         }
 
         // Translate the area groups with deep translation for nested Areas and Packages
+        var languageCode = this.GetLanguageCode();
         var translated = await res.TranslateDeepAsync(
             translationService,
-            this.GetLanguageCode(),
+            languageCode,
             this.AllowPartialTranslation());
 
-        return Ok(translated);
+        Debug.Assert(translated is not null);
+
+        return Ok(SortHierarchyByName(translated, languageCode));
+    }
+
+    /// <summary>
+    /// Sorts the translated hierarchy alphabetically for the given language: the areas within
+    /// each group and the packages within each area. The groups keep their order.
+    /// </summary>
+    private static List<AreaGroupDto> SortHierarchyByName(IEnumerable<AreaGroupDto> groups, string languageCode)
+    {
+        var comparer = TranslatedNameComparer.ForLanguage(languageCode);
+
+        var result = groups.ToList();
+        foreach (var group in result)
+        {
+            if (group?.Areas is null)
+            {
+                continue;
+            }
+
+            group.Areas.Sort((x, y) => comparer.Compare(x?.Name, y?.Name));
+            foreach (var area in group.Areas)
+            {
+                area?.Packages?.Sort((x, y) => comparer.Compare(x?.Name, y?.Name));
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -132,7 +162,7 @@ public class PackagesController : ControllerBase
 
         Debug.Assert(translated is not null);
 
-        return Ok(translated.OrderBy(t => t.Name));
+        return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
 
     /// <summary>
@@ -190,7 +220,7 @@ public class PackagesController : ControllerBase
 
         Debug.Assert(translated is not null);
 
-        return Ok(translated.OrderBy(t => t.Name));
+        return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
 
     /// <summary>
@@ -248,7 +278,7 @@ public class PackagesController : ControllerBase
 
         Debug.Assert(translated is not null);
 
-        return Ok(translated.OrderBy(t => t.Name));
+        return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
 
     /// <summary>
@@ -330,6 +360,6 @@ public class PackagesController : ControllerBase
 
         Debug.Assert(translated is not null);
 
-        return Ok(translated.OrderBy(t => t.Name));
+        return Ok(translated.OrderBy(t => t.Name, TranslatedNameComparer.ForLanguage(this.GetLanguageCode())));
     }
 }

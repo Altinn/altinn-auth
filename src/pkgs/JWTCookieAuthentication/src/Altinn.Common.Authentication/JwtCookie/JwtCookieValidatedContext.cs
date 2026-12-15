@@ -26,6 +26,6 @@ namespace AltinnCore.Authentication.JwtCookie
         /// <summary>
         /// The security token
         /// </summary>
-        public SecurityToken SecurityToken { get; set; }
+        public SecurityToken? SecurityToken { get; set; }
     }
 }

@@ -1,0 +1,53 @@
+meta {
+  name: 05_AND_PersonDelegatesTheConsentRightToAccessManager
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/rights?party={{party}}&to={{to}}&resource={{resource}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+}
+
+body:json {
+  {
+    "directRightKeys": ["{{accessManagerConsentRightKey}}"]
+  }
+}
+
+docs {
+  AND the person delegates the consent right on the consent resource to the access
+  manager.
+
+  PUT /accessmanagement/api/v1/enduser/connections/resources/rights?party={party}&to={to}&resource={resource}
+
+  With this delegation the access manager passes the check in ConsentService that the
+  user can delegate every requested right. Without it, reading, accepting and rejecting a
+  request are refused by that check before the system resource is evaluated, and the
+  steps below would not tell altinn_access_management_consent from
+  altinn_access_management.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("to", td.accessManager.partyUuid);
+  bru.setVar("resource", td.consentResource.id);
+
+  await loginAs(td.consentingPerson);
+}
+
+tests {
+  test("AND the consent right is delegated, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

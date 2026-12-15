@@ -1,0 +1,49 @@
+meta {
+  name: 07_WHEN_ClientsListIsEmptyThenRequestFails
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "clients": [],
+    "roles": ["regnskapsforer"]
+  }
+}
+
+docs {
+  WHEN the clients list is empty, the request fails with 400: clients is required
+  and the lookup never falls back to listing every client.
+}
+
+script:pre-request {
+  const td = require(`./testdata/klient-delegation/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAs } = require("./test/EnduserAPI/ClientDelegationsV2/helpers.js");
+
+  bru.setVar("party", td.REGN_Organisasjon.partyUuid);
+
+  await loginAs(td.REGN_Organisasjon.dagligleder);
+}
+
+tests {
+  test("WHEN the clients list is empty, the request returns 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("THEN the validation error points at clients", function() {
+    const body = res.getBody();
+    expect(body.code).to.equal("STD-00000");
+    expect(body.validationErrors[0].code).to.equal("AM.VLD-00023");
+    expect(body.validationErrors[0].paths).to.include("/clients");
+  });
+}

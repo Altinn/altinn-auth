@@ -22,7 +22,7 @@ variable "dual_stack_ipv6_address_space" {
   type = string
 }
 
-variable "client_certs" {
+variable "hub_principal_ids" {
   type = list(string)
 }
 
@@ -45,16 +45,4 @@ variable "developer_prod_principal_ids" {
 
 variable "developer_dev_principal_ids" {
   type = list(string)
-}
-
-variable "vpn_owners_principal_ids" {
-  type = list(string)
-}
-
-variable "hub_principal_ids" {
-  type = list(string)
-}
-
-variable "vpn_routes" {
-  type = map(list(string))
 }

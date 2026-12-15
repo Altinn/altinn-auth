@@ -1,0 +1,62 @@
+meta {
+  name: 04_AND_PersonChecksTheDelegableConsentRight
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{party}}&resource={{resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  resource: {{resource}}
+}
+
+docs {
+  AND the person checks which rights on the consent resource they can delegate.
+
+  GET /accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={party}&resource={resource}
+
+  The person holds the consent right through the role PRIV. The right key for the
+  consent action is stored for step 05, since keys are not the same in every
+  environment.
+}
+
+script:pre-request {
+  const { loginAs, testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.consentingPerson.partyUuid);
+  bru.setVar("resource", td.consentResource.id);
+
+  await loginAs(td.consentingPerson);
+}
+
+script:post-response {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+  const rights = (res.getBody() && res.getBody().rights) || [];
+  const consent = rights.find(r => r.result && r.right.action && r.right.action.value === td.consentResource.action);
+  if (consent) {
+    bru.setVar("accessManagerConsentRightKey", consent.right.key);
+  }
+}
+
+tests {
+  const { testdata } = require("./test/Consent/helpers.js");
+  const td = testdata();
+
+  test("AND the person checks the delegable rights, the request returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN the person can delegate the consent action", function() {
+    const rights = res.getBody().rights;
+    const consent = rights.find(r => r.right.action && r.right.action.value === td.consentResource.action);
+    expect(consent, "expected a right for the consent action").to.not.equal(undefined);
+    expect(consent.result).to.equal(true);
+  });
+}

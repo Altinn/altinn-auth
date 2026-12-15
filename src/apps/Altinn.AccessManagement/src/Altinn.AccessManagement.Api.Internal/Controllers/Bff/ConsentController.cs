@@ -24,14 +24,14 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
     [ApiController]
     public class ConsentController(IConsent ConsentService, IPDP Pdp) : ControllerBase
     {
-        private readonly string accessManagementResource = "altinn_access_management";
+        private readonly string consentSystemResource = "altinn_access_management_consent";
 
         /// <summary>
-        /// Get a specific consent. 
+        /// Get a specific consent request.
         /// Requires the following.
         /// User is authenticated
-        /// User has write access to access management for the party that is requested to consent (from party)
-        /// User is authorized to delegate the rights that are requested. Either by having the right themselves or being the main administrator
+        /// User is authorized to delegate the rights that are requested, and is the required delegator when one is set
+        /// User has read access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpGet]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -52,10 +52,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return consentRequest.Problem.ToActionResult();
             }
 
-            // Check if the user is authorized to view the consent request. Anyone with read access to access management can view the consent request details.
+            // Check if the user is authorized to view the consent request. Requires read access to the consent system resource for the from party.
             if (consentRequest.Value.From.IsPartyUuid(out Guid resourePartUuuid))
             {
-                bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, resourePartUuuid, User, "read");
+                bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, resourePartUuuid, User, "read");
 
                 if (isAuthorized)
                 {
@@ -68,6 +68,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
 
         /// <summary>
         /// Get the count of consent requests for a given party and status.
+        /// Requires read access to the system resource altinn_access_management_consent for the party; otherwise 401.
         /// </summary>
         [HttpGet]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -80,7 +81,7 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return Unauthorized();
             }
 
-            bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, partyUuid, User, "read");
+            bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, partyUuid, User, "read");
             if (!isAuthorized)
             {
                 return Unauthorized();
@@ -95,6 +96,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
             return Ok(count.Value);
         }
 
+        /// <summary>
+        /// Get the list of consent requests for a given party.
+        /// Requires read access to the system resource altinn_access_management_consent for the party; otherwise 401.
+        /// </summary>
         [HttpGet]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
         [Route("consentrequests/list/{partyUuid}", Name = "requestlist")]
@@ -106,8 +111,8 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return Unauthorized();
             }
 
-            // Check if the user is authorized to view the consent request. Anyone with read access to access management can view the list of consent request details.
-            bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, partyUuid, User, "read");
+            // Check if the user is authorized to list the consent requests. Requires read access to the consent system resource for the party.
+            bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, partyUuid, User, "read");
             if (!isAuthorized)
             {
                 return Unauthorized();
@@ -123,11 +128,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         }
 
         /// <summary>
-        /// Get a specific consent. 
+        /// Get a specific consent.
         /// Requires the following.
         /// User is authenticated
-        /// User is have write access to access management for the party that is requestesd to consent (from party)
-        /// User is authorized to delegated the rights that is requested. Either by having the right self or beeing the main administrator
+        /// User has read access to the system resource altinn_access_management_consent for the party that gave the consent (from party)
         /// </summary>
         [HttpGet]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -146,10 +150,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 consent.Problem.ToActionResult();
             }
 
-            // Check if the user is authorized to view the consent request. Anyone with read access to access management can view the consent request details.
+            // Check if the user is authorized to view the consent. Requires read access to the consent system resource for the from party.
             if (consent.Value != null && consent.Value.From.IsPartyUuid(out Guid resourePartUuuid))
             {
-                bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, resourePartUuuid, User, "read");
+                bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, resourePartUuuid, User, "read");
 
                 if (isAuthorized)
                 {
@@ -162,9 +166,9 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
 
         /// <summary>
         /// Endpoint to approve a consent request
-        /// The authenticated user must fullfill the requirements to approve the request.
-        /// - Have right for accessmanagement for the party that is requesting the consent
-        /// - Have the right to delegate the requested rights. Either by having the right self or beeing the main administrator
+        /// The authenticated user must fulfill the requirements to approve the request.
+        /// - Be authorized to delegate the requested rights, and be the required delegator when one is set
+        /// - Have write access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpPost]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -189,10 +193,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return consentRequest.Problem.ToActionResult();
             }
 
-            // Check if the user is authorized to accept consent request in general. 
+            // Check if the user is authorized to accept consent requests for the from party. Requires write access to the consent system resource.
             if (consentRequest.Value.From.IsPartyUuid(out Guid resourePartUuuid))
             {
-                bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, resourePartUuuid, User, "write");
+                bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, resourePartUuuid, User, "write");
 
                 if (!isAuthorized)
                 {
@@ -223,7 +227,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         }
 
         /// <summary>
-        /// Endpoint to deny a consent request
+        /// Endpoint to reject a consent request
+        /// The authenticated user must fulfill the requirements to reject the request.
+        /// - Be authorized to delegate the requested rights, and be the required delegator when one is set
+        /// - Have write access to the system resource altinn_access_management_consent for the party that is requested to consent (from party)
         /// </summary>
         [HttpPost]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -243,10 +250,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 return consentRequest.Problem.ToActionResult();
             }
 
-            // Check if the user is authorized to reject consent request in general. 
+            // Check if the user is authorized to reject consent requests for the from party. Requires write access to the consent system resource.
             if (consentRequest.Value.From.IsPartyUuid(out Guid resourePartUuuid))
             {
-                bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, resourePartUuuid, User, "write");
+                bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, resourePartUuuid, User, "write");
 
                 if (!isAuthorized)
                 {
@@ -265,7 +272,9 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
         }
 
         /// <summary>
-        /// Endpoint to deny a consent request
+        /// Endpoint to revoke an accepted consent
+        /// The authenticated user must have write access to the system resource altinn_access_management_consent
+        /// for the party that gave the consent (from party).
         /// </summary>
         [HttpPost]
         [Authorize(Policy = AuthzConstants.SCOPE_PORTAL_ENDUSER)]
@@ -284,10 +293,10 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Bff
                 consent.Problem.ToActionResult();
             }
 
-            // Check if the user is authorized to view the consent request. Anyone with read access to access management can view the consent request details.
+            // Check if the user is authorized to revoke the consent. Requires write access to the consent system resource for the from party.
             if (consent.Value != null && consent.Value.From.IsPartyUuid(out Guid resourePartUuuid))
             {
-                bool isAuthorized = await AuthorizeResourceAccess(accessManagementResource, resourePartUuuid, User, "write");
+                bool isAuthorized = await AuthorizeResourceAccess(consentSystemResource, resourePartUuuid, User, "write");
 
                 if (!isAuthorized)
                 {

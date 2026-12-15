@@ -33,16 +33,16 @@ set windows-shell := ["pwsh.exe", "-NoLogo", "-Command"]
 # Print DB username and password for Entra ID auth for Azure postgres Flex Servers
 db-cred:
   #!{{shebang}}
-  dotnet run --project "./src/tools/Altinn.Authorization.Cli/src/Altinn.Authorization.Cli" -- db cred
+  dotnet run --project "./src/tools/Altinn.Authorization.Cli/src/Altinn.Authorization.Cli" --framework net10.0 -- db cred
 
 am-db-migrate message:
-  dotnet ef migrations add -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement {{message}}
+  dotnet ef migrations add --framework net10.0 -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement {{message}}
 
 am-db-migrate-remove:
-  dotnet ef migrations remove -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement
+  dotnet ef migrations remove --framework net10.0 -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement
 
 am-db-update:
-  dotnet ef database update -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement
+  dotnet ef database update --framework net10.0 -p {{amdir}}/Altinn.AccessMgmt.PersistenceEF -s {{amdir}}/Altinn.AccessManagement
 
 # Dispatches a set of containers that's used for local dev
 dev:
