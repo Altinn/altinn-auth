@@ -131,6 +131,24 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            string dataPath = Path.Combine(dataFolder, "Request", "receivedRequestsWithRightKeys.json");
+            PaginatedResult<Request> result = Util.GetMockData<PaginatedResult<Request>>(dataPath);
+
+            // Approved requests are stamped with the current time, so the one-year filter keeps them whenever the tests run
+            foreach (Request request in result.Items.Where(r => r.Status == RequestStatus.Approved || r.Status == RequestStatus.ApprovedWithAdjustments))
+            {
+                request.LastUpdated = DateTimeOffset.UtcNow;
+            }
+
+            return await Task.FromResult(result);
+        }
+
+        /// <inheritdoc />
         public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
         {
             ThrowExceptionIfTriggerParty(party.ToString());

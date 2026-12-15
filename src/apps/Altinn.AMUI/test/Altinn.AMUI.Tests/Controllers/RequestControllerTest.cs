@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Altinn.AMUI.Controllers;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Mocks.Utils;
@@ -512,6 +513,116 @@ namespace Altinn.AMUI.Tests.Controllers
 
             // Assert
             Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 returns received resource requests with the requested and approved rights
+        ///     Expected: The right keys and the resource are returned for each request, and right keys are left out for a request for the whole resource
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_ReturnsRequestsWithRightKeys()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string fromParty = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}&from={fromParty}");
+            List<EnrichedResourceRequest> actualResponse = await httpResponse.Content.ReadFromJsonAsync<List<EnrichedResourceRequest>>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(4, actualResponse.Count);
+
+            EnrichedResourceRequest selectedRights = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000001"));
+            Assert.Equal(["read"], selectedRights.RequestedRightKeys);
+            Assert.Null(selectedRights.ApprovedRightKeys);
+            Assert.Equal("ske-innrapportering-boligsameie", selectedRights.ResourceId);
+            Assert.Equal("ske-innrapportering-boligsameie", selectedRights.Resource.Identifier);
+
+            EnrichedResourceRequest wholeResource = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000002"));
+            Assert.Null(wholeResource.RequestedRightKeys);
+            Assert.Null(wholeResource.ApprovedRightKeys);
+            Assert.Equal("appid-136", wholeResource.Resource.Identifier);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 returns a request that was approved with other rights than requested
+        ///     Expected: The status ApprovedWithAdjustments, the rights given and the name of the one who approved are returned
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_ReturnsApprovedRightKeysForAdjustedRequest()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}&status=Approved&status=ApprovedWithAdjustments");
+            string json = await httpResponse.Content.ReadAsStringAsync();
+            List<EnrichedResourceRequest> actualResponse = JsonSerializer.Deserialize<List<EnrichedResourceRequest>>(json, JsonSerializerOptions.Web);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+
+            EnrichedResourceRequest adjusted = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000003"));
+            Assert.Equal(["read"], adjusted.RequestedRightKeys);
+            Assert.Equal(["read", "write"], adjusted.ApprovedRightKeys);
+            Assert.Equal("Sein Dyktig Mår", adjusted.LastUpdatedByName);
+            Assert.Equal("ApprovedWithAdjustments", GetStatus(json, adjusted.Id));
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 gets a request with a status that is not known here
+        ///     Expected: The request is returned, and the status is passed on as it is
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_PassesOnUnknownStatus()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            Guid requestId = Guid.Parse("c0ffee00-0000-0000-0000-000000000004");
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+            string json = await httpResponse.Content.ReadAsStringAsync();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal("StatusAddedLater", GetStatus(json, requestId));
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 gets an error response from the backend
+        ///     Expected: Returns the status code from the backend
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_HttpStatusException()
+        {
+            // Arrange
+            string party = "11111111-1111-1111-1111-111111111111";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 encounters an unexpected internal error
+        ///     Expected: Returns 500 Internal Server Error
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_InternalServerError()
+        {
+            // Arrange - Guid.Empty triggers ThrowExceptionIfTriggerParty in mock
+            string party = "00000000-0000-0000-0000-000000000000";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.InternalServerError, httpResponse.StatusCode);
         }
 
         /// <summary>
@@ -1338,6 +1449,15 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
             Assert.All(actualResponse, r => Assert.Equal(string.Empty, r.LastUpdatedByName));
+        }
+
+        // Reads the status as it is written in the response, since a status that is not known here has no enum value to compare with
+        private static string GetStatus(string json, Guid requestId)
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            return document.RootElement.EnumerateArray()
+                .Single(request => request.GetProperty("id").GetGuid() == requestId)
+                .GetProperty("status").GetString();
         }
     }
 }

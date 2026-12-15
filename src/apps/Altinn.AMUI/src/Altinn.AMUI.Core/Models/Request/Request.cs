@@ -41,4 +41,9 @@ public class RequestResourceReferenceDto : RequestReferenceDto
     /// The rights (right keys) that are requested. Empty when the whole resource is requested
     /// </summary>
     public IEnumerable<string> RequestedRightKeys { get; set; }
+
+    /// <summary>
+    /// The rights (right keys) that were given when the request was approved. Null until the request is approved
+    /// </summary>
+    public IEnumerable<string> ApprovedRightKeys { get; set; }
 }
