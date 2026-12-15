@@ -16,6 +16,9 @@ import {
   sampleConnectionsActivityTypes,
   sampleConnectionsFilterFields,
   sampleFilterFields,
+  sampleRequestActivityLogEntries,
+  sampleRequestActivityTypes,
+  sampleRequestFilterFields,
 } from './activityLogSampleData';
 import type { ActivityLogArea } from './types';
 
@@ -471,5 +474,76 @@ describe('ActivityLogTab for the connections area', () => {
 
     expect(screen.getAllByText(/events\.delegation\.created\.from/)).toHaveLength(1);
     expect(screen.getAllByText(/events\.delegation\.deleted\.from/)).toHaveLength(1);
+  });
+});
+
+describe('ActivityLogTab for the request area', () => {
+  beforeEach(() => {
+    fetchNextPage.mockReset();
+    mockHookResult(activityLogApi.useGetActivityLogFilterOptionsQuery, {
+      data: {},
+      isLoading: false,
+    });
+    mockHookResult(activityLogApi.useGetActivityLogFilterValuesQuery, { currentData: undefined });
+    mockHookResult(activityLogApi.useGetActivityLogFilterFieldsQuery, {
+      data: sampleRequestFilterFields,
+    });
+    mockHookResult(activityLogApi.useGetActivityLogTypesQuery, {
+      data: sampleRequestActivityTypes,
+    });
+  });
+
+  it('fetches the request area and offers the filters it reports', async () => {
+    setActivityLog({ pages: [] });
+    renderTab('request');
+
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ area: 'request', direction: 'from' }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
+
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'activity_log_page.filter_access_kind',
+      'activity_log_page.filter_party_to',
+      'activity_log_page.filter_field.by',
+      'activity_log_page.filter_field.package',
+      'activity_log_page.filter_field.resource',
+      'activity_log_page.filter_date',
+    ]);
+  });
+
+  it('offers packages and single services as the kind of access, sent as typeId', async () => {
+    setActivityLog({ pages: [] });
+    renderTab('request');
+
+    await addFilter('activity_log_page.filter_access_kind');
+    expect(screen.queryByText('activity_log_page.access_kind.role')).not.toBeInTheDocument();
+    expect(screen.queryByText('activity_log_page.access_kind.instance')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText('activity_log_page.access_kind.resource'));
+
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        typeId: ['request-resource-sent', 'request-resource-rights-changed'],
+      }),
+    );
+  });
+
+  it('describes each entry by what happened to the request', () => {
+    setActivityLog({
+      pages: [
+        sampleRequestActivityLogEntries.filter((entry) => entry.fromId === 'fysioterapeutene-as'),
+      ],
+    });
+    renderTab('request');
+
+    expect(screen.getAllByText(/events\.request\.created\.pending\.from/)).toHaveLength(2);
+    expect(screen.getAllByText(/events\.request\.created\.draft\.from/)).toHaveLength(1);
+    expect(screen.getAllByText(/events\.request\.updated\.approved\.from/)).toHaveLength(1);
+    expect(screen.getAllByText(/events\.request\.updated\.rejected\.from/)).toHaveLength(1);
+    expect(screen.getAllByText(/events\.request\.updated\.withdrawn\.from/)).toHaveLength(1);
+    // Every key exists in the tests, so the changed rights get a key for their status too.
+    expect(screen.getAllByText(/events\.request\.rightschanged\./)).toHaveLength(1);
   });
 });

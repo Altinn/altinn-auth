@@ -1,7 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { sampleConnectionsActivityTypes } from './activityLogSampleData';
+import {
+  sampleConnectionsActivityTypes,
+  sampleRequestActivityTypes,
+} from './activityLogSampleData';
 import {
   ACTIVITY_LOG_ACCESS_KIND_FILTER,
   ACTIVITY_LOG_DATE_FILTER,
@@ -111,6 +114,10 @@ describe('getActivityLogAccessKinds', () => {
       ),
     ).toEqual(['resource', 'instance', 'role']);
     expect(getActivityLogAccessKinds([])).toEqual([]);
+  });
+
+  it('offers packages and single services for requests, whose main record is not a role', () => {
+    expect(getActivityLogAccessKinds(sampleRequestActivityTypes)).toEqual(['package', 'resource']);
   });
 });
 

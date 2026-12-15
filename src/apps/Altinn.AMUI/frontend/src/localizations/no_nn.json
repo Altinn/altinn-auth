@@ -622,7 +622,8 @@
     "trigger": {
       "created": "Oppretta",
       "updated": "Endra",
-      "deleted": "Fjerna"
+      "deleted": "Fjerna",
+      "rightschanged": "Rettar endra"
     },
     "events": {
       "assignment": {
@@ -652,6 +653,63 @@
           "from": "<0>{{counterpart}}</0> vart fråteken {{object}} via {{via}}.",
           "to": "{{reportee}} vart fråteken {{object}} frå <0>{{counterpart}}</0> via {{via}}.",
           "by": "Det var {{by}} som fjerna delegeringa."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "Ein førespurnad om {{object}} til <0>{{counterpart}}</0> vart oppretta.",
+          "to": "Ein førespurnad om {{object}} frå <0>{{counterpart}}</0> vart oppretta.",
+          "by": "Det var {{by}} som oppretta førespurnaden.",
+          "draft": {
+            "from": "Eit utkast til førespurnad om {{object}} til <0>{{counterpart}}</0> vart oppretta.",
+            "to": "Eit utkast til førespurnad om {{object}} frå <0>{{counterpart}}</0> vart oppretta.",
+            "by": "Det var {{by}} som oppretta utkastet."
+          },
+          "pending": {
+            "from": "Førespurnad om {{object}} vart send til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sende førespurnad om {{object}}.",
+            "by": "Det var {{by}} som sende førespurnaden."
+          }
+        },
+        "updated": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart oppdatert.",
+          "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart oppdatert.",
+          "by": "Det var {{by}} som gjorde endringa.",
+          "pending": {
+            "from": "Førespurnad om {{object}} vart send til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sende førespurnad om {{object}}.",
+            "by": "Det var {{by}} som sende førespurnaden."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> godkjende førespurnaden om {{object}}.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart godkjend.",
+            "by": "Det var {{by}} som godkjende førespurnaden."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> godkjende førespurnaden om {{object}} med justeringar.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart godkjend med justeringar.",
+            "by": "Det var {{by}} som godkjende førespurnaden."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> avslo førespurnaden om {{object}}.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart avslått.",
+            "by": "Det var {{by}} som avslo førespurnaden."
+          },
+          "withdrawn": {
+            "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart trekt.",
+            "to": "<0>{{counterpart}}</0> trekte førespurnaden om {{object}}.",
+            "by": "Det var {{by}} som trekte førespurnaden."
+          }
+        },
+        "rightschanged": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart endra.",
+          "to": "<0>{{counterpart}}</0> endra førespurnaden om {{object}}.",
+          "by": "Det var {{by}} som endra førespurnaden."
+        },
+        "deleted": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart fjerna.",
+          "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart fjerna.",
+          "by": "Det var {{by}} som fjerna førespurnaden."
         }
       },
       "fallback": {

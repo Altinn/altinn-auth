@@ -624,7 +624,8 @@
     "trigger": {
       "created": "Opprettet",
       "updated": "Endret",
-      "deleted": "Fjernet"
+      "deleted": "Fjernet",
+      "rightschanged": "Rettigheter endret"
     },
     "events": {
       "assignment": {
@@ -654,6 +655,63 @@
           "from": "<0>{{counterpart}}</0> ble fratatt {{object}} via {{via}}.",
           "to": "{{reportee}} ble fratatt {{object}} fra <0>{{counterpart}}</0> via {{via}}.",
           "by": "Det var {{by}} som fjernet delegeringen."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "En forespørsel om {{object}} til <0>{{counterpart}}</0> ble opprettet.",
+          "to": "En forespørsel om {{object}} fra <0>{{counterpart}}</0> ble opprettet.",
+          "by": "Det var {{by}} som opprettet forespørselen.",
+          "draft": {
+            "from": "Et utkast til forespørsel om {{object}} til <0>{{counterpart}}</0> ble opprettet.",
+            "to": "Et utkast til forespørsel om {{object}} fra <0>{{counterpart}}</0> ble opprettet.",
+            "by": "Det var {{by}} som opprettet utkastet."
+          },
+          "pending": {
+            "from": "Forespørsel om {{object}} ble sendt til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sendte forespørsel om {{object}}.",
+            "by": "Det var {{by}} som sendte forespørselen."
+          }
+        },
+        "updated": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble oppdatert.",
+          "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble oppdatert.",
+          "by": "Det var {{by}} som gjorde endringen.",
+          "pending": {
+            "from": "Forespørsel om {{object}} ble sendt til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sendte forespørsel om {{object}}.",
+            "by": "Det var {{by}} som sendte forespørselen."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> godkjente forespørselen om {{object}}.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble godkjent.",
+            "by": "Det var {{by}} som godkjente forespørselen."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> godkjente forespørselen om {{object}} med justeringer.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble godkjent med justeringer.",
+            "by": "Det var {{by}} som godkjente forespørselen."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> avslo forespørselen om {{object}}.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble avslått.",
+            "by": "Det var {{by}} som avslo forespørselen."
+          },
+          "withdrawn": {
+            "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble trukket.",
+            "to": "<0>{{counterpart}}</0> trakk forespørselen om {{object}}.",
+            "by": "Det var {{by}} som trakk forespørselen."
+          }
+        },
+        "rightschanged": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble endret.",
+          "to": "<0>{{counterpart}}</0> endret forespørselen om {{object}}.",
+          "by": "Det var {{by}} som endret forespørselen."
+        },
+        "deleted": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble fjernet.",
+          "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble fjernet.",
+          "by": "Det var {{by}} som fjernet forespørselen."
         }
       },
       "fallback": {

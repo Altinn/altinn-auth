@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -122,13 +123,14 @@ describe('ActivityLogPage', () => {
     expect(screen.getByTestId('activity-log-maskinporten')).toBeInTheDocument();
   });
 
-  it('shows the log in the connections tab and a placeholder in the request tab', () => {
+  it('shows the log of the request area in the request tab', async () => {
     setPermissions({ isAdmin: true, isMaskinportenAdmin: false });
     renderPage();
 
     expect(screen.getByTestId('activity-log-connections')).toBeInTheDocument();
-    expect(screen.queryByTestId('activity-log-request')).not.toBeInTheDocument();
-    expect(screen.getAllByText('activity_log_page.empty')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('tab', { name: 'activity_log_page.tab_request' }));
+
+    expect(screen.getByTestId('activity-log-request')).toBeInTheDocument();
   });
 
   it('shows every area for a user who is both access manager and Maskinporten admin', () => {

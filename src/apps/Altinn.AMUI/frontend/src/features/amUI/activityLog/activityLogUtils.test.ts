@@ -13,6 +13,7 @@ import {
   getActivityLogFilterOptions,
   getActivityLogResourceTerm,
   getActivityLogSentence,
+  getActivityLogStatusEventKey,
 } from './activityLogUtils';
 import type { ActivityLogDto } from './types';
 
@@ -43,6 +44,27 @@ describe('getActivityLogColor', () => {
     expect(getActivityLogColor(baseEntry)).toBe('company');
     expect(getActivityLogColor({ ...baseEntry, trigger: 'Deleted' })).toBe('danger');
     expect(getActivityLogColor({ ...baseEntry, trigger: 'Updated' })).toBe('neutral');
+  });
+
+  it('follows the status of a request: blue when approved, red when rejected or removed', () => {
+    const request: ActivityLogDto = { ...baseEntry, type: 'Request', subtype: 'Package' };
+
+    expect(getActivityLogColor({ ...request, status: 'Pending' })).toBe('neutral');
+    expect(getActivityLogColor({ ...request, trigger: 'Updated', status: 'Approved' })).toBe(
+      'company',
+    );
+    expect(
+      getActivityLogColor({ ...request, trigger: 'Updated', status: 'ApprovedWithAdjustments' }),
+    ).toBe('company');
+    expect(getActivityLogColor({ ...request, trigger: 'Updated', status: 'Rejected' })).toBe(
+      'danger',
+    );
+    expect(getActivityLogColor({ ...request, trigger: 'Updated', status: 'Withdrawn' })).toBe(
+      'neutral',
+    );
+    expect(getActivityLogColor({ ...request, trigger: 'Deleted', status: 'Pending' })).toBe(
+      'danger',
+    );
   });
 });
 
@@ -150,6 +172,21 @@ describe('getActivityLogObjectLabel', () => {
   });
 });
 
+describe('getActivityLogStatusEventKey', () => {
+  it('adds the status of a request, and is undefined without one', () => {
+    expect(
+      getActivityLogStatusEventKey({
+        ...baseEntry,
+        type: 'Request',
+        trigger: 'Updated',
+        status: 'ApprovedWithAdjustments',
+      }),
+    ).toBe('activity_log_page.events.request.updated.approvedwithadjustments');
+    expect(getActivityLogStatusEventKey(baseEntry)).toBeUndefined();
+    expect(getActivityLogStatusEventKey({ ...baseEntry, status: null })).toBeUndefined();
+  });
+});
+
 describe('getActivityLogEventKey', () => {
   it('is built from the type and trigger', () => {
     expect(getActivityLogEventKey(baseEntry)).toBe('activity_log_page.events.assignment.created');
@@ -219,6 +256,55 @@ describe('getActivityLogSentence', () => {
 
     expect(sentence.key).toBe('activity_log_page.events.assignment.created.from');
     expect(sentence.byKey).toBe('activity_log_page.events.delegation.created.by');
+  });
+
+  describe('for a request', () => {
+    const request: ActivityLogDto = {
+      ...baseEntry,
+      type: 'Request',
+      subtype: 'Package',
+      trigger: 'Updated',
+      status: 'Approved',
+      resourceName: null,
+      packageName: 'Lønn',
+    };
+    const getSentence = (entry: ActivityLogDto, exists: (key: string) => boolean = () => true) =>
+      getActivityLogSentence({
+        entry,
+        area: 'request',
+        direction: 'from',
+        reporteeName: 'Fysioterapeutene AS',
+        t,
+        exists,
+      });
+
+    it('uses the sentence for the status the request got, and names the party that was asked', () => {
+      const sentence = getSentence(request);
+
+      expect(sentence.key).toBe('activity_log_page.events.request.updated.approved.from');
+      expect(sentence.byKey).toBe('activity_log_page.events.request.updated.approved.by');
+      expect(sentence.values).toMatchObject({
+        counterpart: 'Lise Larsen AS',
+        object: 'activity_log_page.object.package({"name":"Lønn"})',
+      });
+    });
+
+    it('uses the sentence for the trigger when the status has none', () => {
+      const sentence = getSentence(
+        { ...request, status: 'None' },
+        (key) => !key.includes('.none.'),
+      );
+
+      expect(sentence.key).toBe('activity_log_page.events.request.updated.from');
+      expect(sentence.byKey).toBe('activity_log_page.events.request.updated.by');
+    });
+
+    it('uses the sentence for the trigger when the entry has no status', () => {
+      const sentence = getSentence({ ...request, subtype: null, trigger: 'Created', status: null });
+
+      expect(sentence.key).toBe('activity_log_page.events.request.created.from');
+      expect(sentence.values.object).toBe('activity_log_page.object.access');
+    });
   });
 
   it('falls back to naming the event by its trigger when no template exists', () => {
