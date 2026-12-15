@@ -46,10 +46,12 @@ const scenarioConfigs: Record<StatusSectionScenario, StatusSectionProps> = {
     userHasAccess: true,
   },
   inherited: {
-    inheritedStatus: {
-      type: InheritedStatusType.ViaRole,
-      via: { name: 'Styrelederne AS', type: 'Organization' },
-    },
+    inheritedStatus: [
+      {
+        type: InheritedStatusType.ViaRole,
+        via: createParty('org-via', 'Styrelederne AS'),
+      },
+    ],
   },
   cannotDelegate: {
     cannotDelegateHere: true,
