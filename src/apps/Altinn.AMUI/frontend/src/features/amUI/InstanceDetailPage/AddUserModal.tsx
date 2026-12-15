@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch } from 'react-redux';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError } from '@/resources/hooks/useActionError';
 import { connectionApi } from '@/rtk/features/connectionApi';
 import { useDelegateInstanceRightsMutation } from '@/rtk/features/instanceApi';
@@ -86,7 +87,7 @@ const AddInstanceUserForm = ({
   const directRightKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
 
   const handleSubmit = async (recipient: Recipient) => {
-    if (recipient.kind !== 'person') {
+    if (recipient.kind !== PartyType.Person) {
       return;
     }
     setSubmitError(null);
@@ -96,7 +97,7 @@ const AddInstanceUserForm = ({
         directRightKeys,
       );
     } catch (error: unknown) {
-      setSubmitError({ error: getActionError(error), recipientKind: 'person' });
+      setSubmitError({ error: getActionError(error), recipientKind: PartyType.Person });
       return;
     }
     close();
@@ -106,7 +107,7 @@ const AddInstanceUserForm = ({
     <AddUserForm
       heading={t('instance_detail_page.add_user_modal.heading')}
       headingId={headingId}
-      recipientKinds={[{ type: 'person', submitLabel: t('common.give_poa') }]}
+      recipientKinds={[{ type: PartyType.Person, submitLabel: t('common.give_poa') }]}
       isSubmitDisabled={
         !actingParty?.id || directRightKeys.length === 0 || isLoading || !!errorDetails
       }

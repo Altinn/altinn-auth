@@ -588,7 +588,11 @@
     "person_identifier_username_format_error": "Username must be at least 6 characters",
     "person_identifier_whitespace_forbidden_error": "Spaces are not allowed in SSN or username",
     "last_name_format_error": "Please enter a valid last name",
-    "org_search_result_label": "You will add:"
+    "org_search_result_label": "You will add:",
+    "system_user": "System access",
+    "add_system_user_button": "Add system access",
+    "system_user_legend": "Choose system access",
+    "no_system_users": "There is no system access that can be added."
   },
   "activity_log_page": {
     "document_title": "Activity log - Altinn",

@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { DsHeading, DsParagraph, DsTextfield } from '@altinn/altinn-components';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import {
   formatEntityDisplayName,
   formatOrgNr,
@@ -56,7 +57,7 @@ export const OrgLookupFields = ({
         {warning ||
           (error && (
             <NewUserAlert
-              userType='org'
+              userType={PartyType.Organization}
               error={error}
             />
           ))}

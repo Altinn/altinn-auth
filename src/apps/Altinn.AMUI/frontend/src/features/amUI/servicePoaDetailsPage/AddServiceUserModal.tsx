@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError } from '@/resources/hooks/useActionError';
 import { useAddRightHolderMutation } from '@/rtk/features/connectionApi';
 import {
@@ -11,7 +12,12 @@ import {
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
 import { AddUserDialog, type AddUserDialogApi } from '../common/AddUserForm/AddUserDialog';
 import { AddUserForm } from '../common/AddUserForm/AddUserForm';
-import { toAddRightHolderArgs, type Recipient } from '../common/AddUserForm/recipient';
+import {
+  recipientName,
+  toAddRightHolderArgs,
+  type Recipient,
+  type RecipientKind,
+} from '../common/AddUserForm/recipient';
 import { SubmitErrorAlert, type SubmitError } from '../common/AddUserForm/SubmitErrorAlert';
 import { RightsPicker } from '../common/RightsPicker/RightsPicker';
 import { useDelegableRights } from '../common/RightsPicker/useDelegableRights';
@@ -19,7 +25,7 @@ import { useDelegableRights } from '../common/RightsPicker/useDelegableRights';
 /** The user as the dialog knows them: a person is only known by the last name that was typed. */
 export interface AddedServiceUser {
   name: string;
-  type: 'person' | 'org';
+  type: RecipientKind;
 }
 
 interface AddServiceUserButtonProps {
@@ -130,7 +136,7 @@ const AddServiceUserForm = ({
     // so the last name that was typed is what is reported, as the other add-user flows do.
     close();
     onUserAdded({
-      name: recipient.kind === 'person' ? recipient.lastName : recipient.organization.name,
+      name: recipientName(recipient),
       type: recipient.kind,
     });
   };
@@ -140,8 +146,8 @@ const AddServiceUserForm = ({
       heading={t('service_poa_details_page.add_user_modal.heading')}
       headingId={headingId}
       recipientKinds={[
-        { type: 'person', submitLabel: t('common.give_poa') },
-        { type: 'org', submitLabel: t('common.give_poa') },
+        { type: PartyType.Person, submitLabel: t('common.give_poa') },
+        { type: PartyType.Organization, submitLabel: t('common.give_poa') },
       ]}
       isSubmitDisabled={
         !actingParty?.id || !fromParty?.id || actionKeys.length === 0 || isLoading || !!errorDetails
