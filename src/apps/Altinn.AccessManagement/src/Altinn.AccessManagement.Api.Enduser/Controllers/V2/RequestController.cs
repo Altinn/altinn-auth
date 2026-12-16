@@ -41,7 +41,8 @@ public class RequestController(
     ConnectionQuery connectionQuery,
     IResourceService resourceService,
     IEntityService entityService,
-    IPDP pdp
+    IPDP pdp,
+    IFeatureManager featureManager
     ) : RequestControllerBase<RequestDtoV2, RequestStatusV2>(
     requestService,
     assignmentService,
@@ -49,7 +50,8 @@ public class RequestController(
     connectionQuery,
     resourceService,
     entityService,
-    pdp
+    pdp,
+    featureManager
     )
 {
     /// <inheritdoc/>
@@ -96,6 +98,8 @@ public class RequestController(
     /// <summary>
     /// Create request for a resource on behalf of a party, optionally naming the rights being requested.
     /// Each right key must exist in the policy of the resource and be delegable.
+    /// The recipient (<c>to</c>) must already have a connection to the party, or the response is 400.
+    /// Between two organizations no connection is needed when requests without a connection are enabled.
     /// Sending the same request again returns the pending request. If a pending request for the resource asks for
     /// other rights, the response is 409, and that request must be withdrawn before a new one is sent.
     /// </summary>

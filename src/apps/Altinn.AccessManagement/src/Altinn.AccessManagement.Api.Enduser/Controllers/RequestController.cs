@@ -47,7 +47,8 @@ public class RequestController(
     ConnectionQuery connectionQuery,
     IResourceService resourceService,
     IEntityService entityService,
-    IPDP pdp
+    IPDP pdp,
+    IFeatureManager featureManager
     ) : RequestControllerBase<RequestDto, RequestStatus>(
     requestService,
     assignmentService,
@@ -55,7 +56,8 @@ public class RequestController(
     connectionQuery,
     resourceService,
     entityService,
-    pdp
+    pdp,
+    featureManager
     )
 {
     /// <summary>
@@ -103,6 +105,8 @@ public class RequestController(
 
     /// <summary>
     /// Create request on behalf of a party
+    /// The recipient (<c>to</c>) must already have a connection to the party, or the response is 400.
+    /// Between two organizations no connection is needed when requests without a connection are enabled.
     /// </summary>
     [HttpPost("resource")]
     [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentResource)]
