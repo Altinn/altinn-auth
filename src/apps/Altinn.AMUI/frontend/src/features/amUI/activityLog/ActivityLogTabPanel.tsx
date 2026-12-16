@@ -12,6 +12,7 @@ import {
 } from '@altinn/altinn-components';
 import { CalendarIcon } from '@navikt/aksel-icons';
 
+import { StatusMessageForScreenReader } from '@/components/StatusMessageForScreenReader/StatusMessageForScreenReader';
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
 
 import type {
@@ -20,6 +21,7 @@ import type {
   ActivityLogDirection,
   ActivityLogDto,
   ActivityLogFilterValueDto,
+  ActivityLogReporteeKind,
 } from './types';
 import {
   ACTIVITY_LOG_ACCESS_KIND_FILTER,
@@ -51,6 +53,10 @@ export interface ActivityLogTabPanelProps {
   area: ActivityLogArea;
   direction: ActivityLogDirection;
   onDirectionChange: (direction: ActivityLogDirection) => void;
+  /** The directions to offer, in order; both unless given. */
+  directions?: ActivityLogDirection[];
+  /**Names the directions */
+  reporteeKind?: ActivityLogReporteeKind;
   /** Display name of the reportee the log is shown for. */
   reporteeName: string;
   /**The toolbar's filter state */
@@ -126,10 +132,14 @@ const toValueFilter = (
   })),
 });
 
+const DEFAULT_DIRECTIONS: ActivityLogDirection[] = ['from', 'to'];
+
 export const ActivityLogTabPanel = ({
   area,
   direction,
   onDirectionChange,
+  directions = DEFAULT_DIRECTIONS,
+  reporteeKind = 'organization',
   reporteeName,
   filterState,
   onFilterStateChange,
@@ -145,6 +155,11 @@ export const ActivityLogTabPanel = ({
 }: ActivityLogTabPanelProps) => {
   const { t } = useTranslation();
   const locale = getActivityLogLocale(useLanguageCode());
+
+  const directionLabel = (option: ActivityLogDirection): string =>
+    reporteeKind === 'organization'
+      ? t(`activity_log_page.direction_${option}`)
+      : t(`activity_log_page.direction_${option}_me`);
 
   const dateLabelPrefix = t('activity_log_page.filter_date');
   const accessKindLabel = t('activity_log_page.filter_access_kind');
@@ -229,31 +244,43 @@ export const ActivityLogTabPanel = ({
       : undefined;
   };
 
+  const isEmpty = !isError && !isLoading && entries.length === 0;
+  const statusMessage = () => {
+    if (isError) {
+      return null;
+    }
+    if (isLoading) {
+      return t('activity_log_page.loading');
+    }
+    if (isEmpty) {
+      return (
+        <DsParagraph data-color='info'>
+          {hasActiveFilter ? t('activity_log_page.no_results') : t('activity_log_page.empty')}
+        </DsParagraph>
+      );
+    }
+    return t('activity_log_page.showing_entries', { count: entries.length });
+  };
+
   return (
     <div className={classes.panel}>
-      <FieldsetBase
-        legend={t('activity_log_page.direction_legend')}
-        className={classes.directionFieldset}
-      >
-        <RadioOptions
-          name={`${area}-direction`}
-          inline
-          options={[
-            {
-              value: 'from',
-              label: t('activity_log_page.direction_from'),
-              checked: direction === 'from',
-              onChange: () => onDirectionChange('from'),
-            },
-            {
-              value: 'to',
-              label: t('activity_log_page.direction_to'),
-              checked: direction === 'to',
-              onChange: () => onDirectionChange('to'),
-            },
-          ]}
-        />
-      </FieldsetBase>
+      {directions.length > 1 && (
+        <FieldsetBase
+          legend={t('activity_log_page.direction_legend')}
+          className={classes.directionFieldset}
+        >
+          <RadioOptions
+            name={`${area}-direction`}
+            inline
+            options={directions.map((option) => ({
+              value: option,
+              label: directionLabel(option),
+              checked: direction === option,
+              onChange: () => onDirectionChange(option),
+            }))}
+          />
+        </FieldsetBase>
+      )}
       <Toolbar
         filter={{
           filterState,
@@ -270,14 +297,18 @@ export const ActivityLogTabPanel = ({
           ],
         }}
       />
-      {isError ? (
+      {isError && (
         <DsAlert
           data-color='danger'
           role='alert'
         >
           {t('activity_log_page.load_error')}
         </DsAlert>
-      ) : (
+      )}
+      <StatusMessageForScreenReader visible={isEmpty}>
+        {statusMessage()}
+      </StatusMessageForScreenReader>
+      {!isError && (
         <ActivityLogTimeline
           area={area}
           direction={direction}
@@ -287,11 +318,6 @@ export const ActivityLogTabPanel = ({
           hasMore={hasMore}
           isLoadingMore={isLoadingMore}
           onLoadMore={onLoadMore}
-          emptyState={
-            <DsParagraph data-color='info'>
-              {hasActiveFilter ? t('activity_log_page.no_results') : t('activity_log_page.empty')}
-            </DsParagraph>
-          }
         />
       )}
     </div>
