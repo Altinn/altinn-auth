@@ -57,7 +57,7 @@
   <rect x="420" y="170" width="300" height="80" rx="4" class="queue"/>
   <text x="432" y="190" class="h mono">eventlog</text>
   <text x="432" y="208" class="t">Samme semantikk.</text>
-  <text x="432" y="224" class="small">Function-appen kan lese samme kø i overgangen:</text>
+  <text x="432" y="224" class="small">Flere replikaer kan lese samme kø:</text>
   <text x="432" y="240" class="small">én melding synlig for kun én mottaker om gangen.</text>
 
   <rect x="1080" y="170" width="360" height="80" rx="4" class="poison"/>
@@ -213,7 +213,7 @@
   <text x="422" y="1028" class="t mono">circuit.RecordFailure()</text>
   <text x="422" y="1052" class="small">Merk: &gt; 5 redeliveries (~25 min nedetid)</text>
   <text x="422" y="1066" class="small">sender meldingen til poison via DequeueCount,</text>
-  <text x="422" y="1080" class="small">som i function-appen. Poison har ingen TTL.</text>
+  <text x="422" y="1080" class="small">uansett årsak. Poison har ingen TTL.</text>
 
   <rect x="760" y="900" width="310" height="230" rx="4" class="dataerr"/>
   <text x="772" y="920" class="h">DataError</text>

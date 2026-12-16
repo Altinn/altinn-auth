@@ -45,52 +45,12 @@ jobs:
           build-args: |
             SOURCE_REVISION_ID=${{ github.sha }}
 
-  build-function-app:
-    name: Build Function App
-    runs-on: windows-latest
-
-    permissions:
-      contents: read
-      packages: write
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Restore
-        shell: bash
-        working-directory: ./src/Functions/Altinn.Auth.AuditLog.Functions
-        run: dotnet restore
-
-      - name: Build
-        shell: bash
-        working-directory: ./src/Functions/Altinn.Auth.AuditLog.Functions
-        run: dotnet build --configuration Release --no-restore
-
-      - name: Publish
-        shell: bash
-        working-directory: ./src/Functions/Altinn.Auth.AuditLog.Functions
-        run: dotnet publish --configuration Release --no-build --output ./output
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: function-app
-          path: ./src/Functions/Altinn.Auth.AuditLog.Functions/output/
-          include-hidden-files: true
-
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     needs:
       - build-container-app
-      - build-function-app
 
     permissions:
       id-token: write
@@ -100,12 +60,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Download built function-app
-        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
-        with:
-          name: function-app
-          path: ./artifacts/function-app
 
       - name: Azure Login
         uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3
@@ -120,5 +74,3 @@ jobs:
           image-tag: ${{ github.sha }}
           resource-group: ${{ vars.CONTAINER_APP_RESOURCE_GROUP_NAME }}
           container-app: ${{ vars.CONTAINER_APP_NAME }}
-          function-app: ${{ vars.AZURE_FUNCTIONAPP_NAME }}
-          function-app-path: ./artifacts/function-app

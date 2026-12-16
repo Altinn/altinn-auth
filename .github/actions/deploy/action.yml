@@ -23,14 +23,6 @@ inputs:
     description: "The name of the containerapp in Azure"
     required: true
     type: string
-  function-app:
-    description: "The name of the functionapp in Azure"
-    required: true
-    type: string
-  function-app-path:
-    description: "The path to the pre-built function app"
-    required: true
-    type: string
 
 runs:
   using: "composite"
@@ -52,9 +44,3 @@ runs:
         IMAGE: ${{ inputs.image-name }}:${{ inputs.image-tag }}
         FORCE_COLOR: '2'
       run: deno run -A ./.github/actions/deploy/deploy.mts
-
-    - name: Deploy FunctionApp
-      uses: Azure/functions-action@c5060b3b8bb1ebbcb531abd00c822ecbaa8ea656 # v1
-      with:
-        app-name: ${{ inputs.function-app }}
-        package: ${{ inputs.function-app-path }}
