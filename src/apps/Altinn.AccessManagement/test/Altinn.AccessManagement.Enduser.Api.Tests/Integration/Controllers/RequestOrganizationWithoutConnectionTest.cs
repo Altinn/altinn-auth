@@ -20,9 +20,9 @@ namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 /// <summary>
 /// An organization may ask another organization for access without an existing connection between
 /// them, when <see cref="AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection"/> is on
-/// (#5337). Requests to or from a person still need a connection, and so does every request while
-/// the flag is off. Runs every case against v1 and v2, which share the create actions through the
-/// request base controller.
+/// (#5337). This is only in v2: v1 is deprecated, so a request between two organizations there still
+/// needs a connection. Requests to or from a person still need a connection, and so does every request
+/// while the flag is off.
 /// </summary>
 public static class RequestOrganizationWithoutConnectionTest
 {
@@ -94,7 +94,7 @@ public static class RequestOrganizationWithoutConnectionTest
     }
 
     /// <summary>
-    /// With the flag on, the connection check no longer applies between two organizations.
+    /// With the flag on, the connection check no longer applies between two organizations in v2.
     /// </summary>
     [IntegrationTest]
     public class FlagOn : IClassFixture<ApiFixture>
@@ -108,26 +108,44 @@ public static class RequestOrganizationWithoutConnectionTest
 
         public ApiFixture Fixture { get; }
 
-        [Theory]
-        [MemberData(nameof(Routes), MemberType = typeof(RequestOrganizationWithoutConnectionTest))]
-        public async Task OrganizationToOrganization_PackageRequest_ReturnsPending(string route)
+        [Fact]
+        public async Task OrganizationToOrganization_PackageRequest_ReturnsPending()
         {
             var client = CreateClient(Fixture, OrganizationUser);
 
-            var response = await PostPackageRequest(client, route, Organization, OtherOrganization);
+            var response = await PostPackageRequest(client, RouteV2, Organization, OtherOrganization);
 
             await AssertPendingFrom(response, Organization, OtherOrganization);
         }
 
-        [Theory]
-        [MemberData(nameof(Routes), MemberType = typeof(RequestOrganizationWithoutConnectionTest))]
-        public async Task OrganizationToOrganization_ResourceRequest_ReturnsPending(string route)
+        [Fact]
+        public async Task OrganizationToOrganization_ResourceRequest_ReturnsPending()
         {
             var client = CreateClient(Fixture, OrganizationUser);
 
-            var response = await PostResourceRequest(client, route, Organization, OtherOrganization);
+            var response = await PostResourceRequest(client, RouteV2, Organization, OtherOrganization);
 
             await AssertPendingFrom(response, Organization, OtherOrganization);
+        }
+
+        [Fact]
+        public async Task V1_OrganizationToOrganization_PackageRequest_Returns400ConnectionNotFound()
+        {
+            var client = CreateClient(Fixture, OrganizationUser);
+
+            var response = await PostPackageRequest(client, RouteV1, Organization, OtherOrganization);
+
+            await AssertConnectionNotFound(response);
+        }
+
+        [Fact]
+        public async Task V1_OrganizationToOrganization_ResourceRequest_Returns400ConnectionNotFound()
+        {
+            var client = CreateClient(Fixture, OrganizationUser);
+
+            var response = await PostResourceRequest(client, RouteV1, Organization, OtherOrganization);
+
+            await AssertConnectionNotFound(response);
         }
 
         [Theory]

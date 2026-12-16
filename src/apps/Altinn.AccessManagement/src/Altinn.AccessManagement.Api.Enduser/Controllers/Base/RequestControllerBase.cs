@@ -37,7 +37,8 @@ namespace Altinn.AccessManagement.Api.Enduser.Controllers.Base;
 ///
 /// Shared actions for access requests (tilgangsforespørsler) in the enduser API.
 /// Holds no route; each versioned controller owns its own route metadata.
-/// Creating a resource request is versioned, so it lives in the versioned controllers.
+/// Creating a request is versioned, so the create actions live in the versioned controllers and
+/// share <see cref="CreatePackageRequestCore"/> and <see cref="ValidateResourceRequest"/>.
 /// </summary>
 /// <typeparam name="TRequest">The request model returned by the version, made by <see cref="ConvertRequest"/>.</typeparam>
 /// <typeparam name="TStatus">The status type the version filters on, turned into statuses by <see cref="GetStatusFilter"/>.</typeparam>
@@ -49,8 +50,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     ConnectionQuery connectionQuery,
     IResourceService resourceService,
     IEntityService entityService,
-    IPDP pdp,
-    IFeatureManager featureManager
+    IPDP pdp
     ) : ControllerBase
     where TStatus : struct, Enum
 {
@@ -67,8 +67,6 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     protected IEntityService EntityService { get; } = entityService;
 
     protected IPDP PDP { get; } = pdp;
-
-    protected IFeatureManager FeatureManager { get; } = featureManager;
 
     /// <summary>
     /// Converts a request to the model returned by the version.
@@ -455,30 +453,16 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     }
 
     /// <summary>
-    /// Create request on behalf of a party
-    /// The recipient (<c>to</c>) must already have a connection to the party, or the response is 400.
-    /// Between two organizations no connection is needed when requests without a connection are enabled.
+    /// Creates a package request on behalf of a party, shared by the versioned create actions.
+    /// When <paramref name="requireConnection"/> is true, <paramref name="to"/> must already have a
+    /// connection to <paramref name="party"/>, or the response is 400.
     /// </summary>
-    [HttpPost("package")]
-    [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
-    [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
-    [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TRequest>> CreatePackageRequest(
-        [FromQuery][Required] Guid party,
-        [FromQuery][Required] Guid to,
-        [FromQuery][Required] string package,
-        CancellationToken ct = default
-        )
+    protected async Task<ActionResult<TRequest>> CreatePackageRequestCore(Guid party, Guid to, string package, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        if (!await HasRequiredConnection(party, to, ct))
+        if (requireConnection && !await HasConnection(party, to))
         {
             errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
         }
@@ -639,14 +623,15 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
     /// <summary>
     /// Validation shared by the versioned endpoints for creating a resource request: the parties must be
-    /// connected, and the resource must exist and must not be marked as non-delegable in the resource registry.
+    /// connected when <paramref name="requireConnection"/> is true, and the resource must exist and must not be
+    /// marked as non-delegable in the resource registry.
     /// </summary>
     /// <returns>The resource when valid, otherwise the problem to return.</returns>
-    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, Guid to, string resource, CancellationToken ct)
+    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, Guid to, string resource, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
-        if (!await HasRequiredConnection(party, to, ct))
+        if (requireConnection && !await HasConnection(party, to))
         {
             errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
         }
@@ -666,6 +651,12 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         return (resourceObj, problem);
     }
 
+    private async Task<bool> HasConnection(Guid party, Guid to)
+    {
+        var (hasConnection, _) = await ConnectionQuery.HasConnection(to, party);
+        return hasConnection;
+    }
+
     private async Task<ActionResult<TRequest>> UpdateRequestStatus(Guid partyUuid, Guid id, RequestStatusV2 status, CancellationToken ct)
     {
         var result = await RequestService.UpdateRequest(partyUuid, id, status, ct);
@@ -676,28 +667,6 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
         return Ok(ConvertRequest(result.Value));
     }
-
-    /// <summary>
-    /// Whether <paramref name="party"/> may send a request to <paramref name="to"/>. A connection from
-    /// <paramref name="to"/> to <paramref name="party"/> is required, unless
-    /// <see cref="AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection"/> is on and both
-    /// are organizations. Who may act for the party is checked by the authorization policies.
-    /// </summary>
-    private async Task<bool> HasRequiredConnection(Guid party, Guid to, CancellationToken ct)
-    {
-        if (await FeatureManager.IsEnabledAsync(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection, ct)
-            && await IsOrganization(party, ct)
-            && await IsOrganization(to, ct))
-        {
-            return true;
-        }
-
-        var (hasConnection, _) = await ConnectionQuery.HasConnection(to, party);
-        return hasConnection;
-    }
-
-    private async Task<bool> IsOrganization(Guid id, CancellationToken ct)
-        => await EntityService.GetEntity(id, ct) is { } entity && entity.TypeId == EntityTypeConstants.Organization.Id;
 
     /// <summary>
     /// Whether the authenticated user acts for <paramref name="party"/> as an access manager for
