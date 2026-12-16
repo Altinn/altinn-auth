@@ -31,8 +31,23 @@
   }
 }
 
-.searchField {
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-size-4);
   margin-bottom: var(--ds-size-6);
+}
+
+.searchRow:empty {
+  display: none;
+}
+
+.activityLogLink {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-size-1);
+  margin-left: auto;
 }
 
 .noResults {

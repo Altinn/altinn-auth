@@ -68,6 +68,10 @@ const handledReceived: Request[] = [
     organizationIdentifier: '910000001',
     numberOfRequests: 1,
   }),
+  accessRequest('h5', 'Kari Nordmann', { numberOfRequests: 1 }),
+  accessRequest('h6', 'Ola Nordmann', { numberOfRequests: 2 }),
+  accessRequest('h7', 'Holly Hansen', { numberOfRequests: 4 }),
+  accessRequest('h8', 'Jørgen Ranstad', { numberOfRequests: 1 }),
 ];
 
 const pendingSent: Request[] = [
@@ -153,6 +157,20 @@ export const ReceivedWithoutHandled: Story = {
     pendingRequests: pendingReceived,
     handledRequests: [],
     direction: 'received',
+  },
+};
+
+export const WithActivityLog: Story = {
+  args: {
+    pendingRequests: pendingReceived,
+    handledRequests: handledReceived,
+    direction: 'received',
+  },
+  beforeEach: () => {
+    window.featureFlags.enableActivityLog = true;
+    return () => {
+      window.featureFlags.enableActivityLog = false;
+    };
   },
 };
 
