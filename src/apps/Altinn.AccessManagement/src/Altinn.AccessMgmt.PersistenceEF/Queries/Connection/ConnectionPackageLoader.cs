@@ -16,7 +16,6 @@ internal class ConnectionPackageLoader(AppDbContext db)
     /// </summary>
     public async Task<ConnectionIndex<ConnectionQueryPackage>> LoadPackagesByKeyAsync(IEnumerable<ConnectionQueryExtendedRecord> keys, ConnectionQueryFilter filter, CancellationToken ct)
     {
-        var packageSet = filter.PackageIds?.Count > 0 ? new HashSet<Guid>(filter.PackageIds) : null;
         var index = new ConnectionIndex<ConnectionQueryPackage>();
 
         var assignmentPackageKeys = keys.Where(k => k.AssignmentId.HasValue && k.RoleId == RoleConstants.Rightholder).Select(k => k.AssignmentId!.Value).Distinct().ToHashSet();
@@ -26,8 +25,7 @@ internal class ConnectionPackageLoader(AppDbContext db)
         Dictionary<Guid, Dictionary<Guid, ConnectionQueryChangeInfo>> changeInfoByAssignment = null;
         if (assignmentPackageKeys.Count > 0)
         {
-            var assignmentPackageQuery = db.AssignmentPackages.Where(a => assignmentPackageKeys.Contains(a.AssignmentId))
-                .WhereIf(packageSet is not null, p => packageSet!.Contains(p.PackageId));
+            var assignmentPackageQuery = db.AssignmentPackages.Where(a => assignmentPackageKeys.Contains(a.AssignmentId));
 
             // Keep the projection covered by the (assignmentid, packageid) index unless change info is asked for.
             var assignmentPackagesRaw = filter.IncludeChangeInfo
@@ -69,7 +67,6 @@ internal class ConnectionPackageLoader(AppDbContext db)
 
         var rolePackageKeys = keys.Where(k => k.AssignmentId.HasValue).Select(k => k.RoleId).Distinct().ToHashSet();
         var rolePackagesRaw = await db.RolePackages.Where(r => r.HasAccess && rolePackageKeys.Contains(r.RoleId))
-            .WhereIf(packageSet is not null, p => packageSet!.Contains(p.PackageId))
             .Select(rp => new { rp.PackageId, rp.RoleId, rp.EntityVariantId })
             .ToListAsync(ct);
         SortedList<Guid, List<Guid>> rolePackagesForAll = [];
@@ -126,7 +123,6 @@ internal class ConnectionPackageLoader(AppDbContext db)
         var delegationPackagesRaw = delegationIds.Count == 0
             ? []
             : await db.DelegationPackages.Where(d => delegationIds.Contains(d.DelegationId))
-                .WhereIf(packageSet is not null, p => packageSet!.Contains(p.PackageId))
                 .Select(d => new { d.PackageId, d.DelegationId })
                 .ToListAsync(ct);
         SortedList<Guid, List<Guid>> delegationPackages = [];

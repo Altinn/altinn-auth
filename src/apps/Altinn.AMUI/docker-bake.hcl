@@ -1,13 +1,14 @@
-# Nothing in altinn-auth builds this image yet. The default group is empty, so
-# `repoctl vertical containers build` builds nothing here. The target is still defined,
-# because `docker buildx bake --push` fails on a file that has no targets.
+# ci.yml builds and pushes this image with `repoctl vertical containers build` when the
+# vertical's tests pass, tagged with the commit. release-container-app.yml builds it the same
+# way for a release, tagged v<version>. containerApp in conf.json deploys it to Azure
+# Container Apps.
 
 variable "TAG" {
   default = "latest"
 }
 
 group "default" {
-  targets = []
+  targets = ["amui"]
 }
 
 target "amui" {

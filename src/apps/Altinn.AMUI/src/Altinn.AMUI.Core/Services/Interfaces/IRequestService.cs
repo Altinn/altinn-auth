@@ -1,5 +1,6 @@
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Models.Request.Frontend;
+using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AMUI.Core.Services.Interfaces
 {
@@ -103,6 +104,48 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         Task<RequestFE> CreateResourceRequest(Guid party, Guid to, string resource, CancellationToken cancellationToken);
 
         /// <summary>
+        /// Get resource requests sent by a party, with the requested rights
+        /// </summary>
+        /// <param name="party">The acting party asking for sent requests</param>
+        /// <param name="to">The party the requests were sent to</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>List of sent requests</returns>
+        Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Get enriched resource requests received by a party, with the requested and approved rights
+        /// </summary>
+        /// <param name="party">The acting party asking for received requests</param>
+        /// <param name="from">The party who sent the requests</param>
+        /// <param name="status">The statuses to get</param>
+        /// <param name="languageCode">The language code for the response</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>List of received requests</returns>
+        Task<IEnumerable<EnrichedResourceRequest>> GetEnrichedReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, string languageCode, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Creates a new resource request for the given rights
+        /// </summary>
+        /// <param name="party">The acting party creating the request</param>
+        /// <param name="to">The party the request is directed to</param>
+        /// <param name="resource">The resource to request</param>
+        /// <param name="rightKeys">The rights to request. Null or empty requests the whole resource</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<Result<RequestFE>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Replaces the rights asked for in a pending resource request
+        /// </summary>
+        /// <param name="party">The acting party that sent the request</param>
+        /// <param name="id">The request to change</param>
+        /// <param name="rightKeys">The rights to request instead</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request</returns>
+        Task<Result<RequestFE>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
+
+        /// <summary>
         /// Creates a new package request
         /// </summary>
         /// <param name="party">The acting party creating the request</param>
@@ -147,6 +190,16 @@ namespace Altinn.AMUI.Core.Services.Interfaces
         /// <param name="cancellationToken">Cancellation token</param>
         /// <returns>The request</returns>
         Task<RequestFE> ApproveRequest(Guid party, Guid id, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Approve a pending request, giving the selected rights
+        /// </summary>
+        /// <param name="party">The acting party approving the request</param>
+        /// <param name="id">The request id to approve</param>
+        /// <param name="rightKeys">The rights to give. Null gives what was requested. An empty selection is not allowed</param>
+        /// <param name="cancellationToken">Cancellation token</param>
+        /// <returns>The request, or a validation problem</returns>
+        Task<Result<RequestFE>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken);
 
         /// <summary>
         /// Get count of requests sent by a party

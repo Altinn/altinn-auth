@@ -61,6 +61,7 @@ locals {
 
   access_management_feature_flags_ui = {
     "AccessManagement.AuthorizedParties.SubAndInactivePartiesFilters" = { description = "Specifies whether AuthorizedParties applies the includeSubParties and includeInactiveParties filters or retains the legacy behavior of treating both as true." },
+    "AccessManagementUI.ShowAlertTopBanner"                           = { description = "Whether or not to show the alert top banner." },
     "AccessManagementUI.EnableActivityLog"                            = { description = "Whether or not to show menuitems and tabs for Activity Log." },
     "AccessManagementUI.DisplayPopularSingleRightsServices"           = { description = "Whether or not to only display popular SingleRights services." },
     "AccessManagementUI.UseNewSingleRightsClientDelegation"           = { description = "Whether or not to use the new version of client delegation for single rights services." },
@@ -72,6 +73,7 @@ locals {
     "AccessManagementUI.ShowRolesRemovedAlert"                        = { description = "Whether or not to replace the content of the role tabs with an alert saying that Altinn 2 roles have been removed." },
     "AccessManagementUI.ShowSystemUsersAsRightHolders"                = { description = "Whether or not to show system users as users in Users, Poa overview and client administration lists." },
     "AccessManagementUI.EnableBankruptcyEstateAdministration"         = { description = "Whether or not to show the bankruptcy estate administration page and menu items." },
+    "AccessManagementUI.EnableRequestRightKeys"                       = { description = "Whether or not to let users choose which rights to request for a single service." },
   }
 }
 

@@ -60,10 +60,20 @@
   font-weight: bold;
 }
 
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .editButtons {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+.editButtons:empty {
+  display: none;
 }
 
 @media (max-width: 600px) {

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Altinn.AMUI.Controllers;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Mocks.Utils;
@@ -473,6 +474,288 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
             AssertionUtil.AssertEqual(expectedResponse, actualResponse);
+        }
+
+        /// <summary>
+        ///     Test case: GetSentResourceRequestsV2 returns sent resource requests with the requested rights
+        ///     Expected: The requested right keys are returned, and left out for a request for the whole resource. A status that is not known here is passed on
+        /// </summary>
+        [Fact]
+        public async Task GetSentResourceRequestsV2_ReturnsRequestsWithRightKeys()
+        {
+            // Arrange
+            string party = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+            string toParty = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string path = Path.Combine(_expectedDataPath, "Request", "getSentRequestsWithRightKeys.json");
+            IEnumerable<RequestFE> expectedResponse = Util.GetMockData<IEnumerable<RequestFE>>(path);
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/sent?party={party}&to={toParty}&status=Pending");
+            IEnumerable<RequestFE> actualResponse = await httpResponse.Content.ReadFromJsonAsync<IEnumerable<RequestFE>>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            AssertionUtil.AssertCollections(expectedResponse.ToList(), actualResponse.ToList(), AssertionUtil.AssertEqual);
+        }
+
+        /// <summary>
+        ///     Test case: GetSentResourceRequestsV2 gets an error response from the backend
+        ///     Expected: Returns the status code from the backend
+        /// </summary>
+        [Fact]
+        public async Task GetSentResourceRequestsV2_HttpStatusException()
+        {
+            // Arrange
+            string party = "11111111-1111-1111-1111-111111111111";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/sent?party={party}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 returns received resource requests with the requested and approved rights
+        ///     Expected: The right keys and the resource are returned for each request, and right keys are left out for a request for the whole resource
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_ReturnsRequestsWithRightKeys()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string fromParty = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}&from={fromParty}");
+            List<EnrichedResourceRequest> actualResponse = await httpResponse.Content.ReadFromJsonAsync<List<EnrichedResourceRequest>>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(4, actualResponse.Count);
+
+            EnrichedResourceRequest selectedRights = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000001"));
+            Assert.Equal(["read"], selectedRights.RequestedRightKeys);
+            Assert.Null(selectedRights.ApprovedRightKeys);
+            Assert.Equal("ske-innrapportering-boligsameie", selectedRights.ResourceId);
+            Assert.Equal("ske-innrapportering-boligsameie", selectedRights.Resource.Identifier);
+
+            EnrichedResourceRequest wholeResource = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000002"));
+            Assert.Null(wholeResource.RequestedRightKeys);
+            Assert.Null(wholeResource.ApprovedRightKeys);
+            Assert.Equal("appid-136", wholeResource.Resource.Identifier);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 returns a request that was approved with other rights than requested
+        ///     Expected: The status ApprovedWithAdjustments, the rights given and the name of the one who approved are returned
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_ReturnsApprovedRightKeysForAdjustedRequest()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}&status=Approved&status=ApprovedWithAdjustments");
+            string json = await httpResponse.Content.ReadAsStringAsync();
+            List<EnrichedResourceRequest> actualResponse = JsonSerializer.Deserialize<List<EnrichedResourceRequest>>(json, JsonSerializerOptions.Web);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+
+            EnrichedResourceRequest adjusted = actualResponse.Single(r => r.Id == Guid.Parse("c0ffee00-0000-0000-0000-000000000003"));
+            Assert.Equal(["read"], adjusted.RequestedRightKeys);
+            Assert.Equal(["read", "write"], adjusted.ApprovedRightKeys);
+            Assert.Equal("Sein Dyktig Mår", adjusted.LastUpdatedByName);
+            Assert.Equal("ApprovedWithAdjustments", GetStatus(json, adjusted.Id));
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 gets a request with a status that is not known here
+        ///     Expected: The request is returned, and the status is passed on as it is
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_PassesOnUnknownStatus()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            Guid requestId = Guid.Parse("c0ffee00-0000-0000-0000-000000000004");
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+            string json = await httpResponse.Content.ReadAsStringAsync();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal("StatusAddedLater", GetStatus(json, requestId));
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 gets an error response from the backend
+        ///     Expected: Returns the status code from the backend
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_HttpStatusException()
+        {
+            // Arrange
+            string party = "11111111-1111-1111-1111-111111111111";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: GetEnrichedReceivedResourceRequestsV2 encounters an unexpected internal error
+        ///     Expected: Returns 500 Internal Server Error
+        /// </summary>
+        [Fact]
+        public async Task GetEnrichedReceivedResourceRequestsV2_InternalServerError()
+        {
+            // Arrange - Guid.Empty triggers ThrowExceptionIfTriggerParty in mock
+            string party = "00000000-0000-0000-0000-000000000000";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.GetAsync($"accessmanagement/api/v1/request/v2/received/resource?party={party}");
+
+            // Assert
+            Assert.Equal(HttpStatusCode.InternalServerError, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: CreateResourceRequestV2 creates a request for the chosen rights
+        ///     Expected: Returns the request with the requested right keys
+        /// </summary>
+        [Fact]
+        public async Task CreateResourceRequestV2_ReturnsRequestWithRightKeys()
+        {
+            // Arrange
+            string party = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+            string toParty = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string resourceId = "ske-innrapportering-boligsameie";
+            List<string> rightKeys = ["read", "write"];
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsJsonAsync($"accessmanagement/api/v1/request/v2/resource?party={party}&to={toParty}&resource={resourceId}", rightKeys);
+            RequestFE actualResponse = await httpResponse.Content.ReadFromJsonAsync<RequestFE>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(resourceId, actualResponse.ResourceId);
+            Assert.Equal(rightKeys, actualResponse.RequestedRightKeys);
+        }
+
+        /// <summary>
+        ///     Test case: CreateResourceRequestV2 without a body requests the whole resource
+        ///     Expected: Returns the request without requested right keys
+        /// </summary>
+        [Fact]
+        public async Task CreateResourceRequestV2_WithoutRightKeys_ReturnsRequest()
+        {
+            // Arrange
+            string party = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+            string toParty = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string path = Path.Combine(_expectedDataPath, "Request", "getRequest.json");
+            RequestFE expectedResponse = Util.GetMockData<RequestFE>(path);
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsync($"accessmanagement/api/v1/request/v2/resource?party={party}&to={toParty}&resource=ske-innrapportering-boligsameie", null);
+            RequestFE actualResponse = await httpResponse.Content.ReadFromJsonAsync<RequestFE>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            AssertionUtil.AssertEqual(expectedResponse, actualResponse);
+        }
+
+        /// <summary>
+        ///     Test case: CreateResourceRequestV2 gets a validation error from the backend
+        ///     Expected: Returns the status code from the backend
+        /// </summary>
+        [Fact]
+        public async Task CreateResourceRequestV2_HttpStatusException()
+        {
+            // Arrange
+            string party = "11111111-1111-1111-1111-111111111111";
+            string toParty = "feb51634-0042-4ab0-a9db-8705300141a6";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsJsonAsync($"accessmanagement/api/v1/request/v2/resource?party={party}&to={toParty}&resource=ske-innrapportering-boligsameie", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: UpdateResourceRequest changes the rights asked for in a pending request
+        ///     Expected: Returns the request with the new right keys
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRequest_ReturnsRequestWithRightKeys()
+        {
+            // Arrange
+            string party = "167536b5-f8ed-4c5a-8f48-0279507e53ae";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+            List<string> rightKeys = ["write"];
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/sent/resource?party={party}&id={requestId}", rightKeys);
+            RequestFE actualResponse = await httpResponse.Content.ReadFromJsonAsync<RequestFE>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(Guid.Parse(requestId), actualResponse.Id);
+            Assert.Equal(rightKeys, actualResponse.RequestedRightKeys);
+        }
+
+        /// <summary>
+        ///     Test case: UpdateResourceRequest gets a validation error from the backend
+        ///     Expected: Returns the status code from the backend
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRequest_HttpStatusException()
+        {
+            // Arrange
+            string party = "11111111-1111-1111-1111-111111111111";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/sent/resource?party={party}&id={requestId}", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: CreateResourceRequestV2 is given a right key the backend rejects
+        ///     Expected: Returns 400 with the validation error code from the backend
+        /// </summary>
+        [Fact]
+        public async Task CreateResourceRequestV2_InvalidRightKey_ReturnsValidationError()
+        {
+            // Act
+            HttpResponseMessage httpResponse = await _client.PostAsJsonAsync("accessmanagement/api/v1/request/v2/resource?party=167536b5-f8ed-4c5a-8f48-0279507e53ae&to=feb51634-0042-4ab0-a9db-8705300141a6&resource=ske-innrapportering-boligsameie", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains("AM.VLD-00054", await httpResponse.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
+        ///     Test case: UpdateResourceRequest is given a right key the backend rejects
+        ///     Expected: Returns 400 with the validation error code from the backend
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRequest_InvalidRightKey_ReturnsValidationError()
+        {
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync("accessmanagement/api/v1/request/v2/sent/resource?party=167536b5-f8ed-4c5a-8f48-0279507e53ae&id=da45b77b-a068-4d53-b6be-0837cc9c5a3f", new List<string> { "unknown" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains("AM.VLD-00054", await httpResponse.Content.ReadAsStringAsync());
         }
 
         /// <summary>
@@ -1031,6 +1314,129 @@ namespace Altinn.AMUI.Tests.Controllers
         }
 
         /// <summary>
+        ///     Test case: ApproveRequestV2 approves a pending request with a selection of rights
+        ///     Expected: Returns the request with the rights given and the status ApprovedWithAdjustments
+        /// </summary>
+        [Fact]
+        public async Task ApproveRequestV2_WithRightKeys_ReturnsRequestWithApprovedRightKeys()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+            List<string> rightKeys = ["read", "write"];
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", rightKeys);
+            string json = await httpResponse.Content.ReadAsStringAsync();
+            RequestFE actualResponse = JsonSerializer.Deserialize<RequestFE>(json, JsonSerializerOptions.Web);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(Guid.Parse(requestId), actualResponse.Id);
+            Assert.Equal(rightKeys, actualResponse.ApprovedRightKeys);
+            Assert.Equal("ApprovedWithAdjustments", GetStatus(json));
+        }
+
+        /// <summary>
+        ///     Test case: ApproveRequestV2 is called without a body
+        ///     Expected: The request is approved as it was requested, with the status Approved
+        /// </summary>
+        [Fact]
+        public async Task ApproveRequestV2_WithoutRightKeys_ReturnsApprovedRequest()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", null);
+            string json = await httpResponse.Content.ReadAsStringAsync();
+            RequestFE actualResponse = JsonSerializer.Deserialize<RequestFE>(json, JsonSerializerOptions.Web);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            Assert.Equal(Guid.Parse(requestId), actualResponse.Id);
+            Assert.Null(actualResponse.ApprovedRightKeys);
+            Assert.Equal("Approved", GetStatus(json));
+        }
+
+        /// <summary>
+        ///     Test case: ApproveRequestV2 is given an empty selection of rights
+        ///     Expected: Returns 400 without approving, since the request API would give everything that was requested
+        /// </summary>
+        [Fact]
+        public async Task ApproveRequestV2_EmptyRightKeys_ReturnsValidationError()
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", new List<string>());
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains("/rightKeys", await httpResponse.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
+        ///     Test case: ApproveRequestV2 gets a validation error from the request API
+        ///     Expected: Returns 400 with the validation error code
+        /// </summary>
+        [Theory]
+        [InlineData("da45b77b-a068-4d53-b6be-0837cc9c5a3f", "unknown", "AM.VLD-00054")]
+        [InlineData("da45b77b-a068-4d53-b6be-0837cc9c5a3f", "not-delegable-by-user", "AM.VLD-00056")]
+        [InlineData("c0ffee00-0000-0000-0000-000000000003", "read", "AM.VLD-00036")]
+        public async Task ApproveRequestV2_ValidationErrorFromBackend_ReturnsValidationError(string requestId, string rightKey, string expectedErrorCode)
+        {
+            // Arrange
+            string party = "feb51634-0042-4ab0-a9db-8705300141a6";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", new List<string> { rightKey });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+            Assert.Contains(expectedErrorCode, await httpResponse.Content.ReadAsStringAsync());
+        }
+
+        /// <summary>
+        ///     Test case: ApproveRequestV2 encounters an unexpected internal error
+        ///     Expected: Returns 500 Internal Server Error
+        /// </summary>
+        [Fact]
+        public async Task ApproveRequestV2_InternalServerError()
+        {
+            // Arrange - Guid.Empty triggers ThrowExceptionIfTriggerParty in mock
+            string party = "00000000-0000-0000-0000-000000000000";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", new List<string> { "read" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.InternalServerError, httpResponse.StatusCode);
+        }
+
+        /// <summary>
+        ///     Test case: ApproveRequestV2 encounters an HttpStatusException from the backend
+        ///     Expected: Returns the status code from the exception (BadRequest)
+        /// </summary>
+        [Fact]
+        public async Task ApproveRequestV2_HttpStatusException()
+        {
+            // Arrange - Triggers ThrowHttpStatusExceptionIfTriggerParty in mock
+            string party = "11111111-1111-1111-1111-111111111111";
+            string requestId = "da45b77b-a068-4d53-b6be-0837cc9c5a3f";
+
+            // Act
+            HttpResponseMessage httpResponse = await _client.PutAsJsonAsync($"accessmanagement/api/v1/request/v2/received/approve?party={party}&id={requestId}", new List<string> { "read" });
+
+            // Assert
+            Assert.Equal(HttpStatusCode.BadRequest, httpResponse.StatusCode);
+        }
+
+        /// <summary>
         ///     Test case: GetSentRequests returns requests where the resource reference is null
         ///     Expected: GetSentRequests maps null resource to null resourceId in the FE model
         /// </summary>
@@ -1166,6 +1572,22 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
             Assert.All(actualResponse, r => Assert.Equal(string.Empty, r.LastUpdatedByName));
+        }
+
+        // Reads the status as it is written in the response, since a status that is not known here has no enum value to compare with
+        private static string GetStatus(string json, Guid requestId)
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            return document.RootElement.EnumerateArray()
+                .Single(request => request.GetProperty("id").GetGuid() == requestId)
+                .GetProperty("status").GetString();
+        }
+
+        // Reads the status of a response that holds one request
+        private static string GetStatus(string json)
+        {
+            using JsonDocument document = JsonDocument.Parse(json);
+            return document.RootElement.GetProperty("status").GetString();
         }
     }
 }

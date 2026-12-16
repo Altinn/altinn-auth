@@ -144,7 +144,6 @@ public class AuthorizedPartyRepoServiceEf(AppDbContext db, ConnectionQuery conne
             {
                 ToIds = [toId],
                 FromIds = filters?.PartyFilter?.Keys.ToList(),
-                PackageIds = null,
                 EnrichEntities = false,
                 IncludeSubConnections = true,
                 IncludeKeyRole = filters?.IncludePartiesViaKeyRoles == AuthorizedPartiesIncludeFilter.True ? true : false,
