@@ -12,6 +12,12 @@ export const activityLogAreasWithAccessKindFilter: readonly ActivityLogArea[] = 
 /** `from`: access given by the reportee. `to`: access received by the reportee. */
 export type ActivityLogDirection = 'from' | 'to';
 
+/**
+ * Who the log is shown for: an organisation, the logged-in user, or another person the user acts
+ * for.
+ */
+export type ActivityLogReporteeKind = 'organization' | 'me' | 'person';
+
 export type ActivityLogType = 'Assignment' | 'Delegation' | 'Request';
 
 export type ActivityLogSubtype = 'Package' | 'Resource' | 'Instance';

@@ -17,7 +17,7 @@ import {
   sampleConnectionsFilterFields,
   sampleFilterFields,
 } from './activityLogSampleData';
-import type { ActivityLogArea } from './types';
+import type { ActivityLogArea, ActivityLogReporteeKind } from './types';
 
 vi.mock('@/rtk/features/activityLogApi', () => ({
   useGetActivityLogInfiniteQuery: vi.fn(),
@@ -83,10 +83,18 @@ const defaultOptions = {
   resource: [{ id: 'altinn:lonn:read', name: 'altinn:lonn:read' }],
 };
 
-const renderTab = (area: ActivityLogArea = 'maskinporten') =>
+const renderTab = (
+  area: ActivityLogArea = 'maskinporten',
+  {
+    isActive = true,
+    reporteeKind = 'organization',
+  }: { isActive?: boolean; reporteeKind?: ActivityLogReporteeKind } = {},
+) =>
   render(
     <ActivityLogTab
       area={area}
+      isActive={isActive}
+      reporteeKind={reporteeKind}
       reporteeName='Fysioterapeutene AS'
     />,
   );
@@ -130,10 +138,10 @@ describe('ActivityLogTab', () => {
       after: undefined,
       before: undefined,
     };
-    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenCalledWith({
-      ...search,
-      pageSize: ACTIVITY_LOG_PAGE_SIZE,
-    });
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenCalledWith(
+      { ...search, pageSize: ACTIVITY_LOG_PAGE_SIZE },
+      { skip: false },
+    );
     expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenCalledWith(
       {
         ...search,
@@ -203,6 +211,7 @@ describe('ActivityLogTab', () => {
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ resource: ['altinn:lonn:read'], by: [] }),
+      { skip: false },
     );
     expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ resource: ['altinn:lonn:read'] }),
@@ -221,6 +230,7 @@ describe('ActivityLogTab', () => {
     expect(screen.queryByText('Fysio Partner AS')).not.toBeInTheDocument();
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ to: ['lise-larsen-as'] }),
+      { skip: false },
     );
 
     await userEvent.click(
@@ -230,6 +240,7 @@ describe('ActivityLogTab', () => {
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ to: ['fysio-partner-as'] }),
+      { skip: false },
     );
   });
 
@@ -243,6 +254,7 @@ describe('ActivityLogTab', () => {
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ by: ['helle-hovedadmin', 'kari-klientadmin'] }),
+      { skip: false },
     );
   });
 
@@ -289,6 +301,7 @@ describe('ActivityLogTab', () => {
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ direction: 'to', from: [] }),
+      { skip: false },
     );
     expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -316,6 +329,7 @@ describe('ActivityLogTab', () => {
     });
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ after: undefined, before: undefined }),
+      { skip: false },
     );
 
     await userEvent.keyboard('{Escape}');
@@ -326,6 +340,7 @@ describe('ActivityLogTab', () => {
     };
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining(bounds),
+      { skip: false },
     );
     expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
       expect.objectContaining(bounds),
@@ -345,6 +360,58 @@ describe('ActivityLogTab', () => {
     expect(
       screen.queryByRole('button', { name: 'activity_log_page.load_more' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('fetches nothing while the tab is not the active one', () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections', { isActive: false });
+
+    expect(activityLogApi.useGetActivityLogFilterFieldsQuery).toHaveBeenLastCalledWith(
+      { area: 'connections' },
+      { skip: true },
+    );
+    expect(activityLogApi.useGetActivityLogTypesQuery).toHaveBeenLastCalledWith(
+      { area: 'connections' },
+      { skip: true },
+    );
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.anything(),
+      { skip: true },
+    );
+  });
+
+  it('names the directions after the organisation, and offers both', () => {
+    setActivityLog({ pages: [] });
+    renderTab();
+
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getByRole('radio', { name: 'activity_log_page.direction_from' })).toBeChecked();
+    expect(
+      screen.getByRole('radio', { name: 'activity_log_page.direction_to' }),
+    ).toBeInTheDocument();
+  });
+
+  it('names the directions after the user when the log is their own', () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections', { reporteeKind: 'me' });
+
+    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(
+      screen.getByRole('radio', { name: 'activity_log_page.direction_from_me' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('radio', { name: 'activity_log_page.direction_to_me' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers only the access given when the log is for another person', () => {
+    setActivityLog({ pages: [] });
+    renderTab('connections', { reporteeKind: 'person' });
+
+    expect(screen.getAllByRole('radio')).toHaveLength(1);
+    expect(
+      screen.getByRole('radio', { name: 'activity_log_page.direction_from_person' }),
+    ).toBeChecked();
   });
 
   it('shows an alert when the log cannot be loaded', () => {
@@ -425,6 +492,7 @@ describe('ActivityLogTab for the connections area', () => {
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ typeId: packageTypeIds }),
+      { skip: false },
     );
     expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ typeId: packageTypeIds }),
@@ -438,6 +506,7 @@ describe('ActivityLogTab for the connections area', () => {
       expect.objectContaining({
         typeId: ['assignment-created', 'assignment-deleted', ...packageTypeIds],
       }),
+      { skip: false },
     );
     expect(
       screen.getByRole('button', {
@@ -459,6 +528,7 @@ describe('ActivityLogTab for the connections area', () => {
         direction: 'to',
         typeId: ['instance-created', 'instance-updated', 'instance-deleted'],
       }),
+      { skip: false },
     );
   });
 

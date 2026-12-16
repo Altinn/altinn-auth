@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DsAlert, DsParagraph } from '@altinn/altinn-components';
 
 import { PageWrapper } from '@/components';
+import type { AuthorizedPartyEntity } from '@/dataObjects/dtos/Party';
 import { formatEntityDisplayName, isOrganization } from '@/resources/utils/reporteeUtils';
 import { hasActivityLogPermission } from '@/resources/utils/permissionUtils';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
@@ -12,6 +13,7 @@ import {
   useGetIsMaskinportenAdminQuery,
   useGetReporteeQuery,
 } from '@/rtk/features/userInfoApi';
+import { useGetPartyFromLoggedInUserQuery } from '@/rtk/features/lookupApi';
 
 import { AmTabs } from '../common/AmTabs/AmTabs';
 import { Breadcrumbs } from '../common/Breadcrumbs/Breadcrumbs';
@@ -19,12 +21,26 @@ import { PageLayoutWrapper } from '../common/PageLayoutWrapper';
 import { ReporteePageHeading } from '../common/ReporteePageHeading';
 
 import { ActivityLogTab } from './ActivityLogTab';
-import { type ActivityLogArea, activityLogAreas } from './types';
+import { type ActivityLogArea, type ActivityLogReporteeKind, activityLogAreas } from './types';
 
 const tabLabelKeys: Record<ActivityLogArea, string> = {
   connections: 'activity_log_page.tab_connections',
   request: 'activity_log_page.tab_request',
   maskinporten: 'activity_log_page.tab_maskinporten',
+};
+
+/** Whether the log is shown for an organisation, the logged-in user, or another person. */
+const getReporteeKind = (
+  reportee: AuthorizedPartyEntity | undefined,
+  currentUserId: string | undefined,
+): ActivityLogReporteeKind => {
+  if (isOrganization(reportee)) {
+    return 'organization';
+  }
+  if (reportee && reportee.id === currentUserId) {
+    return 'me';
+  }
+  return 'person';
 };
 
 export const ActivityLogPage = () => {
@@ -35,7 +51,9 @@ export const ActivityLogPage = () => {
   const { data: isAdmin, isLoading: isLoadingIsAdmin } = useGetIsAdminQuery();
   const { data: isMaskinportenAdmin, isLoading: isLoadingIsMaskinportenAdmin } =
     useGetIsMaskinportenAdminQuery(undefined, { skip: !isOrganization(reportee) });
+  const { data: currentUser } = useGetPartyFromLoggedInUserQuery();
   const reporteeName = formatEntityDisplayName(reportee);
+  const reporteeKind = getReporteeKind(reportee, currentUser?.id);
 
   const isLoadingPermissions =
     isLoadingReportee || isLoadingIsAdmin || isLoadingIsMaskinportenAdmin;
@@ -91,8 +109,11 @@ export const ActivityLogPage = () => {
                       // The log for the request area is added in a follow-up.
                       <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
                     ) : (
+                      // Hidden tabs are rendered too; only the active one fetches its log.
                       <ActivityLogTab
                         area={area}
+                        isActive={area === activeTab}
+                        reporteeKind={reporteeKind}
                         reporteeName={reporteeName}
                       />
                     )}

@@ -13,7 +13,12 @@ import { useDebouncedValue } from '@/resources/hooks';
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 
 import { ActivityLogTabPanel } from './ActivityLogTabPanel';
-import { type ActivityLogArea, activityLogAreasWithAccessKindFilter } from './types';
+import {
+  type ActivityLogArea,
+  type ActivityLogDirection,
+  type ActivityLogReporteeKind,
+  activityLogAreasWithAccessKindFilter,
+} from './types';
 import {
   getActivityLogAccessKinds,
   getActivityLogTypeIds,
@@ -37,12 +42,23 @@ interface PickerSearch {
   term: string;
 }
 
-/** Fetches one area of the activity log for the current reportee and renders it. */
+const BOTH_DIRECTIONS: ActivityLogDirection[] = ['from', 'to'];
+/** The API refuses the access received by a person to anyone but that person. */
+const GIVEN_ONLY: ActivityLogDirection[] = ['from'];
+
+/**
+ * Fetches one area of the activity log for the current reportee and renders it. Nothing is fetched
+ * while the tab is not the active one; what the user has chosen is kept.
+ */
 export const ActivityLogTab = ({
   area,
+  isActive,
+  reporteeKind,
   reporteeName,
 }: {
   area: ActivityLogArea;
+  isActive: boolean;
+  reporteeKind: ActivityLogReporteeKind;
   reporteeName: string;
 }) => {
   // Read once per mounted view and passed explicitly, so the reportee is part of the cache key.
@@ -52,7 +68,7 @@ export const ActivityLogTab = ({
 
   // The area says which filters apply to it; until it has answered only the period can be chosen.
   const { data: fetchedFilterFields, isError: isFilterFieldsError } =
-    useGetActivityLogFilterFieldsQuery({ area });
+    useGetActivityLogFilterFieldsQuery({ area }, { skip: !isActive });
   const valueFilters = useMemo(
     () =>
       getActivityLogValueFilters(
@@ -73,7 +89,7 @@ export const ActivityLogTab = ({
   // entries of those kinds. Until the catalog has answered the kind cannot be chosen.
   const { data: activityTypes } = useGetActivityLogTypesQuery(
     { area },
-    { skip: !activityLogAreasWithAccessKindFilter.includes(area) },
+    { skip: !isActive || !activityLogAreasWithAccessKindFilter.includes(area) },
   );
   const accessKinds = useMemo(
     () => (activityTypes ? getActivityLogAccessKinds(activityTypes) : undefined),
@@ -103,7 +119,10 @@ export const ActivityLogTab = ({
   const lookup = { ...search, orderBy: 'When' as const, pageSize: ACTIVITY_LOG_FILTER_PAGE_SIZE };
 
   const { currentData, isFetching, isError, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useGetActivityLogInfiniteQuery({ ...search, pageSize: ACTIVITY_LOG_PAGE_SIZE });
+    useGetActivityLogInfiniteQuery(
+      { ...search, pageSize: ACTIVITY_LOG_PAGE_SIZE },
+      { skip: !isActive },
+    );
   const isLoading = isFetching && !isFetchingNextPage;
   const { data: defaultValues, isLoading: isDefaultValuesLoading } =
     useGetActivityLogFilterOptionsQuery(
@@ -147,6 +166,8 @@ export const ActivityLogTab = ({
       area={area}
       direction={direction}
       onDirectionChange={changeDirection}
+      directions={reporteeKind === 'person' ? GIVEN_ONLY : BOTH_DIRECTIONS}
+      reporteeKind={reporteeKind}
       reporteeName={reporteeName}
       filterState={filterState}
       onFilterStateChange={changeFilterState}

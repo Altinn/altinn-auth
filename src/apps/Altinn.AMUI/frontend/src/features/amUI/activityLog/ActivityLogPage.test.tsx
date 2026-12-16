@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as userInfoApi from '@/rtk/features/userInfoApi';
+import * as lookupApi from '@/rtk/features/lookupApi';
 
 import { ActivityLogPage } from './ActivityLogPage';
 
@@ -17,6 +18,10 @@ vi.mock('@/rtk/features/userInfoApi', async () => {
   };
 });
 
+vi.mock('@/rtk/features/lookupApi', () => ({
+  useGetPartyFromLoggedInUserQuery: vi.fn(),
+}));
+
 // The page layout pulls in the global header, sidebar and footer; the access rules live in the page itself.
 vi.mock('../common/PageLayoutWrapper', () => ({
   PageLayoutWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -24,10 +29,25 @@ vi.mock('../common/PageLayoutWrapper', () => ({
 
 // The tab content has its own tests; here it only matters which tab gets it.
 vi.mock('./ActivityLogTab', () => ({
-  ActivityLogTab: ({ area }: { area: string }) => <div data-testid={`activity-log-${area}`} />,
+  ActivityLogTab: ({
+    area,
+    isActive,
+    reporteeKind,
+  }: {
+    area: string;
+    isActive: boolean;
+    reporteeKind: string;
+  }) => (
+    <div
+      data-testid={`activity-log-${area}`}
+      data-active={isActive}
+      data-reportee-kind={reporteeKind}
+    />
+  ),
 }));
 
 const reportee = {
+  id: 'reportee-uuid',
   partyUuid: 'reportee-uuid',
   name: 'Fysioterapeutene AS',
   type: 'Organization',
@@ -38,15 +58,22 @@ const setPermissions = ({
   isAdmin,
   isMaskinportenAdmin,
   isLoading = false,
+  reporteeType = 'Organization',
+  loggedInUserId = 'user-uuid',
 }: {
   isAdmin?: boolean;
   isMaskinportenAdmin?: boolean;
   isLoading?: boolean;
+  reporteeType?: 'Organization' | 'Person';
+  loggedInUserId?: string;
 }) => {
   vi.mocked(userInfoApi.useGetReporteeQuery).mockReturnValue({
-    data: reportee,
+    data: { ...reportee, type: reporteeType },
     isLoading: false,
   } as unknown as ReturnType<typeof userInfoApi.useGetReporteeQuery>);
+  vi.mocked(lookupApi.useGetPartyFromLoggedInUserQuery).mockReturnValue({
+    data: { id: loggedInUserId },
+  } as unknown as ReturnType<typeof lookupApi.useGetPartyFromLoggedInUserQuery>);
   vi.mocked(userInfoApi.useGetIsAdminQuery).mockReturnValue({
     data: isAdmin,
     isLoading,
@@ -129,6 +156,39 @@ describe('ActivityLogPage', () => {
     expect(screen.getByTestId('activity-log-connections')).toBeInTheDocument();
     expect(screen.queryByTestId('activity-log-request')).not.toBeInTheDocument();
     expect(screen.getAllByText('activity_log_page.empty')).toHaveLength(1);
+  });
+
+  it('lets only the active tab fetch its log', () => {
+    setPermissions({ isAdmin: true, isMaskinportenAdmin: true });
+    renderPage();
+
+    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute('data-active', 'true');
+    expect(screen.getByTestId('activity-log-maskinporten')).toHaveAttribute('data-active', 'false');
+  });
+
+  it('tells the tab whether the log is for an organisation, the user or another person', () => {
+    setPermissions({ isAdmin: true });
+    const { unmount: unmountOrganization } = renderPage();
+    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
+      'data-reportee-kind',
+      'organization',
+    );
+    unmountOrganization();
+
+    setPermissions({ isAdmin: true, reporteeType: 'Person', loggedInUserId: 'reportee-uuid' });
+    const { unmount: unmountMe } = renderPage();
+    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
+      'data-reportee-kind',
+      'me',
+    );
+    unmountMe();
+
+    setPermissions({ isAdmin: true, reporteeType: 'Person', loggedInUserId: 'someone-else' });
+    renderPage();
+    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
+      'data-reportee-kind',
+      'person',
+    );
   });
 
   it('shows every area for a user who is both access manager and Maskinporten admin', () => {
