@@ -23,6 +23,14 @@ export type ChipRight = {
   locked?: boolean;
 };
 
+/** The rights of a request that is already handled, shown as they are with nothing to change. */
+export type HandledRights = {
+  /** Whether the rights were given (the request was approved) or only asked for (it was rejected) */
+  outcome: 'given' | 'requested';
+  /** The rights to show as chosen. Empty or left out means every right of the service */
+  rightKeys?: string[];
+};
+
 type MapRightsToChipRightsOptions = {
   isDelegated?: (right: DelegationCheckedRight) => boolean;
   isInherited?: (rightKey: string) => boolean;

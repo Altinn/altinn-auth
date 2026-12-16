@@ -445,6 +445,8 @@
     "last_modified_by": "Gitt av {{name}} ({{date}})",
     "last_modified": "Gitt {{date}}",
     "name_requests_access_to": "<strong>{{name}}</strong> ber om:",
+    "name_received": "<strong>{{name}}</strong> fekk:",
+    "name_requested": "<strong>{{name}}</strong> bad om:",
     "give_poa": "Gi fullmakt",
     "success_message": "Fullmakt gitt til {{name}}",
     "error_message": "Kunne ikkje gi fullmakt til {{name}}",
@@ -462,6 +464,8 @@
       "request_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Du kan berre be om fullmakt til heile tenesta.",
       "request_select_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Klikk på ei handling for å velje henne eller velje henne bort.",
       "approve_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Du kan berre godkjenne fullmakt til heile tenesta.",
+      "given_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei gitt.",
+      "requested_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei det bede om.",
       "cannot_give_header": "Du kan ikkje gi tilgang til:"
     },
     "instance_actions": {
@@ -1319,6 +1323,7 @@
     "approve_request": "Godkjenn",
     "reject_request": "Avvis førespurnad",
     "review_approved": "Godkjent",
+    "review_approved_with_adjustments": "Godkjent med justeringar",
     "review_rejected": "Avvist",
     "review_handled_on": "{{status}} den {{date}}",
     "review_handled_by": "{{status}} av {{name}} den {{date}}",
