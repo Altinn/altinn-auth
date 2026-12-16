@@ -1,16 +1,3 @@
-.dialogButtons {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-
-.dialogContent {
-  display: flex;
-  flex-direction: column;
-  text-wrap: wrap;
-  gap: var(--ds-spacing-2);
-}
-
 .container {
   display: flex;
   justify-content: flex-start;

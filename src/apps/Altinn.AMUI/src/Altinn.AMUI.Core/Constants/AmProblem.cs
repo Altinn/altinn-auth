@@ -39,5 +39,29 @@ namespace Altinn.AMUI.Core.Constants
         /// </summary>
         public static ValidationErrorDescriptor InvalidExternalIdentifiers { get; }
             = _factory.Create(34, "Given external identifiers yielded empty result.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when a request cannot change status, such as approving a request that is already handled or withdrawn.
+        /// </summary>
+        public static ValidationErrorDescriptor RequestUnsupportedStatusUpdate { get; }
+            = _factory.Create(36, "Request does not support this status update.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when a right key does not exist in the policy of the resource.
+        /// </summary>
+        public static ValidationErrorDescriptor RightKeyNotFound { get; }
+            = _factory.Create(54, "One or more right keys do not exist in the resource policy.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when a right key cannot be delegated.
+        /// </summary>
+        public static ValidationErrorDescriptor RightKeyNotDelegable { get; }
+            = _factory.Create(55, "One or more right keys cannot be delegated.");
+
+        /// <summary>
+        /// Gets a validation error descriptor for when the logged-in user cannot delegate a right key.
+        /// </summary>
+        public static ValidationErrorDescriptor RightKeyNotDelegableByUser { get; }
+            = _factory.Create(56, "One or more right keys cannot be delegated by the authenticated user.");
     }
 }

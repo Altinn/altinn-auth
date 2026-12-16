@@ -108,13 +108,9 @@ export const useDelegableRights = ({
     setRights(defaultRights);
   }
 
-  // The caller outlives the dialog, so it resets the picks when the dialog closes.
-  const resetRights = () => setRights(defaultRights ?? []);
-
   return {
     rights,
     setRights,
-    resetRights,
     isLoading: isRightsMetaLoading || isDelegationCheckLoading,
     errorDetails,
   };

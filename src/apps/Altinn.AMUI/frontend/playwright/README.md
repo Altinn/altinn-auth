@@ -48,12 +48,6 @@ SLOW_NETWORK=1 yarn run env:TT02 --grep "test name"
 yarn run env:AT22 --grep "test name" --timeout 10000 --repeat-each 10 --workers=1
 ```
 
-### Microsoft Playwright Testing
-
-- We have added local support for running tests in cloud: use the following command to run tests:
-  `yarn run env:TT02 --config=playwright.service.config.ts`
-- You must add the an environment variable with the name 'PLAYWRIGHT_SERVICE_URL' pointing to the URL we're using
-
 ## Test strategy
 
 - Definition of E2E - frontend tests that go against the real backend. Run against a given test environment.

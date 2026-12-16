@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { MinusCircleIcon } from '@navikt/aksel-icons';
-import { useRef, useState } from 'react';
-import { DsButton, DsDialog, DsHeading, DsParagraph } from '@altinn/altinn-components';
+import { useState } from 'react';
+import { DsButton, DsParagraph } from '@altinn/altinn-components';
+
+import { ConfirmDialog } from '../ConfirmDialog/ConfirmDialog';
 
 import classes from './DeletePoaConfirmation.module.css';
 
@@ -27,60 +29,33 @@ export const DeletePoaConfirmation = ({
   disabled = false,
 }: DeletePoaConfirmationProps) => {
   const { t } = useTranslation();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-
-  const closeDialog = () => {
-    dialogRef.current?.close();
-    setOpen(false);
-  };
 
   return (
     <div className={classes.container}>
-      <DsDialog.Trigger
+      <DsButton
         data-color={color}
         data-size={size}
         variant={variant}
         loading={isDeleteLoading}
         disabled={isDeleteLoading || disabled}
-        onClick={() => {
-          if (!open) {
-            setOpen(true);
-            requestAnimationFrame(() => dialogRef.current?.showModal());
-          }
-        }}
+        onClick={() => setOpen(true)}
       >
         {icon && <MinusCircleIcon />}
         {t('common.delete_poa')}
-      </DsDialog.Trigger>
-      {open && (
-        <DsDialog
-          ref={dialogRef}
-          onClose={() => setOpen(false)}
-        >
-          <div className={classes.dialogContent}>
-            <DsHeading level={3}>{t('common.confirm_delete_heading')}</DsHeading>
-            <DsParagraph>{warningText}</DsParagraph>
-            <div className={classes.dialogButtons}>
-              <DsButton
-                data-color='danger'
-                onClick={() => {
-                  handleDeletion();
-                  closeDialog();
-                }}
-              >
-                {t('common.yes_delete')}
-              </DsButton>
-              <DsButton
-                variant='secondary'
-                onClick={closeDialog}
-              >
-                {t('common.cancel')}
-              </DsButton>
-            </div>
-          </div>
-        </DsDialog>
-      )}
+      </DsButton>
+      <ConfirmDialog
+        open={open}
+        heading={t('common.confirm_delete_heading')}
+        confirmLabel={t('common.yes_delete')}
+        onConfirm={() => {
+          handleDeletion();
+          setOpen(false);
+        }}
+        onCancel={() => setOpen(false)}
+      >
+        <DsParagraph>{warningText}</DsParagraph>
+      </ConfirmDialog>
     </div>
   );
 };

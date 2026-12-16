@@ -14,13 +14,13 @@ namespace AltinnCore.Authentication.JwtCookie
         /// <summary>
         /// The name of the cookie to look for to have a JSON Web Token.
         /// </summary>
-        public string JwtCookieName { get; set; }
+        public string? JwtCookieName { get; set; }
 
         /// <summary>
         /// The component used to get cookies from the a http request.
         /// <see cref="ChunkingCookieManager"/> will be used by default.
         /// </summary>
-        public ICookieManager CookieManager { get; set; }
+        public ICookieManager? CookieManager { get; set; }
 
         /// <summary>
         /// Gets or sets the parameters used to validate identity tokens.
@@ -37,13 +37,13 @@ namespace AltinnCore.Authentication.JwtCookie
         /// <summary>
         /// Gets or sets the endpoint for obtaining metadata about the Open ID Connect provider that signed the JSON Web Token.
         /// </summary>
-        public string MetadataAddress { get; set; }
+        public string? MetadataAddress { get; set; }
 
         /// <summary>
         /// Responsible for retrieving, caching, and refreshing the configuration from metadata.
         /// If not provided, then one will be created using the MetadataAddress and Backchannel properties.
         /// </summary>
-        public IConfigurationManager<OpenIdConnectConfiguration> ConfigurationManager { get; set; }
+        public IConfigurationManager<OpenIdConnectConfiguration>? ConfigurationManager { get; set; }
 
         /// <summary>
         /// Defines if it is required to have a https metadata address

@@ -22,6 +22,7 @@ interface RightsSectionProps {
   hasAccessAndNoChanges?: boolean;
   allAccessTitle?: string;
   actionDescription?: string;
+  editable?: boolean;
 }
 
 export const RightsSection = ({
@@ -36,6 +37,7 @@ export const RightsSection = ({
   hasAccessAndNoChanges,
   allAccessTitle,
   actionDescription,
+  editable = availableActions?.includes(DelegationAction.DELEGATE),
 }: RightsSectionProps) => {
   const { t } = useTranslation();
   const isSmall = useIsMobileOrSmaller();
@@ -45,7 +47,9 @@ export const RightsSection = ({
 
   const rightsDescription = () => {
     if (isRequest) {
-      return t('delegation_modal.actions.request_action_description');
+      return editable
+        ? t('delegation_modal.actions.request_select_action_description')
+        : t('delegation_modal.actions.request_action_description');
     }
     if (isApprove) {
       return t('delegation_modal.actions.approve_action_description');
@@ -106,7 +110,7 @@ export const RightsSection = ({
           allAccessTitle={allAccessTitle ?? t('delegation_modal.actions.access_to_all')}
           undelegableActions={undelegableActions}
           showUndelegable={availableActions?.includes(DelegationAction.DELEGATE)}
-          editable={availableActions?.includes(DelegationAction.DELEGATE)}
+          editable={editable}
           isLoading={isDelegationCheckLoading}
           undelegableHeadingLevel={5}
         />

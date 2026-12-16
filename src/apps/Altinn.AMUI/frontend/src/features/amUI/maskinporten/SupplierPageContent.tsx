@@ -1,4 +1,4 @@
-import { Button, useSnackbar } from '@altinn/altinn-components';
+import { Button, DsParagraph, useSnackbar } from '@altinn/altinn-components';
 import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
@@ -15,6 +15,7 @@ import {
 
 import { DelegationAction, EditModal } from '../common/DelegationModal/EditModal';
 import { useDelegationModalContext } from '../common/DelegationModal/DelegationModalContext';
+import { ConfirmDialog } from '../common/ConfirmDialog/ConfirmDialog';
 import { PageContainer } from '../common/PageContainer/PageContainer';
 import { UserPageHeader } from '../common/UserPageHeader/UserPageHeader';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
@@ -29,7 +30,6 @@ import {
 import { ScopeInfo } from './ScopeInfo';
 import { ScopeDelegationModal } from './ScopeDelegationModal';
 import { useMaskinportenResourceActions } from './hooks/useMaskinportenResourceActions';
-import { MaskinportenDeleteDialog } from './MaskinportenDeleteDialog';
 import {
   DelegatedResourcesSection,
   MASKINPORTEN_RESOURCES_HEADING_ID,
@@ -49,7 +49,7 @@ const SupplierPageContentInner = () => {
   const supplier = toParty?.organizationIdentifier ?? undefined;
   const supplierName = toParty?.name ? formatEntityDisplayName(toParty) : '';
 
-  const deleteDialogRef = React.useRef<HTMLDialogElement>(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false);
   const scopeModalRef = React.useRef<HTMLDialogElement>(null);
   const [selectedResource, setSelectedResource] = React.useState<ServiceResource | null>(null);
   const { setActionError } = useDelegationModalContext();
@@ -113,7 +113,7 @@ const SupplierPageContentInner = () => {
     if (!party || !supplier) return;
     try {
       await removeSupplier({ party, supplier, cascade: true }).unwrap();
-      deleteDialogRef.current?.close();
+      setIsDeleteDialogOpen(false);
       openSnackbar({
         message: t('maskinporten_page.remove_supplier_success', { name: supplierName }),
         color: 'success',
@@ -135,7 +135,7 @@ const SupplierPageContentInner = () => {
           key='delete'
           size='sm'
           variant='tertiary'
-          onClick={() => deleteDialogRef.current?.showModal()}
+          onClick={() => setIsDeleteDialogOpen(true)}
         >
           <TrashIcon aria-hidden='true' />
           {t('maskinporten_page.remove_supplier_confirm')}
@@ -194,14 +194,18 @@ const SupplierPageContentInner = () => {
           }
         />
       </RestoreFocusFallback>
-      <MaskinportenDeleteDialog
-        ref={deleteDialogRef}
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onCancel={() => setIsDeleteDialogOpen(false)}
         heading={t('maskinporten_page.remove_supplier_heading')}
-        body={t('maskinporten_page.remove_supplier_body', { name: supplierName })}
         confirmLabel={t('maskinporten_page.remove_supplier_confirm')}
         onConfirm={handleConfirmDeleteSupplier}
         isLoading={isRemovingSupplier}
-      />
+      >
+        <DsParagraph>
+          {t('maskinporten_page.remove_supplier_body', { name: supplierName })}
+        </DsParagraph>
+      </ConfirmDialog>
     </PageContainer>
   );
 };

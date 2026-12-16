@@ -59,13 +59,13 @@
 
         /// <summary>
         /// Gets or sets the via-party organization number (Norwegian organization number) through which
-        /// client-delegated access should be resolved. Populated from the
+        /// client-delegated and keyrole-inherited access should be resolved. Populated from the
         /// <c>urn:altinn:via-party:organization:identifier-no</c> attribute.
         /// </summary>
         public string ViaPartyOrganizationNumber { get; set; }
 
         /// <summary>
-        /// Gets or sets the access restriction mode controlling how client-delegated access is considered
+        /// Gets or sets the access restriction mode restricting which kinds of access are considered
         /// when authorizing the request. Populated from the <c>urn:altinn:authorization:access-restriction</c>
         /// attribute (per request, Resource category). Defaults to <see cref="AccessRestriction.None"/>.
         /// </summary>

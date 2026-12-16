@@ -463,12 +463,7 @@ public class RequestService(
         }
 
         Debug.Assert(from is not null && to is not null);
-        problem = ValidationComposer.Validate(
-            PackageValidation.PackageIsAssignable(package),
-            PackageValidation.PackageIsAssignableTo([package], from.Type),
-            PackageValidation.PackageIsAssignableFrom([package], to.Type),
-            PackageValidation.SelfAssignmentNotAllowed(fromId, toId)
-        );
+        problem = ValidatePackageRequest(from, to, package);
 
         if (problem is { })
         {
@@ -491,6 +486,29 @@ public class RequestService(
         var requestAssignment = requestAssignmentResult.Value;
 
         return await CreatePackageRequest(requestAssignment, package, status, ct);
+    }
+
+    /// <summary>
+    /// Validates a package request against the package rules for the assignment it leads to.
+    /// </summary>
+    /// <remarks>
+    /// In a request, <paramref name="from"/> is the party asking for the package and <paramref name="to"/> is the
+    /// party being asked. Once approved, the package is given from <paramref name="to"/> to <paramref name="from"/>,
+    /// so the recipient rule is checked against <paramref name="from"/> and the giver rule against <paramref name="to"/>.
+    /// This is the opposite of the argument order in <see cref="ConnectionService.AddPackage(Guid, Guid, Guid, Action{ConnectionOptions}?, CancellationToken)"/>,
+    /// where from is the giver, and it is intended.
+    /// </remarks>
+    /// <param name="from">The party sending the request, which receives the package once approved.</param>
+    /// <param name="to">The party receiving the request, which gives the package once approved.</param>
+    /// <param name="package">The package, as an id or urn.</param>
+    internal static ValidationProblemInstance? ValidatePackageRequest(Entity from, Entity to, string package)
+    {
+        return ValidationComposer.Validate(
+            PackageValidation.PackageIsAssignable(package),
+            PackageValidation.PackageIsAssignableTo([package], from.Type),
+            PackageValidation.PackageIsAssignableFrom([package], to.Type),
+            PackageValidation.SelfAssignmentNotAllowed(from.Id, to.Id)
+        );
     }
 
     /// <inheritdoc/>

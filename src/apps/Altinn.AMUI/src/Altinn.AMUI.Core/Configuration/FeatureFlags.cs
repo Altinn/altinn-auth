@@ -37,5 +37,10 @@ namespace Altinn.AMUI.Core.Configuration
         /// Whether or not to enable bankruptcy estate administration features
         /// </summary>
         public const string EnableBankruptcyEstateAdministration = "AccessManagementUI.EnableBankruptcyEstateAdministration";
+
+        /// <summary>
+        /// Whether or not to let users choose which rights to request for a resource
+        /// </summary>
+        public const string EnableRequestRightKeys = "AccessManagementUI.EnableRequestRightKeys";
     }
 }
