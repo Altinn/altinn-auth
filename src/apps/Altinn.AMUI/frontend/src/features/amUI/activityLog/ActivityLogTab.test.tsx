@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
@@ -99,14 +99,23 @@ const renderTab = (
     />,
   );
 
+const menuItem = (name: string) => screen.queryByRole('menuitem', { name });
+const option = (name: string) => screen.getByRole('option', { name });
+const getEntries = () =>
+  within(screen.getByRole('list', { name: 'activity_log_page.list_label' })).getAllByRole(
+    'listitem',
+  );
+const entriesWith = (entries: HTMLElement[], text: RegExp) =>
+  entries.filter((entry) => text.test(entry.textContent ?? ''));
+const getStatus = () =>
+  screen.getAllByRole('status').find((status) => status.textContent?.includes('activity_log_page'));
+
 const addFilter = async (label: string) => {
   await userEvent.click(screen.getByRole('button', { name: /activity_log_page.add_/ }));
-  await userEvent.click(screen.getByText(label));
-  // The toolbar opens an added filter on the next animation frame, which jsdom does not run.
+  await userEvent.click(screen.getByRole('menuitem', { name: label }));
+  // The toolbar opens an added filter itself, on the next animation frame.
   const filterButton = await screen.findByRole('button', { name: label });
-  if (filterButton.getAttribute('aria-expanded') !== 'true') {
-    await userEvent.click(filterButton);
-  }
+  await waitFor(() => expect(filterButton).toHaveAttribute('aria-expanded', 'true'));
 };
 
 describe('ActivityLogTab', () => {
@@ -163,20 +172,18 @@ describe('ActivityLogTab', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
 
-    expect(screen.getByText('activity_log_page.filter_party_to')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.filter_field.by')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_party_to')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_field.by')).toBeInTheDocument();
     // The Maskinporten log calls its resources scopes.
-    expect(screen.getByText('activity_log_page.filter_field.scope')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.filter_date')).toBeInTheDocument();
-    expect(screen.queryByText('activity_log_page.filter_party_from')).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_field.scope')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_date')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_party_from')).not.toBeInTheDocument();
     // The area reports source and activity type too, but the tab does not offer them.
-    expect(screen.queryByText('activity_log_page.filter_field.source')).not.toBeInTheDocument();
-    expect(
-      screen.queryByText('activity_log_page.filter_field.activitytype'),
-    ).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_field.source')).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_field.activitytype')).not.toBeInTheDocument();
     // The Maskinporten log holds one kind of access, so the kind is not a filter and its catalog
     // is not fetched.
-    expect(screen.queryByText('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
     expect(activityLogApi.useGetActivityLogTypesQuery).toHaveBeenCalledWith(
       { area: 'maskinporten' },
       { skip: true },
@@ -197,9 +204,9 @@ describe('ActivityLogTab', () => {
     expect(entriesArgs?.[0]).not.toHaveProperty('by');
 
     await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
-    expect(screen.getByText('activity_log_page.filter_party_to')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.filter_date')).toBeInTheDocument();
-    expect(screen.queryByText('activity_log_page.filter_field.by')).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_party_to')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_date')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_field.by')).not.toBeInTheDocument();
   });
 
   it('narrows the query by the field a value is chosen in', async () => {
@@ -207,7 +214,7 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     await addFilter('activity_log_page.filter_field.scope');
-    await userEvent.click(screen.getByText('altinn:lonn:read'));
+    await userEvent.click(option('altinn:lonn:read'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ resource: ['altinn:lonn:read'], by: [] }),
@@ -224,10 +231,10 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     await addFilter('activity_log_page.filter_party_to');
-    await userEvent.click(screen.getByText('Lise Larsen AS'));
+    await userEvent.click(option('Lise Larsen AS'));
 
     // One choice is the whole answer, so the picker closes on it.
-    expect(screen.queryByText('Fysio Partner AS')).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Fysio Partner AS' })).not.toBeInTheDocument();
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ to: ['lise-larsen-as'] }),
       { skip: false },
@@ -236,7 +243,7 @@ describe('ActivityLogTab', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'activity_log_page.filter_party_to: Lise Larsen AS' }),
     );
-    await userEvent.click(screen.getByText('Fysio Partner AS'));
+    await userEvent.click(option('Fysio Partner AS'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ to: ['fysio-partner-as'] }),
@@ -249,8 +256,8 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     await addFilter('activity_log_page.filter_field.by');
-    await userEvent.click(screen.getByText('Helle Hovedadmin'));
-    await userEvent.click(screen.getByText('Kari Klientadmin'));
+    await userEvent.click(option('Helle Hovedadmin'));
+    await userEvent.click(option('Kari Klientadmin'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ by: ['helle-hovedadmin', 'kari-klientadmin'] }),
@@ -263,7 +270,7 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     await addFilter('activity_log_page.filter_party_to');
-    await userEvent.type(screen.getByRole('combobox'), 'lise');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Søk' }), 'lise');
 
     await waitFor(() =>
       expect(activityLogApi.useGetActivityLogFilterValuesQuery).toHaveBeenLastCalledWith(
@@ -286,8 +293,10 @@ describe('ActivityLogTab', () => {
     });
     renderTab();
 
-    expect(screen.getAllByText(/events\.assignment\.created\.from/)).toHaveLength(2);
-    expect(screen.getAllByText(/events\.assignment\.deleted\.from/)).toHaveLength(1);
+    const entries = getEntries();
+    expect(entries).toHaveLength(3);
+    expect(entriesWith(entries, /events\.assignment\.created\.from/)).toHaveLength(2);
+    expect(entriesWith(entries, /events\.assignment\.deleted\.from/)).toHaveLength(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.load_more' }));
     expect(fetchNextPage).toHaveBeenCalledTimes(1);
@@ -318,15 +327,11 @@ describe('ActivityLogTab', () => {
     renderTab();
 
     await addFilter('activity_log_page.filter_date');
-    await userEvent.click(screen.getByText('activity_log_page.filter_date_pick'));
+    await userEvent.click(option('activity_log_page.filter_date_pick'));
 
     // Choosing the dates alone changes nothing; the picker commits them when it is left.
-    fireEvent.change(document.querySelector('input[name="fromDate"]') as HTMLInputElement, {
-      target: { value: '2025-01-01' },
-    });
-    fireEvent.change(document.querySelector('input[name="toDate"]') as HTMLInputElement, {
-      target: { value: '2025-01-31' },
-    });
+    fireEvent.change(screen.getByLabelText('Fra dato'), { target: { value: '2025-01-01' } });
+    fireEvent.change(screen.getByLabelText('Til dato'), { target: { value: '2025-01-31' } });
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ after: undefined, before: undefined }),
       { skip: false },
@@ -356,10 +361,47 @@ describe('ActivityLogTab', () => {
     });
     renderTab();
 
-    expect(screen.queryByText(/events\.assignment/)).not.toBeInTheDocument();
+    // The skeleton is for the eye only: nothing of it is exposed, and the status says what happens.
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('activity_log_page.loading');
     expect(
       screen.queryByRole('button', { name: 'activity_log_page.load_more' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('gives each entry its time in a machine-readable form', () => {
+    const [first] = sampleActivityLogEntries;
+    setActivityLog({ pages: [[first]] });
+    renderTab();
+
+    const [entry] = getEntries();
+    expect(within(entry).getByText('activity_log_page.timestamp')).toHaveAttribute(
+      'datetime',
+      first.when,
+    );
+  });
+
+  it('tells screen readers how many entries are shown', () => {
+    setActivityLog({ pages: [sampleActivityLogEntries.slice(0, 2)] });
+    renderTab();
+
+    expect(getStatus()).toHaveTextContent('activity_log_page.showing_entries');
+  });
+
+  it('says in a status message that the log is empty, and that a filter gave no hits', async () => {
+    setActivityLog({ pages: [] });
+    renderTab();
+
+    expect(getStatus()).toHaveTextContent('activity_log_page.empty');
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+
+    await addFilter('activity_log_page.filter_field.by');
+    await userEvent.click(option('Helle Hovedadmin'));
+
+    expect(option('Helle Hovedadmin')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Kari Klientadmin')).toHaveAttribute('aria-selected', 'false');
+    expect(getStatus()).toHaveTextContent('activity_log_page.no_results');
   });
 
   it('fetches nothing while the tab is not the active one', () => {
@@ -384,8 +426,13 @@ describe('ActivityLogTab', () => {
     setActivityLog({ pages: [] });
     renderTab();
 
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
-    expect(screen.getByRole('radio', { name: 'activity_log_page.direction_from' })).toBeChecked();
+    const directions = within(
+      screen.getByRole('group', { name: 'activity_log_page.direction_legend' }),
+    );
+    expect(directions.getAllByRole('radio')).toHaveLength(2);
+    expect(
+      directions.getByRole('radio', { name: 'activity_log_page.direction_from' }),
+    ).toBeChecked();
     expect(
       screen.getByRole('radio', { name: 'activity_log_page.direction_to' }),
     ).toBeInTheDocument();
@@ -404,14 +451,18 @@ describe('ActivityLogTab', () => {
     ).toBeInTheDocument();
   });
 
-  it('offers only the access given when the log is for another person', () => {
+  it('queries the access given, without a direction to choose, when the log is for another person', () => {
     setActivityLog({ pages: [] });
     renderTab('connections', { reporteeKind: 'person' });
 
-    expect(screen.getAllByRole('radio')).toHaveLength(1);
     expect(
-      screen.getByRole('radio', { name: 'activity_log_page.direction_from_person' }),
-    ).toBeChecked();
+      screen.queryByRole('group', { name: 'activity_log_page.direction_legend' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+      expect.objectContaining({ direction: 'from' }),
+      { skip: false },
+    );
   });
 
   it('shows an alert when the log cannot be loaded', () => {
@@ -474,8 +525,8 @@ describe('ActivityLogTab for the connections area', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'activity_log_page.add_filter' }));
 
-    expect(screen.queryByText('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.filter_date')).toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_access_kind')).not.toBeInTheDocument();
+    expect(menuItem('activity_log_page.filter_date')).toBeInTheDocument();
   });
 
   it('sends the catalog entries of every chosen kind as typeId, to the entries and the pickers', async () => {
@@ -483,12 +534,12 @@ describe('ActivityLogTab for the connections area', () => {
     renderTab('connections');
 
     await addFilter('activity_log_page.filter_access_kind');
-    expect(screen.getByText('activity_log_page.access_kind.package')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.access_kind.resource')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.access_kind.instance')).toBeInTheDocument();
-    expect(screen.getByText('activity_log_page.access_kind.role')).toBeInTheDocument();
+    expect(option('activity_log_page.access_kind.package')).toBeInTheDocument();
+    expect(option('activity_log_page.access_kind.resource')).toBeInTheDocument();
+    expect(option('activity_log_page.access_kind.instance')).toBeInTheDocument();
+    expect(option('activity_log_page.access_kind.role')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByText('activity_log_page.access_kind.package'));
+    await userEvent.click(option('activity_log_page.access_kind.package'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({ typeId: packageTypeIds }),
@@ -500,7 +551,7 @@ describe('ActivityLogTab for the connections area', () => {
     );
 
     // The kinds combine, and the chip names the chosen kinds.
-    await userEvent.click(screen.getByText('activity_log_page.access_kind.role'));
+    await userEvent.click(option('activity_log_page.access_kind.role'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -520,7 +571,7 @@ describe('ActivityLogTab for the connections area', () => {
     renderTab('connections');
 
     await addFilter('activity_log_page.filter_access_kind');
-    await userEvent.click(screen.getByText('activity_log_page.access_kind.instance'));
+    await userEvent.click(option('activity_log_page.access_kind.instance'));
     await userEvent.click(screen.getByRole('radio', { name: 'activity_log_page.direction_to' }));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
@@ -539,7 +590,9 @@ describe('ActivityLogTab for the connections area', () => {
     setActivityLog({ pages: [delegations] });
     renderTab('connections');
 
-    expect(screen.getAllByText(/events\.delegation\.created\.from/)).toHaveLength(1);
-    expect(screen.getAllByText(/events\.delegation\.deleted\.from/)).toHaveLength(1);
+    const entries = getEntries();
+    expect(entries).toHaveLength(delegations.length);
+    expect(entriesWith(entries, /events\.delegation\.created\.from/)).toHaveLength(1);
+    expect(entriesWith(entries, /events\.delegation\.deleted\.from/)).toHaveLength(1);
   });
 });

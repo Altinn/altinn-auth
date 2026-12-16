@@ -1,5 +1,6 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,24 +28,26 @@ vi.mock('../common/PageLayoutWrapper', () => ({
   PageLayoutWrapper: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-// The tab content has its own tests; here it only matters which tab gets it.
+// The tab content has its own tests; here it only matters which tab gets it, and what it is told.
+interface TabProps {
+  area: string;
+  isActive: boolean;
+  reporteeKind: string;
+}
+const activityLogTab = vi.hoisted(() => vi.fn<(props: TabProps) => void>());
 vi.mock('./ActivityLogTab', () => ({
-  ActivityLogTab: ({
-    area,
-    isActive,
-    reporteeKind,
-  }: {
-    area: string;
-    isActive: boolean;
-    reporteeKind: string;
-  }) => (
-    <div
-      data-testid={`activity-log-${area}`}
-      data-active={isActive}
-      data-reportee-kind={reporteeKind}
-    />
-  ),
+  ActivityLogTab: (props: TabProps) => {
+    activityLogTab(props);
+    return <p>{`log for ${props.area}`}</p>;
+  },
 }));
+
+/** What the page last told the tab of an area. */
+const tabProps = (area: string) =>
+  activityLogTab.mock.calls.map(([props]) => props).findLast((props) => props.area === area);
+
+/** The panel of the tab that is open. */
+const openPanel = (tabLabel: string) => within(screen.getByRole('tabpanel', { name: tabLabel }));
 
 const reportee = {
   id: 'reportee-uuid',
@@ -94,6 +97,7 @@ const renderPage = () =>
 describe('ActivityLogPage', () => {
   beforeEach(() => {
     window.featureFlags = { enableActivityLog: true } as Window['featureFlags'];
+    activityLogTab.mockClear();
   });
 
   it('shows a no-access message when the user is neither access manager nor Maskinporten admin', () => {
@@ -146,49 +150,64 @@ describe('ActivityLogPage', () => {
     expect(
       screen.getByRole('tab', { name: 'activity_log_page.tab_maskinporten' }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('activity-log-maskinporten')).toBeInTheDocument();
+    expect(
+      openPanel('activity_log_page.tab_maskinporten').getByText('log for maskinporten'),
+    ).toBeInTheDocument();
   });
 
-  it('shows the log in the connections tab and a placeholder in the request tab', () => {
+  it('shows the log in the connections tab and a placeholder in the request tab', async () => {
     setPermissions({ isAdmin: true, isMaskinportenAdmin: false });
     renderPage();
 
-    expect(screen.getByTestId('activity-log-connections')).toBeInTheDocument();
-    expect(screen.queryByTestId('activity-log-request')).not.toBeInTheDocument();
-    expect(screen.getAllByText('activity_log_page.empty')).toHaveLength(1);
+    expect(
+      openPanel('activity_log_page.tab_connections').getByText('log for connections'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'activity_log_page.tab_connections' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(tabProps('request')).toBeUndefined();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'activity_log_page.tab_request' }));
+
+    expect(
+      openPanel('activity_log_page.tab_request').getByText('activity_log_page.empty'),
+    ).toBeInTheDocument();
   });
 
-  it('lets only the active tab fetch its log', () => {
+  it('lets only the active tab fetch its log', async () => {
     setPermissions({ isAdmin: true, isMaskinportenAdmin: true });
     renderPage();
 
-    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute('data-active', 'true');
-    expect(screen.getByTestId('activity-log-maskinporten')).toHaveAttribute('data-active', 'false');
+    expect(tabProps('connections')).toMatchObject({ isActive: true });
+    expect(tabProps('maskinporten')).toMatchObject({ isActive: false });
+    // The log of a tab that is not open is hidden from screen readers too.
+    expect(screen.getAllByRole('tabpanel')).toHaveLength(1);
+    expect(screen.queryByText('log for maskinporten')).not.toBeVisible();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'activity_log_page.tab_maskinporten' }));
+
+    expect(tabProps('connections')).toMatchObject({ isActive: false });
+    expect(tabProps('maskinporten')).toMatchObject({ isActive: true });
+    expect(
+      openPanel('activity_log_page.tab_maskinporten').getByText('log for maskinporten'),
+    ).toBeInTheDocument();
   });
 
   it('tells the tab whether the log is for an organisation, the user or another person', () => {
     setPermissions({ isAdmin: true });
     const { unmount: unmountOrganization } = renderPage();
-    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
-      'data-reportee-kind',
-      'organization',
-    );
+    expect(tabProps('connections')).toMatchObject({ reporteeKind: 'organization' });
     unmountOrganization();
 
     setPermissions({ isAdmin: true, reporteeType: 'Person', loggedInUserId: 'reportee-uuid' });
     const { unmount: unmountMe } = renderPage();
-    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
-      'data-reportee-kind',
-      'me',
-    );
+    expect(tabProps('connections')).toMatchObject({ reporteeKind: 'me' });
     unmountMe();
 
     setPermissions({ isAdmin: true, reporteeType: 'Person', loggedInUserId: 'someone-else' });
     renderPage();
-    expect(screen.getByTestId('activity-log-connections')).toHaveAttribute(
-      'data-reportee-kind',
-      'person',
-    );
+    expect(tabProps('connections')).toMatchObject({ reporteeKind: 'person' });
   });
 
   it('shows every area for a user who is both access manager and Maskinporten admin', () => {
