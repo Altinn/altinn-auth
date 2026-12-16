@@ -180,12 +180,6 @@ public class ConnectionQuery(AppDbContext db, bool adosSubunitInheritanceEnabled
                 }
 
                 result = Attach(result, pkgs, p => p.Id, (dto, list) => dto.Packages = list);
-
-                // Remove connections where no packages were found if filtering on specific packages
-                if (filter.PackageIds != null)
-                {
-                    result.RemoveAll(t => t.Packages.Count == 0);
-                }
             }
 
             if (filter.IncludeResources || filter.IncludeInstances)
