@@ -397,7 +397,7 @@ public static class ActivityLogBackfillJob
             """ : string.Empty;
 
         return $"""
-            {VersionChain(table, dataColumns, leadColumns)},
+            {VersionChainSql.Build(table, dataColumns, leadColumns)},
             events AS (
                 SELECT 1 AS ev_trigger, c.audit_validfrom AS ev_when, c.id AS itemid FROM chain c WHERE c.verno = 1{updatedBranch}
                 UNION ALL
@@ -753,37 +753,10 @@ public static class ActivityLogBackfillJob
         _ => throw new ArgumentException($"Unknown activity log backfill source '{source}'.", nameof(source)),
     };
 
-    // idFilter is an optional WHERE clause on id, applied to both the live and the history
-    // table; filtering by id keeps every version chain whole.
-    private static string VersionChain(string table, string dataColumns, string leadColumns, string idFilter = "") => $"""
-        WITH versions AS (
-            SELECT {dataColumns}, audit_validfrom, NULL::timestamptz AS audit_validto,
-                   audit_changedby, audit_changedbysystem, audit_changeoperation,
-                   NULL::uuid AS audit_deletedby, NULL::uuid AS audit_deletedbysystem, NULL::text AS audit_deleteoperation,
-                   true AS is_live
-            FROM dbo.{table}
-            {idFilter}
-            UNION ALL
-            SELECT {dataColumns}, audit_validfrom, audit_validto,
-                   audit_changedby, audit_changedbysystem, audit_changeoperation,
-                   audit_deletedby, audit_deletedbysystem, audit_deleteoperation,
-                   false AS is_live
-            FROM dbo_history.audit{table}
-            {idFilter}
-        ),
-        chain AS (
-            SELECT v.*,
-                   row_number() OVER w AS verno,
-                   count(*) OVER (PARTITION BY id) AS vercount{leadColumns}
-            FROM versions v
-            WINDOW w AS (PARTITION BY id ORDER BY audit_validfrom, audit_validto NULLS LAST, is_live)
-        )
-        """;
-
     // The cutoff and the anti-join are applied before any name is resolved, so a rerun over
     // batches that are already written costs the version chain and the anti-join only.
     private static string InsertChunk(string table, string dataColumns, string leadColumns, string eventBranches) => $"""
-        {VersionChain(table, dataColumns, leadColumns, "WHERE id > @after AND id <= @upto")},
+        {VersionChainSql.Build(table, dataColumns, leadColumns, "WHERE id > @after AND id <= @upto")},
         events AS (
         {eventBranches}
         ),
