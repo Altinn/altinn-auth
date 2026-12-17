@@ -63,6 +63,8 @@ public static class NavRegistry
             "Flytter AssignmentInstance-rader til app-styrte rettighetshaver-forhold. Destruktiv engangsjobb uten forhåndsvisning.", NavGroup.Job),
         new("/jobs/activitylog-backfill", Icons.Material.Filled.ManageHistory, "Aktivitetslogg Backfill",
             "Fyller dbo.activitylog med historiske hendelser fra live- og historikktabellene, i strupede batcher. Vedlikeholder også partisjoner.", NavGroup.Job),
+        new("/jobs/register-verify", Icons.Material.Filled.FactCheck, "Registerverifisering (jobb)",
+            "Sjekker alle organisasjoners rolletildelinger mot Register og Enhetsregisteret, og registrerer mistenkelig oppførsel.", NavGroup.Job),
         new("/jobs/schedules", Icons.Material.Filled.Schedule, "Planlagte kjøringer",
             "Cron-baserte planer konfigurert i appsettings.json. Kjør manuelt eller se neste tidspunkt.", NavGroup.Job),
     ];

@@ -1,5 +1,6 @@
 ﻿using Altinn.AccessMgmt.FFB.Config;
 using Altinn.AccessMgmt.FFB.Jobs.Models;
+using Altinn.AccessMgmt.FFB.Services;
 using Altinn.AccessMgmt.FFB.Services.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -60,6 +61,12 @@ public interface IJobRunner
     JobRun StartActivityLogPartitions(string environment, ActivityLogPartitionOptions opts);
 
     /// <summary>
+    /// Verifies every organization's role assignments against Register and/or Enhetsregisteret,
+    /// writing dbo.registerverifystatus and new rows in dbo.registerverifyfinding.
+    /// </summary>
+    JobRun StartRegisterVerify(string environment, RegisterVerifyOptions opts);
+
+    /// <summary>
     /// Requests cooperative cancellation of the given run.
     /// Returns false if the run is not found or is already in a terminal state.
     /// </summary>
@@ -73,7 +80,8 @@ public interface IJobRunner
 public sealed class JobRunner(
     IOptions<EnvironmentsConfig> config,
     IJobRunStore store,
-    INotificationService notifications) : IJobRunner
+    INotificationService notifications,
+    IHttpClientFactory httpClientFactory) : IJobRunner
 {
     private static readonly string Origin = $"{Environment.UserName}@{Environment.MachineName}";
 
@@ -317,6 +325,20 @@ public sealed class JobRunner(
         {
             var repo = CreateAccRepo(environment);
             await ActivityLogPartitionJob.RunAsync(repo, run, opts, ct);
+        });
+
+        return run;
+    }
+
+    public JobRun StartRegisterVerify(string environment, RegisterVerifyOptions opts)
+    {
+        var checks = string.Join("+", new[] { opts.CheckRegister ? "register" : null, opts.CheckBrreg ? "brreg" : null }.OfType<string>());
+        var run = CreateRun($"{RegisterVerifyJob.JobName}:{checks}", environment);
+
+        FireAndForget(run, async ct =>
+        {
+            var repo = CreateDuoRepo(environment);
+            await RegisterVerifyJob.RunAsync(repo, BrregClient.Create(httpClientFactory), run, opts, ct);
         });
 
         return run;
