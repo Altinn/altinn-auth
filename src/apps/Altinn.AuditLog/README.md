@@ -109,6 +109,10 @@ Now, this message will be picked up by the queue consumer in the auditlog api an
 
 ## Build, Deploy & Release
 
-CI in altinn-auth builds and tests the service, and builds the image `ghcr.io/altinn/altinn-auth/audit-log`.
+CI in altinn-auth builds and tests the service, and builds the image `ghcr.io/altinn/altinn-auth/audit-log`. The service runs on Azure Container Apps.
 
-Deployment has not moved yet. The service runs on Azure Container Apps, and every environment is still deployed from [altinn-auth-audit-log](https://github.com/Altinn/altinn-auth-audit-log): the AT environments on a push to its `main`, TT02 and then production when a release is published there. Moving the deployment here is tracked in [#4369](https://github.com/Altinn/altinn-auth/issues/4369), and the [deploy-apps README](../../../.github/actions/deploy-apps/README.md#container-apps) describes how container apps are deployed from this repository.
+- **AT22, AT23 and AT24:** deployed after a push to `main` that builds this vertical.
+- **TT02 and production:** run the workflow *Release App* for `Altinn.AuditLog` and publish the draft release. *Deploy app release* then deploys to TT02 and, after approval, to production.
+- **YT01:** not deployed automatically.
+
+The settings are in the `containerApp` section of [conf.json](conf.json). The [deploy-apps README](../../../.github/actions/deploy-apps/README.md#container-apps) describes the workflows and the variables they read.
