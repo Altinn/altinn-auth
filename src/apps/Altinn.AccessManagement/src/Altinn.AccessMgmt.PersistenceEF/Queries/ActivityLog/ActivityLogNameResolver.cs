@@ -1,5 +1,6 @@
 ﻿using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Data;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Models.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,9 @@ namespace Altinn.AccessMgmt.PersistenceEF.Queries;
 /// <summary>
 /// Resolves the current names of the roles, packages and resources referenced by activity log
 /// entries. The log stores ids only for these, so names follow renames and can be served in
-/// the caller's language. Roles and packages come from the constants, with the database as a
-/// fallback for ids the constants do not know; resources always come from the database. Names
+/// the caller's language. Roles and packages come from the constants, packages removed from
+/// the constants from <see cref="StaticDataIngest.ObsoletePackages"/>, with the database as a
+/// fallback for ids neither knows; resources always come from the database. Names
 /// read from the database are cached. Ids that resolve to nothing (deleted rows) are left out
 /// of the result.
 /// </summary>
@@ -38,7 +40,8 @@ public sealed class ActivityLogNameResolver(AppDbContext db, IMemoryCache cache)
     public Task<IReadOnlyDictionary<Guid, ActivityLogNames>> GetPackageNamesAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
         => ResolveAsync(
             ids,
-            id => PackageConstants.TryGetById(id, out var definition) ? FromConstant(definition, definition.Entity.Name) : null,
+            id => PackageConstants.TryGetById(id, out var definition) ? FromConstant(definition, definition.Entity.Name)
+                : StaticDataIngest.ObsoletePackages.GetValueOrDefault(id),
             nameof(Package),
             (missing, ct) => db.Packages.AsNoTracking().Where(p => missing.Contains(p.Id)).Select(p => new BaseName(p.Id, p.Name)).ToListAsync(ct),
             cancellationToken);
