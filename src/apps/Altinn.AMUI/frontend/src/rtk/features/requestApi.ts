@@ -236,6 +236,18 @@ export const requestApi = createApi({
         'enrichedReceivedPackageRequests',
       ],
     }),
+    // Version 2 lets the approver choose the rights to give. Without right keys, what was asked for is given
+    approveRequestV2: builder.mutation<
+      RequestDto,
+      { party: string; id: string; rightKeys?: string[] }
+    >({
+      query: ({ party, id, rightKeys }) => ({
+        url: `v2/received/approve?party=${party}&id=${id}`,
+        method: 'PUT',
+        body: rightKeys,
+      }),
+      invalidatesTags: ['receivedRequests', 'enrichedReceivedResourceRequests'],
+    }),
 
     // count queries
     getSentRequestsCount: builder.query<number, { party: string; status?: RequestStatus[] }>({
@@ -299,6 +311,7 @@ export const {
   useConfirmRequestMutation,
   useRejectRequestMutation,
   useApproveRequestMutation,
+  useApproveRequestV2Mutation,
   useGetEnrichedSentResourceRequestsQuery,
   useGetEnrichedReceivedResourceRequestsQuery,
   useGetEnrichedReceivedResourceRequestsV2Query,

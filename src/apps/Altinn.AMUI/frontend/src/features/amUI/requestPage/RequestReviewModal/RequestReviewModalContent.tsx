@@ -20,7 +20,7 @@ import {
 import { amUIPath } from '@/routes/paths';
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 
-import type { Request } from '../types';
+import { isApprovedStatus, processedStatusLabelKey, type Request } from '../types';
 import { RequestErrorAlert } from '../RequestErrorAlert';
 import { ResourceList } from '../../common/ResourceList/ResourceList';
 import { useRestoreFocus, useRestoreFocusTarget } from '../../common/RestoreFocus';
@@ -61,6 +61,8 @@ export const RequestReviewModalContent = ({
     actionLoading,
     bulkActionLoading,
     cannotApprove,
+    canAdjustRights,
+    selectedRequestedRightKeys,
     hasPendingRequests,
     hasApprovableRequests,
     handleClose,
@@ -91,26 +93,21 @@ export const RequestReviewModalContent = ({
         aria-hidden='true'
       />
     );
-    if (status === 'approved') {
+    if (status) {
       return (
         <span className={classes.processedStatus}>
-          <DsParagraph data-size='md'>{t('request_page.review_approved')}</DsParagraph>
-          <CheckmarkCircleIcon
-            className={classes.approvedIcon}
-            aria-hidden='true'
-          />
-          {chevron()}
-        </span>
-      );
-    }
-    if (status === 'rejected') {
-      return (
-        <span className={classes.processedStatus}>
-          <DsParagraph data-size='md'>{t('request_page.review_rejected')}</DsParagraph>
-          <CircleSlashIcon
-            className={classes.rejectedIcon}
-            aria-hidden='true'
-          />
+          <DsParagraph data-size='md'>{t(processedStatusLabelKey[status])}</DsParagraph>
+          {isApprovedStatus(status) ? (
+            <CheckmarkCircleIcon
+              className={classes.approvedIcon}
+              aria-hidden='true'
+            />
+          ) : (
+            <CircleSlashIcon
+              className={classes.rejectedIcon}
+              aria-hidden='true'
+            />
+          )}
           {chevron()}
         </span>
       );
@@ -140,8 +137,13 @@ export const RequestReviewModalContent = ({
           toPartyName={request.displayPartyName || ''}
           processedStatus={processed?.status}
           handledAt={processed?.handledAt}
+          handledRights={processed?.handledRights}
+          canAdjustRights={canAdjustRights}
+          requestedRightKeys={selectedRequestedRightKeys}
           actionLoading={actionLoading}
-          onApprove={() => handleApprove({ resourceId: selectedResource.identifier })}
+          onApprove={(rightKeys) =>
+            handleApprove({ resourceId: selectedResource.identifier, rightKeys })
+          }
           onReject={() => handleReject({ resourceId: selectedResource.identifier })}
           cannotApprove={cannotApprove({ resourceId: selectedResource.identifier })}
         />

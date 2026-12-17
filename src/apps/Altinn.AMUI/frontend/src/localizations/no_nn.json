@@ -464,6 +464,7 @@
       "request_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Du kan berre be om fullmakt til heile tenesta.",
       "request_select_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Klikk på ei handling for å velje henne eller velje henne bort.",
       "approve_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Du kan berre godkjenne fullmakt til heile tenesta.",
+      "approve_select_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Handlingane det er bede om er markerte. Klikk på ei handling for å velje henne eller velje henne bort.",
       "given_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei gitt.",
       "requested_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei det bede om.",
       "cannot_give_header": "Du kan ikkje gi tilgang til:"
@@ -1321,6 +1322,7 @@
     "handled_received_modal_title": "{{fromPartyName}} ba om disse fullmaktene",
     "handled_sent_modal_title": "Du bad om desse fullmaktene frå {{fromPartyName}}.",
     "approve_request": "Godkjenn",
+    "approve_with_adjustments": "Godkjenn med justeringar",
     "reject_request": "Avvis førespurnad",
     "review_approved": "Godkjent",
     "review_approved_with_adjustments": "Godkjent med justeringar",

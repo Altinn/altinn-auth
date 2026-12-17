@@ -31,6 +31,31 @@ export type HandledRights = {
   rightKeys?: string[];
 };
 
+/** What the approver has chosen to give for a request. */
+export type ApprovalSelection = {
+  rightKeys: string[];
+  /** Whether it differs from what was asked for */
+  isAdjusted: boolean;
+};
+
+/**
+ * Compares the checked rights with the rights that were asked for. A request without right keys
+ * asks for the whole service, which is every right the approver can give.
+ */
+export const getApprovalSelection = (
+  rights: ChipRight[],
+  requestedRightKeys: string[] = [],
+): ApprovalSelection => {
+  const rightKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
+  const requested =
+    requestedRightKeys.length > 0
+      ? requestedRightKeys
+      : rights.filter((r) => r.delegable).map((r) => r.rightKey);
+  const isAdjusted =
+    rightKeys.length !== requested.length || rightKeys.some((key) => !requested.includes(key));
+  return { rightKeys, isAdjusted };
+};
+
 type MapRightsToChipRightsOptions = {
   isDelegated?: (right: DelegationCheckedRight) => boolean;
   isInherited?: (rightKey: string) => boolean;

@@ -21,7 +21,11 @@ import { useInheritedStatusInfo } from '../../useInheritedStatus';
 import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRepresentationContext';
 import { getMissingAccessMessage } from '../missingAccessUtils';
 import { useRightsSection } from '../utils/useRightsSection';
-import type { HandledRights } from '../utils/rightsUtils';
+import {
+  getApprovalSelection,
+  type ApprovalSelection,
+  type HandledRights,
+} from '../utils/rightsUtils';
 import { DelegationAction } from '../EditModal';
 import { LastModifiedInfo } from '../LastModifiedInfo';
 import { isExpiredResource } from '../../ResourceList/utils';
@@ -48,6 +52,13 @@ export interface ResourceInfoProps {
   packageLink?: 'packagesTab' | 'poaOverview';
   /** For a request that is already handled: the rights that were given or asked for. */
   handledRights?: HandledRights;
+  /** For a request to approve: the rights asked for. Empty or left out means the whole service. */
+  requestedRightKeys?: string[];
+  /**
+   * For a request to approve: lets the approver choose which rights to give, and is told what is
+   * chosen. Must keep its identity between renders.
+   */
+  onApprovalSelectionChange?: (selection: ApprovalSelection) => void;
 }
 
 export const ResourceInfo = ({
@@ -58,6 +69,8 @@ export const ResourceInfo = ({
   actionError,
   packageLink,
   handledRights,
+  requestedRightKeys,
+  onApprovalSelectionChange,
 }: ResourceInfoProps) => {
   const isSmall = useIsMobileOrSmaller();
   const { t } = useTranslation();
@@ -78,6 +91,11 @@ export const ResourceInfo = ({
   const hasRevokeAction = availableActions?.includes(DelegationAction.REVOKE);
   const canChooseRights =
     isSingleRightRequest && window.featureFlags?.enableRequestRightKeys === true;
+  const canAdjustApproval = !!hasApproveAction && !!onApprovalSelectionChange;
+  const requestToApprove = React.useMemo(
+    () => (canAdjustApproval ? { requestedRightKeys } : undefined),
+    [canAdjustApproval, requestedRightKeys],
+  );
 
   const { data: resourceDelegations, isLoading: isResourceDelegationsLoading } =
     useGetSingleRightsForRightholderQuery(
@@ -118,9 +136,16 @@ export const ResourceInfo = ({
   } = useSingleRightsDelegationRightsData({
     resource,
     isRequest: isSingleRightRequest,
-    pendingRequest,
+    pendingRequest: pendingRequest ?? requestToApprove,
     handledRights,
   });
+
+  React.useEffect(() => {
+    // Nothing is reported until the rights are known, so that an empty list is not read as a choice
+    if (canAdjustApproval && rights.length > 0) {
+      onApprovalSelectionChange?.(getApprovalSelection(rights, requestedRightKeys));
+    }
+  }, [canAdjustApproval, onApprovalSelectionChange, rights, requestedRightKeys]);
 
   const newRightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
   const givenRightKeys = rights.filter((r) => r.delegated).map((r) => r.rightKey);
@@ -307,7 +332,7 @@ export const ResourceInfo = ({
                 delegationError={delegationError}
                 missingAccess={missingAccess && hasDelegateAction ? missingAccess : null}
                 hasAccessAndNoChanges={hasAccess && !hasUnsavedChanges}
-                editable={hasDelegateAction || canChooseRights}
+                editable={hasDelegateAction || canChooseRights || canAdjustApproval}
                 handledOutcome={handledRights?.outcome}
               />
             )}

@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { DsButton } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
@@ -7,7 +7,10 @@ import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsAp
 import type { ProcessedStatus } from '../types';
 import { ResourceInfo } from '../../common/DelegationModal/SingleRights/ResourceInfo';
 import { DelegationAction } from '../../common/DelegationModal/EditModal';
-import type { HandledRights } from '../../common/DelegationModal/utils/rightsUtils';
+import type {
+  ApprovalSelection,
+  HandledRights,
+} from '../../common/DelegationModal/utils/rightsUtils';
 
 import { ProcessedStatusInfo } from './ProcessedStatusInfo';
 import classes from './RequestReviewModal.module.css';
@@ -18,12 +21,17 @@ interface RequestResourceDetailProps {
   handledAt?: string;
   handledByName?: string;
   actionLoading?: 'approve' | 'reject' | null;
-  onApprove?: () => void;
+  /** Called with the rights to give when they differ from what was asked for */
+  onApprove?: (rightKeys?: string[]) => void;
   onReject?: () => void;
   cannotApprove?: boolean;
   toPartyName: string;
   /** For a handled request: the rights that were given or asked for */
   handledRights?: HandledRights;
+  /** Lets the approver choose which rights to give */
+  canAdjustRights?: boolean;
+  /** The rights asked for. Empty or left out means the whole service */
+  requestedRightKeys?: string[];
 }
 
 export const RequestResourceDetail = ({
@@ -37,9 +45,14 @@ export const RequestResourceDetail = ({
   cannotApprove,
   toPartyName,
   handledRights,
+  canAdjustRights,
+  requestedRightKeys,
 }: RequestResourceDetailProps) => {
   const { t } = useTranslation();
   const openedUnprocessed = useRef(!processedStatus);
+  const [selection, setSelection] = useState<ApprovalSelection>();
+  const adjustsRights = canAdjustRights && !processedStatus;
+  const isAdjusted = adjustsRights && selection?.isAdjusted;
 
   return (
     <>
@@ -48,6 +61,8 @@ export const RequestResourceDetail = ({
         toPartyName={toPartyName}
         availableActions={[DelegationAction.APPROVE]}
         handledRights={handledRights}
+        requestedRightKeys={requestedRightKeys}
+        onApprovalSelectionChange={adjustsRights ? setSelection : undefined}
       />
       {processedStatus ? (
         <ProcessedStatusInfo
@@ -60,11 +75,17 @@ export const RequestResourceDetail = ({
         <div className={classes.actionButtons}>
           <DsButton
             data-size='sm'
-            onClick={onApprove}
-            disabled={!!actionLoading || cannotApprove}
+            onClick={() => onApprove?.(isAdjusted ? selection?.rightKeys : undefined)}
+            disabled={
+              !!actionLoading ||
+              cannotApprove ||
+              (adjustsRights && selection?.rightKeys.length === 0)
+            }
             loading={actionLoading === 'approve'}
           >
-            {t('request_page.approve_request')}
+            {isAdjusted
+              ? t('request_page.approve_with_adjustments')
+              : t('request_page.approve_request')}
           </DsButton>
           <DsButton
             data-size='sm'

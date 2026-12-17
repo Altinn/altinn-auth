@@ -6,8 +6,10 @@ import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { getActionError } from '@/resources/hooks/useActionError';
 import {
   useApproveRequestMutation,
+  useApproveRequestV2Mutation,
   useRejectRequestMutation,
   useGetEnrichedReceivedResourceRequestsQuery,
+  useGetEnrichedReceivedResourceRequestsV2Query,
   type EnrichedResourceRequest,
   useGetEnrichedReceivedPackageRequestsQuery,
   type EnrichedPackageRequest,
@@ -19,11 +21,12 @@ import {
 } from '@/rtk/features/singleRights/singleRightsApi';
 import { type AccessPackage } from '@/rtk/features/accessPackageApi';
 
-import type { Request, ProcessedStatus } from '../types';
+import { isApprovedStatus, type Request, type ProcessedStatus } from '../types';
 import type { RequestErrorAlertProps } from '../RequestErrorAlert';
 import { usePartyRepresentation } from '../../common/PartyRepresentationContext/PartyRepresentationContext';
 import { useAccessPackageDelegationCheck } from '../../common/DelegationCheck/AccessPackageDelegationCheckContext';
 import { createErrorDetails } from '../../common/TechnicalErrorParagraphs/TechnicalErrorParagraphs';
+import type { HandledRights } from '../../common/DelegationModal/utils/rightsUtils';
 
 type SnapshotRequests = {
   resourceRequests: EnrichedResourceRequest[];
@@ -33,25 +36,40 @@ type SnapshotRequests = {
 export type ProcessedRequest = {
   status: ProcessedStatus;
   handledAt: string;
+  /** The rights that were given or asked for. Only set for a service when reading from version 2 */
+  handledRights?: HandledRights;
 };
 
 export const useRequestReview = (request: Request | null, onClose: () => void) => {
   const { t } = useTranslation();
   const { actingParty } = usePartyRepresentation();
   const [approveRequest] = useApproveRequestMutation();
+  const [approveRequestV2] = useApproveRequestV2Mutation();
   const [rejectRequest] = useRejectRequestMutation();
   const [lazyDelegationCheck] = useLazyDelegationCheckQuery();
   const { openSnackbar } = useSnackbar();
 
+  // Version 2 of the request API says which rights are asked for, and lets the approver choose
+  // which ones to give
+  const canAdjustRights = window.featureFlags?.enableRequestRightKeys === true;
+  const resourceRequestArgs = {
+    party: actingParty?.id || '',
+    from: request?.partyUuid || '',
+    status: ['Pending' as const],
+  };
+  const skipResourceRequests = !actingParty?.id || !request?.partyUuid;
+  const resourceRequestsV1 = useGetEnrichedReceivedResourceRequestsQuery(resourceRequestArgs, {
+    skip: skipResourceRequests || canAdjustRights,
+  });
+  const resourceRequestsV2 = useGetEnrichedReceivedResourceRequestsV2Query(resourceRequestArgs, {
+    skip: skipResourceRequests || !canAdjustRights,
+  });
   const {
     data: resourceRequests,
     isLoading: isLoadingResourceRequests,
     isFetching: isFetchingResourceRequests,
     error: resourceRequestsError,
-  } = useGetEnrichedReceivedResourceRequestsQuery(
-    { party: actingParty?.id || '', from: request?.partyUuid || '', status: ['Pending'] },
-    { skip: !actingParty?.id || !request?.partyUuid },
-  );
+  } = canAdjustRights ? resourceRequestsV2 : resourceRequestsV1;
   const {
     data: packageRequests,
     isLoading: isLoadingPackageRequests,
@@ -186,12 +204,40 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     return undefined;
   };
 
+  const findResourceRequest = (resourceIdentifier?: string) =>
+    snapshotRequests.resourceRequests.find((r) => r.resource.identifier === resourceIdentifier);
+
+  // With version 2 the detail view of a handled request shows the rights that were given, or the
+  // rights that were asked for when it was rejected
+  const toProcessedRequest = (
+    key: string,
+    status: ProcessedStatus,
+    handledAt: string,
+    givenRightKeys?: string[],
+  ): ProcessedRequest => {
+    const resourceRequest = findResourceRequest(key);
+    if (!canAdjustRights || !resourceRequest) {
+      return { status, handledAt };
+    }
+    const { requestedRightKeys } = resourceRequest;
+    const handledRights: HandledRights = isApprovedStatus(status)
+      ? {
+          outcome: 'given',
+          rightKeys: givenRightKeys?.length ? givenRightKeys : requestedRightKeys,
+        }
+      : { outcome: 'requested', rightKeys: requestedRightKeys };
+    return { status, handledAt, handledRights };
+  };
+
   const handleApprove = async ({
     resourceId,
     packageId,
+    rightKeys,
   }: {
     resourceId?: string;
     packageId?: string;
+    /** The rights to give when they differ from what was asked for. Only used for a service */
+    rightKeys?: string[];
   }) => {
     if (!resourceId && !packageId) return;
     if (resourceId && packageId) return; // Should not happen, but guard against it
@@ -202,14 +248,19 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     setActionError(null);
 
     try {
-      const result = await approveRequest({
-        party: actingParty.id,
-        id: requestId,
-      }).unwrap();
+      const result =
+        resourceId && canAdjustRights
+          ? await approveRequestV2({ party: actingParty.id, id: requestId, rightKeys }).unwrap()
+          : await approveRequest({ party: actingParty.id, id: requestId }).unwrap();
       const id = resourceId ?? packageId ?? '';
+      const status: ProcessedStatus =
+        result.status === 'ApprovedWithAdjustments' ? 'approvedWithAdjustments' : 'approved';
+      const givenRightKeys = result.approvedRightKeys?.length
+        ? result.approvedRightKeys
+        : rightKeys;
       setProcessedRequests((prev) => ({
         ...prev,
-        [id]: { status: 'approved', handledAt: result.lastUpdated },
+        [id]: toProcessedRequest(id, status, result.lastUpdated, givenRightKeys),
       }));
       openSnackbar({
         message: t('request_page.request_approved'),
@@ -241,7 +292,7 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
       const id = resourceId ?? packageId ?? '';
       setProcessedRequests((prev) => ({
         ...prev,
-        [id]: { status: 'rejected', handledAt: result.lastUpdated },
+        [id]: toProcessedRequest(id, 'rejected', result.lastUpdated),
       }));
       openSnackbar({
         message: t('request_page.request_rejected'),
@@ -270,7 +321,7 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
           const result = await mutate({ party: partyUuid, id }).unwrap();
           setProcessedRequests((prev) => ({
             ...prev,
-            [key]: { status, handledAt: result.lastUpdated },
+            [key]: toProcessedRequest(key, status, result.lastUpdated),
           }));
         }),
       );
@@ -385,6 +436,9 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     actionLoading,
     bulkActionLoading,
     cannotApprove,
+    canAdjustRights,
+    selectedRequestedRightKeys: findResourceRequest(selectedResource?.identifier)
+      ?.requestedRightKeys,
     hasPendingRequests,
     hasApprovableRequests,
     handleClose,

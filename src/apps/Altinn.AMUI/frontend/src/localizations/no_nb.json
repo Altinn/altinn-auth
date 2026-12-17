@@ -466,6 +466,7 @@
       "request_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. Du kan kun be om fullmakt til hele tjenesten.",
       "request_select_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. Klikk på en handling for å velge den eller velge den bort.",
       "approve_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. Du kan kun godkjenne fullmakt til hele tjenesten.",
+      "approve_select_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. Handlingene det er bedt om er markert. Klikk på en handling for å velge den eller velge den bort.",
       "given_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. De markerte handlingene ble gitt.",
       "requested_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. De markerte handlingene ble det bedt om.",
       "cannot_give_header": "Du kan ikke gi tilgang til:"
@@ -1323,6 +1324,7 @@
     "handled_received_modal_title": "{{fromPartyName}} ba om disse fullmaktene",
     "handled_sent_modal_title": "Du ba om disse fullmaktene fra {{fromPartyName}}.",
     "approve_request": "Godkjenn",
+    "approve_with_adjustments": "Godkjenn med justeringer",
     "reject_request": "Avvis forespørsel",
     "review_approved": "Godkjent",
     "review_approved_with_adjustments": "Godkjent med justeringer",

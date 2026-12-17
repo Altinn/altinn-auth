@@ -25,7 +25,8 @@ export const useSingleRightsDelegationRightsData = ({
 }: {
   resource: ServiceResource;
   isRequest?: boolean;
-  pendingRequest?: RequestDto;
+  /** The request being made or approved: its requested rights are the ones checked */
+  pendingRequest?: Pick<RequestDto, 'requestedRightKeys'>;
   handledRights?: HandledRights;
 }) => {
   const { toParty, fromParty, actingParty } = usePartyRepresentation();
@@ -165,8 +166,10 @@ export const useSingleRightsDelegationRightsData = ({
     } else {
       setRights(
         mapRightsToChipRights(rightsMeta, checkedActions, {
+          // A right can be chosen when it is requested, or when the user can give it
           isChecked: (right) =>
-            isRequest ? !pendingRequest || isRequested(right.right.key) : right.result === true,
+            (isRequest || right.result === true) &&
+            (!pendingRequest || isRequested(right.right.key)),
         }),
       );
     }

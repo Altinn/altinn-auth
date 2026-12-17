@@ -6,7 +6,7 @@ import type { RequestDto } from '@/rtk/features/requestApi';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 
 import { DelegationAction } from '../EditModal';
-import type { HandledRights } from '../utils/rightsUtils';
+import type { ApprovalSelection, HandledRights } from '../utils/rightsUtils';
 
 import { ResourceInfo } from './ResourceInfo';
 
@@ -325,5 +325,72 @@ describe('ResourceInfo for a handled request', () => {
     expect(
       screen.getByText('delegation_modal.actions.partial_access {"count":1,"total":3}'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('ResourceInfo for a request to approve', () => {
+  const onSelectionChange = vi.fn<(selection: ApprovalSelection) => void>();
+  const lastSelection = () => onSelectionChange.mock.lastCall?.[0];
+
+  const renderApprove = async (requestedRightKeys?: string[], canAdjust = true) => {
+    delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
+    // The one who approves is not the one who gets the rights
+    resourcesWithAccess = [];
+    render(
+      <ResourceInfo
+        resource={resource}
+        toPartyName='Kari Nordmann'
+        availableActions={[DelegationAction.APPROVE]}
+        requestedRightKeys={requestedRightKeys}
+        onApprovalSelectionChange={canAdjust ? onSelectionChange : undefined}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /delegation_modal\.actions\./ }));
+  };
+
+  it('checks only the rights that are asked for', async () => {
+    await renderApprove(['read']);
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+    expect(
+      screen.getByText('delegation_modal.actions.approve_select_action_description'),
+    ).toBeInTheDocument();
+    expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: false });
+  });
+
+  it('checks every right when the whole service is asked for', async () => {
+    await renderApprove();
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write', 'sign'], isAdjusted: false });
+  });
+
+  it('tells which rights the approver chooses, and that they differ from what was asked for', async () => {
+    await renderApprove(['read']);
+    await toggle('write');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+
+    await toggle('write');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: false });
+  });
+
+  it('counts fewer rights than the whole service as an adjustment', async () => {
+    await renderApprove();
+    await toggle('sign');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+  });
+
+  it('checks every right and lets none be changed when the approver cannot choose', async () => {
+    await renderApprove(['read'], false);
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(
+      screen.getByText('delegation_modal.actions.approve_action_description'),
+    ).toBeInTheDocument();
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 });
