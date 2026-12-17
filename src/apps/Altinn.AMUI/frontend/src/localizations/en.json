@@ -454,6 +454,8 @@
     "last_modified_by": "Given by {{name}} ({{date}})",
     "last_modified": "Given {{date}}",
     "name_requests_access_to": "<strong>{{name}}</strong> request:",
+    "name_received": "<strong>{{name}}</strong> received:",
+    "name_requested": "<strong>{{name}}</strong> requested:",
     "give_poa": "Give power of attorney",
     "success_message": "Power of attorney was successfully given to {{name}}",
     "error_message": "Failed to give power of attorney to {{name}}",
@@ -471,6 +473,8 @@
       "request_action_description": "These are the technical actions that the service offers. You can only request power of attorney for the entire service.",
       "request_select_action_description": "These are the technical actions that the service offers. Click an action to select or deselect it.",
       "approve_action_description": "These are the technical actions that the service offers. You can only approve power of attorney for the entire service.",
+      "given_action_description": "These are the technical actions that the service offers. The marked actions were given.",
+      "requested_action_description": "These are the technical actions that the service offers. The marked actions were requested.",
       "cannot_give_header": "You cannot grant access to:"
     },
     "instance_actions": {
@@ -1329,6 +1333,7 @@
     "approve_request": "Approve",
     "reject_request": "Reject request",
     "review_approved": "Approved",
+    "review_approved_with_adjustments": "Approved with adjustments",
     "review_rejected": "Rejected",
     "review_handled_on": "{{status}} on {{date}}",
     "review_handled_by": "{{status}} by {{name}} on {{date}}",

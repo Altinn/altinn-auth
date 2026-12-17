@@ -21,6 +21,7 @@ import { useInheritedStatusInfo } from '../../useInheritedStatus';
 import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRepresentationContext';
 import { getMissingAccessMessage } from '../missingAccessUtils';
 import { useRightsSection } from '../utils/useRightsSection';
+import type { HandledRights } from '../utils/rightsUtils';
 import { DelegationAction } from '../EditModal';
 import { LastModifiedInfo } from '../LastModifiedInfo';
 import { isExpiredResource } from '../../ResourceList/utils';
@@ -45,6 +46,8 @@ export interface ResourceInfoProps {
   /** An action taken outside the dialog (e.g. from a list) that failed; shown in the resource alert. */
   actionError?: ActionError | null;
   packageLink?: 'packagesTab' | 'poaOverview';
+  /** For a request that is already handled: the rights that were given or asked for. */
+  handledRights?: HandledRights;
 }
 
 export const ResourceInfo = ({
@@ -54,6 +57,7 @@ export const ResourceInfo = ({
   toPartyName,
   actionError,
   packageLink,
+  handledRights,
 }: ResourceInfoProps) => {
   const isSmall = useIsMobileOrSmaller();
   const { t } = useTranslation();
@@ -69,7 +73,8 @@ export const ResourceInfo = ({
 
   const isSingleRightRequest = availableActions?.includes(DelegationAction.REQUEST);
   const hasDelegateAction = availableActions?.includes(DelegationAction.DELEGATE);
-  const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE);
+  // A request that is already handled has nothing left to approve
+  const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE) && !handledRights;
   const hasRevokeAction = availableActions?.includes(DelegationAction.REVOKE);
   const canChooseRights =
     isSingleRightRequest && window.featureFlags?.enableRequestRightKeys === true;
@@ -114,6 +119,7 @@ export const ResourceInfo = ({
     resource,
     isRequest: isSingleRightRequest,
     pendingRequest,
+    handledRights,
   });
 
   const newRightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
@@ -302,6 +308,7 @@ export const ResourceInfo = ({
                 missingAccess={missingAccess && hasDelegateAction ? missingAccess : null}
                 hasAccessAndNoChanges={hasAccess && !hasUnsavedChanges}
                 editable={hasDelegateAction || canChooseRights}
+                handledOutcome={handledRights?.outcome}
               />
             )}
             <div

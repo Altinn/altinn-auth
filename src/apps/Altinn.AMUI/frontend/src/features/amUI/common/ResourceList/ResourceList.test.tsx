@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 
+import { RestoreFocusProvider, useRestoreFocus } from '../RestoreFocus';
+
 import { ResourceList } from './ResourceList';
 
 vi.mock('react-i18next', () => ({
@@ -343,5 +345,54 @@ describe('ResourceList', () => {
 
     expect(handleSelect).toHaveBeenCalledTimes(1);
     expect(handleSelect).toHaveBeenCalledWith(expect.objectContaining({ title: 'Plain Service' }));
+  });
+
+  describe('when the same resource is in the list more than once', () => {
+    const sameResourceTwice = [
+      { ...createResource({ identifier: 'same', title: 'First' }), requestId: 'request-1' },
+      { ...createResource({ identifier: 'same', title: 'Second' }), requestId: 'request-2' },
+    ];
+
+    // Focus is only restored when nothing has it, as when the view a row opened is closed again
+    const RestoreFocusTo = ({ id }: { id: string }) => {
+      const restoreFocus = useRestoreFocus();
+      const { requestFocus } = restoreFocus;
+      React.useEffect(() => requestFocus(id), [id, requestFocus]);
+      return (
+        <RestoreFocusProvider restoreFocus={restoreFocus}>
+          <ResourceList
+            resources={sameResourceTwice}
+            enableSearch={false}
+            onSelect={vi.fn()}
+            getRowId={(resource) => resource.requestId}
+          />
+        </RestoreFocusProvider>
+      );
+    };
+
+    it('gives each row the id from getRowId', () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      render(
+        <ResourceList
+          resources={sameResourceTwice}
+          enableSearch={false}
+          onSelect={vi.fn()}
+          getRowId={(resource) => resource.requestId}
+        />,
+      );
+
+      expect(document.querySelectorAll('[id="request-1"]')).toHaveLength(1);
+      expect(document.querySelectorAll('[id="request-2"]')).toHaveLength(1);
+      expect(document.querySelectorAll('[id="same"]')).toHaveLength(0);
+      // React reports two rows with the same key as an error
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
+    });
+
+    it('restores focus to the row that was asked for', async () => {
+      render(<RestoreFocusTo id='request-2' />);
+
+      await waitFor(() => expect(screen.getByRole('button', { name: /Second/ })).toHaveFocus());
+    });
   });
 });
