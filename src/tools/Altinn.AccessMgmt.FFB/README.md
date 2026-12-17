@@ -21,7 +21,7 @@ publish leses `appsettings.json` fra mappen ved siden av exe-fila.
 | `Components/Layout` | `MainLayout`, `NavMenu`, `NavRegistry` (én kilde for meny + Hjem-kort) |
 | `Services/PageData` | Én tjeneste per side (spørringer). Auto-registrert i DI. |
 | `Services/Tools` | Verktøytjenester + `TableRegistry`. Auto-registrert i DI. |
-| `Services` | Infrastruktur: `EnvironmentState`, `EnvironmentDbContextFactory`, `ErrorText`, DI-scan |
+| `Services` | Infrastruktur: `EnvironmentState`, `EnvironmentDbContextFactory`, `ErrorText`, DI-scan, `BrregClient` (åpne Enhetsregisteret-API) |
 | `Jobs` | Jobbklasser, `JobRunner`, `DuoRepo` (Dapper mot AccessMgmt/Register), `JobModels` |
 | `Config` | `EnvironmentsConfig`, `JobSchedulesConfig` (`JobTypes` + `Scheduled*Options`), `NotificationsConfig` |
 
@@ -156,6 +156,41 @@ predikatene på sidene må følge samme grammatikk (se `IngestCleanup.razor` for
 Én entry i `Services/Tools/TableRegistry.cs`. To feller: en ny `Category` må også inn i
 `Categories`-listen (ellers vises ikke tabellen i oversikten), og `AuditKey` må peke på en
 egen registry-entry med den nøkkelen.
+
+## Registerverifisering
+
+Sjekker at rolletildelingene som er importert fra Register stemmer, per organisasjon.
+
+- **Sider:** «Registerverifisering» (`/tools/register-verify`) sjekker én organisasjon og viser
+  tidslinjen per innehaver og rolle; entitetsdetaljer lenker dit. «Registerverifisering (jobb)»
+  (`/jobs/register-verify`) går gjennom alle organisasjoner. «Verifiseringsresultater»
+  (`/tools/register-verify-results`) viser status og funn, og lar en markere dem som manuelt
+  verifisert med navn og kommentar.
+- **Sjekk mot Register:** historikken i `dbo.assignment` + `dbo_history.auditassignment`
+  (versjonskjedene fra `VersionChainSql`, de samme som aktivitetslogg-backfillen bruker)
+  sammenlignes med `register.external_role_assignment_event`, per (innehaver, rolle). Bare
+  rekkefølgen sammenlignes. Gjentatte like endringer slås sammen først. Avvik er «ulik
+  sluttilstand» eller «ulik historikk». Endringer gjort av andre enn `RegisterImportSystem` telles.
+- **Sjekk mot Enhetsregisteret:** dagens tildelinger sammenlignes med
+  `data.brreg.no/enhetsregisteret/api/enheter/{orgnr}/roller`, for rollene i
+  `RegisterVerifyRules.BrregComparableRoles`. Kodene (DAGL …) slås opp via `LegacyCode` i
+  `RoleConstants`. Enheter matches på orgnr. Personer matches på navn og fødselsdato, fordi det
+  åpne API-et ikke har fødselsnummer. Samme fødselsdato med et annet navn regnes som usikker
+  treff og feiler ikke sjekken. Underenheter og slettede enheter gir ingen dom (`brregok` er null).
+- **Mistenkelig oppførsel** lagres i `dbo.registerverifyfinding`, én gang per
+  (organisasjon, type, nøkkel), så neste kjøring varsler ikke om det samme igjen:
+  `multiple_single_roles` (mer enn én innehaver av en rolle i `SingleHolderRoles` samtidig; i
+  Register vurdert etter hver kommando, i Access Management for dagens tildelinger) og
+  `role_blips_24` (fjernet innen 24 timer etter at den ble lagt til; tiden leses fra UUID v7 i
+  `cmd_id`). Reglene ligger i `Jobs/RegisterVerifyRules.cs`. Et nytt tidsvindu bør få en egen
+  type, som `role_blips_1`.
+- **Status** lagres i `dbo.registerverifystatus`, én rad per organisasjon. En sjekk som ikke
+  kjørte, og den manuelle verifiseringen, overskrives ikke. En stoppet jobb fortsettes med
+  «Hopp over sjekket siste dager».
+- **Begrensninger:** `dbo_history.auditassignment` har ingen indeks på `fromid`. Jobben kopierer
+  derfor historikken én gang per kjøring til en temp-tabell, og en assignment som slettes mens
+  jobben går, kan dukke opp som avvik. Siden for én organisasjon leser historikktabellen direkte.
+  Historikk som er ryddet bort med History Cleanup, gir «ulik historikk».
 
 ## Planlagte kjøringer og varsler
 
