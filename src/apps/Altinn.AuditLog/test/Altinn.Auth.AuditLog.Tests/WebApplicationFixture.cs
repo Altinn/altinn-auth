@@ -50,6 +50,19 @@ public class WebApplicationFixture
 
     private class WebApplicationFactory : WebApplicationFactory<Program>
     {
+        /// <summary>
+        /// Makes the test hosts poll for file changes instead of watching files.
+        /// </summary>
+        /// <remarks>
+        /// Every test builds its own host, and the hosts live until the fixture is disposed. Each one
+        /// would hold inotify instances for its <c>reloadOnChange</c> config files, and Linux allows
+        /// only 128 per user on the CI runners. This must run before the first host is built.
+        /// </remarks>
+        static WebApplicationFactory()
+        {
+            Environment.SetEnvironmentVariable("DOTNET_USE_POLLING_FILE_WATCHER", "true");
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.ConfigureTestServices(services =>

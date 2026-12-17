@@ -28,7 +28,7 @@ public enum BatchOutcome
 /// <summary>
 /// Consumes a Storage Queue in batches: receive up to 32 messages, decode them in-process, persist the
 /// batch in one transaction, and only then delete the messages. Replaces the Azure Functions queue trigger
-/// plus HTTP hop (see issue #335).
+/// plus HTTP hop (see Altinn/altinn-auth-audit-log#335).
 /// </summary>
 /// <remarks>
 /// <para>

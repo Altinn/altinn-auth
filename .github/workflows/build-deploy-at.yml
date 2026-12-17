@@ -38,6 +38,7 @@ jobs:
       - name: Build and push Docker image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
+          file: src/apps/Altinn.AuditLog/Dockerfile
           push: true
           tags: ghcr.io/altinn/altinn-auth-audit-log:${{ github.sha }}
           build-args: |

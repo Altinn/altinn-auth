@@ -13,10 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Set inotify watchers
-        run: echo fs.inotify.max_user_watches=524288 | sudo tee -a /etc/sysctl.conf && sudo sysctl -p
-      - name: Set inotify instances
-        run: echo fs.inotify.max_user_instances=8192 | sudo tee -a /etc/sysctl.conf && sudo sysctl -p
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
@@ -24,8 +20,27 @@ jobs:
             10.0.x
       - name: Build & Test
         run: |
-           dotnet build Altinn.Auth.AuditLog.sln -v m
-           dotnet test Altinn.Auth.AuditLog.sln -v m
+           dotnet restore Altinn.AuditLog.slnx -p:Configuration=Release -warnaserror
+           dotnet build Altinn.AuditLog.slnx -c Release --no-restore -warnaserror -v m
+           dotnet test Altinn.AuditLog.slnx -c Release --no-build -v m
+  check-repository:
+    name: Check repository
+    if: ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false) || github.event_name == 'push') && github.repository_owner == 'Altinn' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: |
+            10.0.x
+      # The same check altinn-auth runs: dotnet format and generated solution files.
+      - name: Run repoctl check
+        run: |
+          dotnet tool install --global Altinn.Authorization.RepoCtl.Cli --version 2.3.1
+          repoctl check
   analyze:
     name: Analyze
     if: ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == false) || github.event_name == 'push') && github.repository_owner == 'Altinn' && github.actor != 'dependabot[bot]' 

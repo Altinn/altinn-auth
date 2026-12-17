@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Altinn.AuditLog/" />
+  <Folder Name="/Altinn.AuditLog/src/">
+    <Project Path="src/apps/Altinn.AuditLog/src/Altinn.Auth.AuditLog/Altinn.Auth.AuditLog.csproj" />
+    <Project Path="src/apps/Altinn.AuditLog/src/Altinn.Auth.AuditLog.Core/Altinn.Auth.AuditLog.Core.csproj" />
+    <Project Path="src/apps/Altinn.AuditLog/src/Altinn.Auth.AuditLog.Persistence/Altinn.Auth.AuditLog.Persistence.csproj" />
+  </Folder>
+  <Folder Name="/Altinn.AuditLog/test/">
+    <Project Path="src/apps/Altinn.AuditLog/test/Altinn.Auth.AuditLog.Tests/Altinn.Auth.AuditLog.Tests.csproj" />
+  </Folder>
+</Solution>

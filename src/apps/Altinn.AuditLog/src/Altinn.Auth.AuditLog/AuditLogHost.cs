@@ -39,7 +39,7 @@ namespace Altinn.Auth.AuditLog
             services.AddSingleton<IAuthorizationEventService, AuthorizationEventService>();
             services.Configure<PostgreSQLSettings>(config.GetSection("PostgreSQLSettings"));
 
-            // In-process Storage Queue consumers (replaces the Azure Functions queue trigger, see #335).
+            // In-process Storage Queue consumers (replaces the Azure Functions queue trigger, see Altinn/altinn-auth-audit-log#335).
             builder.AddQueueConsumers();
 
             builder.Services
