@@ -22,24 +22,24 @@ namespace Altinn.Auth.AuditLog.Configuration
         public bool IsTraceToDirectory { get; set; } = false;
 
         /// <inheritdoc/>
-        public string TraceDirectory { get; set; }
+        public string? TraceDirectory { get; set; }
 
         /// <inheritdoc/>
-        public void Info(string message, object payload = null)
+        public void Info(string message, object? payload = null)
         {
             var traceMessage = $"INF   {DateTime.UtcNow.ToString("o")}   {message}{Environment.NewLine}";
             Console.Write(traceMessage);
         }
 
         /// <inheritdoc/>
-        public void Error(string message, object payload = null)
+        public void Error(string message, object? payload = null)
         {
             var traceMessage = $"ERR   {DateTime.UtcNow.ToString("o")}   {message}{Environment.NewLine}";
             Console.Write(traceMessage);
         }
 
         /// <inheritdoc/>
-        public void Debug(string message, object payload = null)
+        public void Debug(string message, object? payload = null)
         {
             if (IsDebugEnabled)
             {
@@ -49,14 +49,14 @@ namespace Altinn.Auth.AuditLog.Configuration
         }
 
         /// <inheritdoc/>
-        public void Success(string message, object payload = null)
+        public void Success(string message, object? payload = null)
         {
             var traceMessage = $"INF   {DateTime.UtcNow.ToString("u")}   {message}{Environment.NewLine}";
             Console.Write(traceMessage);
         }
 
         /// <inheritdoc/>
-        public void Warn(string message, object payload = null)
+        public void Warn(string message, object? payload = null)
         {
             var traceMessage = $"WRN   {DateTime.UtcNow.ToString("o")}   {message}{Environment.NewLine}";
             Console.Write(traceMessage);

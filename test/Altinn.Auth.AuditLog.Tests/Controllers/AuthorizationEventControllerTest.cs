@@ -48,7 +48,7 @@ namespace Altinn.Auth.AuditLog.Tests.Controllers
         [Fact]
         public async Task CreateAuthorizationEvent_Badrequest_nullobject()
         {
-            AuthorizationEvent authorizationEvent = null;
+            AuthorizationEvent? authorizationEvent = null;
             using var client = CreateEventClient();
             string requestUri = "auditlog/api/v1/authorizationevent/";
             Mock<IAuthorizationEventRepository> authzEventRepository = new Mock<IAuthorizationEventRepository>();

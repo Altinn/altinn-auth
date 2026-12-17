@@ -43,11 +43,11 @@ public class PartitionCreationHostedServiceIntegrationTests(DbFixture dbFixture,
 
         var checkAuthenticationPartitionCommand = $"SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='authentication' and table_name='{partitionName}');";
         await using NpgsqlCommand pgcom = DataSource.CreateCommand(checkAuthenticationPartitionCommand);
-        var exists = (bool)await pgcom.ExecuteScalarAsync();
+        var exists = (bool)(await pgcom.ExecuteScalarAsync())!;
         Assert.True(exists);
         var checkAuthorizationPartitionCommand = $"SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='authz' and table_name='{partitionName}');";
         await using NpgsqlCommand pgcomAuthz = DataSource.CreateCommand(checkAuthorizationPartitionCommand);
-        exists = (bool)await pgcomAuthz.ExecuteScalarAsync();
+        exists = (bool)(await pgcomAuthz.ExecuteScalarAsync())!;
         Assert.True(exists);
     }
 }

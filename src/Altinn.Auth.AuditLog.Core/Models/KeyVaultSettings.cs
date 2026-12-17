@@ -14,6 +14,6 @@ namespace Altinn.Auth.AuditLog.Core.Models
         /// <summary>
         /// Gets or sets the secret uri
         /// </summary>
-        public string SecretUri { get; set; }
+        public string? SecretUri { get; set; }
     }
 }

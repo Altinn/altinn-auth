@@ -54,7 +54,7 @@ namespace Altinn.Auth.AuditLog.Tests.Controllers
         [Fact]
         public async Task CreateAuthenticationEvent_Badrequest_nullobject()
         {
-            AuthenticationEvent authenticationEvent = null;
+            AuthenticationEvent? authenticationEvent = null;
             using var client = CreateEventClient();
             string requestUri = "auditlog/api/v1/authenticationevent/";
 

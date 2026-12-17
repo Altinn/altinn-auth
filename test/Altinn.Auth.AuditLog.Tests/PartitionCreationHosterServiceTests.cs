@@ -88,7 +88,7 @@ public class PartitionCreationHostedServiceTests
         var options = CreateOptions(true, 1); // Enable deletion, 1 month retention
 
         var service = new PartitionCreationHostedService(
-            null, mockRepo.Object, timeProvider, options);
+            NullLogger<PartitionCreationHostedService>.Instance, mockRepo.Object, timeProvider, options);
 
         // Act
         await service.StartAsync(CancellationToken.None);
@@ -110,7 +110,7 @@ public class PartitionCreationHostedServiceTests
         var options = CreateOptions(false, 1); // Deletion disabled
 
         var service = new PartitionCreationHostedService(
-            null, mockRepo.Object, timeProvider, options);
+            NullLogger<PartitionCreationHostedService>.Instance, mockRepo.Object, timeProvider, options);
 
         // Act
         await service.StartAsync(CancellationToken.None);
@@ -135,7 +135,7 @@ public class PartitionCreationHostedServiceTests
         var options = CreateOptions(true, retentionMonths);
 
         var service = new PartitionCreationHostedService(
-            null, mockRepo.Object, timeProvider, options);
+            NullLogger<PartitionCreationHostedService>.Instance, mockRepo.Object, timeProvider, options);
 
         // Act
         await service.StartAsync(CancellationToken.None);
@@ -157,7 +157,7 @@ public class PartitionCreationHostedServiceTests
         var options = CreateOptions(false, 1);
 
         var service = new PartitionCreationHostedService(
-            null, mockRepo.Object, timeProvider, options);
+            NullLogger<PartitionCreationHostedService>.Instance, mockRepo.Object, timeProvider, options);
 
         // Act
         await service.StartAsync(CancellationToken.None);
@@ -174,7 +174,7 @@ public class PartitionCreationHostedServiceTests
         var timeProvider = new FakeTimeProvider(now);
         var options = CreateOptions(true, 2);
         var service = new PartitionCreationHostedService(
-            null, null, timeProvider, options);
+            NullLogger<PartitionCreationHostedService>.Instance, Mock.Of<IPartitionManagerRepository>(), timeProvider, options);
 
         var cutoffDate = new DateOnly(2026, 2, 1); // For RetentionMonths = 2
 

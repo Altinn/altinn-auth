@@ -38,8 +38,7 @@ public class DbFixture
     {
         private int _dbCounter = 0;
         private readonly AsyncLock _dbLock = new();
-        private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
-                    .WithImage("timescale/timescaledb:2.1.0-pg11")
+        private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder("timescale/timescaledb:2.1.0-pg11")
                     .WithUsername("test-db-admin")
                     .WithPassword(Guid.NewGuid().ToString())
                     .WithDatabase("authauditlogdb")

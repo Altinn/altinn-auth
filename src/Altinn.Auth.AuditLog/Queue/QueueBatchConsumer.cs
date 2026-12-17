@@ -586,6 +586,7 @@ public sealed partial class QueueBatchConsumer<TEvent> : BackgroundService
     /// </summary>
     private sealed class Backoff(TimeSpan initial, TimeSpan max)
     {
+        private readonly TimeSpan _initial = initial;
         private TimeSpan _next = initial;
 
         public TimeSpan Next()
@@ -597,7 +598,7 @@ public sealed partial class QueueBatchConsumer<TEvent> : BackgroundService
         }
 
         public void Reset()
-            => _next = initial;
+            => _next = _initial;
     }
 
     private enum PersistResultKind

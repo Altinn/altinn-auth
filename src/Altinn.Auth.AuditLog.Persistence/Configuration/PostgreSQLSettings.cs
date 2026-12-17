@@ -8,22 +8,22 @@ namespace Altinn.Auth.AuditLog.Persistence.Configuration
         /// <summary>
         /// Connection string for the postgres db
         /// </summary>
-        public string ConnectionString { get; set; }
+        public string? ConnectionString { get; set; }
 
         /// <summary>
         /// Password for app user for the postgres db
         /// </summary>
-        public string AuthAuditLogDbPwd { get; set; }
+        public string? AuthAuditLogDbPwd { get; set; }
 
         /// <summary>
         /// Connection string for the postgres db
         /// </summary>
-        public string AdminConnectionString { get; set; }
+        public string? AdminConnectionString { get; set; }
 
         /// <summary>
         /// Password for app user for the postgres db
         /// </summary>
-        public string AuthAuditLogDbAdminPwd { get; set; }
+        public string? AuthAuditLogDbAdminPwd { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether to include parameter values in logging/tracing.
