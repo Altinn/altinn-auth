@@ -39,6 +39,26 @@ public static class RegisterVerifyData
     }
 
     /// <summary>
+    /// Makes every later transaction on the connection read-only, so PostgreSQL itself rejects
+    /// any write to a permanent table through it. Throws if the setting did not take.
+    /// Temp tables are still writable, so build those first.
+    /// </summary>
+    public static async Task MakeReadOnlyAsync(NpgsqlConnection connection, CancellationToken ct)
+    {
+        var readOnly = await connection.ExecuteScalarAsync<string>(new CommandDefinition(
+            """
+            SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;
+            SELECT current_setting('default_transaction_read_only');
+            """,
+            cancellationToken: ct));
+
+        if (readOnly != "on")
+        {
+            throw new InvalidOperationException("Could not make the database session read-only.");
+        }
+    }
+
+    /// <summary>
     /// Copies the assignment history of the given roles into a session temp table indexed on
     /// <c>fromid</c>. <c>dbo_history.auditassignment</c> has no such index, so a run over many
     /// organizations reads it once instead of once per batch.
@@ -50,8 +70,8 @@ public static class RegisterVerifyData
             DROP TABLE IF EXISTS pg_temp.rv_assignment_history;
             CREATE TEMP TABLE rv_assignment_history AS
             SELECT * FROM dbo_history.auditassignment WHERE roleid = ANY(@roleIds);
-            CREATE INDEX ON rv_assignment_history (fromid);
-            ANALYZE rv_assignment_history;
+            CREATE INDEX ON pg_temp.rv_assignment_history (fromid);
+            ANALYZE pg_temp.rv_assignment_history;
             """,
             new { roleIds },
             commandTimeout: 0,
@@ -149,7 +169,9 @@ public static class RegisterVerifyData
     /// <summary>
     /// Writes the result for one organization: upserts its status row, keeping the columns of
     /// a check that did not run and the manual verification, and inserts findings that are not
-    /// registered yet. Returns the number of new findings.
+    /// registered yet. Returns the number of new findings. These two statements are the only
+    /// writes the register verification makes outside its temp table; the connections it reads
+    /// through are read-only.
     /// </summary>
     public static async Task<int> SaveAsync(
         NpgsqlConnection acc,

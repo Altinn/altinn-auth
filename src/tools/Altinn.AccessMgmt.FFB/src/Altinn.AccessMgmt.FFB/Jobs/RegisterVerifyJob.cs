@@ -54,10 +54,17 @@ public static class RegisterVerifyJob
             + $"batch size {batchSize}, delay {opts.DelayMs} ms, batch budget {(opts.MaxBatches <= 0 ? "unlimited" : opts.MaxBatches.ToString())}"
             + (skipSince is null ? "." : $", skipping organizations checked after {skipSince:u}."));
 
-        await using var acc = repo.CreateAccConnection();
-        await using var reg = repo.CreateRegConnection();
+        // Reads go through acc and reg, which are read-only: PostgreSQL rejects any write to a
+        // permanent table through them. acc is made read-only once its temp table is built.
+        // They are unpooled, so the read-only setting ends with them. writer is used for the
+        // status and finding rows only.
+        await using var acc = repo.CreateUnpooledAccConnection();
+        await using var reg = repo.CreateUnpooledRegConnection();
+        await using var writer = repo.CreateAccConnection();
         await acc.OpenAsync(ct);
         await reg.OpenAsync(ct);
+        await writer.OpenAsync(ct);
+        await RegisterVerifyData.MakeReadOnlyAsync(reg, ct);
 
         var roles = await RegisterVerifyData.LoadRegisterRolesAsync(reg, ct);
         run.AddLog($"{roles.Count} Register role identifiers map to Access Management roles.");
@@ -65,6 +72,9 @@ public static class RegisterVerifyJob
         var sw = Stopwatch.StartNew();
         await RegisterVerifyData.CreateHistoryLookupAsync(acc, roles.Values.Select(r => r.Id).Distinct().ToArray(), ct);
         run.AddLog($"Assignment history copied to {RegisterVerifyData.HistoryLookup} in {sw.Elapsed:hh\\:mm\\:ss}.");
+
+        await RegisterVerifyData.MakeReadOnlyAsync(acc, ct);
+        run.AddLog("Read connections are read-only; writes go to dbo.registerverifystatus and dbo.registerverifyfinding only.");
 
         var after = Guid.Empty;
         var batches = 0;
@@ -119,7 +129,7 @@ public static class RegisterVerifyJob
                     continue;
                 }
 
-                newFindings += await RegisterVerifyData.SaveAsync(acc, org, register, brreg, ct);
+                newFindings += await RegisterVerifyData.SaveAsync(writer, org, register, brreg, ct);
                 orgsChecked++;
             }
 

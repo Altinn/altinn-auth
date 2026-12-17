@@ -187,6 +187,12 @@ Sjekker at rolletildelingene som er importert fra Register stemmer, per organisa
 - **Status** lagres i `dbo.registerverifystatus`, én rad per organisasjon. En sjekk som ikke
   kjørte, og den manuelle verifiseringen, overskrives ikke. En stoppet jobb fortsettes med
   «Hopp over (dager)».
+- **Skriver bare til de to tabellene.** All lesing går gjennom egne tilkoblinger utenfor
+  connection-poolen, som settes til `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`
+  (Register med en gang, Access Management etter at temp-tabellen er bygget). Da avviser
+  PostgreSQL selv alle skrivinger til permanente tabeller gjennom dem. Skrivingen gjøres på en
+  egen tilkobling, med bare de to setningene i `RegisterVerifyData.SaveAsync`. Siden for
+  resultater oppdaterer bare de manuelle feltene i de samme to tabellene.
 - **Begrensninger:** `dbo_history.auditassignment` har ingen indeks på `fromid`. Jobben kopierer
   derfor historikken én gang per kjøring til en temp-tabell, og en assignment som slettes mens
   jobben går, kan dukke opp som avvik. Siden for én organisasjon leser historikktabellen direkte.

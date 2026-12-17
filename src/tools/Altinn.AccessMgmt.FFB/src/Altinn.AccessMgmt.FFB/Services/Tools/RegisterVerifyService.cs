@@ -30,10 +30,14 @@ public sealed class RegisterVerifyService(IOptions<EnvironmentsConfig> config, I
     {
         var repo = CreateRepo(environment);
 
-        await using var acc = repo.CreateAccConnection();
-        await using var reg = repo.CreateRegConnection();
+        // Read-only and unpooled: PostgreSQL rejects writes through them, and the setting ends
+        // with them.
+        await using var acc = repo.CreateUnpooledAccConnection();
+        await using var reg = repo.CreateUnpooledRegConnection();
         await acc.OpenAsync(ct);
         await reg.OpenAsync(ct);
+        await RegisterVerifyData.MakeReadOnlyAsync(acc, ct);
+        await RegisterVerifyData.MakeReadOnlyAsync(reg, ct);
 
         var org = await LoadOrgAsync(acc, entityId, ct);
         var roles = await RegisterVerifyData.LoadRegisterRolesAsync(reg, ct);
