@@ -77,6 +77,12 @@ public sealed class DuoRepo(string accConnString, string? regConnString = null)
     /// </summary>
     public NpgsqlConnection CreateAccConnection() => new(accConnString);
 
+    /// <summary>
+    /// Creates an unopened connection to the Register database; throws when the environment
+    /// has no Register connection string.
+    /// </summary>
+    public NpgsqlConnection CreateRegConnection() => OpenReg();
+
     // ── Known filter GUIDs (AccessMgmt) ──────────────────────────────────────
 
     /// <summary>Provider IDs whose roles are included in assignment sync (Altinn 3 role providers).</summary>
