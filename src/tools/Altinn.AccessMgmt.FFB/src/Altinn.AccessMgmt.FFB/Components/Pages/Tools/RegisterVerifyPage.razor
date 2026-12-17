@@ -12,7 +12,10 @@
     rolle. Bare rekkefølgen sammenlignes, siden tidsstemplene er ulike i de to systemene. Siden ser
     også etter mistenkelig oppførsel: flere innehavere av en enerolle
     (@string.Join(", ", RegisterVerifyRules.SingleHolderRoles)) samtidig, og tildelinger som
-    fjernes innen @RegisterVerifyRules.BlipWindow.TotalHours timer. Resultatet lagres bare når du
+    fjernes innen @RegisterVerifyRules.BlipWindow.TotalHours timer. Med «Sjekk også mot
+    Enhetsregisteret» sammenlignes dagens tildelinger med
+    <code>data.brreg.no/enhetsregisteret/api/enheter/{orgnr}/roller</code>; personer matches på navn og
+    fødselsdato, siden det åpne API-et ikke har fødselsnummer. Resultatet lagres bare når du
     trykker «Lagre resultat».
 </MudText>
 
@@ -20,6 +23,9 @@
     <MudGrid>
         <MudItem xs="12" md="6">
             <EntityLookupField Label="Organisasjon" @bind-Value="_entityId" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudCheckBox @bind-Value="_includeBrreg" Label="Sjekk også mot Enhetsregisteret" Color="Color.Primary" />
         </MudItem>
         <MudItem xs="12">
             <MudButton Variant="Variant.Filled"
@@ -72,6 +78,42 @@
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@r.Register.Details</MudText>
         }
     </MudPaper>
+
+    @if (r.Brreg is { } b)
+    {
+        <MudPaper Elevation="1" Class="pa-4 mb-6">
+            <MudText Typo="Typo.h6" Class="mb-2">Enhetsregisteret</MudText>
+            @if (b.Ok is null)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@b.Details</MudAlert>
+            }
+            else
+            {
+                <MudAlert Severity="@(b.Ok == true ? Severity.Success : Severity.Warning)" Dense="true" Class="mb-2">
+                    @(b.Ok == true ? "Dagens tildelinger stemmer med Enhetsregisteret." : "Dagens tildelinger avviker fra Enhetsregisteret.")
+                </MudAlert>
+                @if (b.Details is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@b.Details</MudText>
+                }
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Rolle</th><th>Innehaver</th><th>Enhetsregisteret</th><th>Access Management</th><th>Merknad</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in b.Rows)
+                        {
+                            <tr>
+                                <td>@row.RoleCode</td>
+                                <td>@row.Holder</td>
+                                <td>@(row.InBrreg ? "✓" : "–")</td>
+                                <td>@(row.InAccessMgmt ? "✓" : "–")</td>
+                                <td>@row.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+    }
 
     <MudPaper Elevation="1" Class="pa-4 mb-6">
         <MudText Typo="Typo.h6" Class="mb-2">Mistenkelig oppførsel (@r.Register.Findings.Count)</MudText>
@@ -132,6 +174,7 @@
     public Guid? EntityQuery { get; set; }
 
     private Guid? _entityId;
+    private bool _includeBrreg = true;
     private OrgVerifyResult? _result;
 
     protected override async Task OnInitializedAsync()
@@ -153,7 +196,7 @@
     private Task RunCheck() => RunAsync(async ct =>
     {
         _result = null;
-        _result = await VerifyService.CheckAsync(EnvState.Current, _entityId!.Value, ct);
+        _result = await VerifyService.CheckAsync(EnvState.Current, _entityId!.Value, _includeBrreg, ct);
     });
 
     private Task Save() => RunAsync(async ct =>

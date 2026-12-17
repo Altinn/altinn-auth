@@ -155,6 +155,7 @@ public static class RegisterVerifyData
         NpgsqlConnection acc,
         VerifyOrg org,
         RegisterCheckResult? register,
+        BrregCheckResult? brreg,
         CancellationToken ct)
     {
         var now = DateTimeOffset.UtcNow;
@@ -182,9 +183,9 @@ public static class RegisterVerifyData
                 registerOk = register?.Ok,
                 registerCheckedAt = register is null ? (DateTimeOffset?)null : now,
                 registerDetails = register?.Details,
-                brregOk = (bool?)null,
-                brregCheckedAt = (DateTimeOffset?)null,
-                brregDetails = (string?)null,
+                brregOk = brreg?.Ok,
+                brregCheckedAt = brreg is null ? (DateTimeOffset?)null : now,
+                brregDetails = brreg?.Details,
             },
             cancellationToken: ct));
 

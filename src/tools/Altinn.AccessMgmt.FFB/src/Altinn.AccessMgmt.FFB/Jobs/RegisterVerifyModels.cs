@@ -67,3 +67,15 @@ public sealed record VerifyBatchData(
     IReadOnlyList<AmRoleEvent> AmEvents,
     IReadOnlyList<RegisterRoleEvent> RegisterEvents,
     IReadOnlyDictionary<Guid, VerifyEntity> Entities);
+
+/// <summary>
+/// One holder of one role in the Enhetsregisteret comparison. <see cref="Note"/> says why a
+/// match is uncertain.
+/// </summary>
+public sealed record BrregRow(string RoleCode, string Holder, bool InBrreg, bool InAccessMgmt, string? Note);
+
+/// <summary>
+/// The result of comparing an organization's current assignments with Enhetsregisteret.
+/// <see cref="Ok"/> is null when Enhetsregisteret does not know the organization as a main unit.
+/// </summary>
+public sealed record BrregCheckResult(bool? Ok, string? Details, IReadOnlyList<BrregRow> Rows);
