@@ -34,6 +34,7 @@ docker build -f src/apps/Altinn.AuditLog/Dockerfile .
 
 ## Landmines
 
+- **Merging here does not deploy.** CI builds and pushes the image, but `conf.json` has no `containerApp` section yet, so all environments still run what [altinn-auth-audit-log](https://github.com/Altinn/altinn-auth-audit-log) deploys. See #4369.
 - **This vertical is a build island**: its own `Directory.Build.props` and `.targets`, `Directory.Packages.props` with central package management off (versions are in the csproj files), and an `.editorconfig` with `root = true`. Do not merge it into shared build files.
 - **The queue messages are a contract with the producers.** The decoders in `src/Altinn.Auth.AuditLog.Core/Queue` handle both plain JSON and versioned, compressed messages. Messages already on a queue must still decode after a change.
 - **Do not turn failures into poison messages.** Data errors go to the poison queue, and so does any message dequeued more than `MaxDequeueCount` times, whatever the cause. Otherwise transient and systemic failures leave the messages on the queue, because a poisoned message is an audit event that is missing from the database. See the retry design in [README.md](README.md).

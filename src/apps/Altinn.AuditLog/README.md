@@ -109,16 +109,6 @@ Now, this message will be picked up by the queue consumer in the auditlog api an
 
 ## Build, Deploy & Release
 
-## Pull Request Labels
-pr-labeler action is triggered for each pull request. Based on the branch name, this action adds a label to the pull request. The configuration for the labels can be found here.
+CI in altinn-auth builds and tests the service, and builds the image `ghcr.io/altinn/altinn-auth/audit-log`.
 
-## Deploy
-### Auditlog Container application
-Code is continously integrated and deployed to all testing environments (AT environments). [build-deploy-at](https://github.com/Altinn/altinn-auth-audit-log/blob/main/.github/workflows/build-deploy-at.yml) is triggered when a pull request is merged into main branch. On each run, the code is built, packaged and published to Github Container registry as altinn-auth-audit-log. Each image is tagged with the github commit sha. The package is then deployed to an azure container app in testing environment. The environment variables, secrets for the action are setup in the repository settings.
-
-## Release
-### Auditlog Container Application
-The application has a release every wednesday. [create-release-draft](https://github.com/Altinn/altinn-auth-audit-log/blob/main/.github/workflows/create-release-draft.yml) action is triggered every wednesday 00.00. This action drafts release notes, formats a release version f.ex 2024.3.19. The action drafts the release on different categories. The changes are categorized based on the pull request label. F.ex, A PR with a label bugfix is categorized under bug. The detailed release draft configuration can be found [here](https://github.com/Altinn/altinn-auth-audit-log/blob/main/.github/release-drafter.yml). The deploy in charge for the week, publishes the drafted release notes. The release action then triggers [deploy-after-release](https://github.com/Altinn/altinn-auth-audit-log/blob/main/.github/workflows/deploy-after-release.yml) of the release version. 
-
-### Manually deploy a specific commit to specific environment
-In some scenarios, there will be a necessity to deploy a specific commit/branch to a specific environment. [manual-build-deploy-to-environment](https://github.com/Altinn/altinn-auth-audit-log/blob/main/.github/workflows/manual-build-deploy-to-environment.yml) action can be used to build/ deploy a specific commitid.
+Deployment has not moved yet. The service runs on Azure Container Apps, and every environment is still deployed from [altinn-auth-audit-log](https://github.com/Altinn/altinn-auth-audit-log): the AT environments on a push to its `main`, TT02 and then production when a release is published there. Moving the deployment here is tracked in [#4369](https://github.com/Altinn/altinn-auth/issues/4369), and the [deploy-apps README](../../../.github/actions/deploy-apps/README.md#container-apps) describes how container apps are deployed from this repository.
