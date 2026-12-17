@@ -55,6 +55,12 @@ namespace Altinn.AccessManagement.Core.Services
             IdPortenClientResult<bool> result = await _idPortenAuthorizationClient.DeleteIdPortenAuthorization(ssn, id, cancellationToken);
             if (!result.IsSuccess)
             {
+                // Only the delete addresses one authorization, so only here does 404 mean that it is unknown.
+                if (result.StatusCode == HttpStatusCode.NotFound)
+                {
+                    return Problems.IdPortenAuthorizationNotFound;
+                }
+
                 return MapToProblem(result.StatusCode);
             }
 
@@ -73,7 +79,6 @@ namespace Altinn.AccessManagement.Core.Services
             HttpStatusCode.BadRequest => Problems.IdPortenAuthorizationBadRequest,
             HttpStatusCode.Unauthorized => Problems.IdPortenAuthorizationUnauthorized,
             HttpStatusCode.Forbidden => Problems.IdPortenAuthorizationForbidden,
-            HttpStatusCode.NotFound => Problems.IdPortenAuthorizationNotFound,
             _ => Problems.IdPortenAuthorizationInternalServerError,
         };
     }
