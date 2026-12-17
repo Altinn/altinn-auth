@@ -18,8 +18,8 @@ namespace Altinn.Auth.AuditLog.Core.Services
 
         public AuthenticationEventService(
             ILogger<AuthenticationEventService> logger,
-            IAuthenticationEventRepository authenticationLogRepository) 
-        { 
+            IAuthenticationEventRepository authenticationLogRepository)
+        {
             _logger = logger;
             _authenticationEventRepository = authenticationLogRepository;
         }

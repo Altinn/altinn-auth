@@ -1,11 +1,11 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace Altinn.Auth.AuditLog.Core.Models
 {
     /// <summary>
     /// This model describes an authorization event. An authorization event is an action triggered when a user requests access to an operation
     /// </summary>
-  
+
     public class AccessSubject
     {
         public List<Attribute> Attribute { get; set; }

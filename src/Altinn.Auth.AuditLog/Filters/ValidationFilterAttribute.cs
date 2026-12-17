@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics.CodeAnalysis;
 
@@ -19,6 +19,6 @@ namespace Altinn.Auth.AuditLog.Filters
         /// Post execution
         /// </summary>
         /// <param name="context">context</param>        
-        public void OnActionExecuted(ActionExecutedContext context) {}
+        public void OnActionExecuted(ActionExecutedContext context) { }
     }
 }

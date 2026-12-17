@@ -8,7 +8,7 @@ using Testcontainers.PostgreSql;
 
 namespace Altinn.Auth.AuditLog.Tests;
 
-public class DbFixture 
+public class DbFixture
     : IAsyncLifetime
 {
     private const int MAX_CONCURRENCY = 20;

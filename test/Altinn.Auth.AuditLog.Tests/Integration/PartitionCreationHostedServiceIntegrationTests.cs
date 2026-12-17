@@ -20,7 +20,7 @@ namespace Altinn.Auth.AuditLog.Tests.Integration;
 
 public class PartitionCreationHostedServiceIntegrationTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
-{   
+{
     protected IPartitionManagerRepository Repository => Services.GetRequiredService<PartitionManagerRepository>();
     protected PartitionCreationHostedService HostedService => Services.GetRequiredService<PartitionCreationHostedService>();
 

@@ -18,7 +18,7 @@ namespace Altinn.Auth.AuditLog.Controllers
         /// </summary>
         public AuthenticationEventController(
             ILogger<AuthenticationEventController> logger,
-            IAuthenticationEventService authenticationEventService) 
+            IAuthenticationEventService authenticationEventService)
         {
             _logger = logger;
             _authenticationEventService = authenticationEventService;

@@ -1,0 +1,4 @@
+# Line endings are LF in the repository, whatever core.autocrlf is set to locally. Same as altinn-auth.
+* text=auto eol=lf
+
+*.png binary

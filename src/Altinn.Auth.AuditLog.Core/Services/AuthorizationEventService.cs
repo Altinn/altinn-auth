@@ -1,4 +1,4 @@
-﻿using Altinn.Auth.AuditLog.Core.Models;
+using Altinn.Auth.AuditLog.Core.Models;
 using Altinn.Auth.AuditLog.Core.Repositories;
 using Altinn.Auth.AuditLog.Core.Repositories.Interfaces;
 using Altinn.Auth.AuditLog.Core.Services.Interfaces;
@@ -19,8 +19,8 @@ namespace Altinn.Auth.AuditLog.Core.Services
 
         public AuthorizationEventService(
             ILogger<AuthorizationEventService> logger,
-            IAuthorizationEventRepository authorizationLogRepository) 
-        { 
+            IAuthorizationEventRepository authorizationLogRepository)
+        {
             _logger = logger;
             _authorizationEventRepository = authorizationLogRepository;
         }

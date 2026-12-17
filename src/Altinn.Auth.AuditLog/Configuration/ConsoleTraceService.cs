@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using Yuniql.Extensibility;
 
 namespace Altinn.Auth.AuditLog.Configuration

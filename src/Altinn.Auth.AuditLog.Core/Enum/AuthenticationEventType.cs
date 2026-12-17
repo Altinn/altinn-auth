@@ -1,4 +1,4 @@
-﻿namespace Altinn.Auth.AuditLog.Core.Enum
+namespace Altinn.Auth.AuditLog.Core.Enum
 {
     /// <summary>
     /// Enumeration for authentication event types

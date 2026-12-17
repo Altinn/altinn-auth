@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using Xunit;
 
 namespace Altinn.Auth.AuditLog.Tests;
+
 public class PartitionCreationHostedServiceTests
 {
     private static IOptions<PartitionCleanupOptions> CreateDefaultOptions()

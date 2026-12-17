@@ -14,7 +14,7 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// <summary>
 /// Extension methods for adding resource registry services to the dependency injection container.
 /// </summary>
-public static class AuditLogDependencyInjectionExtensions 
+public static class AuditLogDependencyInjectionExtensions
 {
     /// <summary>
     /// Registers auditlog persistence services with the dependency injection container of a host application.

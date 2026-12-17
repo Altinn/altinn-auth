@@ -68,7 +68,7 @@ public abstract class WebApplicationTests
             },
             configureServices: services =>
             {
-                _db.ConfigureServices(services, "auditlog");              
+                _db.ConfigureServices(services, "auditlog");
             });
 
         _services = _webApp.Services;
