@@ -103,11 +103,11 @@ export const HandledRequestModalContent = ({
     );
   };
 
-  // `ResourceList` keys and identifies rows by the resource's `id`. The same resource can appear in
-  // several handled requests, so we key each row by its request id (making duplicates distinct rows)
-  // and map back to the originating item on select / when rendering controls.
-  const resourceRows = useMemo<(ServiceResource & { id: string })[]>(
-    () => handledResources.map((item) => ({ ...item.resource, id: item.requestId })),
+  // The same resource can be in several handled requests, and `ResourceList` identifies a row by
+  // the resource's identifier unless told otherwise. Each row carries its request id, which is used
+  // as the row id and to find the handled request again on select and when rendering controls.
+  const resourceRows = useMemo<(ServiceResource & { requestId: string })[]>(
+    () => handledResources.map((item) => ({ ...item.resource, requestId: item.requestId })),
     [handledResources],
   );
   const resourceItemById = useMemo(
@@ -215,11 +215,12 @@ export const HandledRequestModalContent = ({
                   border='dotted'
                   enableSearch={false}
                   resources={resourceRows}
+                  getRowId={(resource) => resource.requestId}
                   onSelect={(resource) =>
-                    handleSelection({ resourceItem: resourceItemById.get(resource.id) })
+                    handleSelection({ resourceItem: resourceItemById.get(resource.requestId) })
                   }
                   renderControls={(resource) =>
-                    itemControls(resourceItemById.get(resource.id)?.outcome.status)
+                    itemControls(resourceItemById.get(resource.requestId)?.outcome.status)
                   }
                 />
               </>
