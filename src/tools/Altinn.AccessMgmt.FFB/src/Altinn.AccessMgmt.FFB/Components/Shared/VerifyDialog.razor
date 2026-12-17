@@ -1,0 +1,55 @@
+@* Asks who verified something and for an optional comment. Returns a VerifyDialog.Answer. *@
+<MudDialog>
+    <DialogContent>
+        @if (!string.IsNullOrEmpty(ContentText))
+        {
+            <MudText Class="mb-3">@ContentText</MudText>
+        }
+        <MudTextField @bind-Value="_by" Label="Verifisert av" Variant="Variant.Outlined" Required="true" Class="mb-3" />
+        <MudTextField @bind-Value="_comment" Label="Kommentar" Variant="Variant.Outlined" Lines="3" />
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel">Avbryt</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@string.IsNullOrWhiteSpace(_by)" OnClick="Submit">Lagre</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public string? ContentText { get; set; }
+    [Parameter] public string? By { get; set; }
+    [Parameter] public string? Comment { get; set; }
+
+    private string? _by;
+    private string? _comment;
+
+    protected override void OnInitialized()
+    {
+        _by = By;
+        _comment = Comment;
+    }
+
+    private void Submit() => MudDialog.Close(DialogResult.Ok(new Answer(_by!.Trim(), string.IsNullOrWhiteSpace(_comment) ? null : _comment.Trim())));
+
+    private void Cancel() => MudDialog.Cancel();
+
+    /// <summary>Who verified, and the optional comment.</summary>
+    public sealed record Answer(string By, string? Comment);
+
+    /// <summary>Shows the dialog; returns null when cancelled.</summary>
+    public static async Task<Answer?> ShowAsync(IDialogService dialogs, string title, string? contentText, string? by, string? comment)
+    {
+        var parameters = new DialogParameters<VerifyDialog>
+        {
+            { x => x.ContentText, contentText },
+            { x => x.By, by },
+            { x => x.Comment, comment },
+        };
+
+        var dialog = await dialogs.ShowAsync<VerifyDialog>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: Answer answer } ? answer : null;
+    }
+}

@@ -47,6 +47,8 @@ public static class NavRegistry
             "Bla og filtrer i dbo.activitylog — hendelser for assignments, delegeringer og forespørsler.", NavGroup.Tool),
         new("/tools/register-verify", Icons.Material.Filled.VerifiedUser, "Registerverifisering",
             "Sammenlign en organisasjons rollehistorikk med Register og se etter mistenkelig oppførsel.", NavGroup.Tool),
+        new("/tools/register-verify-results", Icons.Material.Filled.Rule, "Verifiseringsresultater",
+            "Status per organisasjon og funn fra registerverifiseringen. Marker som manuelt verifisert med kommentar.", NavGroup.Tool),
 
         // ── Jobber ────────────────────────────────────────────────────────────
         new("/jobs/runs", Icons.Material.Filled.PlayCircle, "Kjøringer",
