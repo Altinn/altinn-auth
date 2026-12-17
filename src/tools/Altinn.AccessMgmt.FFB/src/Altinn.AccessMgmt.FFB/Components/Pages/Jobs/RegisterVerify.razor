@@ -11,7 +11,7 @@
     av mistenkelig oppførsel i <code>dbo.registerverifyfinding</code>. Et funn som allerede er registrert,
     registreres ikke på nytt. Jobben endrer ikke tildelingene. Sjekken mot Enhetsregisteret gjør ett
     kall per organisasjon mot <code>data.brreg.no</code>, så hold pausen oppe. For å fortsette etter en
-    stoppet kjøring: sett «Hopp over sjekket siste dager».
+    stoppet kjøring: sett «Hopp over (dager)».
 </MudText>
 
 <MudPaper Elevation="1" Class="pa-4 mb-6">
@@ -28,17 +28,20 @@
         </MudItem>
 
         <MudItem xs="12" md="3">
-            <MudNumericField T="int" @bind-Value="_batchSize" Label="Batch-størrelse (organisasjoner)" Variant="Variant.Outlined" Min="10" Max="10000" />
+            <MudNumericField T="int" @bind-Value="_batchSize" Label="Batch-størrelse" Variant="Variant.Outlined" Min="10" Max="10000"
+                             HelperText="Organisasjoner per batch" />
         </MudItem>
         <MudItem xs="12" md="3">
             <MudNumericField T="int" @bind-Value="_delayMs" Label="Pause (ms)" Variant="Variant.Outlined" Min="0" Max="60000"
                              HelperText="Mellom kall mot Enhetsregisteret, ellers mellom batcher" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudNumericField T="int" @bind-Value="_maxBatches" Label="Maks batcher (0 = til ferdig)" Variant="Variant.Outlined" Min="0" Max="1000000" />
+            <MudNumericField T="int" @bind-Value="_maxBatches" Label="Maks batcher" Variant="Variant.Outlined" Min="0" Max="1000000"
+                             HelperText="0 = til ferdig" />
         </MudItem>
         <MudItem xs="12" md="3">
-            <MudNumericField T="int" @bind-Value="_skipDays" Label="Hopp over sjekket siste dager (0 = alle)" Variant="Variant.Outlined" Min="0" Max="3650" />
+            <MudNumericField T="int" @bind-Value="_skipDays" Label="Hopp over (dager)" Variant="Variant.Outlined" Min="0" Max="3650"
+                             HelperText="Hopp over de som er sjekket siste N dager. 0 = sjekk alle" />
         </MudItem>
 
         <MudItem xs="12">

@@ -186,7 +186,7 @@ Sjekker at rolletildelingene som er importert fra Register stemmer, per organisa
   type, som `role_blips_1`.
 - **Status** lagres i `dbo.registerverifystatus`, én rad per organisasjon. En sjekk som ikke
   kjørte, og den manuelle verifiseringen, overskrives ikke. En stoppet jobb fortsettes med
-  «Hopp over sjekket siste dager».
+  «Hopp over (dager)».
 - **Begrensninger:** `dbo_history.auditassignment` har ingen indeks på `fromid`. Jobben kopierer
   derfor historikken én gang per kjøring til en temp-tabell, og en assignment som slettes mens
   jobben går, kan dukke opp som avvik. Siden for én organisasjon leser historikktabellen direkte.
