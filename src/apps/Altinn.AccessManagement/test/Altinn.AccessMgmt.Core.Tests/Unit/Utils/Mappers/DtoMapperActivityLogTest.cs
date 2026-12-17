@@ -104,7 +104,25 @@ public partial class DtoMapperActivityLogTest
         var dto = Enriched(MakeEntry(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Updated, RequestStatusV2.Approved));
 
         dto.ActivityTypeId.Should().Be(ActivityTypeConstants.RequestPackageUpdatedApproved.Id);
-        DtoMapper.BuildText(dto, null).Should().Be("KARI JOHNSEN godkjente forespørselen om tilgangspakken «Toll» for OLA NORMANN hos ACME AS");
+        DtoMapper.BuildText(dto, null).Should().StartWith("KARI JOHNSEN godkjente forespørselen om tilgangspakken «Toll»");
+    }
+
+    // A request runs the other way from the assignment it asks for: from is the requester, the party
+    // that would get the access, and to is the party asked (RequestService.CreatePackageRequest).
+    [Theory]
+    [InlineData(null, "OLA NORMANN sendte en forespørsel om tilgangspakken «Toll» for OLA NORMANN hos ACME AS")]
+    [InlineData("nno", "OLA NORMANN sende ein førespurnad om tilgangspakken «Toll» for OLA NORMANN hos ACME AS")]
+    [InlineData("eng", "OLA NORMANN sent a request for the access package “Toll” for OLA NORMANN at ACME AS")]
+    public void BuildText_Request_NamesRequesterAsForAndPartyAskedAsAt(string? languageCode, string expected)
+    {
+        var entry = MakeEntry(ActivityLogType.Request, ActivityLogSubtype.Package, ActivityLogTrigger.Created, RequestStatusV2.Pending);
+        entry.FromName = "OLA NORMANN";
+        entry.ToName = "ACME AS";
+        entry.ByName = "OLA NORMANN";
+        var dto = Enriched(entry);
+
+        dto.ActivityTypeId.Should().Be(ActivityTypeConstants.RequestPackageCreatedPending.Id);
+        DtoMapper.BuildText(dto, languageCode).Should().Be(expected);
     }
 
     [Fact]

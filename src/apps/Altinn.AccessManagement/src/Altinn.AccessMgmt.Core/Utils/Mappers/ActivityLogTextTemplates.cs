@@ -13,8 +13,8 @@ namespace Altinn.AccessMgmt.Core.Utils;
 /// <c>{resource}</c> from the current names in the reader's language. Every template names the
 /// parties in the third person, so an event reads the same from either side of the relation.
 /// From/to/via mean: assignment from = granting party, to = recipient; delegation from = client,
-/// to = agent, via = facilitator; request from = the party asked, to = the party that would get
-/// the access.
+/// to = agent, via = facilitator; request from = the requester, the party that would get the
+/// access, to = the party asked.
 /// </remarks>
 public static class ActivityLogTextTemplates
 {
@@ -81,97 +81,97 @@ public static class ActivityLogTextTemplates
             "Den delegerte enkelttenesta «{resource}» for klienten {from} vart fjerna frå {to} via {via} av {by}",
             "The delegated single service “{resource}” for the client {from} was removed from {to} via {via} by {by}"),
         [ActivityTypeConstants.RequestCreated.Id] = new(
-            "{by} opprettet en forespørsel om tilgang for {to} hos {from}",
-            "{by} oppretta ein førespurnad om tilgang for {to} hos {from}",
-            "{by} created a request for access for {to} at {from}"),
+            "{by} opprettet en forespørsel om tilgang for {from} hos {to}",
+            "{by} oppretta ein førespurnad om tilgang for {from} hos {to}",
+            "{by} created a request for access for {from} at {to}"),
         [ActivityTypeConstants.RequestDeleted.Id] = new(
-            "Forespørselen om tilgang for {to} hos {from} ble fjernet av {by}",
-            "Førespurnaden om tilgang for {to} hos {from} vart fjerna av {by}",
-            "The request for access for {to} at {from} was removed by {by}"),
+            "Forespørselen om tilgang for {from} hos {to} ble fjernet av {by}",
+            "Førespurnaden om tilgang for {from} hos {to} vart fjerna av {by}",
+            "The request for access for {from} at {to} was removed by {by}"),
         [ActivityTypeConstants.RequestPackageCreated.Id] = new(
-            "{by} opprettet en forespørsel om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} oppretta ein førespurnad om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} created a request for the access package “{package}” for {to} at {from}"),
+            "{by} opprettet en forespørsel om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} oppretta ein førespurnad om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} created a request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageCreatedDraft.Id] = new(
-            "{by} opprettet et utkast til forespørsel om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} oppretta eit utkast til førespurnad om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} created a draft request for the access package “{package}” for {to} at {from}"),
+            "{by} opprettet et utkast til forespørsel om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} oppretta eit utkast til førespurnad om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} created a draft request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageCreatedPending.Id] = new(
-            "{by} sendte en forespørsel om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} sende ein førespurnad om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} sent a request for the access package “{package}” for {to} at {from}"),
+            "{by} sendte en forespørsel om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} sende ein førespurnad om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} sent a request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageUpdated.Id] = new(
-            "Forespørselen om tilgangspakken «{package}» for {to} hos {from} ble oppdatert av {by}",
-            "Førespurnaden om tilgangspakken «{package}» for {to} hos {from} vart oppdatert av {by}",
-            "The request for the access package “{package}” for {to} at {from} was updated by {by}"),
+            "Forespørselen om tilgangspakken «{package}» for {from} hos {to} ble oppdatert av {by}",
+            "Førespurnaden om tilgangspakken «{package}» for {from} hos {to} vart oppdatert av {by}",
+            "The request for the access package “{package}” for {from} at {to} was updated by {by}"),
         [ActivityTypeConstants.RequestPackageUpdatedPending.Id] = new(
-            "{by} sendte utkastet til forespørsel om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} sende utkastet til førespurnad om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} sent the draft request for the access package “{package}” for {to} at {from}"),
+            "{by} sendte utkastet til forespørsel om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} sende utkastet til førespurnad om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} sent the draft request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageUpdatedApproved.Id] = new(
-            "{by} godkjente forespørselen om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} godkjende førespurnaden om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} approved the request for the access package “{package}” for {to} at {from}"),
+            "{by} godkjente forespørselen om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} godkjende førespurnaden om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} approved the request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageUpdatedApprovedWithAdjustments.Id] = new(
-            "{by} godkjente forespørselen om tilgangspakken «{package}» for {to} hos {from} med justeringer",
-            "{by} godkjende førespurnaden om tilgangspakken «{package}» for {to} hos {from} med justeringar",
-            "{by} approved the request for the access package “{package}” for {to} at {from} with adjustments"),
+            "{by} godkjente forespørselen om tilgangspakken «{package}» for {from} hos {to} med justeringer",
+            "{by} godkjende førespurnaden om tilgangspakken «{package}» for {from} hos {to} med justeringar",
+            "{by} approved the request for the access package “{package}” for {from} at {to} with adjustments"),
         [ActivityTypeConstants.RequestPackageUpdatedRejected.Id] = new(
-            "{by} avslo forespørselen om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} avslo førespurnaden om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} rejected the request for the access package “{package}” for {to} at {from}"),
+            "{by} avslo forespørselen om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} avslo førespurnaden om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} rejected the request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageUpdatedWithdrawn.Id] = new(
-            "{by} trakk tilbake forespørselen om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} trekte tilbake førespurnaden om tilgangspakken «{package}» for {to} hos {from}",
-            "{by} withdrew the request for the access package “{package}” for {to} at {from}"),
+            "{by} trakk tilbake forespørselen om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} trekte tilbake førespurnaden om tilgangspakken «{package}» for {from} hos {to}",
+            "{by} withdrew the request for the access package “{package}” for {from} at {to}"),
         [ActivityTypeConstants.RequestPackageDeleted.Id] = new(
-            "Forespørselen om tilgangspakken «{package}» for {to} hos {from} ble fjernet av {by}",
-            "Førespurnaden om tilgangspakken «{package}» for {to} hos {from} vart fjerna av {by}",
-            "The request for the access package “{package}” for {to} at {from} was removed by {by}"),
+            "Forespørselen om tilgangspakken «{package}» for {from} hos {to} ble fjernet av {by}",
+            "Førespurnaden om tilgangspakken «{package}» for {from} hos {to} vart fjerna av {by}",
+            "The request for the access package “{package}” for {from} at {to} was removed by {by}"),
         [ActivityTypeConstants.RequestResourceCreated.Id] = new(
-            "{by} opprettet en forespørsel om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} oppretta ein førespurnad om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} created a request for the single service “{resource}” for {to} at {from}"),
+            "{by} opprettet en forespørsel om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} oppretta ein førespurnad om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} created a request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceCreatedDraft.Id] = new(
-            "{by} opprettet et utkast til forespørsel om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} oppretta eit utkast til førespurnad om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} created a draft request for the single service “{resource}” for {to} at {from}"),
+            "{by} opprettet et utkast til forespørsel om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} oppretta eit utkast til førespurnad om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} created a draft request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceCreatedPending.Id] = new(
-            "{by} sendte en forespørsel om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} sende ein førespurnad om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} sent a request for the single service “{resource}” for {to} at {from}"),
+            "{by} sendte en forespørsel om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} sende ein førespurnad om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} sent a request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceUpdated.Id] = new(
-            "Forespørselen om enkelttjenesten «{resource}» for {to} hos {from} ble oppdatert av {by}",
-            "Førespurnaden om enkelttenesta «{resource}» for {to} hos {from} vart oppdatert av {by}",
-            "The request for the single service “{resource}” for {to} at {from} was updated by {by}"),
+            "Forespørselen om enkelttjenesten «{resource}» for {from} hos {to} ble oppdatert av {by}",
+            "Førespurnaden om enkelttenesta «{resource}» for {from} hos {to} vart oppdatert av {by}",
+            "The request for the single service “{resource}” for {from} at {to} was updated by {by}"),
         [ActivityTypeConstants.RequestResourceUpdatedPending.Id] = new(
-            "{by} sendte utkastet til forespørsel om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} sende utkastet til førespurnad om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} sent the draft request for the single service “{resource}” for {to} at {from}"),
+            "{by} sendte utkastet til forespørsel om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} sende utkastet til førespurnad om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} sent the draft request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceUpdatedApproved.Id] = new(
-            "{by} godkjente forespørselen om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} godkjende førespurnaden om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} approved the request for the single service “{resource}” for {to} at {from}"),
+            "{by} godkjente forespørselen om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} godkjende førespurnaden om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} approved the request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceUpdatedApprovedWithAdjustments.Id] = new(
-            "{by} godkjente forespørselen om enkelttjenesten «{resource}» for {to} hos {from} med justeringer",
-            "{by} godkjende førespurnaden om enkelttenesta «{resource}» for {to} hos {from} med justeringar",
-            "{by} approved the request for the single service “{resource}” for {to} at {from} with adjustments"),
+            "{by} godkjente forespørselen om enkelttjenesten «{resource}» for {from} hos {to} med justeringer",
+            "{by} godkjende førespurnaden om enkelttenesta «{resource}» for {from} hos {to} med justeringar",
+            "{by} approved the request for the single service “{resource}” for {from} at {to} with adjustments"),
         [ActivityTypeConstants.RequestResourceUpdatedRejected.Id] = new(
-            "{by} avslo forespørselen om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} avslo førespurnaden om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} rejected the request for the single service “{resource}” for {to} at {from}"),
+            "{by} avslo forespørselen om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} avslo førespurnaden om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} rejected the request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceUpdatedWithdrawn.Id] = new(
-            "{by} trakk tilbake forespørselen om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} trekte tilbake førespurnaden om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} withdrew the request for the single service “{resource}” for {to} at {from}"),
+            "{by} trakk tilbake forespørselen om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} trekte tilbake førespurnaden om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} withdrew the request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceRightsChanged.Id] = new(
-            "{by} endret rettighetene i forespørselen om enkelttjenesten «{resource}» for {to} hos {from}",
-            "{by} endra rettane i førespurnaden om enkelttenesta «{resource}» for {to} hos {from}",
-            "{by} changed the rights in the request for the single service “{resource}” for {to} at {from}"),
+            "{by} endret rettighetene i forespørselen om enkelttjenesten «{resource}» for {from} hos {to}",
+            "{by} endra rettane i førespurnaden om enkelttenesta «{resource}» for {from} hos {to}",
+            "{by} changed the rights in the request for the single service “{resource}” for {from} at {to}"),
         [ActivityTypeConstants.RequestResourceDeleted.Id] = new(
-            "Forespørselen om enkelttjenesten «{resource}» for {to} hos {from} ble fjernet av {by}",
-            "Førespurnaden om enkelttenesta «{resource}» for {to} hos {from} vart fjerna av {by}",
-            "The request for the single service “{resource}” for {to} at {from} was removed by {by}"),
+            "Forespørselen om enkelttjenesten «{resource}» for {from} hos {to} ble fjernet av {by}",
+            "Førespurnaden om enkelttenesta «{resource}» for {from} hos {to} vart fjerna av {by}",
+            "The request for the single service “{resource}” for {from} at {to} was removed by {by}"),
     };
 
     /// <summary>
