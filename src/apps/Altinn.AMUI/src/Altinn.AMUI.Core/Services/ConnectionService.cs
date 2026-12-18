@@ -92,22 +92,14 @@ namespace Altinn.AMUI.Core.Services
             bool includeAgentConnections = true,
             CancellationToken cancellationToken = default)
         {
-            try
-            {
-                List<Connection> connections = await _connectionClient.GetConnections(
-                    party,
-                    from,
-                    to,
-                    includeClientDelegations,
-                    includeAgentConnections,
-                    cancellationToken);
-                return connections?.Select(ConnectionFE.FromConnection).ToList();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed fetching rightholders for {PartyUuid}", party);
-                throw;
-            }
+            List<Connection> connections = await _connectionClient.GetConnections(
+                party,
+                from,
+                to,
+                includeClientDelegations,
+                includeAgentConnections,
+                cancellationToken);
+            return connections?.Select(ConnectionFE.FromConnection).ToList();
         }
 
         /// <inheritdoc/>

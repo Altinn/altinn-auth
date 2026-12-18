@@ -35,6 +35,7 @@
   grid-area: subheading;
 }
 .rights {
+  margin-top: var(--ds-size-2);
   grid-area: rights;
 }
 

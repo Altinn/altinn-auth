@@ -1,6 +1,7 @@
 import { useGetRolePermissionsQuery } from '@/rtk/features/roleApi';
 import { useGetUserDelegationsQuery } from '@/rtk/features/accessPackageApi';
 import { useGetSingleRightsForRightholderQuery } from '@/rtk/features/singleRights/singleRightsApi';
+import { isRightsLocked } from '@/resources/utils/reporteeUtils';
 
 import { usePartyRepresentation } from '../PartyRepresentationContext/PartyRepresentationContext';
 
@@ -72,6 +73,10 @@ export const DeleteUserModal = ({ direction = 'to' }: DeleteUserModalProps) => {
   );
   const nonDeletableReasons = getNonDeletableReasons(rolePermissions, hasClientDelegation);
   const viaParties = getViaParties(rolePermissions, clientDelegationPermissions);
+
+  if (isRightsLocked(toParty)) {
+    return null;
+  }
 
   return (
     <DeleteUserModalContent
