@@ -31,6 +31,10 @@ public class RequestRecipientByOrganizationNumberTest : IClassFixture<ApiFixture
     private static readonly Guid Recipient = TestData.BakerJohnsen.Id;
     private static readonly string RecipientOrgNo = TestData.BakerJohnsen.Entity.OrganizationIdentifier;
 
+    // A person with no connection to BakerJohnsen. A request from a person still needs a connection,
+    // so it shows where a missing connection is reported.
+    private static readonly Guid Person = TestData.VegardSolberg.Id;
+
     // A valid organization number (correct check digit) that no organization in the test data has.
     private const string UnknownOrgNo = "998877660";
 
@@ -44,9 +48,12 @@ public class RequestRecipientByOrganizationNumberTest : IClassFixture<ApiFixture
         fixture.WithEnabledFeatureFlag(AccessMgmtFeatureFlags.EnableEnduserRequestV2Api);
         fixture.WithEnabledFeatureFlag(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection);
         Client = CreateClient(fixture, OrganizationUser);
+        PersonClient = CreateClient(fixture, Person);
     }
 
     private HttpClient Client { get; }
+
+    private HttpClient PersonClient { get; }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -100,6 +107,30 @@ public class RequestRecipientByOrganizationNumberTest : IClassFixture<ApiFixture
     }
 
     [Fact]
+    public async Task PackageRequest_WithToOrgAndNoConnection_ReportsToOrgWithoutTheRecipientUuid()
+    {
+        var response = await PersonClient.PostAsync($"{RouteV2}/package?party={Person}&toOrg={RecipientOrgNo}&package={PackageUrn}", null, Ct);
+
+        await AssertConnectionNotFoundOn(response, "toOrg", RecipientOrgNo);
+    }
+
+    [Fact]
+    public async Task ResourceRequest_WithToOrgAndNoConnection_ReportsToOrgWithoutTheRecipientUuid()
+    {
+        var response = await PersonClient.PostAsync($"{RouteV2}/resource?party={Person}&toOrg={RecipientOrgNo}&resource={Resource}", null, Ct);
+
+        await AssertConnectionNotFoundOn(response, "toOrg", RecipientOrgNo);
+    }
+
+    [Fact]
+    public async Task PackageRequest_WithToAndNoConnection_ReportsTo()
+    {
+        var response = await PersonClient.PostAsync($"{RouteV2}/package?party={Person}&to={Recipient}&package={PackageUrn}", null, Ct);
+
+        await AssertConnectionNotFoundOn(response, "to", Recipient.ToString());
+    }
+
+    [Fact]
     public async Task V1_PackageRequest_WithToOrg_Returns400()
     {
         var response = await Client.PostAsync($"{RouteV1}/package?party={Organization}&toOrg={RecipientOrgNo}&package={PackageUrn}", null, Ct);
@@ -135,6 +166,24 @@ public class RequestRecipientByOrganizationNumberTest : IClassFixture<ApiFixture
         var problem = JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.NotNull(problem);
         Assert.Contains(problem.Errors, e => e.ErrorCode == errorCode);
+    }
+
+    private static async Task AssertConnectionNotFoundOn(HttpResponseMessage response, string field, string value)
+    {
+        var content = await response.Content.ReadAsStringAsync(Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"Expected BadRequest but got {response.StatusCode}. Response body: {content}");
+
+        var problem = JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(problem);
+        var error = Assert.Single(problem.Errors, e => e.ErrorCode == ValidationErrors.RequestConnectionNotFound.ErrorCode);
+        Assert.Equal($"/{field}", Assert.Single(error.Paths));
+        Assert.Contains($"{field}:'{value}'", error.Extensions[field]?.ToString());
+
+        if (field != "to")
+        {
+            // The caller gave an organization number, so the answer must not reveal the party UUID behind it.
+            Assert.DoesNotContain(Recipient.ToString(), content, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private static async Task AssertPendingFrom(HttpResponseMessage response, Guid from, Guid to)

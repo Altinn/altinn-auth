@@ -455,16 +455,16 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     /// <summary>
     /// Creates a package request on behalf of a party, shared by the versioned create actions.
     /// When <paramref name="requireConnection"/> is true, <paramref name="to"/> must already have a
-    /// connection to <paramref name="party"/>, or the response is 400.
+    /// connection to <paramref name="party"/>, or the response is 400 on the field the recipient was given in.
     /// </summary>
-    protected async Task<ActionResult<TRequest>> CreatePackageRequestCore(Guid party, Guid to, string package, bool requireConnection, CancellationToken ct)
+    protected async Task<ActionResult<TRequest>> CreatePackageRequestCore(Guid party, RequestRecipient to, string package, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        if (requireConnection && !await HasConnection(party, to))
+        if (requireConnection && !await HasConnection(party, to.Id))
         {
-            errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
+            AddConnectionNotFound(ref errorBuilder, party, to);
         }
 
         if (errorBuilder.TryBuild(out var problem))
@@ -477,7 +477,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         Will create an Assignment from BakerAS to Kari with an AssignmentResource for AppResource01.
         */
         var result = await RequestService.CreatePackageRequest(
-           toId: to,
+           toId: to.Id,
            fromId: party,
            byId: authUserUuid,
            roleId: RoleConstants.Rightholder.Id,
@@ -624,16 +624,17 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     /// <summary>
     /// Validation shared by the versioned endpoints for creating a resource request: the parties must be
     /// connected when <paramref name="requireConnection"/> is true, and the resource must exist and must not be
-    /// marked as non-delegable in the resource registry.
+    /// marked as non-delegable in the resource registry. A missing connection is reported on the field the
+    /// recipient was given in.
     /// </summary>
     /// <returns>The resource when valid, otherwise the problem to return.</returns>
-    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, Guid to, string resource, bool requireConnection, CancellationToken ct)
+    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, RequestRecipient to, string resource, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
-        if (requireConnection && !await HasConnection(party, to))
+        if (requireConnection && !await HasConnection(party, to.Id))
         {
-            errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
+            AddConnectionNotFound(ref errorBuilder, party, to);
         }
 
         var resourceObj = await ResourceService.GetResource(resource, ct);
@@ -655,6 +656,13 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     {
         var (hasConnection, _) = await ConnectionQuery.HasConnection(to, party);
         return hasConnection;
+    }
+
+    // Reported on the field the caller gave the recipient in, with the value given there, so a recipient
+    // given as an organization number is not answered with its party UUID.
+    private static void AddConnectionNotFound(ref ValidationProblemBuilder errorBuilder, Guid party, RequestRecipient to)
+    {
+        errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, $"/{to.Field}", [new(to.Field, $"No connection between party:'{party}' and {to.Field}:'{to.Value}'")]);
     }
 
     private async Task<ActionResult<TRequest>> UpdateRequestStatus(Guid partyUuid, Guid id, RequestStatusV2 status, CancellationToken ct)
@@ -692,5 +700,20 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The recipient of a new request: the party it resolves to, and the query parameter and value the
+    /// caller gave it in, so validation errors point at what the caller sent.
+    /// </summary>
+    /// <param name="Id">The recipient's party UUID.</param>
+    /// <param name="Field">The query parameter the recipient was given in, such as <c>to</c> or <c>toOrg</c>.</param>
+    /// <param name="Value">The value given in <paramref name="Field"/>.</param>
+    protected readonly record struct RequestRecipient(Guid Id, string Field, string Value)
+    {
+        /// <summary>
+        /// A recipient given as a party UUID in the <c>to</c> query parameter.
+        /// </summary>
+        public static RequestRecipient FromTo(Guid to) => new(to, "to", to.ToString());
     }
 }

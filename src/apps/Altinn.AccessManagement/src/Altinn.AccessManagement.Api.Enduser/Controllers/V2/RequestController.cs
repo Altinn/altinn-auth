@@ -125,7 +125,7 @@ public class RequestController(
             return recipientProblem.ToActionResult();
         }
 
-        var requireConnection = await RequiresConnection(party, recipient, ct);
+        var requireConnection = await RequiresConnection(party, recipient.Id, ct);
         return await CreatePackageRequestCore(party, recipient, package, requireConnection, ct);
     }
 
@@ -164,7 +164,7 @@ public class RequestController(
         }
 
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        var requireConnection = await RequiresConnection(party, recipient, ct);
+        var requireConnection = await RequiresConnection(party, recipient.Id, ct);
         var (resourceObj, problem) = await ValidateResourceRequest(party, recipient, resource, requireConnection, ct);
         if (problem is { })
         {
@@ -178,7 +178,7 @@ public class RequestController(
         }
 
         var result = await RequestService.CreateResourceRequest(
-            toId: recipient,
+            toId: recipient.Id,
             fromId: party,
             byId: authUserUuid,
             roleId: RoleConstants.Rightholder.Id,
@@ -238,8 +238,11 @@ public class RequestController(
     /// <paramref name="toOrg"/> (an organization number). Exactly one of them must be given, and an
     /// organization number must be valid and belong to a known organization.
     /// </summary>
-    /// <returns>The recipient's party UUID when valid, otherwise the problem to return.</returns>
-    private async Task<(Guid To, ValidationProblemInstance Problem)> ResolveRecipient(Guid? to, string? toOrg, CancellationToken ct)
+    /// <returns>
+    /// The recipient when valid, with the parameter it was given in so later errors point at that parameter,
+    /// otherwise the problem to return.
+    /// </returns>
+    private async Task<(RequestRecipient To, ValidationProblemInstance Problem)> ResolveRecipient(Guid? to, string? toOrg, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
@@ -249,7 +252,7 @@ public class RequestController(
         }
         else if (to is { } toUuid)
         {
-            return (toUuid, null);
+            return (RequestRecipient.FromTo(toUuid), null);
         }
         else if (!OrganizationNumber.TryParse(toOrg, null, out _))
         {
@@ -257,7 +260,7 @@ public class RequestController(
         }
         else if (await EntityService.GetByOrgNo(toOrg, ct) is { } organization)
         {
-            return (organization.Id, null);
+            return (new RequestRecipient(organization.Id, "toOrg", toOrg), null);
         }
         else
         {

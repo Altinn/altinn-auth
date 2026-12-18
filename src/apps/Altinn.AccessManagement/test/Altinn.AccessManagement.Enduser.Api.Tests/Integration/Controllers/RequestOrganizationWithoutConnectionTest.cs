@@ -173,6 +173,7 @@ public static class RequestOrganizationWithoutConnectionTest
 
     /// <summary>
     /// With the flag off, which is the default, a request between two organizations still needs a connection.
+    /// The flag is turned off here rather than left to the configuration, so the tests do not depend on it.
     /// </summary>
     [IntegrationTest]
     public class FlagOff : IClassFixture<ApiFixture>
@@ -181,6 +182,7 @@ public static class RequestOrganizationWithoutConnectionTest
         {
             Fixture = fixture;
             EnableRequestFeatures(fixture);
+            fixture.WithDisabledFeatureFlag(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection);
         }
 
         public ApiFixture Fixture { get; }

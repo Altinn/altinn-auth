@@ -120,7 +120,7 @@ public class RequestController(
         CancellationToken ct = default
         )
     {
-        return await CreatePackageRequestCore(party, to, package, requireConnection: true, ct);
+        return await CreatePackageRequestCore(party, RequestRecipient.FromTo(to), package, requireConnection: true, ct);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public class RequestController(
         )
     {
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        var (resourceObj, problem) = await ValidateResourceRequest(party, to, resource, requireConnection: true, ct);
+        var (resourceObj, problem) = await ValidateResourceRequest(party, RequestRecipient.FromTo(to), resource, requireConnection: true, ct);
         if (problem is { })
         {
             return problem.ToActionResult();
