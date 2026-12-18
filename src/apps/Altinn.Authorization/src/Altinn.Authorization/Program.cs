@@ -353,6 +353,10 @@ void ConfigureServices(IServiceCollection services, IConfiguration config)
     services.AddUrnSwaggerSupport();
 
     services.AddFeatureManagement();
+
+    // Temporary registration: AddAltinnCache() from Altinn.Authorization.ServiceDefaults replaces it
+    // once altinn-authorization-utils#804 is released (#155).
+    services.AddHybridCache();
 }
 
 static string GetXmlCommentsPathForControllers()

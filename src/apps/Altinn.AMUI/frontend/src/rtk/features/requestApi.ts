@@ -6,7 +6,8 @@ import type { PartyEntity } from '@/dataObjects/dtos/Party';
 import { type ServiceResource } from './singleRights/singleRightsApi';
 import type { AccessPackage } from './accessPackageApi';
 
-export type RequestStatus = 'None' | 'Draft' | 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn';
+export type RequestStatus =
+  'None' | 'Draft' | 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn' | 'ApprovedWithAdjustments';
 
 export interface RequestDto {
   id: string;
@@ -17,6 +18,10 @@ export interface RequestDto {
   lastUpdated: string;
   lastUpdatedByName?: string;
   resourceId?: string;
+  /** Empty or left out when the whole resource is requested */
+  requestedRightKeys?: string[];
+  /** The rights that were given when the request was approved. Only set by version 2 of the request API */
+  approvedRightKeys?: string[];
   packageId?: string;
 }
 
@@ -107,6 +112,19 @@ export const requestApi = createApi({
       },
       providesTags: ['enrichedReceivedResourceRequests'],
     }),
+    // Reads from version 2 of the request API, where a request approved with adjustments has its own status
+    getEnrichedReceivedResourceRequestsV2: builder.query<
+      EnrichedResourceRequest[],
+      { party: string; from?: string; status?: RequestStatus[] }
+    >({
+      query: ({ party, from, status = [] }) => {
+        let params = `?party=${party}`;
+        if (from) params += `&from=${from}`;
+        for (const s of status) params += `&status=${s}`;
+        return `v2/received/resource${params}`;
+      },
+      providesTags: ['enrichedReceivedResourceRequests'],
+    }),
     getEnrichedSentPackageRequests: builder.query<
       EnrichedPackageRequest[],
       { party: string; to?: string; status?: RequestStatus[] }
@@ -138,6 +156,40 @@ export const requestApi = createApi({
       query: ({ party, to, resource }) => ({
         url: `resource?party=${party}&to=${to}&resource=${encodeURIComponent(resource)}`,
         method: 'POST',
+      }),
+      invalidatesTags: ['sentRequests', 'enrichedSentResourceRequests'],
+    }),
+    getSentResourceRequestsV2: builder.query<
+      RequestDto[],
+      { party: string; to?: string; status?: RequestStatus[] }
+    >({
+      query: ({ party, to, status = [] }) => {
+        let params = `?party=${party}`;
+        if (to) params += `&to=${to}`;
+        for (const s of status) params += `&status=${s}`;
+        return `v2/sent${params}`;
+      },
+      providesTags: ['sentRequests'],
+    }),
+    createResourceRequestV2: builder.mutation<
+      RequestDto,
+      { party: string; to: string; resource: string; rightKeys?: string[] }
+    >({
+      query: ({ party, to, resource, rightKeys }) => ({
+        url: `v2/resource?party=${party}&to=${to}&resource=${encodeURIComponent(resource)}`,
+        method: 'POST',
+        body: rightKeys,
+      }),
+      invalidatesTags: ['sentRequests', 'enrichedSentResourceRequests'],
+    }),
+    updateResourceRequest: builder.mutation<
+      RequestDto,
+      { party: string; id: string; rightKeys: string[] }
+    >({
+      query: ({ party, id, rightKeys }) => ({
+        url: `v2/sent/resource?party=${party}&id=${id}`,
+        method: 'PUT',
+        body: rightKeys,
       }),
       invalidatesTags: ['sentRequests', 'enrichedSentResourceRequests'],
     }),
@@ -239,6 +291,9 @@ export const {
   useGetSentRequestsQuery,
   useGetReceivedRequestsQuery,
   useCreateResourceRequestMutation,
+  useGetSentResourceRequestsV2Query,
+  useCreateResourceRequestV2Mutation,
+  useUpdateResourceRequestMutation,
   useCreatePackageRequestMutation,
   useWithdrawRequestMutation,
   useConfirmRequestMutation,
@@ -246,6 +301,7 @@ export const {
   useApproveRequestMutation,
   useGetEnrichedSentResourceRequestsQuery,
   useGetEnrichedReceivedResourceRequestsQuery,
+  useGetEnrichedReceivedResourceRequestsV2Query,
   useGetEnrichedSentPackageRequestsQuery,
   useGetEnrichedReceivedPackageRequestsQuery,
   useGetEnrichedDraftRequestQuery,

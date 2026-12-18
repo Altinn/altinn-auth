@@ -1,4 +1,5 @@
 using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.Constants;
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Exceptions;
 using Altinn.AMUI.Core.Helpers;
@@ -10,6 +11,7 @@ using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Core.Models.ResourceRegistry.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
+using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AMUI.Core.Services
 {
@@ -114,6 +116,46 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
+        public async Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            PaginatedResult<Request> response = await _requestClient.GetSentResourceRequestsV2(party, to, status, cancellationToken);
+            return RemoveHandledItemsOlderThanOneYear(response).Select(MapToRequestFE);
+        }
+
+        /// <inheritdoc />
+        public async Task<IEnumerable<EnrichedResourceRequest>> GetEnrichedReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, string languageCode, CancellationToken cancellationToken)
+        {
+            PaginatedResult<Request> response = await _requestClient.GetReceivedResourceRequestsV2(party, from, status, cancellationToken);
+
+            // filter handled requests which are older than one year, so the modal matches the list
+            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<RequestFE>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            Result<Request> response = await _requestClient.CreateResourceRequestV2(party, to, resource, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<RequestFE>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            Result<Request> response = await _requestClient.UpdateResourceRequest(party, id, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
+        }
+
+        /// <inheritdoc />
         public async Task<RequestFE> CreatePackageRequest(Guid party, Guid to, string package, CancellationToken cancellationToken)
         {
             Request response = await _requestClient.CreatePackageRequest(party, to, package, cancellationToken);
@@ -149,6 +191,28 @@ namespace Altinn.AMUI.Core.Services
         }
 
         /// <inheritdoc />
+        public async Task<Result<RequestFE>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            // The request API gives everything that was requested when the selection is empty,
+            // so an empty selection is stopped here instead of being sent on
+            if (rightKeys != null && !rightKeys.Any())
+            {
+                ValidationErrorBuilder errors = default;
+                errors.Add(AmProblem.Required, "/rightKeys");
+                errors.TryBuild(out ValidationProblemInstance emptySelection);
+                return emptySelection;
+            }
+
+            Result<Request> response = await _requestClient.ApproveRequestV2(party, id, rightKeys, cancellationToken);
+            if (response.IsProblem)
+            {
+                return response.Problem;
+            }
+
+            return MapToRequestFE(response.Value);
+        }
+
+        /// <inheritdoc />
         public async Task<int> GetSentRequestsCount(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
         {
             return await _requestClient.GetSentRequestsCount(party, to, status, cancellationToken);
@@ -181,6 +245,8 @@ namespace Altinn.AMUI.Core.Services
                 Type = x.Type,
                 Status = x.Status,
                 ResourceId = x.Resource?.ReferenceId,
+                RequestedRightKeys = x.Resource?.RequestedRightKeys,
+                ApprovedRightKeys = x.Resource?.ApprovedRightKeys,
                 PackageId = x.Package?.ReferenceId,
                 LastUpdated = x.LastUpdated,
                 LastUpdatedByName = x.LastUpdatedBy?.Name
@@ -213,6 +279,8 @@ namespace Altinn.AMUI.Core.Services
                     Type = request.Type,
                     Status = request.Status,
                     ResourceId = request.ResourceId,
+                    RequestedRightKeys = request.RequestedRightKeys,
+                    ApprovedRightKeys = request.ApprovedRightKeys,
                     LastUpdated = request.LastUpdated,
                     LastUpdatedByName = request.LastUpdatedByName ?? string.Empty,
                     Resource = resource
@@ -270,7 +338,9 @@ namespace Altinn.AMUI.Core.Services
         {
             return requests.Items.Where(item =>
             {
-                bool isHandled = item.Status is RequestStatus.Approved or RequestStatus.Rejected;
+                bool isHandled = item.Status == RequestStatus.Approved
+                    || item.Status == RequestStatus.ApprovedWithAdjustments
+                    || item.Status == RequestStatus.Rejected;
                 return !isHandled || item.LastUpdated > DateTimeOffset.UtcNow.AddYears(-1);
             });
         }

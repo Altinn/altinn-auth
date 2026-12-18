@@ -136,6 +136,15 @@ const scenarioMap: Record<string, any[]> = {
       viaRole: null,
     },
   ],
+  'party-via-connection': [
+    {
+      from: createEntity('org', 'Nordic Holdings ASA'),
+      to: createEntity('party-via-connection', 'Aktiv Epoke AS'),
+      via: createEntity('org', 'Nordic Holdings ASA'),
+      role: null,
+      viaRole: null,
+    },
+  ],
   'party-via-role-employee': [
     {
       from: createEntity('org-aktiv-epoke', 'Aktiv Epoke AS'),

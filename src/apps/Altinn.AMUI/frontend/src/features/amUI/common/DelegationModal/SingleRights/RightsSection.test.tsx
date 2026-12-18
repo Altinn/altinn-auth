@@ -163,6 +163,26 @@ describe('RightsSection', () => {
 
       expect(setRights).not.toHaveBeenCalled();
     });
+
+    it('can be changed on a request when the caller makes them editable', async () => {
+      renderSection({ availableActions: [DelegationAction.REQUEST], editable: true });
+      await expand();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Skriv' }));
+
+      expect(setRights).toHaveBeenCalled();
+    });
+
+    it('explain why a locked action cannot be removed', async () => {
+      rights = [right({ rightKey: 'read', rightName: 'Les', delegated: true, locked: true })];
+      renderSection({ availableActions: [DelegationAction.REQUEST], editable: true });
+      await expand();
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Les' }));
+
+      expect(setRights).not.toHaveBeenCalled();
+      expect(
+        screen.getByText('single_rights.action_popover.right_already_given'),
+      ).toBeInTheDocument();
+    });
   });
 
   describe('the undelegable actions', () => {

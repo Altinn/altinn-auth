@@ -36,6 +36,11 @@ namespace Altinn.AMUI.Core.Enums
         /// <summary>
         /// Request is withdrawn by the requester, and will not be processed
         /// </summary>
-        Withdrawn = 5
+        Withdrawn = 5,
+
+        /// <summary>
+        /// Request is approved, but with other rights than requested
+        /// </summary>
+        ApprovedWithAdjustments = 6
     }
 }

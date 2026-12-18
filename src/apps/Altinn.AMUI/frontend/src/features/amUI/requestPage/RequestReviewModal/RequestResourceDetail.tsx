@@ -7,6 +7,7 @@ import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsAp
 import type { ProcessedStatus } from '../types';
 import { ResourceInfo } from '../../common/DelegationModal/SingleRights/ResourceInfo';
 import { DelegationAction } from '../../common/DelegationModal/EditModal';
+import type { HandledRights } from '../../common/DelegationModal/utils/rightsUtils';
 
 import { ProcessedStatusInfo } from './ProcessedStatusInfo';
 import classes from './RequestReviewModal.module.css';
@@ -21,6 +22,8 @@ interface RequestResourceDetailProps {
   onReject?: () => void;
   cannotApprove?: boolean;
   toPartyName: string;
+  /** For a handled request: the rights that were given or asked for */
+  handledRights?: HandledRights;
 }
 
 export const RequestResourceDetail = ({
@@ -33,6 +36,7 @@ export const RequestResourceDetail = ({
   onReject,
   cannotApprove,
   toPartyName,
+  handledRights,
 }: RequestResourceDetailProps) => {
   const { t } = useTranslation();
   const openedUnprocessed = useRef(!processedStatus);
@@ -43,6 +47,7 @@ export const RequestResourceDetail = ({
         resource={resource}
         toPartyName={toPartyName}
         availableActions={[DelegationAction.APPROVE]}
+        handledRights={handledRights}
       />
       {processedStatus ? (
         <ProcessedStatusInfo
