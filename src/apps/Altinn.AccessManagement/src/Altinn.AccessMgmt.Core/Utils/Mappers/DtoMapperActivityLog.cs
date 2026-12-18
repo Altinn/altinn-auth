@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using System.Text.RegularExpressions;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Queries;
@@ -13,9 +14,10 @@ namespace Altinn.AccessMgmt.Core.Utils;
 public partial class DtoMapper : IDtoMapper
 {
     /// <summary>
-    /// Maps an activity log entry to its external contract. The mapping is 1:1 with the
-    /// denormalized table except <c>SourceName</c>, which is resolved from the static
-    /// <see cref="SystemEntityConstants"/> catalog.
+    /// Maps an activity log entry to its external contract. Party names are the snapshots in
+    /// the log, and <c>SourceName</c> is resolved from the static <see cref="SystemEntityConstants"/>
+    /// catalog. Role, package and resource names and <c>Text</c> are left null: the service fills
+    /// them when the caller asks for enrichment.
     /// </summary>
     public static ActivityLogDto Convert(ActivityLog entry) => new()
     {
@@ -40,19 +42,54 @@ public partial class DtoMapper : IDtoMapper
         ViaName = entry.ViaName,
         ViaType = entry.ViaType,
         RoleId = entry.RoleId,
-        RoleName = entry.RoleName,
         ViaRoleId = entry.ViaRoleId,
-        ViaRoleName = entry.ViaRoleName,
         PackageId = entry.PackageId,
-        PackageName = entry.PackageName,
         ResourceId = entry.ResourceId,
-        ResourceName = entry.ResourceName,
         InstanceId = entry.InstanceId,
         ItemId = entry.ItemId,
         ParentId = entry.ParentId,
         Details = ParseDetails(entry.Details),
         ActivityTypeId = ActivityTypeConstants.Resolve(entry.Type, entry.Subtype, entry.Trigger, entry.Status)?.Id,
     };
+
+    /// <summary>
+    /// Builds the entry as one sentence in the language: the catalog entry's template from
+    /// <see cref="ActivityLogTextTemplates"/>, filled with the names already on the entry. Call it
+    /// after the role, package and resource names are filled. Placeholders are filled in one pass,
+    /// so a name that itself looks like a placeholder is never expanded, and a missing name becomes
+    /// a neutral word in the same language. Null when the entry has no catalog entry.
+    /// </summary>
+    public static string? BuildText(ActivityLogDto entry, string? languageCode)
+    {
+        if (entry.ActivityTypeId is not { } activityTypeId || ActivityLogTextTemplates.Get(activityTypeId, languageCode) is not { } template)
+        {
+            return null;
+        }
+
+        var unknown = languageCode switch
+        {
+            "eng" => "unknown",
+            "nno" => "ukjend",
+            _ => "ukjent",
+        };
+
+        return TextPlaceholder().Replace(template, match =>
+        {
+            var value = match.Groups[1].Value switch
+            {
+                "from" => entry.FromName,
+                "to" => entry.ToName,
+                "via" => entry.ViaName,
+                "by" => entry.ByName,
+                "role" => entry.RoleName,
+                "package" => entry.PackageName,
+                "resource" => entry.ResourceName,
+                _ => match.Value,
+            };
+
+            return string.IsNullOrWhiteSpace(value) ? unknown : value;
+        });
+    }
 
     /// <summary>
     /// Maps a filter value to its external contract.
@@ -76,6 +113,9 @@ public partial class DtoMapper : IDtoMapper
         Name = definition.TranslateField(languageCode, "Name", definition.Entity.Name),
         Description = definition.TranslateField(languageCode, "Description", definition.Entity.Description),
     };
+
+    [GeneratedRegex(@"\{(\w+)\}")]
+    private static partial Regex TextPlaceholder();
 
     private static string? ResolveSystemEntityName(Guid? sourceId)
         => sourceId.HasValue && SystemEntityConstants.TryGetById(sourceId.Value, out var definition)

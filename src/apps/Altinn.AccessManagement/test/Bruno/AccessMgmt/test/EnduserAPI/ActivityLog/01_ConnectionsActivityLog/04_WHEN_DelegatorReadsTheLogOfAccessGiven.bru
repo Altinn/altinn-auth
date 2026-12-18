@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/accessmanagement/api/v2/enduser/connections/activitylog?party={{party}}&direction=from&to={{to}}&pageSize=50
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/connections/activitylog?party={{party}}&direction=from&to={{to}}&pageSize=50&enrich=true
   body: none
   auth: inherit
 }
@@ -15,6 +15,7 @@ params:query {
   direction: from
   to: {{to}}
   pageSize: 50
+  enrich: true
 }
 
 docs {
@@ -24,8 +25,9 @@ docs {
 
   The connections area of the activity log: assignment and delegation events involving
   the party, newest first. Entries are written by database triggers, so they are there
-  as soon as the change is committed. Names (from, to, role, package, by) are snapshots
-  taken when the event happened.
+  as soon as the change is committed. Party names (from, to, by) are snapshots
+  taken when the event happened; `enrich=true` fills role, package and resource names
+  with their current names in the Accept-Language language.
 
   - Query: `party` and `direction` are required. `direction=from` anchors the party
     as the giver of access, `direction=to` as the receiver. Every other field
@@ -74,7 +76,7 @@ tests {
     expect(isNewestFirst(body.data)).to.equal(true);
   });
 
-  test("THEN the role assignment is recorded as created, with name snapshots", function() {
+  test("THEN the role assignment is recorded as created, with names", function() {
     const entries = entriesFor(body, bru.getVar("al_assignmentId"));
     expect(entries, "expected one entry for the assignment").to.have.lengthOf(1);
     const e = entries[0];
