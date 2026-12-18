@@ -20,11 +20,21 @@ export type ChipRight = {
   delegationReasons: string[];
   inherited?: boolean;
   inheritedReason?: InheritedReason;
+  locked?: boolean;
+};
+
+/** The rights of a request that is already handled, shown as they are with nothing to change. */
+export type HandledRights = {
+  /** Whether the rights were given (the request was approved) or only asked for (it was rejected) */
+  outcome: 'given' | 'requested';
+  /** The rights to show as chosen. Empty or left out means every right of the service */
+  rightKeys?: string[];
 };
 
 type MapRightsToChipRightsOptions = {
   isDelegated?: (right: DelegationCheckedRight) => boolean;
   isInherited?: (rightKey: string) => boolean;
+  isLocked?: (right: DelegationCheckedRight) => boolean;
   isChecked?: (right: DelegationCheckedRight) => boolean;
   getInheritedReason?: (rightKey: string) => InheritedReason | undefined;
 };
@@ -35,6 +45,7 @@ export const mapRightsToChipRights = (
   {
     isDelegated = () => false,
     isInherited = () => false,
+    isLocked,
     isChecked,
     getInheritedReason,
   }: MapRightsToChipRightsOptions = {},
@@ -71,6 +82,7 @@ export const mapRightsToChipRights = (
       delegated,
       delegationReasons: right.reasonCodes,
       inherited,
+      locked: isLocked?.(right),
       inheritedReason:
         inherited && getInheritedReason ? getInheritedReason(right.right.key) : undefined,
     };

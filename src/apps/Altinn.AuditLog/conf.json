@@ -1,0 +1,11 @@
+{
+  "image": {},
+  "sonarcloud": {
+    "projectKey": "Altinn_altinn-auth-audit-log"
+  },
+  "containerApp": {
+    "image": "ghcr.io/altinn/altinn-auth/audit-log",
+    "container": "auditlog",
+    "testEnvironments": ["at22", "at23", "at24", "yt01"]
+  }
+}

@@ -59,6 +59,11 @@ export interface ResourceListProps<TResource extends ServiceResource = ServiceRe
   getSearchableText?: (resource: TResource) => string;
   getHasAccess?: (resource: TResource) => boolean;
   getActionControlId?: (resource: TResource) => string;
+  /**
+   * The id of a row: its React key, its DOM id and the id focus is restored to. Defaults to the
+   * resource's identifier. Set it when the same resource can be in the list more than once.
+   */
+  getRowId?: (resource: TResource) => string;
   border?: ResourceListItemProps['border'];
   ariaLabelledBy?: string;
   className?: string;
@@ -80,6 +85,7 @@ export const ResourceList = <TResource extends ServiceResource = ServiceResource
   getSearchableText,
   getHasAccess,
   getActionControlId,
+  getRowId,
   border = 'none',
   ariaLabelledBy,
   className,
@@ -172,7 +178,8 @@ export const ResourceList = <TResource extends ServiceResource = ServiceResource
             {filteredResources.length > 0 && (
               <List aria-labelledby={ariaLabelledBy}>
                 {filteredResources.map((resource, index) => {
-                  const resourceId = resource.identifier || `resource-${index}`;
+                  const resourceId =
+                    getRowId?.(resource) || resource.identifier || `resource-${index}`;
                   const ownerName = resource.resourceOwnerName ?? '';
                   const description = getDescriptionText?.(resource, index);
                   const customAs = getItemAs?.(resource);

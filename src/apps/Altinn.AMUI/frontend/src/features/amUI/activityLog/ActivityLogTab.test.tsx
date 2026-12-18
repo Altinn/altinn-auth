@@ -112,10 +112,9 @@ const getStatus = () =>
 
 const addFilter = async (label: string) => {
   await userEvent.click(screen.getByRole('button', { name: /activity_log_page.add_/ }));
-  await userEvent.click(screen.getByRole('menuitem', { name: label }));
+  await userEvent.click(screen.getByText(label));
   // The toolbar opens an added filter itself, on the next animation frame.
-  const filterButton = await screen.findByRole('button', { name: label });
-  await waitFor(() => expect(filterButton).toHaveAttribute('aria-expanded', 'true'));
+  await screen.findByRole('button', { name: label, expanded: true });
 };
 
 describe('ActivityLogTab', () => {

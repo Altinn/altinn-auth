@@ -2,5 +2,10 @@
   "image": {},
   "sonarcloud": {
     "projectKey": "Altinn_altinn-access-management-frontend"
+  },
+  "containerApp": {
+    "image": "ghcr.io/altinn/altinn-auth/amui",
+    "container": "altinnaccessmanagementui",
+    "appConfiguration": true
   }
 }

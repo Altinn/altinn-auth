@@ -10,7 +10,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="9.0.23" />
-        <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
+        <PackageReference Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.10.0" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
         <PackageReference Include="Moq" Version="4.21.0" />

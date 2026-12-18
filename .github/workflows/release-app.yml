@@ -12,6 +12,8 @@ on:
           - Altinn.Authorization
           - Altinn.Authentication
           - Altinn.ResourceRegistry
+          - Altinn.AMUI
+          - Altinn.AuditLog
 
       version:
         description: Version override (YYYY.MM.DD or YYYY.MM.DD.NNN, nonzero suffix; defaults to today's UTC date)
