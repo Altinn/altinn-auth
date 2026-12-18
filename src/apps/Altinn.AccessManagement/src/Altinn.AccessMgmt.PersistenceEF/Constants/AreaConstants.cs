@@ -927,6 +927,35 @@ public static class AreaConstants
     };
 
     /// <summary>
+    /// Represents the Mail from the public sector area.
+    /// </summary>
+    /// <remarks>
+    /// - <c>Id:</c> 01a28891-03c1-7488-ba9e-a2d7210710a7
+    /// - <c>Name:</c> "Post fra det offentlige"
+    /// - <c>Description:</c> "Dette fullmaktsområdet omfatter tilgangspakker knyttet til brev og meldinger fra stat og kommune."
+    /// - <c>Urn:</c> "accesspackage:area:post_fra_det_offentlige"
+    /// - <c>IconUrl:</c> "Aksel_Interface_EnvelopeClosed.svg"
+    /// - <c>GroupId:</c> Inhabitant (Innbygger)
+    /// </remarks>
+    public static ConstantDefinition<Area> MailFromPublicSector { get; } = new ConstantDefinition<Area>("01a28891-03c1-7488-ba9e-a2d7210710a7")
+    {
+        Entity = new()
+        {
+            Name = "Post fra det offentlige",
+            Description = "Dette fullmaktsområdet omfatter tilgangspakker knyttet til brev og meldinger fra stat og kommune.",
+            IconUrl = new Uri(AltinnCDNPackageIcons, "Aksel_Interface_EnvelopeClosed.svg").ToString(),
+            GroupId = AreaGroupConstants.Inhabitant,
+            Urn = "accesspackage:area:post_fra_det_offentlige"
+        },
+        EN = TranslationEntryList.Create(
+            KeyValuePair.Create("Name", "Mail from the public sector"),
+            KeyValuePair.Create("Description", "This authorization area includes access packages related to letters and messages from central and local government.")),
+        NN = TranslationEntryList.Create(
+            KeyValuePair.Create("Name", "Post frå det offentlege"),
+            KeyValuePair.Create("Description", "Dette fullmaktsområdet omfattar tilgangspakkar knytt til brev og meldingar frå stat og kommune.")),
+    };
+
+    /// <summary>
     /// Represents the Private individual area.
     /// </summary>
     /// <remarks>
