@@ -1,0 +1,54 @@
+meta {
+  name: 02_WHEN_NonMemberChecksResourceWithReadFilter
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{party}}&resource={{resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  resource: {{resource}}
+}
+
+docs {
+  WHEN the daglig leder of an organization that is not on the access list checks the same
+  resource. Both rights are refused with AccessListValidationFail.
+}
+
+script:pre-request {
+  const { loginAsDagl, testdata } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.SvenskGeniærklertTiger.partyuuid);
+  bru.setVar("resource", td.resource);
+
+  await loginAsDagl(td.SvenskGeniærklertTiger);
+}
+
+tests {
+  const { rightFor } = require("./test/EnduserAPI/Connections/AccessList/helpers.js");
+
+  test("THEN the delegation check returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN read is refused by the access list", function() {
+    const right = rightFor(res.getBody(), "read");
+    expect(right, "expected read in the delegation check").to.not.be.undefined;
+    expect(right.result).to.equal(false);
+    expect(right.reasonCodes).to.include("AccessListValidationFail");
+  });
+
+  test("THEN write is refused by the access list", function() {
+    const right = rightFor(res.getBody(), "write");
+    expect(right, "expected write in the delegation check").to.not.be.undefined;
+    expect(right.result).to.equal(false);
+    expect(right.reasonCodes).to.include("AccessListValidationFail");
+  });
+
+}

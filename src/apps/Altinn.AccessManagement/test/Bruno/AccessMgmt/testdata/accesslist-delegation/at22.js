@@ -1,7 +1,10 @@
 module.exports = 
 {
   "env": "at22",
+  // Connected to the ttd access list authz-bruno with the action filter ["read"].
   "resource": "devtest_gar_bruno_accesslist_actionfilter",
+  // Connected to the same list without an action filter.
+  "resourceWithoutActionFilter": "devtest_gar_bruno_accesslist",
   "OrdentligUlasteligStruts": {
     "orgno": "313776735",
     "name": "ORDENTLIG ULASTELIG STRUTS LTD",
@@ -23,7 +26,7 @@ module.exports =
     "orgno": "313149293",
     "name": "SVENSK GENIÆRKLERT TIGER AS",
     "partyid": 51612302,
-    "partyuuid": "5d99cf7c-2cce-42f7-a07b-516e52ece2e9",
+    "partyuuid": "d13f217a-a4fa-473f-b302-6a001b8ad3dd",
     "dagl": {
       "pid": "06886897918",
       "name": "SYMPATISK KRYDDERMÅL",
