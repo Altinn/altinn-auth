@@ -32,10 +32,16 @@ export const HandledRequestsSection = ({
   const { t } = useTranslation();
   const [openHandledRequest, setOpenHandledRequest] = useState<Request | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [previousSearchString, setPreviousSearchString] = useState(searchString);
   const restoreFocus = useRestoreFocusContext();
   const filteredRequests = useFilteredRequests(handledRequests, searchString);
   const paginatedRequests = filteredRequests.slice(0, PAGE_SIZE * currentPage);
   const hasNextPage = filteredRequests.length > PAGE_SIZE * currentPage;
+
+  if (searchString !== previousSearchString) {
+    setPreviousSearchString(searchString);
+    setCurrentPage(1);
+  }
 
   const handleClose = () => {
     if (openHandledRequest) {
