@@ -13,6 +13,7 @@ declare global {
       showAlertTopBanner: boolean;
       enableBankruptcyEstateAdministration: boolean;
       enableRequestRightKeys: boolean;
+      showSystemUsersAsRightHolders: boolean;
     };
   }
 }
