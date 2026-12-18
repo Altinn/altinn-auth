@@ -245,7 +245,8 @@
       "right_inherited_via_er": "{{user_name}} har denne handlinga gjennom si einingsregistrerte rolle i {{via_name}}. Den kan ikkje endrast her.",
       "right_not_editable": "Handlingar kan ikkje endrast her",
       "right_not_delegable": "Du manglar denne handlinga sjølv og kan derfor ikkje slette den frå andre.",
-      "right_already_given": "Denne handlinga er allereie gitt og kan ikkje fjernast her."
+      "right_already_given": "Denne handlinga er allereie gitt og kan ikkje fjernast her.",
+      "right_already_given_to": "{{user_name}} har allereie denne handlinga. Du kan ikkje fjerne ho her."
     }
   },
   "access_packages": {

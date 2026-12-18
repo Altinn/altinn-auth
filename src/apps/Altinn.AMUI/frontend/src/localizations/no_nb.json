@@ -246,7 +246,8 @@
       "right_inherited_via_er": "{{user_name}} har denne handlingen gjennom sin enhetsregistrerte rolle i {{via_name}}. Den kan ikke endres her.",
       "right_not_editable": "Handlinger kan ikke endres her.",
       "right_not_delegable": "Du mangler denne handlingen selv og kan derfor ikke slette den fra andre.",
-      "right_already_given": "Denne handlingen er allerede gitt og kan ikke fjernes her."
+      "right_already_given": "Denne handlingen er allerede gitt og kan ikke fjernes her.",
+      "right_already_given_to": "{{user_name}} har allerede denne handlingen. Du kan ikke fjerne den her."
     }
   },
   "access_packages": {

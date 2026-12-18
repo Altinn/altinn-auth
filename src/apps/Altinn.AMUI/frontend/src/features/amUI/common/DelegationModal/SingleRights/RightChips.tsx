@@ -19,9 +19,11 @@ interface RightChipsProps {
   rights: ChipRight[];
   setRights: React.Dispatch<React.SetStateAction<ChipRight[]>>;
   editable?: boolean;
+  /** Who already has the locked rights, when that is someone else than the user */
+  lockedForName?: string;
 }
 
-export const RightChips = ({ rights, setRights, editable }: RightChipsProps) => {
+export const RightChips = ({ rights, setRights, editable, lockedForName }: RightChipsProps) => {
   const { t } = useTranslation();
   const [popoverOpen, setPopoverOpen] = useState('');
 
@@ -61,7 +63,9 @@ export const RightChips = ({ rights, setRights, editable }: RightChipsProps) => 
     } else if (!editable) {
       return t('single_rights.action_popover.right_not_editable');
     } else if (right.locked) {
-      return t('single_rights.action_popover.right_already_given');
+      return lockedForName
+        ? t('single_rights.action_popover.right_already_given_to', { user_name: lockedForName })
+        : t('single_rights.action_popover.right_already_given');
     }
     return t('single_rights.action_popover.right_not_delegable');
   };

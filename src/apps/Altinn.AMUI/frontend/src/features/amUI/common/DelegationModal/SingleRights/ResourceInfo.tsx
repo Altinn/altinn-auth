@@ -86,8 +86,9 @@ export const ResourceInfo = ({
 
   const isSingleRightRequest = availableActions?.includes(DelegationAction.REQUEST);
   const hasDelegateAction = availableActions?.includes(DelegationAction.DELEGATE);
+  const isApproveView = availableActions?.includes(DelegationAction.APPROVE);
   // A request that is already handled has nothing left to approve
-  const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE) && !handledRights;
+  const hasApproveAction = isApproveView && !handledRights;
   const hasRevokeAction = availableActions?.includes(DelegationAction.REVOKE);
   const canChooseRights =
     isSingleRightRequest && window.featureFlags?.enableRequestRightKeys === true;
@@ -228,18 +229,21 @@ export const ResourceInfo = ({
 
   const toName = toPartyName ?? formatEntityDisplayName(toParty);
 
+  // When approving, the rights the one who asks already has do not make up for rights the approver
+  // cannot give, so they do not hide the warnings as they do when editing given rights
+  const hasAccessToEdit = hasAccess && !hasApproveAction;
   const hasDelegableRights = rights.some((r) => r.delegable);
   const showMissingRightsStatus =
-    !hasAccess && rights.length > 0 && !hasDelegableRights && !isSingleRightRequest;
+    !hasAccessToEdit && rights.length > 0 && !hasDelegableRights && !isSingleRightRequest;
   const cannotDelegateHere = resource?.delegable === false && !isSingleRightRequest;
   const cannotRequestRight = resource?.delegable === false && isSingleRightRequest;
 
   const displayResourceAlert =
     (isSingleRightRequest && resource?.delegable === false) ||
     !!technicalErrorDetails ||
-    (hasApproveAction && !hasAccess && missingAccess) ||
+    (hasApproveAction && missingAccess) ||
     ((hasDelegateAction || hasApproveAction) &&
-      !hasAccess &&
+      !hasAccessToEdit &&
       (isDelegationCheckError ||
         resource?.delegable === false ||
         (rights.length > 0 && !rights.some((r) => r.delegable === true))));
@@ -430,7 +434,9 @@ export const ResourceInfo = ({
                     {t('common.delete_poa')}
                   </DsButton>
                 )}
-                {hasAccess && <LastModifiedInfo permissions={resourcePermissions} />}
+                {hasAccess && !isApproveView && (
+                  <LastModifiedInfo permissions={resourcePermissions} />
+                )}
               </div>
             </div>
           </>
