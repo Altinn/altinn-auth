@@ -246,6 +246,13 @@ internal static class AuthenticationHost
         services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = "Altinn Platform Authentication", Version = "v1" });
+            c.SwaggerDoc("v2", new OpenApiInfo { Title = "Altinn Platform Authentication", Version = "v2" });
+
+            // Controllers without a group belong to v1. Only controllers marked with GroupName "v2" go in v2.
+            c.DocInclusionPredicate((documentName, apiDescription) =>
+                documentName == "v1"
+                    ? apiDescription.GroupName is null or "v1"
+                    : apiDescription.GroupName == documentName);
 
             try
             {
