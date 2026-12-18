@@ -1,0 +1,98 @@
+name: Release container app
+
+# Deploys a release of a container app: builds its image from the released commit, then deploys
+# it to tt02 and then prod. deploy-release-app.yml calls this workflow for a released app whose
+# conf.json has a containerApp section, see .github/actions/deploy-apps/README.md.
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: The app's container app settings as JSON, from .github/scripts/container-app-config.sh
+        type: string
+        required: true
+      vertical:
+        description: The app's vertical ID, for example app:Altinn.AMUI
+        type: string
+        required: true
+      sha:
+        description: The released commit
+        type: string
+        required: true
+      version:
+        description: The release version, without the v prefix
+        type: string
+        required: true
+      tag:
+        description: The release tag
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: Build release image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Init
+        uses: $/.github/actions/init
+        with:
+          ref: ${{ inputs.sha }}
+
+      - name: Setup buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Built like in CI, but tagged with the version. CI builds an app's image only when the app
+      # changes, so the released commit often has no image to reuse.
+      - name: Build and push the release image
+        run: repoctl vertical containers build "$VERTICAL" --tag "v$VERSION" --push
+        env:
+          VERTICAL: ${{ inputs.vertical }}
+          VERSION: ${{ inputs.version }}
+
+  tt02:
+    name: tt02
+    needs: image
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    uses: ./.github/workflows/deploy-container-app.yml
+    with:
+      app: ${{ fromJSON(inputs.app).app }}
+      prefix: ${{ fromJSON(inputs.app).prefix }}
+      image: ${{ fromJSON(inputs.app).image }}
+      container: ${{ fromJSON(inputs.app).container }}
+      app-configuration: ${{ fromJSON(inputs.app).appConfiguration }}
+      environment: tt02
+      tag: v${{ inputs.version }}
+      ref: ${{ inputs.tag }}
+
+  prod:
+    name: prod
+    needs: tt02
+    permissions:
+      contents: read
+      deployments: write
+      id-token: write
+    uses: ./.github/workflows/deploy-container-app.yml
+    with:
+      app: ${{ fromJSON(inputs.app).app }}
+      prefix: ${{ fromJSON(inputs.app).prefix }}
+      image: ${{ fromJSON(inputs.app).image }}
+      container: ${{ fromJSON(inputs.app).container }}
+      app-configuration: ${{ fromJSON(inputs.app).appConfiguration }}
+      environment: prod
+      tag: v${{ inputs.version }}
+      ref: ${{ inputs.tag }}

@@ -235,6 +235,10 @@ public static class Problems
     = _factory.Create(54, HttpStatusCode.Conflict, "A pending request for this resource already exists with other rights. Withdraw it before sending a new request.");
 
     /// <summary>Gets a <see cref="ProblemDescriptor"/>.</summary>
+    public static ProblemDescriptor FromPartyNotOnAccessList { get; }
+    = _factory.Create(55, HttpStatusCode.BadRequest, "The resource has AccessListMode enabled, and the party has not been added to any access list tied to the resource. Add the party to a relevant access list before delegating.");
+
+    /// <summary>Gets a <see cref="ProblemDescriptor"/>.</summary>
     public static ProblemDescriptor IdPortenAuthorizationNotFound { get; }
     = _factory.Create(56, HttpStatusCode.NotFound, "The IdPorten authorization was not found");
 }

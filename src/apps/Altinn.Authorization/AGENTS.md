@@ -36,10 +36,12 @@ Decisions for this vertical are in [`docs/adr/`](docs/adr/README.md). Read [ADR-
 
 ## Landmines
 
-_Nothing recorded yet._ This section is the reason the file exists, and it can only be written by people who know why the code is the way it is. If you have ever said "don't change that, it looks wrong but it isn't" about this vertical, write it here. See [#4078](https://github.com/Altinn/altinn-auth/issues/4078).
+- **`PolicyRetrievalPoint` and `ResourceRegistryWrapper` read and write `HybridCache` in two steps on purpose.** The factory of `GetOrCreateAsync` cannot decline to cache, and empty or unparseable policies and non-OK responses must not be cached. The read passes `DisableUnderlyingData`; on a `SetAsync` that flag silently writes nothing.
+- **The resource policy stays in the local tier.** `XacmlPolicy` serializes but throws on deserialization, so it is wrapped in an immutable type with the distributed tier disabled. Every other cached value is copied through System.Text.Json on each hit.
 
 ## Test gotchas
 
 - **No test here needs a container runtime.** `AuthorizationApiFixture` boots the host with mock repositories and clients; [#4311](https://github.com/Altinn/altinn-auth/pull/4311) removed the PDP's database and the `AuthorizationDbFixture` that tested it. The fixture is documented in [`docs/testing/FIXTURES.md`](../../../docs/testing/FIXTURES.md).
 - Tests are split into `Unit/` and `Integration/`, and every test needs `[UnitTest]` or `[IntegrationTest]` or the run fails.
+- **The Bruno collection's `test/` folder runs in Azure DevOps after each release to AT22 and TT02**, and some of its tests need seed data that Access Management's `test/Bruno/AccessMgmt/shared/**/Prep_*` folders create by hand. The key-role tests in `Authorize/AccessPackageResource`, `Decision/AccessPackageResource` and `Authorize/AccessRestriction` fail with `NotApplicable` when that data is missing ([#4853](https://github.com/Altinn/altinn-auth/issues/4853)). See [the Bruno guide](../../../docs/testing/BRUNO_API_TESTS.md).
 - **Each `WithWebHostBuilder` call builds a new host**, and most decision tests make one per test. Those hosts stay alive until the class fixture is disposed. `Fixtures/PollingFileWatcher.cs` sets `DOTNET_USE_POLLING_FILE_WATCHER` so the hosts don't watch their config files. Without it, Linux runs out of inotify instances: the default limit is 128 per user, as on `ubuntu-26.04` runners, and about 95 tests then fail in host setup ([#4927](https://github.com/Altinn/altinn-auth/issues/4927)). Keep that file, and prefer the fixture's own client in new tests.

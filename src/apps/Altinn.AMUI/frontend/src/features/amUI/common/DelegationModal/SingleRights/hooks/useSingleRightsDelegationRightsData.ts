@@ -12,7 +12,7 @@ import { createErrorDetails } from '@/features/amUI/common/TechnicalErrorParagra
 import type { RequestDto } from '@/rtk/features/requestApi';
 
 import { usePartyRepresentation } from '../../../PartyRepresentationContext/PartyRepresentationContext';
-import { mapRightsToChipRights, type ChipRight } from '../../utils/rightsUtils';
+import { mapRightsToChipRights, type ChipRight, type HandledRights } from '../../utils/rightsUtils';
 import { getInheritedStatus } from '../../../useInheritedStatus';
 
 import { useHasResourceCheck } from './useHasResourceCheck';
@@ -21,10 +21,12 @@ export const useSingleRightsDelegationRightsData = ({
   resource,
   isRequest = false,
   pendingRequest,
+  handledRights,
 }: {
   resource: ServiceResource;
   isRequest?: boolean;
   pendingRequest?: RequestDto;
+  handledRights?: HandledRights;
 }) => {
   const { toParty, fromParty, actingParty } = usePartyRepresentation();
   const [rights, setRights] = useState<ChipRight[]>([]);
@@ -65,7 +67,8 @@ export const useSingleRightsDelegationRightsData = ({
     isLoading: isDelegationCheckLoading,
   } = useDelegationCheckQuery(
     { resourceId: resource.identifier },
-    { skip: !resource.identifier || isRequest },
+    // What the user can give does not matter for a request that is already handled
+    { skip: !resource.identifier || isRequest || !!handledRights },
   );
 
   const isLoading =
@@ -102,6 +105,21 @@ export const useSingleRightsDelegationRightsData = ({
 
   useEffect(() => {
     if (!rightsMeta || rightsMeta.length === 0) return;
+
+    if (handledRights) {
+      const handledKeys = handledRights.rightKeys ?? [];
+      setRights(
+        mapRightsToChipRights(
+          rightsMeta,
+          rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] })),
+          {
+            isChecked: (right) => handledKeys.length === 0 || handledKeys.includes(right.right.key),
+          },
+        ),
+      );
+      return;
+    }
+
     if (!delegationCheckedActions && !isDelegationCheckError && !isRequest) return;
 
     // Every right can be requested; the backend rejects the ones that cannot be delegated
@@ -162,6 +180,7 @@ export const useSingleRightsDelegationRightsData = ({
     isRequest,
     pendingRequest,
     toParty,
+    handledRights,
   ]);
 
   return {

@@ -31,7 +31,7 @@ body:
         - "Authentication – login, tokens and system user (authentication)"
         - "Register – parties and roles (register)"
         - "Resource Registry – resources and access lists (resource-registry)"
-        - "Auditlog – storage of authorization and authentication events (auditlog)"
+        - "Auditlog – storage of authorization and authentication events (audit-log)"
         - "NuGet packages – PEP and ABAC (packages)"
         - "Shared libraries (libs)"
         - "Tools – CLI and FFB (tools)"

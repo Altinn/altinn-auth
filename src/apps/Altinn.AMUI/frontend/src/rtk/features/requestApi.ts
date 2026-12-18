@@ -20,6 +20,8 @@ export interface RequestDto {
   resourceId?: string;
   /** Empty or left out when the whole resource is requested */
   requestedRightKeys?: string[];
+  /** The rights that were given when the request was approved. Only set by version 2 of the request API */
+  approvedRightKeys?: string[];
   packageId?: string;
 }
 
@@ -107,6 +109,19 @@ export const requestApi = createApi({
         if (from) params += `&from=${from}`;
         for (const s of status) params += `&status=${s}`;
         return `received/resource${params}`;
+      },
+      providesTags: ['enrichedReceivedResourceRequests'],
+    }),
+    // Reads from version 2 of the request API, where a request approved with adjustments has its own status
+    getEnrichedReceivedResourceRequestsV2: builder.query<
+      EnrichedResourceRequest[],
+      { party: string; from?: string; status?: RequestStatus[] }
+    >({
+      query: ({ party, from, status = [] }) => {
+        let params = `?party=${party}`;
+        if (from) params += `&from=${from}`;
+        for (const s of status) params += `&status=${s}`;
+        return `v2/received/resource${params}`;
       },
       providesTags: ['enrichedReceivedResourceRequests'],
     }),
@@ -286,6 +301,7 @@ export const {
   useApproveRequestMutation,
   useGetEnrichedSentResourceRequestsQuery,
   useGetEnrichedReceivedResourceRequestsQuery,
+  useGetEnrichedReceivedResourceRequestsV2Query,
   useGetEnrichedSentPackageRequestsQuery,
   useGetEnrichedReceivedPackageRequestsQuery,
   useGetEnrichedDraftRequestQuery,

@@ -11,4 +11,13 @@ export interface Request {
   numberOfRequests?: number;
 }
 
-export type ProcessedStatus = 'approved' | 'rejected';
+export type ProcessedStatus = 'approved' | 'approvedWithAdjustments' | 'rejected';
+
+export const isApprovedStatus = (status?: ProcessedStatus): boolean =>
+  status === 'approved' || status === 'approvedWithAdjustments';
+
+export const processedStatusLabelKey: Record<ProcessedStatus, string> = {
+  approved: 'request_page.review_approved',
+  approvedWithAdjustments: 'request_page.review_approved_with_adjustments',
+  rejected: 'request_page.review_rejected',
+};

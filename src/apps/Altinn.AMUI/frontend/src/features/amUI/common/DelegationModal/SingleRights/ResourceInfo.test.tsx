@@ -6,6 +6,7 @@ import type { RequestDto } from '@/rtk/features/requestApi';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 
 import { DelegationAction } from '../EditModal';
+import type { HandledRights } from '../utils/rightsUtils';
 
 import { ResourceInfo } from './ResourceInfo';
 
@@ -25,6 +26,7 @@ const rightsMeta = ['read', 'write', 'sign'].map((key) => ({ key, name: key }));
 let sentRequests: RequestDto[];
 let resourcesWithAccess: unknown[];
 let resourceRights: unknown;
+let delegationCheck: unknown;
 
 // DelegationAction comes from EditModal, which drags in the loading animation.
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
@@ -61,7 +63,7 @@ vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
   useGetResourceRightsQuery: () => ({ data: resourceRights }),
   useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
-  useDelegationCheckQuery: () => ({}),
+  useDelegationCheckQuery: () => ({ data: delegationCheck }),
 }));
 
 vi.mock('@/resources/hooks/useDelegateRights', () => ({ useDelegateRights: () => vi.fn() }));
@@ -113,6 +115,7 @@ beforeEach(() => {
   sentRequests = [];
   resourcesWithAccess = [];
   resourceRights = undefined;
+  delegationCheck = undefined;
   window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
   [createRequest, createRequestV2, updateRequest].forEach((mutation) =>
     mutation.mockReturnValue({ unwrap: () => Promise.resolve() }),
@@ -269,5 +272,58 @@ describe('ResourceInfo when requesting access', () => {
         screen.getByText('delegation_modal.actions.partial_access {"count":1,"total":3}'),
       ).toBeInTheDocument();
     });
+  });
+});
+
+describe('ResourceInfo for a handled request', () => {
+  const renderHandled = async (handledRights: HandledRights) => {
+    // The one who approved can give every right, which must not decide what is shown
+    delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
+    render(
+      <ResourceInfo
+        resource={resource}
+        toPartyName='Kari Nordmann'
+        availableActions={[DelegationAction.APPROVE]}
+        handledRights={handledRights}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /delegation_modal\.actions\./ }));
+  };
+
+  it('checks only the rights that were given', async () => {
+    await renderHandled({ outcome: 'given', rightKeys: ['read'] });
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'sign' })).not.toBeChecked();
+    expect(screen.getByText('delegation_modal.name_received')).toBeInTheDocument();
+    expect(
+      screen.getByText('delegation_modal.actions.given_action_description'),
+    ).toBeInTheDocument();
+  });
+
+  it('checks the rights that were asked for when the request was rejected', async () => {
+    await renderHandled({ outcome: 'requested', rightKeys: ['read', 'write'] });
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'write' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'sign' })).not.toBeChecked();
+    expect(screen.getByText('delegation_modal.name_requested')).toBeInTheDocument();
+  });
+
+  it('checks every right when the whole service was asked for', async () => {
+    await renderHandled({ outcome: 'requested' });
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+  });
+
+  it('does not let the rights be changed', async () => {
+    await renderHandled({ outcome: 'given', rightKeys: ['read'] });
+    await toggle('write');
+
+    // The summary is read instead of the checkbox, which jsdom checks when the popover cancels the click
+    expect(
+      screen.getByText('delegation_modal.actions.partial_access {"count":1,"total":3}'),
+    ).toBeInTheDocument();
   });
 });
