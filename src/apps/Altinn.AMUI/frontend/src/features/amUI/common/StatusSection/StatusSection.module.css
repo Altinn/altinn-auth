@@ -15,8 +15,8 @@
   color: var(--ds-color-info-base-default);
 }
 
-.dangerIcon {
-  color: var(--ds-color-danger-base-default);
+.lockIcon {
+  color: var(--ds-color-text-neutral-subtle);
 }
 
 .warningIcon {

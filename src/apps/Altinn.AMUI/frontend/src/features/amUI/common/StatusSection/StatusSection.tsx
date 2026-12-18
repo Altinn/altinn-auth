@@ -2,7 +2,7 @@ import {
   Buildings3FillIcon,
   ExclamationmarkTriangleFillIcon,
   HourglassIcon,
-  XMarkOctagonFillIcon,
+  PadlockLockedFillIcon,
 } from '@navikt/aksel-icons';
 import { Avatar, DsParagraph, DsPopover } from '@altinn/altinn-components';
 import { useContext } from 'react';
@@ -160,8 +160,8 @@ export const StatusSection = ({
       <StatusElement
         key='cannot-delegate'
         triggerIcon={
-          <XMarkOctagonFillIcon
-            className={classes.dangerIcon}
+          <PadlockLockedFillIcon
+            className={classes.lockIcon}
             aria-hidden='true'
           />
         }
@@ -219,8 +219,8 @@ export const StatusSection = ({
       <StatusElement
         key='cannot-request'
         triggerIcon={
-          <XMarkOctagonFillIcon
-            className={classes.dangerIcon}
+          <PadlockLockedFillIcon
+            className={classes.lockIcon}
             aria-hidden='true'
           />
         }
