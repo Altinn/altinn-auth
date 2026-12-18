@@ -6355,14 +6355,14 @@ public static class PackageConstants
     /// - <c>Id:</c> 01a28891-03b6-7e8a-9fbf-cc8e90bfe556
     /// - <c>URN:</c> urn:altinn:accesspackage:innbygger-post
     /// - <c>Provider:</c> Altinn3
-    /// - <c>Description:</c> Denne tilgangspakken gir tilgang til brev og meldinger som sendes til innbygger fra stat og kommune.
+    /// - <c>Description:</c> Denne tilgangspakken gir tilgang til brev og meldinger som sendes til innbygger fra stat og kommune. Ved innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmaktene gir.
     /// </remarks>
     public static ConstantDefinition<Package> InnbyggerPost { get; } = new ConstantDefinition<Package>("01a28891-03b6-7e8a-9fbf-cc8e90bfe556")
     {
         Entity = new()
         {
             Name = "Post til innbygger",
-            Description = "Denne tilgangspakken gir tilgang til brev og meldinger som sendes til innbygger fra stat og kommune.",
+            Description = "Denne tilgangspakken gir tilgang til brev og meldinger som sendes til innbygger fra stat og kommune. Ved innføring av nye digitale tjenester kan det bli endringer i tilganger som fullmaktene gir.",
             Urn = "urn:altinn:accesspackage:innbygger-post",
             Code = "innbygger-post",
             IsDelegable = true,
@@ -6374,11 +6374,11 @@ public static class PackageConstants
         },
         EN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Mail to private individuals"),
-            KeyValuePair.Create("Description", "This access package gives access to letters and messages sent to the private individual from central and local government.")
+            KeyValuePair.Create("Description", "This access package gives access to letters and messages sent to the private individual from central and local government. When new digital services are introduced, there may be changes in the access that the authorizations provide.")
         ),
         NN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Post til innbyggjar"),
-            KeyValuePair.Create("Description", "Denne tilgangspakken gir tilgang til brev og meldingar som blir sende til innbyggjar frå stat og kommune.")
+            KeyValuePair.Create("Description", "Denne tilgangspakken gir tilgang til brev og meldingar som blir sende til innbyggjar frå stat og kommune. Ved innføring av nye digitale tenester kan det bli endringar i tilgangar som fullmaktene gir.")
         ),
     };
 
