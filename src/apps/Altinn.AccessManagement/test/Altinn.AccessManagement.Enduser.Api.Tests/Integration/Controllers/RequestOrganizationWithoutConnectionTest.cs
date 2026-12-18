@@ -12,6 +12,7 @@ using Altinn.Authorization.ABAC.Xacml.JsonProfile;
 using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
 using Altinn.Authorization.ProblemDetails;
 using Altinn.Common.PEP.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -139,6 +140,31 @@ public static class RequestOrganizationWithoutConnectionTest
             var response = await PostResourceRequest(client, RouteV2, Organization, OtherOrganization);
 
             await AssertPendingFrom(response, Organization, OtherOrganization);
+        }
+
+        // Approving creates the rightholder assignment the package is given on. A package the approver cannot give
+        // must fail before that, or the failed approval leaves a connection between two organizations that had none.
+        // The PDP mock lets Person approve for OtherOrganization, but Person has no roles there, so the delegation
+        // check finds nothing Person can give.
+        [Fact]
+        public async Task OrganizationToOrganization_ApprovalThatFails_LeavesNoConnection()
+        {
+            var sender = CreateClient(Fixture, OrganizationUser);
+            var created = await sender.PostAsync($"{RouteV2}/package?party={Organization}&to={OtherOrganization}&package={PackageUrn}", null, Ct);
+            var createdContent = await created.Content.ReadAsStringAsync(Ct);
+            Assert.True(created.StatusCode == HttpStatusCode.OK, $"Expected OK but got {created.StatusCode}. Response body: {createdContent}");
+            using var json = JsonDocument.Parse(createdContent);
+            var id = json.RootElement.GetProperty("id").GetGuid();
+
+            var approver = CreateClient(Fixture, Person);
+            var response = await approver.PutAsync($"{RouteV2}/received/approve?party={OtherOrganization}&id={id}", null, Ct);
+
+            Assert.False(response.IsSuccessStatusCode, $"Expected the approval to fail, got {response.StatusCode}: {await response.Content.ReadAsStringAsync(Ct)}");
+            await Fixture.QueryDb(async db =>
+            {
+                var connected = await db.Assignments.AnyAsync(a => a.FromId == OtherOrganization && a.ToId == Organization && a.RoleId == RoleConstants.Rightholder.Id, Ct);
+                Assert.False(connected, "The failed approval left a rightholder assignment between the organizations.");
+            });
         }
 
         [Fact]

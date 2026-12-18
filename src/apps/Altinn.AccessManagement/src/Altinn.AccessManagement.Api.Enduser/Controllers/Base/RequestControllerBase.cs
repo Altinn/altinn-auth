@@ -498,6 +498,21 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     {
         ValidationProblemBuilder errorBuilder = default;
 
+        // AddPackage needs a connection, so the rightholder assignment is created before it is called. Its other checks
+        // run first, so a package that cannot be given does not leave the assignment behind as a new connection
+        // between parties that had none, which a request between two organizations can reach.
+        var packageProblem = await ConnectionService.ValidatePackageAssignment(
+            request.To.Id,
+            request.From.Id,
+            request.Package.Id.Value,
+            ConfigurePackageApprovalConnections,
+            ct);
+
+        if (packageProblem is { })
+        {
+            return packageProblem.ToActionResult();
+        }
+
         var assignment = await AssignmentService.GetOrCreateAssignment(request.To.Id, request.From.Id, RoleConstants.Rightholder, cancellationToken: ct);
         if (assignment is null)
         {
