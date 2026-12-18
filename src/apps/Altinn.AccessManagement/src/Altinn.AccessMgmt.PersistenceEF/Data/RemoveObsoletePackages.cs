@@ -3,9 +3,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Data;
 
-/// <summary>
-/// Partial StaticDataIngest
-/// </summary>
 public static partial class StaticDataIngest
 {
     /// <summary>

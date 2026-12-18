@@ -116,9 +116,9 @@ public class Opaque<T>(T value)
     }
 
     /// <inheritdoc/>
-    public static Opaque<T> Parse(ReadOnlySpan<byte> s, IFormatProvider? provider)
+    public static Opaque<T> Parse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider)
     {
-        if (!Opaque<T>.TryParse(s, provider, out var result))
+        if (!Opaque<T>.TryParse(utf8Text, provider, out var result))
         {
             throw new FormatException($"Failed to parse opaque {typeof(T).FullName}");
         }
@@ -166,14 +166,14 @@ public class Opaque<T>(T value)
     }
 
     /// <inheritdoc/>
-    public static bool TryParse(ReadOnlySpan<byte> s, IFormatProvider? provider, [MaybeNullWhen(false)] out Opaque<T> result)
+    public static bool TryParse(ReadOnlySpan<byte> utf8Text, IFormatProvider? provider, [MaybeNullWhen(false)] out Opaque<T> result)
     {
         byte[] buff = null!;
-        var binaryLength = Base64UrlEncoder.GetMaxDecodedLength(s.Length);
+        var binaryLength = Base64UrlEncoder.GetMaxDecodedLength(utf8Text.Length);
         try
         {
             buff = ArrayPool<byte>.Shared.Rent(binaryLength);
-            if (!Base64UrlEncoder.TryDecode(s, buff, out var written))
+            if (!Base64UrlEncoder.TryDecode(utf8Text, buff, out var written))
             {
                 result = null;
                 return false;

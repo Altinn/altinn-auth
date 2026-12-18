@@ -14,14 +14,14 @@ public sealed partial class ApiVersionRouteProcessor(IHttpContextAccessor httpCo
     private const string HttpRouteTag = "http.route";
 
     /// <inheritdoc/>
-    public override void OnEnd(Activity activity)
+    public override void OnEnd(Activity data)
     {
-        if (activity.Kind != ActivityKind.Server)
+        if (data.Kind != ActivityKind.Server)
         {
             return;
         }
 
-        if (activity.GetTagItem(HttpRouteTag) is not string route || !route.Contains(":apiVersion}", StringComparison.Ordinal))
+        if (data.GetTagItem(HttpRouteTag) is not string route || !route.Contains(":apiVersion}", StringComparison.Ordinal))
         {
             return;
         }
@@ -48,8 +48,8 @@ public sealed partial class ApiVersionRouteProcessor(IHttpContextAccessor httpCo
             return;
         }
 
-        activity.SetTag(HttpRouteTag, resolved);
-        activity.DisplayName = activity.DisplayName.Replace(route, resolved, StringComparison.Ordinal);
+        data.SetTag(HttpRouteTag, resolved);
+        data.DisplayName = data.DisplayName.Replace(route, resolved, StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"\{(?<name>[^{}:]+):apiVersion\}")]

@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 
 namespace Altinn.Authorization.Integration.Platform.SblBridge;
 
-/// <summary>
+/// <content>
 /// Client for interacting with endpoint that stream roles (ER-roles).
-/// </summary>
+/// </content>
 public partial class AltinnSblBridgeClient
 {
     /// <inheritdoc/>

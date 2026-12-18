@@ -47,8 +47,8 @@ public class ActionIdentifier
     /// <inheritdoc/>
     public static ActionIdentifier Parse(string s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid action");
+            ? result
+            : throw new FormatException("Invalid action");
 
     /// <inheritdoc cref="ISpanParsable{TSelf}.Parse(ReadOnlySpan{char}, IFormatProvider?)"/>
     public static ActionIdentifier Parse(ReadOnlySpan<char> s)
@@ -57,8 +57,8 @@ public class ActionIdentifier
     /// <inheritdoc/>
     public static ActionIdentifier Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid action");
+            ? result
+            : throw new FormatException("Invalid action");
 
     /// <inheritdoc/>
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out ActionIdentifier result)

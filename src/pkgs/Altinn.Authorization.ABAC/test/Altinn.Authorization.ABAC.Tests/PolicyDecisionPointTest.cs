@@ -120,7 +120,9 @@ public class PolicyDecisionPointTest
 <Request xmlns=""{Ns}"" ReturnPolicyIdList=""false"" CombinedDecision=""false"">{Attributes("urn:oasis:names:tc:xacml:1.0:subject-category:access-subject", "urn:oasis:names:tc:xacml:1.0:subject:subject-id", subject)}{Attributes("urn:oasis:names:tc:xacml:3.0:attribute-category:resource", "urn:oasis:names:tc:xacml:1.0:resource:resource-id", resource)}{Attributes("urn:oasis:names:tc:xacml:3.0:attribute-category:action", "urn:oasis:names:tc:xacml:1.0:action:action-id", action)}
 </Request>";
 
-    private static string Attributes(string category, string attributeId, string? value) => value is null ? string.Empty : $@"
+    private static string Attributes(string category, string attributeId, string? value) => value is null
+        ? string.Empty
+        : $@"
   <Attributes Category=""{category}"">
     <Attribute AttributeId=""{attributeId}"" IncludeInResult=""false"">
       <AttributeValue DataType=""http://www.w3.org/2001/XMLSchema#string"">{value}</AttributeValue>

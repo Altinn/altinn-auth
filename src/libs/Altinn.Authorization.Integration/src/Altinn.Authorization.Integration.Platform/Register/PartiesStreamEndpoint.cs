@@ -2,9 +2,9 @@
 
 namespace Altinn.Authorization.Integration.Platform.Register;
 
-/// <summary>
+/// <content>
 /// Client for interacting with endpoint that stream parties (organization, users and systemusers).
-/// </summary>
+/// </content>
 public partial class AltinnRegisterClient
 {
     /// <summary>

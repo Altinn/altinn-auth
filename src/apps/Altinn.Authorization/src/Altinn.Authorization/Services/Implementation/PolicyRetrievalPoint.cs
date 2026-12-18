@@ -69,9 +69,9 @@ namespace Altinn.Platform.Authorization.Services.Implementation
                 return ParsePolicyDocument(cachedDocument);
             }
 
-            Stream policyBlob = string.IsNullOrEmpty(version) ?
-                await _repository.GetPolicyAsync(policyPath, cancellationToken) :
-                await _repository.GetPolicyVersionAsync(policyPath, version, cancellationToken);
+            Stream policyBlob = string.IsNullOrEmpty(version)
+                ? await _repository.GetPolicyAsync(policyPath, cancellationToken)
+                : await _repository.GetPolicyVersionAsync(policyPath, version, cancellationToken);
 
             byte[] policyDocument;
             using (policyBlob)

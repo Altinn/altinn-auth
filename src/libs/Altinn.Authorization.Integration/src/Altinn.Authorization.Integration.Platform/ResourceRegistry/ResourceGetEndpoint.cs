@@ -2,10 +2,10 @@
 
 namespace Altinn.Authorization.Integration.Platform.ResourceRegistry;
 
-/// <summary>
+/// <content>
 /// Client for interacting with the Altinn Resource Register API.
 /// Provides methods to retrieve resource information.
-/// </summary>
+/// </content>
 public partial class AltinnResourceRegistryClient
 {
     /// <inheritdoc/>

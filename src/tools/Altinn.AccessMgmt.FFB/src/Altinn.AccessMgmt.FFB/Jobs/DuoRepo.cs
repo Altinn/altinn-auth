@@ -39,8 +39,7 @@ public sealed class AssignmentKeyComparer : IEqualityComparer<AssignmentKey>
         {
             var hash = obj.FromId.GetHashCode();
             hash = (hash * 397) ^ obj.ToId.GetHashCode();
-            hash = (hash * 397) ^ (obj.RoleCode is not null
-                ? StringComparer.Ordinal.GetHashCode(obj.RoleCode) : 0);
+            hash = (hash * 397) ^ (obj.RoleCode is not null ? StringComparer.Ordinal.GetHashCode(obj.RoleCode) : 0);
             return hash;
         }
     }
@@ -59,8 +58,7 @@ public sealed class AssignmentGroupCountKeyComparer : IEqualityComparer<Assignme
     {
         unchecked
         {
-            var hash = obj.RoleCode is not null
-                ? StringComparer.Ordinal.GetHashCode(obj.RoleCode) : 0;
+            var hash = obj.RoleCode is not null ? StringComparer.Ordinal.GetHashCode(obj.RoleCode) : 0;
             hash = (hash * 397) ^ obj.AccCount.GetHashCode();
             hash = (hash * 397) ^ obj.RegCount.GetHashCode();
             return hash;

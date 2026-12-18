@@ -22,11 +22,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the UpdateResourceRights (PUT resources/rights) endpoint
 /// which updates resource rights delegations from one party to another. The tests cover successful updates by Malin (MD of Dumbo Adventures)
 /// to existing rightholders, scope enforcement, and error scenarios.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

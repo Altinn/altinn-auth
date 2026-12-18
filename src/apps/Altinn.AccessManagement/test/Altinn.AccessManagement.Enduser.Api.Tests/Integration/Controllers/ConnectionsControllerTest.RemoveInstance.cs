@@ -18,12 +18,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the RemoveInstance
 /// (DELETE resources/instances) endpoint which removes an instance delegation between two parties.
 /// Tests cover removal from both the delegator (Malin/Dumbo, to-others) and receiver (Jinx/Kaos, from-others)
 /// perspectives, scope enforcement, and round-trip verification that the instance is actually gone.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

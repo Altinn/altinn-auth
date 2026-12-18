@@ -304,7 +304,7 @@ namespace Altinn.ResourceRegistry.Core.Services
                         resource.AuthorizationReference =
                         [
                             new AuthorizationReferenceAttribute { Id = "urn:altinn:org", Value = org },
-                    new AuthorizationReferenceAttribute { Id = "urn:altinn:app", Value = app }
+                            new AuthorizationReferenceAttribute { Id = "urn:altinn:app", Value = app }
                         ];
                     }
                     else

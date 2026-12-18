@@ -11,10 +11,10 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial class extending <see cref="ConnectionsControllerTest"/> with integration tests
 /// for the <see cref="ConnectionsController.GetAvailableUsers(Guid, AccessManagement.Api.Enduser.Models.PagingInput, CancellationToken)"/> endpoint.
-/// </summary>
+/// </content>
 /// <remarks>
 /// <para>
 /// This file contains the nested <see cref="GetAvailableUsers"/> test class which validates that
@@ -89,9 +89,12 @@ public partial class ConnectionsControllerTest
             Assert.NotNull(result);
             Assert.NotNull(result.Items);
 
-            List<SimplifiedPartyDto> allParties = [.. result.Items
-                .SelectMany(c => new[] { c }.Concat(c.Connections ?? []))
-                .Select(c => c.Party)];
+            List<SimplifiedPartyDto> allParties =
+            [
+                .. result.Items
+                    .SelectMany(c => new[] { c }.Concat(c.Connections ?? []))
+                    .Select(c => c.Party),
+            ];
 
             Assert.Contains(allParties, p => p.Id == TestData.Thea.Id);
         }

@@ -12,7 +12,7 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Regression coverage for the ADOS subunit package delegation bug (issue 4029): the Daglig-leder
 /// (ManagingDirector) of an ADOS mainunit must be able to delegate the access packages he holds through
 /// the ManagingDirector role on the mainunit, from the ADOS subunit to a third party.
@@ -21,7 +21,7 @@ namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 /// with the <c>administrativ-enhet-offentlig-sektor</c> (ADOS) role, so the delegable packages surface with a
 /// "MainUnit" reason even though the delegation check is performed on behalf of the ADOS subunit.
 /// </para>
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     [IntegrationTest]

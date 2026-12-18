@@ -12,12 +12,12 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Tests the <c>hovedadministrator</c> (main-administrator) fallback branch of
 /// <c>PackageDelegationCheckQuery</c>: an actor that holds the main-administrator access package on
 /// behalf of a party can delegate the full main-administrator package set. Every other delegation-check
 /// test uses a managing-director or rightholder actor, so this CROSS-JOIN fallback was otherwise unexercised.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     [IntegrationTest]

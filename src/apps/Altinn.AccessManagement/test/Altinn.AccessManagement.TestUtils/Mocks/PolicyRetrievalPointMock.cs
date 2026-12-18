@@ -71,18 +71,18 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<XacmlPolicy> GetPolicyAsync(string resourceRegistry, CancellationToken cancellationToken = default)
+        public async Task<XacmlPolicy> GetPolicyAsync(string resourceRegistryId, CancellationToken cancellationToken = default)
         {
-            string sanitizedResourceRegistry = resourceRegistry?.Replace("\r", string.Empty).Replace("\n", string.Empty);
-            if (string.IsNullOrEmpty(resourceRegistry) || !IsValidResourceRegistryId(resourceRegistry))
+            string sanitizedResourceRegistry = resourceRegistryId?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+            if (string.IsNullOrEmpty(resourceRegistryId) || !IsValidResourceRegistryId(resourceRegistryId))
             {
                 _logger.LogWarning("Invalid resource registry id provided to PolicyRetrievalPointMock: {ResourceRegistry}", sanitizedResourceRegistry);
                 return await Task.FromResult<XacmlPolicy>(null);
             }
 
-            if (resourceRegistry.StartsWith("app_", StringComparison.Ordinal))
+            if (resourceRegistryId.StartsWith("app_", StringComparison.Ordinal))
             {
-                string[] parts = resourceRegistry.Split('_');
+                string[] parts = resourceRegistryId.Split('_');
                 if (parts.Length >= 3)
                 {
                     string app = parts[2];
@@ -94,10 +94,10 @@ namespace Altinn.AccessManagement.TestUtils.Mocks
                 return await Task.FromResult<XacmlPolicy>(null);
             }
 
-            string testDataFolder = GetAltinnResourcePolicyPath(resourceRegistry);
+            string testDataFolder = GetAltinnResourcePolicyPath(resourceRegistryId);
             if (File.Exists(Path.Combine(testDataFolder, "resourcepolicy.xml")))
             {
-                return await Task.FromResult(ParsePolicy("resourcepolicy.xml", GetAltinnResourcePolicyPath(resourceRegistry)));
+                return await Task.FromResult(ParsePolicy("resourcepolicy.xml", GetAltinnResourcePolicyPath(resourceRegistryId)));
             }
 
             return await Task.FromResult<XacmlPolicy>(null);
