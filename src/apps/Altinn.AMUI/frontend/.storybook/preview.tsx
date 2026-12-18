@@ -30,6 +30,7 @@ window.featureFlags = {
   showRolesRemovedAlert: false,
   showAlertTopBanner: false,
   enableBankruptcyEstateAdministration: false,
+  enableRequestRightKeys: false,
 };
 
 // Initialise i18next;

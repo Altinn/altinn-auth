@@ -723,6 +723,7 @@ namespace Altinn.AMUI.Tests.Utils
             AssertEqualRequestParty(expected.From, actual.From);
             AssertEqualRequestParty(expected.To, actual.To);
             Assert.Equal(expected.ResourceId, actual.ResourceId);
+            Assert.Equal(expected.RequestedRightKeys, actual.RequestedRightKeys);
             Assert.Equal(expected.PackageId, actual.PackageId);
             Assert.Equal(expected.Type, actual.Type);
             Assert.Equal(expected.LastUpdated, actual.LastUpdated);

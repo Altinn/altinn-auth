@@ -1,9 +1,7 @@
 ## Deploy statuses
 
-- [![Deploy: AT](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/deploy-at.yml/badge.svg)](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/deploy-at.yml)
-- [![Deploy: Release](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/deploy-release.yml/badge.svg)](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/deploy-release.yml)
-- [![Continuous Integration: Backend](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/continuous-integration-backend.yml/badge.svg)](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/continuous-integration-backend.yml)
-- [![Continuous Integration: Frontend](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/continuous-integration-frontend.yml/badge.svg)](https://github.com/Altinn/altinn-access-management-frontend/actions/workflows/continuous-integration-frontend.yml)
+- [![CI](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml) (the BFF, the image and the deploy to AT22, AT23 and YT01)
+- [![AMUI: Frontend](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml)
 
 # Frontend for access management
 
@@ -269,7 +267,7 @@ Since most of the mocked data is generated from static files, a lot of the funct
 Feature flags let us turn functionality on and off per environment without changing code. The BFF reads them through `IFeatureManager` ([Microsoft.FeatureManagement](https://learn.microsoft.com/en-us/azure/azure-app-configuration/feature-management-dotnet-reference)), and the source depends on where the app runs:
 
 - **Locally**: the `FeatureManagement` section in `appsettings.Development.json`. The file is hot-reloaded, so you can flip a flag while the BFF is running and just refresh the page.
-- **Deployed environments**: the shared Azure App Configuration store `appconfaltinnauth001hub` (owned by the authorization backend team), where our flags live under the label `{environment}-access-management-ui`. The BFF polls the store every minute, so flags can be toggled in the Azure portal (the store's _Feature manager_ blade) without a redeploy. This requires the `Altinn__AppConfiguration__*` environment variables to be set on the container app — if they are not, the app falls back to the values in appsettings. The deploy workflow sets them automatically for environments that have the `APP_CONFIGURATION_LABEL` GitHub environment variable defined (the value is the label, e.g. `at22-access-management-ui`), so enabling Azure App Configuration for an environment is a matter of adding that variable — no code change needed.
+- **Deployed environments**: the shared Azure App Configuration store `appconfaltinnauth001hub` (owned by the authorization backend team), where our flags live under the label `{environment}-access-management-ui`. The BFF polls the store every minute, so flags can be toggled in the Azure portal (the store's _Feature manager_ blade) without a redeploy. This requires the `Altinn__AppConfiguration__*` environment variables to be set on the container app. If they are not, the app falls back to the values in appsettings. The deploy workflow sets them automatically for environments where the GitHub environment `apps/<env>` has the variable `AMUI_APP_CONFIGURATION_LABEL` (the value is the label, e.g. `at22-access-management-ui`), so enabling Azure App Configuration for an environment is a matter of adding that variable. No code change is needed.
 
 ### Adding a new feature flag
 
@@ -289,16 +287,18 @@ When a feature becomes permanent, remove the flag again: the constant, the appse
 
 To create a distributable bundle, run `yarn build`. Environment variables set at build time will be baked into the bundle (e.g. `VITE_DEFAULT_LOCALE=en yarn build`). See the resulting `frontend/dist/index.html`. If the bundled files are to be served from a path other than the server root, you must pass the `--base=/path/to/folder/` argument to `yarn build`.
 
-## Pull Request Labels
+## Deploy to the test environments
 
-[pr-labeler](https://github.com/Altinn/altinn-access-management-frontend/blob/main/.github/workflows/pr-labeler.yml) action is triggered for each pull request.
-Based on the branch name, this action adds a label to the pull request. The configuration for the labels can be found [here](https://github.com/Altinn/altinn-access-management-frontend/blob/main/.github/pr-labels.yml).
+When a pull request or a push to `main` changes this folder, [CI](../../../.github/workflows/ci.yml) builds and tests the BFF and builds the image `ghcr.io/altinn/altinn-auth/amui:<commit>`. After a push to `main`, CI also deploys that image to the Container Apps in AT22, AT23 and YT01, when every vertical it built has passed its tests. The Playwright tests are not run from this repository yet.
+
+The deploy reads `containerApp` in `conf.json` and the `AMUI_` variables of the GitHub environments `apps/<env>`, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps).
 
 ## Release
 
-The application has a release every wednesday. [scheduled-release](https://github.com/Altinn/altinn-access-management-frontend/blob/main/.github/workflows/scheduled-release.yml) action is triggered every wednesday 00.00. This action drafts a release, tags the latest package with the release version, f.ex this package has a release version [v2023.1](https://github.com/Altinn/altinn-access-management-frontend/pkgs/container/altinn-access-management-frontend/88857835?tag=14685620a8aaf7b867b5a346155ca09ef9c34f3d).
-The action drafts the release on different categories. The changes are categorized based on the pull request label. F.ex, A PR with a label bugfix is categorized under bug. The detailed release draft configuration can be found [here](https://github.com/Altinn/altinn-access-management-frontend/blob/main/.github/release-drafter.yml)
-The deploy in charge for the week, deploys the application to a specific environment(TT02/Prod) using the action [deploy-release](https://github.com/Altinn/altinn-access-management-frontend/blob/main/.github/workflows/deploy-release.yml). The drafted release is then reviewed manually and published by the deploy in charge.
+1. Run [Release App](../../../.github/workflows/release-app.yml) with `Altinn.AMUI`. It drafts a release tagged `app/AMUI-v<date>`, with a changelog made from the commit titles.
+2. Review the draft and publish it. [Deploy app release](../../../.github/workflows/deploy-release-app.yml) then builds the image from the release tag and deploys it to TT02 and then PROD. It handles one app release at a time, so it may first wait for another app's release. Each deploy waits until a reviewer approves its environment (`apps/tt02`, `apps/prod`).
+
+To roll back, run Deploy app release on `main` with the tag of an earlier release. Like a release, it deploys to TT02 and then PROD.
 
 # Project organisation and code conventions 🧩
 

@@ -13,7 +13,7 @@ import { DelegationModalProvider } from '../DelegationModalContext';
 import { RoleInfo } from './RoleInfo';
 
 const storyRole: Role = {
-  id: 'role-ccr-styreleder',
+  id: '9e5d3acf-cef7-4bbe-b101-8e9ab7b8b3e4',
   name: 'Styreleder',
   code: 'styreleder',
   description:

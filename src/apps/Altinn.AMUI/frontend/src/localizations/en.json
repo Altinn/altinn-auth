@@ -250,7 +250,8 @@
       "right_inherited_via_keyrole": "{{user_name}} has this action through the role they hold in {{via_name}}. It cannot be changed here.",
       "right_inherited_via_er": "{{user_name}} has this action through the role they hold in {{via_name}}. It cannot be changed here.",
       "right_not_editable": "Action cannot be changed here.",
-      "right_not_delegable": "You lack this action yourself and therefore cannot remove it from others."
+      "right_not_delegable": "You lack this action yourself and therefore cannot remove it from others.",
+      "right_already_given": "This action has already been given and cannot be removed here."
     }
   },
   "access_packages": {
@@ -453,6 +454,8 @@
     "last_modified_by": "Given by {{name}} ({{date}})",
     "last_modified": "Given {{date}}",
     "name_requests_access_to": "<strong>{{name}}</strong> request:",
+    "name_received": "<strong>{{name}}</strong> received:",
+    "name_requested": "<strong>{{name}}</strong> requested:",
     "give_poa": "Give power of attorney",
     "success_message": "Power of attorney was successfully given to {{name}}",
     "error_message": "Failed to give power of attorney to {{name}}",
@@ -468,7 +471,10 @@
       "partial_access": "Power of attorney for {{count}} of {{total}} actions",
       "action_description": "These are the technical actions that the service offers. You can grant power of attorney to the entire service or choose specific actions.",
       "request_action_description": "These are the technical actions that the service offers. You can only request power of attorney for the entire service.",
+      "request_select_action_description": "These are the technical actions that the service offers. Click an action to select or deselect it.",
       "approve_action_description": "These are the technical actions that the service offers. You can only approve power of attorney for the entire service.",
+      "given_action_description": "These are the technical actions that the service offers. The marked actions were given.",
+      "requested_action_description": "These are the technical actions that the service offers. The marked actions were requested.",
       "cannot_give_header": "You cannot grant access to:"
     },
     "instance_actions": {
@@ -537,6 +543,11 @@
       "sent_request_error": "Could not send request for power of attorney for {{resource}}",
       "withdraw_request_success": "Request for power of attorney for {{resource}} has been deleted",
       "withdraw_request_error": "Could not delete request for power of attorney for {{resource}}",
+      "update_request": "Update request",
+      "update_request_success": "The request for power of attorney for {{resource}} has been updated",
+      "update_request_error": "Could not update request for power of attorney for {{resource}}",
+      "invalid_rights_error": "You cannot request power of attorney for one or more of the actions you selected. Try again with fewer actions.",
+      "conflicting_request_error": "You already have a request for power of attorney for this service. Update or delete it before you request new actions.",
       "sent_requests_item": "Power of attorney request",
       "active_access_request_one": "{{count}} active",
       "active_access_request_other": "{{count}} active",
@@ -1408,6 +1419,7 @@
     "approve_request": "Approve",
     "reject_request": "Reject request",
     "review_approved": "Approved",
+    "review_approved_with_adjustments": "Approved with adjustments",
     "review_rejected": "Rejected",
     "review_handled_on": "{{status}} on {{date}}",
     "review_handled_by": "{{status}} by {{name}} on {{date}}",

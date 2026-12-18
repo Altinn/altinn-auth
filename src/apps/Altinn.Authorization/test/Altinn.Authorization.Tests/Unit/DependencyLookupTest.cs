@@ -6,6 +6,7 @@ using Altinn.Authorization.Api.Contracts.Authorization;
 using Altinn.Authorization.Api.Contracts.Register;
 using Altinn.Authorization.Api.Contracts.ResourceRegistry;
 using Altinn.Authorization.Services.Implementation;
+using Altinn.Authorization.Tests.Util;
 using Altinn.Common.AccessTokenClient.Services;
 using Altinn.Platform.Authorization.Clients;
 using Altinn.Platform.Authorization.Configuration;
@@ -17,6 +18,7 @@ using Altinn.Platform.Authorization.Services;
 using Altinn.Platform.Authorization.Services.Implementation;
 using Altinn.Platform.Authorization.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -57,6 +59,7 @@ public sealed class DependencyLookupTest : IDisposable
     ];
 
     private readonly MemoryCache _memoryCache = new(new MemoryCacheOptions());
+    private readonly HybridCache _hybridCache = TestSetupUtil.CreateHybridCache();
 
     /// <summary>
     /// Every lookup, combined with every way the service behind it can fail.
@@ -199,7 +202,8 @@ public sealed class DependencyLookupTest : IDisposable
             case AmRolesAndPackages:
                 return await CreateAccessManagement(handler).GetRolesAndAccessPackages(Guid.NewGuid(), Guid.NewGuid(), cancellationToken: ct);
             case StorageAuthInfo:
-                return await new InstanceMetadataRepository(NullLogger<InstanceMetadataRepository>.Instance, new HttpClient(handler), PlatformOptions()).GetAuthInfo("50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b");
+                IAccessTokenGenerator accessTokenGenerator = Mock.Of<IAccessTokenGenerator>(g => g.GenerateAccessToken("platform", "authorization") == "platform-access-token");
+                return await new InstanceMetadataRepository(NullLogger<InstanceMetadataRepository>.Instance, new HttpClient(handler), PlatformOptions(), accessTokenGenerator).GetAuthInfo("50001337/7dd3c208-0062-4ff6-9ed9-e2f1a8d1dd7b");
             default:
                 throw new ArgumentOutOfRangeException(nameof(lookup), lookup, null);
         }
@@ -223,7 +227,7 @@ public sealed class DependencyLookupTest : IDisposable
     });
 
     private ResourceRegistryWrapper CreateResourceRegistry(StubHandler handler) =>
-        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _memoryCache, GeneralOptions());
+        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _hybridCache, GeneralOptions());
 
     private static ProfileWrapper CreateProfile(StubHandler handler) =>
         new(new ProfileClient(new HttpClient(handler), PlatformOptions()), NullLogger<ProfileWrapper>.Instance);

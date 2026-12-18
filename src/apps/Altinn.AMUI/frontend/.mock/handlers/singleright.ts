@@ -1,5 +1,13 @@
 import { http, HttpResponse } from 'msw';
 
+const createRights = (requestUrl: string) => {
+  const resource = new URL(requestUrl).searchParams.get('resource');
+  return [
+    { key: `${resource}/read`, name: 'Les' },
+    { key: `${resource}/write`, name: 'Skriv' },
+  ];
+};
+
 export const singlerightHandlers = (ACCESSMANAGEMENT_BASE_URL: string) => [
   http.get(`${ACCESSMANAGEMENT_BASE_URL}/singleright/delegation/resources`, () => {
     // BFF returns a list of delegated resources with permissions. Keep shape aligned.
@@ -53,24 +61,16 @@ export const singlerightHandlers = (ACCESSMANAGEMENT_BASE_URL: string) => [
   http.get(`${ACCESSMANAGEMENT_BASE_URL}/singleright/:id/rightholder`, () => {
     return HttpResponse.json([]);
   }),
-  http.get(
-    `${ACCESSMANAGEMENT_BASE_URL}/singleright/:partyuuid/delegationcheck/:resourceid`,
-    ({ params }) => {
-      const { resourceid } = params;
-      return HttpResponse.json([
-        {
-          rightKey: resourceid + '/read',
-          action: 'read',
-          status: 'Delegable',
-          reasonCodes: ['DelegationAccess'],
-        },
-        {
-          rightKey: resourceid + '/write',
-          action: 'write',
-          status: 'Delegable',
-          reasonCodes: ['DelegationAccess'],
-        },
-      ]);
-    },
-  ),
+  http.get(`${ACCESSMANAGEMENT_BASE_URL}/singleright/rightsmeta`, ({ request }) => {
+    return HttpResponse.json(createRights(request.url));
+  }),
+  http.get(`${ACCESSMANAGEMENT_BASE_URL}/singleright/delegationcheck`, ({ request }) => {
+    return HttpResponse.json(
+      createRights(request.url).map((right) => ({
+        right,
+        result: true,
+        reasonCodes: ['DelegationAccess'],
+      })),
+    );
+  }),
 ];

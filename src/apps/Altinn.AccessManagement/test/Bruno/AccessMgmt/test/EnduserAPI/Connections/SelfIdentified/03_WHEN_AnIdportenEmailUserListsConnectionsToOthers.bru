@@ -1,0 +1,52 @@
+meta {
+  name: 03_WHEN_AnIdportenEmailUserListsConnectionsToOthers
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+}
+
+docs {
+  WHEN an ID-porten user registered by email address lists the connections it gives,
+  the self identified party is accepted as giver, and the user's own connection is
+  returned carrying the self-registered user role (SELN).
+}
+
+script:pre-request {
+  const testdata = require(`./test/AuthorizedParties/testdata/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAsEmailUser } = require("./test/AuthorizedParties/EnduserAuthorizedParties/helpers.js");
+
+  bru.setVar("party", testdata.idportenEmailUser.partyUuid);
+  await loginAsEmailUser(testdata.idportenEmailUser);
+}
+
+tests {
+  const testdata = require(`./test/AuthorizedParties/testdata/${bru.getEnvVar("tokenEnv")}.js`);
+
+  const self = testdata.idportenEmailUser.partyUuid.toLowerCase();
+
+  test("WHEN an ID-porten email user lists connections to others, the request returns 200", function() {
+    expect(res.status, JSON.stringify(res.getBody())).to.equal(200);
+  });
+
+  test("THEN the user's own connection is returned with the SELN role", function() {
+    const own = res.getBody().data.find(c => c.party.id.toLowerCase() === self);
+
+    expect(own, "the user's own connection should be returned").to.exist;
+    expect(own.roles.map(r => r.urn)).to.include("urn:altinn:role:selvregistrert");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

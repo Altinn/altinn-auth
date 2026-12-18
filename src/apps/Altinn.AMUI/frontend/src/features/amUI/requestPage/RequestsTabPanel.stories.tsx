@@ -61,7 +61,7 @@ const pendingReceived: Request[] = [
 
 const handledReceived: Request[] = [
   accessRequest('h1', 'Sara Slemdal', { numberOfRequests: 2 }),
-  accessRequest('h2', 'Johannes Jøvik', { numberOfRequests: 8 }),
+  accessRequest('h2', 'Johannes Jøvik', { numberOfRequests: 5 }),
   accessRequest('h3', 'Mari Slemdal', { numberOfRequests: 3 }),
   accessRequest('h4', 'Dolor Sit AS', {
     displayPartyType: 'company',

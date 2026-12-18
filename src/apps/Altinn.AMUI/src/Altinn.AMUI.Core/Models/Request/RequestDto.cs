@@ -1,5 +1,6 @@
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Models.User;
+using Altinn.Authorization.ModelUtils;
 
 namespace Altinn.AMUI.Core.Models.Request;
 
@@ -19,9 +20,9 @@ public class RequestDto
     public string Type { get; set; }
 
     /// <summary>
-    /// Request status (e.g. draft, pending, approved, rejected, withdrawn)
+    /// Request status (e.g. draft, pending, approved, rejected, withdrawn). May hold values not known here
     /// </summary>
-    public RequestStatus Status { get; set; }
+    public NonExhaustiveEnum<RequestStatus> Status { get; set; }
 
     /// <summary>
     /// Party that is requested to grant access

@@ -4,7 +4,7 @@
 /// Represents a filter for querying connections based on various criteria.
 /// </summary>
 /// <remarks>This class provides properties to specify different filtering criteria for connection queries, such
-/// as filtering by IDs of entities involved in the connection, roles, packages, and resources. It also includes options
+/// as filtering by IDs of entities involved in the connection, roles, and resources. It also includes options
 /// to control the inclusion of additional data.</remarks>
 public sealed class ConnectionQueryFilter
 {
@@ -37,11 +37,6 @@ public sealed class ConnectionQueryFilter
     /// Gets the collection of role identifiers.
     /// </summary>
     public IReadOnlyCollection<Guid> ExcludeRoleIds { get; init; }
-
-    /// <summary>
-    /// Gets the collection of package identifiers.
-    /// </summary>
-    public IReadOnlyCollection<Guid> PackageIds { get; init; }
 
     /// <summary>
     /// Gets the collection of resource identifiers.
@@ -142,7 +137,6 @@ public sealed class ConnectionQueryFilter
         FromIds?.Count > 0 ||
         ToIds?.Count > 0 ||
         RoleIds?.Count > 0 ||
-        PackageIds?.Count > 0 ||
         ResourceIds?.Count > 0 ||
         InstanceIds?.Count > 0;
 

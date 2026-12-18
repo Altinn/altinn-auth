@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { type AccessPackage } from '@/rtk/features/accessPackageApi';
 
-import type { ProcessedStatus } from '../types';
+import { isApprovedStatus, type ProcessedStatus } from '../types';
 import { RequestErrorAlert, type RequestErrorAlertProps } from '../RequestErrorAlert';
 import { PackageHeader } from '../../common/DelegationModal/AccessPackages/PackageHeader';
 import { PackageMeta } from '../../common/DelegationModal/AccessPackages/PackageMeta';
@@ -45,7 +45,7 @@ export const RequestPackageDetail = ({
     <>
       <PackageHeader name={pkg.name} />
       <StatusSection
-        userHasAccess={processedStatus === 'approved'}
+        userHasAccess={isApprovedStatus(processedStatus)}
         toPartyName={toPartyName}
       />
       {cannotApprove && (

@@ -21,6 +21,7 @@ import { useInheritedStatusInfo } from '../../useInheritedStatus';
 import { usePartyRepresentation } from '../../PartyRepresentationContext/PartyRepresentationContext';
 import { getMissingAccessMessage } from '../missingAccessUtils';
 import { useRightsSection } from '../utils/useRightsSection';
+import type { HandledRights } from '../utils/rightsUtils';
 import { DelegationAction } from '../EditModal';
 import { LastModifiedInfo } from '../LastModifiedInfo';
 import { isExpiredResource } from '../../ResourceList/utils';
@@ -45,6 +46,8 @@ export interface ResourceInfoProps {
   /** An action taken outside the dialog (e.g. from a list) that failed; shown in the resource alert. */
   actionError?: ActionError | null;
   packageLink?: 'packagesTab' | 'poaOverview';
+  /** For a request that is already handled: the rights that were given or asked for. */
+  handledRights?: HandledRights;
 }
 
 export const ResourceInfo = ({
@@ -54,6 +57,7 @@ export const ResourceInfo = ({
   toPartyName,
   actionError,
   packageLink,
+  handledRights,
 }: ResourceInfoProps) => {
   const isSmall = useIsMobileOrSmaller();
   const { t } = useTranslation();
@@ -69,8 +73,11 @@ export const ResourceInfo = ({
 
   const isSingleRightRequest = availableActions?.includes(DelegationAction.REQUEST);
   const hasDelegateAction = availableActions?.includes(DelegationAction.DELEGATE);
-  const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE);
+  // A request that is already handled has nothing left to approve
+  const hasApproveAction = availableActions?.includes(DelegationAction.APPROVE) && !handledRights;
   const hasRevokeAction = availableActions?.includes(DelegationAction.REVOKE);
+  const canChooseRights =
+    isSingleRightRequest && window.featureFlags?.enableRequestRightKeys === true;
 
   const { data: resourceDelegations, isLoading: isResourceDelegationsLoading } =
     useGetSingleRightsForRightholderQuery(
@@ -83,6 +90,22 @@ export const ResourceInfo = ({
     );
 
   const {
+    createRequest,
+    updateRequest,
+    deleteRequest,
+    hasPendingRequest,
+    getPendingRequest,
+    isLoadingRequest,
+    isUpdatingRequest,
+    isLoadingRequests,
+  } = useSingleRightRequests({
+    canRequestRights: isSingleRightRequest,
+    actingPartyUuid: actingParty?.id,
+    fromPartyUuid: fromParty?.id,
+  });
+  const pendingRequest = canChooseRights ? getPendingRequest(resource.identifier) : undefined;
+
+  const {
     rights,
     setRights,
     hasAccess,
@@ -92,14 +115,23 @@ export const ResourceInfo = ({
     delegationCheckError,
     delegationCheckedActions,
     rightsMetaTechnicalErrorDetails,
-  } = useSingleRightsDelegationRightsData({ resource, isRequest: isSingleRightRequest });
+  } = useSingleRightsDelegationRightsData({
+    resource,
+    isRequest: isSingleRightRequest,
+    pendingRequest,
+    handledRights,
+  });
 
-  const { createRequest, deleteRequest, hasPendingRequest, isLoadingRequest, isLoadingRequests } =
-    useSingleRightRequests({
-      canRequestRights: isSingleRightRequest,
-      actingPartyUuid: actingParty?.id,
-      fromPartyUuid: fromParty?.id,
-    });
+  const newRightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
+  const givenRightKeys = rights.filter((r) => r.delegated).map((r) => r.rightKey);
+  const pendingRightKeys = (
+    pendingRequest?.requestedRightKeys?.length
+      ? pendingRequest.requestedRightKeys
+      : rights.map((r) => r.rightKey)
+  ).filter((key) => !givenRightKeys.includes(key));
+  const hasRequestChanges =
+    newRightKeys.length !== pendingRightKeys.length ||
+    newRightKeys.some((key) => !pendingRightKeys.includes(key));
 
   const delegateRights = useDelegateRights();
   const updateResource = useUpdateResource();
@@ -180,6 +212,7 @@ export const ResourceInfo = ({
         (rights.length > 0 && !rights.some((r) => r.delegable === true))));
 
   const isLoadingSingleRightRequest = isLoadingRequest(resource.identifier);
+  const isUpdatingSingleRightRequest = isUpdatingRequest(resource.identifier);
 
   const isExpired = isExpiredResource(resource);
   const isExpiredDescription = !isSingleRightRequest
@@ -274,64 +307,98 @@ export const ResourceInfo = ({
                 delegationError={delegationError}
                 missingAccess={missingAccess && hasDelegateAction ? missingAccess : null}
                 hasAccessAndNoChanges={hasAccess && !hasUnsavedChanges}
+                editable={hasDelegateAction || canChooseRights}
+                handledOutcome={handledRights?.outcome}
               />
             )}
             <div
               ref={actionsRef}
-              className={classes.editButtons}
+              className={classes.actions}
             >
-              {hasDelegateAction && (
-                <DsButton
-                  data-size='sm'
-                  disabled={
-                    isActionLoading ||
-                    !!displayResourceAlert ||
-                    !rights.some((r) => r.checked === true) ||
-                    !hasUnsavedChanges
-                  }
-                  onClick={hasAccess ? saveEditedRights : delegateChosenRights}
-                >
-                  {hasAccess ? t('common.update_poa') : t('common.give_poa')}
-                </DsButton>
-              )}
-              {hasAccess && toParty && hasRevokeAction && (
-                <DsButton
-                  data-size='sm'
-                  variant='secondary'
-                  onClick={confirmAndRevokeResource}
-                  disabled={
-                    isActionLoading ||
-                    rights.length === 0 ||
-                    rights.some((r) => r.inherited === true)
-                  }
-                  data-color='danger'
-                >
-                  {t('common.delete_poa')}
-                </DsButton>
-              )}
-              {!hasAccess && !hasPendingRequest(resource.identifier) && isSingleRightRequest && (
-                <DsButton
-                  data-size='sm'
-                  disabled={!!displayResourceAlert || isLoadingSingleRightRequest}
-                  loading={isLoadingSingleRightRequest}
-                  onClick={() => createRequest(resource)}
-                >
-                  {t('common.request_poa')}
-                </DsButton>
-              )}
               {hasPendingRequest(resource.identifier) && isSingleRightRequest && (
-                <DsButton
-                  data-size='sm'
-                  variant='secondary'
-                  disabled={isLoadingSingleRightRequest}
-                  data-color='danger'
-                  loading={isLoadingSingleRightRequest}
-                  onClick={() => deleteRequest(resource)}
-                >
-                  {t('delegation_modal.request.delete_request')}
-                </DsButton>
+                <div className={classes.editButtons}>
+                  {canChooseRights && (
+                    <DsButton
+                      data-size='sm'
+                      disabled={
+                        isLoadingSingleRightRequest ||
+                        !hasRequestChanges ||
+                        newRightKeys.length === 0
+                      }
+                      loading={isUpdatingSingleRightRequest}
+                      onClick={() => updateRequest(resource, newRightKeys)}
+                    >
+                      {t('delegation_modal.request.update_request')}
+                    </DsButton>
+                  )}
+                  <DsButton
+                    data-size='sm'
+                    variant='secondary'
+                    disabled={isLoadingSingleRightRequest}
+                    data-color='danger'
+                    loading={isLoadingSingleRightRequest && !isUpdatingSingleRightRequest}
+                    onClick={() => deleteRequest(resource)}
+                  >
+                    {t('delegation_modal.request.delete_request')}
+                  </DsButton>
+                </div>
               )}
-              {hasAccess && <LastModifiedInfo permissions={resourcePermissions} />}
+              <div className={classes.editButtons}>
+                {hasDelegateAction && (
+                  <DsButton
+                    data-size='sm'
+                    disabled={
+                      isActionLoading ||
+                      !!displayResourceAlert ||
+                      !rights.some((r) => r.checked === true) ||
+                      !hasUnsavedChanges
+                    }
+                    onClick={hasAccess ? saveEditedRights : delegateChosenRights}
+                  >
+                    {hasAccess ? t('common.update_poa') : t('common.give_poa')}
+                  </DsButton>
+                )}
+                {!hasPendingRequest(resource.identifier) &&
+                  isSingleRightRequest &&
+                  (!hasAccess || (canChooseRights && newRightKeys.length > 0)) && (
+                    <DsButton
+                      data-size='sm'
+                      disabled={
+                        !!displayResourceAlert ||
+                        isLoadingSingleRightRequest ||
+                        (canChooseRights && newRightKeys.length === 0)
+                      }
+                      loading={isLoadingSingleRightRequest}
+                      onClick={() =>
+                        createRequest(
+                          resource,
+                          // No right keys means the whole resource
+                          canChooseRights && newRightKeys.length < rights.length
+                            ? newRightKeys
+                            : undefined,
+                        )
+                      }
+                    >
+                      {t('common.request_poa')}
+                    </DsButton>
+                  )}
+                {hasAccess && toParty && hasRevokeAction && (
+                  <DsButton
+                    data-size='sm'
+                    variant='secondary'
+                    onClick={confirmAndRevokeResource}
+                    disabled={
+                      isActionLoading ||
+                      rights.length === 0 ||
+                      rights.some((r) => r.inherited === true)
+                    }
+                    data-color='danger'
+                  >
+                    {t('common.delete_poa')}
+                  </DsButton>
+                )}
+                {hasAccess && <LastModifiedInfo permissions={resourcePermissions} />}
+              </div>
             </div>
           </>
         )}
