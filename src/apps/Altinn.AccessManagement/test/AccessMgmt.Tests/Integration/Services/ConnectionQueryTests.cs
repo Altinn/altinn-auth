@@ -976,58 +976,6 @@ public class ConnectionQueryTests : IClassFixture<EfDatabaseFixture>, IAsyncLife
 
     #endregion
 
-    #region PackageIds filtering
-
-    [Fact]
-    public async Task GetConnectionsFromOthers_PackageIdsFilter_OnlyMatchingPackagesReturned()
-    {
-        var personId = TestDataSet.GetEntity("Gunnar").Id;
-
-        var filter = new ConnectionQueryFilter
-        {
-            ToIds = new[] { personId },
-            IncludeKeyRole = true,
-            IncludeDelegation = true,
-            IncludePackages = true,
-            PackageIds = new[] { PackageConstants.AccountantSalary.Id },
-            EnrichEntities = false,
-        };
-
-        var dbResult = await _query.GetConnectionsFromOthersAsync(filter, TestContext.Current.CancellationToken);
-
-        // Only connections with AccountantSalary package should remain
-        var delegationConnections = dbResult.Where(r => r.Reason == ConnectionReason.Delegation).ToList();
-        Assert.NotEmpty(delegationConnections);
-
-        var allPackages = delegationConnections.SelectMany(c => c.Packages ?? []).ToList();
-        Assert.All(allPackages, p => Assert.Equal(PackageConstants.AccountantSalary.Id, p.Id));
-    }
-
-    [Fact]
-    public async Task GetConnectionsFromOthers_PackageIdsFilter_RemovesConnectionsWithNoMatchingPackages()
-    {
-        var personId = TestDataSet.GetEntity("Gunnar").Id;
-        var nonExistentPackageId = Guid.NewGuid();
-
-        var filter = new ConnectionQueryFilter
-        {
-            ToIds = new[] { personId },
-            IncludeKeyRole = false,
-            IncludeDelegation = true,
-            IncludePackages = true,
-            PackageIds = new[] { nonExistentPackageId },
-            EnrichEntities = false,
-        };
-
-        var dbResult = await _query.GetConnectionsFromOthersAsync(filter, TestContext.Current.CancellationToken);
-
-        // Delegation connections should be removed since no packages matched
-        var delegationConnections = dbResult.Where(r => r.Reason == ConnectionReason.Delegation).ToList();
-        Assert.Empty(delegationConnections);
-    }
-
-    #endregion
-
     #region Supplier role exclusion
 
     [Fact]
@@ -1380,7 +1328,6 @@ public class ConnectionQueryTests : IClassFixture<EfDatabaseFixture>, IAsyncLife
             FromIds = useSingle ? new[] { Guid.NewGuid() } : new[] { Guid.NewGuid(), Guid.NewGuid() },
             ToIds = useSingle ? new[] { Guid.NewGuid() } : new[] { Guid.NewGuid(), Guid.NewGuid() },
             RoleIds = useSingle ? new[] { Guid.NewGuid() } : new[] { Guid.NewGuid(), Guid.NewGuid() },
-            PackageIds = useSingle ? new[] { Guid.NewGuid() } : new[] { Guid.NewGuid(), Guid.NewGuid() },
             ResourceIds = useSingle ? new[] { Guid.NewGuid() } : new[] { Guid.NewGuid(), Guid.NewGuid() },
             IncludeDelegation = flags[0],
             IncludeKeyRole = flags[1],

@@ -5,7 +5,7 @@ import { DsAlert, DsHeading, DsParagraph } from '@altinn/altinn-components';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 
 import { DelegationAction } from '../EditModal';
-import { type ChipRight } from '../utils/rightsUtils';
+import { type ChipRight, type HandledRights } from '../utils/rightsUtils';
 
 import { RightsChipList } from './RightsChipList';
 import classes from './ResourceInfo.module.css';
@@ -22,6 +22,9 @@ interface RightsSectionProps {
   hasAccessAndNoChanges?: boolean;
   allAccessTitle?: string;
   actionDescription?: string;
+  editable?: boolean;
+  /** Set for a request that is already handled: whether the rights shown were given or only asked for */
+  handledOutcome?: HandledRights['outcome'];
 }
 
 export const RightsSection = ({
@@ -36,6 +39,8 @@ export const RightsSection = ({
   hasAccessAndNoChanges,
   allAccessTitle,
   actionDescription,
+  editable = availableActions?.includes(DelegationAction.DELEGATE),
+  handledOutcome,
 }: RightsSectionProps) => {
   const { t } = useTranslation();
   const isSmall = useIsMobileOrSmaller();
@@ -44,8 +49,15 @@ export const RightsSection = ({
   const isApprove = availableActions?.includes(DelegationAction.APPROVE);
 
   const rightsDescription = () => {
+    if (handledOutcome) {
+      return handledOutcome === 'given'
+        ? t('delegation_modal.actions.given_action_description')
+        : t('delegation_modal.actions.requested_action_description');
+    }
     if (isRequest) {
-      return t('delegation_modal.actions.request_action_description');
+      return editable
+        ? t('delegation_modal.actions.request_select_action_description')
+        : t('delegation_modal.actions.request_action_description');
     }
     if (isApprove) {
       return t('delegation_modal.actions.approve_action_description');
@@ -54,6 +66,8 @@ export const RightsSection = ({
   };
 
   const getListItemHeading = (hasAccessAndNoChanges?: boolean, isSingleRightRequest?: boolean) => {
+    if (handledOutcome === 'given') return 'delegation_modal.name_received';
+    if (handledOutcome === 'requested') return 'delegation_modal.name_requested';
     if (hasAccessAndNoChanges) return 'delegation_modal.name_has_the_following';
     if (isSingleRightRequest) return 'delegation_modal.name_requests_access_to';
     return 'delegation_modal.name_will_receive';
@@ -106,7 +120,7 @@ export const RightsSection = ({
           allAccessTitle={allAccessTitle ?? t('delegation_modal.actions.access_to_all')}
           undelegableActions={undelegableActions}
           showUndelegable={availableActions?.includes(DelegationAction.DELEGATE)}
-          editable={availableActions?.includes(DelegationAction.DELEGATE)}
+          editable={editable}
           isLoading={isDelegationCheckLoading}
           undelegableHeadingLevel={5}
         />

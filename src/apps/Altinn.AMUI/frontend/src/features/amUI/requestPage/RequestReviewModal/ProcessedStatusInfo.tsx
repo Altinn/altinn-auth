@@ -6,7 +6,7 @@ import { CheckmarkCircleIcon, CircleSlashIcon } from '@navikt/aksel-icons';
 import { formatDateToNorwegian } from '@/resources/utils';
 
 import { focusElement, focusHasBeenLost } from '../../common/RestoreFocus';
-import type { ProcessedStatus } from '../types';
+import { isApprovedStatus, processedStatusLabelKey, type ProcessedStatus } from '../types';
 
 import classes from './RequestReviewModal.module.css';
 
@@ -29,15 +29,14 @@ export const ProcessedStatusInfo = ({
       focusElement(node);
     }
   }, []);
-  const statusLabel =
-    status === 'approved' ? t('request_page.review_approved') : t('request_page.review_rejected');
+  const statusLabel = t(processedStatusLabelKey[status]);
 
   return (
     <div
       className={classes.detailStatus}
       ref={autoFocus ? focusRef : undefined}
     >
-      {status === 'approved' ? (
+      {isApprovedStatus(status) ? (
         <CheckmarkCircleIcon
           className={classes.approvedIcon}
           aria-hidden='true'

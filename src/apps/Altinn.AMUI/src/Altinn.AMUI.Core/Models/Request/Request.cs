@@ -8,7 +8,7 @@ public class Request : RequestDto
     /// <summary>
     /// Resource that is requested
     /// </summary>
-    public RequestReferenceDto Resource { get; set; }
+    public RequestResourceReferenceDto Resource { get; set; }
 
     /// <summary>
     /// Requested package
@@ -30,4 +30,20 @@ public class RequestReferenceDto
     /// Identifying the resource
     /// </summary>
     public string ReferenceId { get; set; }
+}
+
+/// <summary>
+/// Resource reference with the requested rights
+/// </summary>
+public class RequestResourceReferenceDto : RequestReferenceDto
+{
+    /// <summary>
+    /// The rights (right keys) that are requested. Empty when the whole resource is requested
+    /// </summary>
+    public IEnumerable<string> RequestedRightKeys { get; set; }
+
+    /// <summary>
+    /// The rights (right keys) that were given when the request was approved. Null until the request is approved
+    /// </summary>
+    public IEnumerable<string> ApprovedRightKeys { get; set; }
 }

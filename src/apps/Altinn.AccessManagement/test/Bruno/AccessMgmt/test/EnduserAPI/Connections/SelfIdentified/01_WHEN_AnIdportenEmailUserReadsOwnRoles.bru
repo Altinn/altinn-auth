@@ -1,0 +1,56 @@
+meta {
+  name: 01_WHEN_AnIdportenEmailUserReadsOwnRoles
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/roles?party={{party}}&from={{party}}&to={{party}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{party}}
+}
+
+docs {
+  WHEN an ID-porten user registered by email address reads the roles it holds for itself,
+  the request is authorized through the self-registered user role (SELN) in the
+  altinn_access_management policy, at authentication level 0, and the SELN role is returned
+  with the user as both giver and receiver.
+}
+
+script:pre-request {
+  const testdata = require(`./test/AuthorizedParties/testdata/${bru.getEnvVar("tokenEnv")}.js`);
+  const { loginAsEmailUser } = require("./test/AuthorizedParties/EnduserAuthorizedParties/helpers.js");
+
+  bru.setVar("party", testdata.idportenEmailUser.partyUuid);
+  await loginAsEmailUser(testdata.idportenEmailUser);
+}
+
+tests {
+  const testdata = require(`./test/AuthorizedParties/testdata/${bru.getEnvVar("tokenEnv")}.js`);
+
+  const user = testdata.idportenEmailUser;
+  const self = user.partyUuid.toLowerCase();
+
+  test("WHEN an ID-porten email user reads its own roles, the request returns 200", function() {
+    expect(res.status, JSON.stringify(res.getBody())).to.equal(200);
+  });
+
+  test("THEN the SELN role is returned, given by the user to itself", function() {
+    const seln = res.getBody().data.find(r => (r.role.legacyRoleCode || "").toLowerCase() === "seln");
+
+    expect(seln, "the self-registered user role should be returned").to.exist;
+    expect(seln.role.urn).to.equal("urn:altinn:role:selvregistrert");
+    expect(seln.permissions.some(p => p.from.id.toLowerCase() === self && p.to.id.toLowerCase() === self)).to.be.true;
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

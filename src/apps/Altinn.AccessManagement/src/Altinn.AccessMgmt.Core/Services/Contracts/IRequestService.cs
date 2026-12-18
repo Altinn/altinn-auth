@@ -99,6 +99,8 @@ public interface IRequestService
     /// Creates a new request
     /// A Request from Kari by NAV to BakerAS for Taxes.
     /// Will create an Assignment from BakerAS to Kari with an AssignmentPackage for Taxes.
+    /// <c>fromId</c> is the party asking, which receives the package once approved (Kari), and <c>toId</c> is
+    /// the party being asked, which gives it (BakerAS).
     /// </summary>
     Task<Result<AccessRequest>> CreatePackageRequest(Guid toId, Guid fromId, Guid byId, Guid roleId, Guid packageId, RequestStatusV2 status = RequestStatusV2.Pending, CancellationToken ct = default);
 
@@ -106,6 +108,8 @@ public interface IRequestService
     /// Creates a new request
     /// A Request from Kari by NAV to BakerAS for Taxes.
     /// Will create an Assignment from BakerAS to Kari with an AssignmentPackage for Taxes.
+    /// <c>fromId</c> is the party asking, which receives the package once approved (Kari), and <c>toId</c> is
+    /// the party being asked, which gives it (BakerAS).
     /// </summary>
     Task<Result<AccessRequest>> CreatePackageRequest(Guid toId, Guid fromId, Guid byId, Guid roleId, string package, RequestStatusV2 status = RequestStatusV2.Pending, CancellationToken ct = default);
 

@@ -1,0 +1,5 @@
+<Project>
+
+  <!-- Stops altinn-auth's shared build files from applying. Every setting this vertical uses is here or in the csproj files. -->
+
+</Project>

@@ -16,7 +16,12 @@ import { amUIPath } from '@/routes/paths';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 
-import type { Request, ProcessedStatus } from '../types';
+import {
+  isApprovedStatus,
+  processedStatusLabelKey,
+  type Request,
+  type ProcessedStatus,
+} from '../types';
 import { ResourceList } from '../../common/ResourceList/ResourceList';
 import { RequestResourceDetail } from '../RequestReviewModal/RequestResourceDetail';
 import { RequestPackageDetail } from '../RequestReviewModal/RequestPackageDetail';
@@ -76,38 +81,33 @@ export const HandledRequestModalContent = ({
         aria-hidden='true'
       />
     );
-    if (status === 'approved') {
-      return (
-        <span className={classes.processedStatus}>
-          <DsParagraph data-size='md'>{t('request_page.review_approved')}</DsParagraph>
+    if (!status) {
+      return chevron;
+    }
+    return (
+      <span className={classes.processedStatus}>
+        <DsParagraph data-size='md'>{t(processedStatusLabelKey[status])}</DsParagraph>
+        {isApprovedStatus(status) ? (
           <CheckmarkCircleIcon
             className={classes.approvedIcon}
             aria-hidden='true'
           />
-          {chevron}
-        </span>
-      );
-    }
-    if (status === 'rejected') {
-      return (
-        <span className={classes.processedStatus}>
-          <DsParagraph data-size='md'>{t('request_page.review_rejected')}</DsParagraph>
+        ) : (
           <CircleSlashIcon
             className={classes.rejectedIcon}
             aria-hidden='true'
           />
-          {chevron}
-        </span>
-      );
-    }
-    return chevron;
+        )}
+        {chevron}
+      </span>
+    );
   };
 
-  // `ResourceList` keys and identifies rows by the resource's `id`. The same resource can appear in
-  // several handled requests, so we key each row by its request id (making duplicates distinct rows)
-  // and map back to the originating item on select / when rendering controls.
-  const resourceRows = useMemo<(ServiceResource & { id: string })[]>(
-    () => handledResources.map((item) => ({ ...item.resource, id: item.requestId })),
+  // The same resource can be in several handled requests, and `ResourceList` identifies a row by
+  // the resource's identifier unless told otherwise. Each row carries its request id, which is used
+  // as the row id and to find the handled request again on select and when rendering controls.
+  const resourceRows = useMemo<(ServiceResource & { requestId: string })[]>(
+    () => handledResources.map((item) => ({ ...item.resource, requestId: item.requestId })),
     [handledResources],
   );
   const resourceItemById = useMemo(
@@ -121,7 +121,7 @@ export const HandledRequestModalContent = ({
   if (loadRequestsError) {
     content = <DsAlert data-color='danger'>{t('request_page.error_loading_requests')}</DsAlert>;
   } else if (request !== null && selectedResourceItem) {
-    const { resource, outcome } = selectedResourceItem;
+    const { resource, outcome, handledRights } = selectedResourceItem;
     content = (
       <RequestResourceDetail
         resource={resource}
@@ -129,6 +129,7 @@ export const HandledRequestModalContent = ({
         processedStatus={outcome.status}
         handledAt={outcome.handledAt}
         handledByName={isReceived ? outcome.handledByName : undefined}
+        handledRights={handledRights}
       />
     );
   } else if (request !== null && selectedPackageItem) {
@@ -214,11 +215,12 @@ export const HandledRequestModalContent = ({
                   border='dotted'
                   enableSearch={false}
                   resources={resourceRows}
+                  getRowId={(resource) => resource.requestId}
                   onSelect={(resource) =>
-                    handleSelection({ resourceItem: resourceItemById.get(resource.id) })
+                    handleSelection({ resourceItem: resourceItemById.get(resource.requestId) })
                   }
                   renderControls={(resource) =>
-                    itemControls(resourceItemById.get(resource.id)?.outcome.status)
+                    itemControls(resourceItemById.get(resource.requestId)?.outcome.status)
                   }
                 />
               </>

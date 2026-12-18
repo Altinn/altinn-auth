@@ -28,7 +28,7 @@ Running the BFF and the frontend locally needs a hosts entry and some setup, see
 ## Critical workflow rules
 
 - Run every `yarn` command from `frontend/`. It is its own yarn project; the repository root has no `package.json`.
-- This vertical is not deployed by altinn-auth's Flux pipeline (it has no `manifests/`). The image is deployed to Azure Container Apps.
+- This vertical runs on Azure Container Apps, not Flux: `containerApp` in `conf.json` names its image and container, and it has no `manifests/`. The container app jobs and workflows deploy it, not the Flux ones, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps). No workflow runs the Playwright tests yet.
 
 ## Where things live
 
@@ -46,7 +46,7 @@ Running the BFF and the frontend locally needs a hosts entry and some setup, see
 
 - **This vertical is a build island**: its own `Directory.Build.props` and `.targets`, `Directory.Packages.props` with central package management off (versions are in the csproj files), `stylecop.json`, and an `.editorconfig` with `root = true`. Do not merge it into the shared build files.
 - **Some old names are deliberate.** The code was renamed from `Altinn.AccessManagement.UI` to `Altinn.AMUI`, but not these: feature flag names (`AccessManagementUI.*`), their App Configuration label `{environment}-access-management-ui`, the Application Insights role name `access-management-ui` and the `AccessManagement.UI //` log prefix. Renaming them breaks the flags and the queries and alerts that use them.
-- **Mock clients must stay off in deployed environments.** `MockSettings` switches each client to its mock. `appsettings.Test.json` turns all of them on for the tests. `Altinn.AMUI.Mocks/Utils/Util.cs` reads files from paths built from request data, which CodeQL flags; the alerts are dismissed as used in tests.
+- **Mock clients must stay off in deployed environments.** The one exception is the Dialogporten mock in AT22, because AT22 has no Dialogporten (`ApiDialogportenEndpoint` is empty there). `MockSettings` switches each client to its mock. `appsettings.Test.json` turns all of them on for the tests. `Altinn.AMUI.Mocks/Utils/Util.cs` reads files from paths built from request data, which CodeQL flags; the alerts are dismissed as used in tests.
 
 ## Test gotchas
 

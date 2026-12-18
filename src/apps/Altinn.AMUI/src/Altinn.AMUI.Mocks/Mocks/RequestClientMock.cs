@@ -7,6 +7,7 @@ using Altinn.AMUI.Core.Helpers;
 using Altinn.AMUI.Core.Models.Common;
 using Altinn.AMUI.Core.Models.Request;
 using Altinn.AMUI.Mocks.Utils;
+using Altinn.Authorization.ProblemDetails;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -30,6 +31,9 @@ namespace Altinn.AMUI.Mocks.Mocks
 
         // The one handled request that should always be considered "recent" (within the last year)
         private static readonly Guid RecentHandledRequestId = Guid.Parse("5a11ab1e-0000-0000-0000-000000000002");
+
+        // The request in receivedRequestsWithRightKeys.json that is already approved, so approving it again fails
+        private static readonly Guid AlreadyHandledRequestId = Guid.Parse("c0ffee00-0000-0000-0000-000000000003");
 
         /// <summary>
         ///     Initializes a new instance of the <see cref="RequestClientMock" /> class
@@ -120,6 +124,52 @@ namespace Altinn.AMUI.Mocks.Mocks
         }
 
         /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            string dataPath = Path.Combine(dataFolder, "Request", "sentRequestsWithRightKeys.json");
+            return await Task.FromResult(Util.GetMockData<PaginatedResult<Request>>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public async Task<PaginatedResult<Request>> GetReceivedResourceRequestsV2(Guid party, Guid? from, List<RequestStatus> status, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            string dataPath = Path.Combine(dataFolder, "Request", "receivedRequestsWithRightKeys.json");
+            PaginatedResult<Request> result = Util.GetMockData<PaginatedResult<Request>>(dataPath);
+
+            // Approved requests are stamped with the current time, so the one-year filter keeps them whenever the tests run
+            foreach (Request request in result.Items.Where(r => r.Status == RequestStatus.Approved || r.Status == RequestStatus.ApprovedWithAdjustments))
+            {
+                request.LastUpdated = DateTimeOffset.UtcNow;
+            }
+
+            return await Task.FromResult(result);
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> CreateResourceRequestV2(Guid party, Guid to, string resource, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> UpdateResourceRequest(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            return await Task.FromResult(GetSingleRequestWithRightKeys(rightKeys));
+        }
+
+        /// <inheritdoc />
         public async Task<Request> CreatePackageRequest(Guid party, Guid to, string package, CancellationToken cancellationToken)
         {
             ThrowExceptionIfTriggerParty(party.ToString());
@@ -171,6 +221,35 @@ namespace Altinn.AMUI.Mocks.Mocks
 
             string dataPath = Path.Combine(dataFolder, "Request", "singleRequest.json");
             return await Task.FromResult(Util.GetMockData<Request>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public async Task<Result<Request>> ApproveRequestV2(Guid party, Guid id, IEnumerable<string> rightKeys, CancellationToken cancellationToken)
+        {
+            ThrowExceptionIfTriggerParty(party.ToString());
+            ThrowHttpStatusExceptionIfTriggerParty(party.ToString());
+
+            if (id == AlreadyHandledRequestId)
+            {
+                return await Task.FromResult<Result<Request>>(GetValidationProblem("AM.VLD-00036"));
+            }
+
+            if (rightKeys?.Contains("unknown") == true)
+            {
+                return await Task.FromResult<Result<Request>>(GetValidationProblem("AM.VLD-00054"));
+            }
+
+            if (rightKeys?.Contains("not-delegable-by-user") == true)
+            {
+                return await Task.FromResult<Result<Request>>(GetValidationProblem("AM.VLD-00056"));
+            }
+
+            // The request API decides the status. Here a selection always counts as an adjustment
+            bool hasSelection = rightKeys?.Any() == true;
+            Request request = Util.GetMockData<Request>(Path.Combine(dataFolder, "Request", "singleRequest.json"));
+            request.Status = hasSelection ? RequestStatus.ApprovedWithAdjustments : RequestStatus.Approved;
+            request.Resource.ApprovedRightKeys = hasSelection ? rightKeys : null;
+            return await Task.FromResult<Result<Request>>(request);
         }
 
         public async Task<Request> GetDraftRequest(Guid id, CancellationToken cancellationToken)
@@ -240,6 +319,24 @@ namespace Altinn.AMUI.Mocks.Mocks
             }
 
             return result;
+        }
+
+        private Result<Request> GetSingleRequestWithRightKeys(IEnumerable<string> rightKeys)
+        {
+            if (rightKeys?.Contains("unknown") == true)
+            {
+                return GetValidationProblem("AM.VLD-00054");
+            }
+
+            Request request = Util.GetMockData<Request>(Path.Combine(dataFolder, "Request", "singleRequest.json"));
+            request.Resource.RequestedRightKeys = rightKeys;
+            return request;
+        }
+
+        // The problem the client makes from a 400 response from the request API with the given validation error code
+        private static ValidationProblemInstance GetValidationProblem(string errorCode)
+        {
+            return ProblemMapper.MapToAmUiValidationProblem($@"{{ ""status"": 400, ""validationErrors"": [{{ ""code"": ""{errorCode}"" }}] }}");
         }
 
         private static void ThrowExceptionIfTriggerParty(string id)
