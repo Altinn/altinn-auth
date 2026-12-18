@@ -799,7 +799,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
             );
         }
 
-        if (entity.TypeId == EntityTypeConstants.SystemUser && entity.VariantId != EntityVariantConstants.AgentSystem)
+        if (entity.TypeId == EntityTypeConstants.SystemUser && entity.VariantId == EntityVariantConstants.StandardSystem)
         {
             errorBuilder.Add(
                 ValidationErrors.DisallowedEntityType,
