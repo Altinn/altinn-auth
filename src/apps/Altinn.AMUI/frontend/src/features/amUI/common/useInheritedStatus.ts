@@ -1,3 +1,4 @@
+import { type CompactRole } from '@/dataObjects/dtos/Common';
 import type { PartyEntity } from '@/dataObjects/dtos/Party';
 import type { Permission } from '@/rtk/features/roleApi';
 
@@ -11,6 +12,7 @@ export enum InheritedStatusType {
 export interface InheritedStatusMessageType {
   type: InheritedStatusType;
   via?: PartyEntity;
+  viaRole?: CompactRole;
 }
 
 const resolveInheritanceStatus = (
@@ -21,6 +23,7 @@ const resolveInheritanceStatus = (
     return {
       type: InheritedStatusType.ViaRole,
       via: permission.via,
+      viaRole: permission.viaRole,
     };
   }
   if (permission.via) {

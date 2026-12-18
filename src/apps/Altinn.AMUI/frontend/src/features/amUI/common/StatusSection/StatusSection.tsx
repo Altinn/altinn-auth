@@ -1,19 +1,19 @@
 import {
-  CheckmarkCircleFillIcon,
+  Buildings3FillIcon,
   ExclamationmarkTriangleFillIcon,
   HourglassIcon,
-  InformationSquareFillIcon,
   XMarkOctagonFillIcon,
 } from '@navikt/aksel-icons';
-import { DsParagraph } from '@altinn/altinn-components';
+import { Avatar, DsParagraph, DsPopover } from '@altinn/altinn-components';
 import { useContext } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, getAvatarType } from '@/resources/utils/reporteeUtils';
 
 import { PartyRepresentationContext } from '../PartyRepresentationContext/PartyRepresentationContext';
 import { InheritedStatusType, type InheritedStatusMessageType } from '../useInheritedStatus';
+import { useRoleMetadata } from '../UserRoles/useRoleMetadata';
 
 import classes from './StatusSection.module.css';
 
@@ -51,161 +51,215 @@ export const StatusSection = ({
 
   // Safe to use if no PartyRepresentationContext is provided
   const partyContext = useContext(PartyRepresentationContext);
+  const { getRoleByCode } = useRoleMetadata();
   const fromParty = partyContext?.fromParty;
   const toParty = partyContext?.toParty;
 
-  if (
-    !userHasAccess &&
-    (!inheritedStatus || !inheritedStatus.length) &&
-    !cannotDelegateHere &&
-    !showDelegationCheckWarning &&
-    !showUndelegatedWarning &&
-    !isPendingRequest &&
-    !cannotRequestRight
-  ) {
-    return null;
-  }
-
-  const formattedToPartyName = toPartyName ?? formatEntityDisplayName(toParty);
+  const formattedUserName = toPartyName ?? formatEntityDisplayName(toParty);
 
   const formattedFromPartyName = formatEntityDisplayName(fromParty);
 
-  const formattedUserName = formattedToPartyName;
   const shouldShowDelegationCheck = !cannotDelegateHere && showDelegationCheckWarning;
 
-  // remove duplicates from inheritedStatus. Items are duplicate if type AND via.id are the same
-  const uniqueInheritedStatus = Array.from(
-    new Map(
-      inheritedStatus?.map((item) => [
-        `${item.type}|${item.via?.id}`, // composite key
-        item,
-      ]),
-    ).values(),
-  );
-
-  return (
-    <div
-      className={classes.statusSection}
-      aria-live='polite'
-    >
-      {showUndelegatedWarning && (
-        <div className={classes.infoLine}>
+  const children: React.ReactNode[] = [];
+  if (showUndelegatedWarning) {
+    children.push(
+      <StatusElement
+        key='undelegated'
+        triggerIcon={
           <ExclamationmarkTriangleFillIcon
             className={classes.warningIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
+        }
+        triggerText='Virksomheten kan ha innhold som ingen ser.'
+        content={
+          <DsParagraph>
             <Trans
               i18nKey='status_section.no_permissions_fulltext'
               values={{ packageName: undelegatedPackageName }}
               components={{ b: <strong /> }}
             />
           </DsParagraph>
-        </div>
-      )}
-      {userHasAccess && (
-        <div className={classes.infoLine}>
-          <CheckmarkCircleFillIcon
-            className={classes.hasPackageInfoIcon}
+        }
+      />,
+    );
+  }
+  if (userHasAccess) {
+    children.push(
+      <StatusElement
+        key='has-access'
+        triggerIcon={
+          <Avatar
+            type={getAvatarType(toParty)}
+            name={formattedUserName}
+            size='md'
+          />
+        }
+        triggerText='Har fullmakt'
+        content={<DsParagraph>{formattedUserName} har fullmakt</DsParagraph>}
+      />,
+    );
+  }
+  if ((inheritedStatus ?? []).length > 0) {
+    // remove duplicates from inheritedStatus. Items are duplicate if type AND via.id are the same
+    const uniqueInheritedStatus = Array.from(
+      new Map(
+        inheritedStatus?.map((item) => [
+          `${item.type}|${item.via?.id}|${item.viaRole?.code}`, // composite key
+          item,
+        ]),
+      ).values(),
+    );
+    children.push(
+      <StatusElement
+        key='inherited'
+        triggerIcon={
+          <Buildings3FillIcon
+            className={classes.inheritedInfoIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey='status_section.has_package_message'
-              values={{
-                user_name: formattedUserName,
-              }}
-            />
-          </DsParagraph>
-        </div>
-      )}
-      {uniqueInheritedStatus?.map((status) => {
-        const formattedViaName = formatEntityDisplayName(status.via);
+        }
+        triggerText='Gjennom rolle'
+        content={
+          <div className={classes.rolePopover}>
+            {uniqueInheritedStatus.map((status) => {
+              const roleName = status.viaRole
+                ? status.viaRole.code === 'agent'
+                  ? 'klienttilgang'
+                  : getRoleByCode(status.viaRole.code)?.name
+                : '';
+              const formattedViaName = formatEntityDisplayName(status.via);
+              const textKey =
+                toParty?.id === status.via?.id && toParty?.type === PartyType.Person
+                  ? 'status_section.access_status.via_priv'
+                  : status.type === InheritedStatusType.ViaRole && roleName
+                    ? 'status_section.access_status.via_named_role'
+                    : STATUS_TRANSLATION_KEYS[status.type];
 
-        const textKey =
-          toParty?.id === status.via?.id && toParty?.type === PartyType.Person
-            ? 'status_section.access_status.via_priv'
-            : STATUS_TRANSLATION_KEYS[status.type];
-
-        return (
-          <div
-            key={`${status.type}-${status.via?.id}`}
-            className={classes.infoLine}
-          >
-            <InformationSquareFillIcon
-              className={classes.inheritedInfoIcon}
-              aria-hidden='true'
-            />
-            <DsParagraph data-size='sm'>
-              <Trans
-                i18nKey={textKey}
-                values={{
-                  user_name: formattedUserName,
-                  via_name: formattedViaName,
-                }}
-              />
-            </DsParagraph>
+              return (
+                <DsParagraph key={`${status.type}-${status.via?.id}-${status.viaRole?.code}`}>
+                  <Trans
+                    i18nKey={textKey}
+                    values={{
+                      user_name: formattedUserName,
+                      via_name: formattedViaName,
+                      role_name: roleName,
+                    }}
+                  />
+                </DsParagraph>
+              );
+            })}
           </div>
-        );
-      })}
-      {cannotDelegateHere && (
-        <div className={classes.infoLine}>
+        }
+      />,
+    );
+  }
+  if (cannotDelegateHere) {
+    children.push(
+      <StatusElement
+        key='cannot-delegate'
+        triggerIcon={
           <XMarkOctagonFillIcon
             className={classes.dangerIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey='status_section.cannot_delegate_here'
-              values={{
-                user_name: formattedUserName,
-              }}
-            />
-          </DsParagraph>
-        </div>
-      )}
-      {shouldShowDelegationCheck && (
-        <div className={classes.infoLine}>
+        }
+        triggerText='Kan ikke gis/fjernes her'
+        content={
+          <DsParagraph>Denne fullmakten er kun til visning og kan ikke redigeres her</DsParagraph>
+        }
+      />,
+    );
+  }
+  if (shouldShowDelegationCheck) {
+    children.push(
+      <StatusElement
+        key='delegation-check'
+        triggerIcon={
           <ExclamationmarkTriangleFillIcon
-            className={classes.delegationCheckInfoIcon}
+            className={classes.warningIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey={'status_section.delegation_check_not_delegable'}
-              components={{ b: <strong /> }}
-            />
+        }
+        triggerText='Du mangler fullmakt'
+        content={
+          <DsParagraph>
+            Du kan ikke gi denne fullmakten videre, siden du ikke har den selv
           </DsParagraph>
-        </div>
-      )}
-      {isPendingRequest && (
-        <div className={classes.infoLine}>
+        }
+      />,
+    );
+  }
+  if (isPendingRequest) {
+    children.push(
+      <StatusElement
+        key='pending-request'
+        triggerIcon={
           <HourglassIcon
             className={classes.inheritedInfoIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey={'delegation_modal.request.pending_request_info'}
-              components={{ strong: <strong /> }}
-              values={{
-                partyName: formattedFromPartyName,
-              }}
-            />
-          </DsParagraph>
-        </div>
-      )}
-      {cannotRequestRight && (
-        <div className={classes.infoLine}>
+        }
+        triggerText='Venter på behandling'
+        content={
+          <Trans
+            i18nKey={'delegation_modal.request.pending_request_info'}
+            components={{ strong: <strong /> }}
+            values={{
+              partyName: formattedFromPartyName,
+            }}
+          />
+        }
+      />,
+    );
+  }
+  if (cannotRequestRight) {
+    children.push(
+      <StatusElement
+        key='cannot-request'
+        triggerIcon={
           <XMarkOctagonFillIcon
             className={classes.dangerIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            {t('delegation_modal.request.cannot_request_right')}
-          </DsParagraph>
-        </div>
-      )}
+        }
+        triggerText='Kan ikke bes om her'
+        content={<DsParagraph>Denne fullmakten er kun til visning og kan ikke bes her</DsParagraph>}
+      />,
+    );
+  }
+
+  if (children.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className={classes.statusSection}
+      aria-live='polite'
+    >
+      {children}
     </div>
+  );
+};
+
+interface StatusElementProps {
+  triggerIcon: React.ReactNode;
+  triggerText: string;
+  content: React.ReactNode;
+}
+const StatusElement = ({ triggerIcon, triggerText, content }: StatusElementProps) => {
+  return (
+    <DsPopover.TriggerContext>
+      <DsPopover.Trigger
+        variant='tertiary'
+        data-size='sm'
+      >
+        {triggerIcon}
+        <span>{triggerText}</span>
+      </DsPopover.Trigger>
+      <DsPopover>{content}</DsPopover>
+    </DsPopover.TriggerContext>
   );
 };

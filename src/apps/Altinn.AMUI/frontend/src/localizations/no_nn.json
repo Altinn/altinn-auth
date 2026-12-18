@@ -553,11 +553,12 @@
   "status_section": {
     "has_package_message": "{{user_name}} har denne fullmakta.",
     "access_status": {
-      "via_role": "{{user_name}} har tilgang til denne tilgangspakken gjennom rolla dei har i {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_connection": "{{user_name}} har tilgang til denne tilgangspakken gjennom {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_keyrole": "{{user_name}} har denne tilgangspakken gjennom rolla dei har i {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_priv": "{{user_name}} har denne fullmakta gjennom rolla si som privatperson. Den kan difor ikkje slettast.",
-      "via_er": "{{user_name}} har tilgang til denne gjennom den einingsregistrerte rolla si i {{via_name}}. Den kan difor ikkje slettast."
+      "via_named_role": "{{user_name}} har fullmakt gjennom rolla {{role_name}} i {{via_name}}.",
+      "via_role": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",
+      "via_connection": "{{user_name}} har fullmakt gjennom {{via_name}}. Denne kan difor ikkje slettast.",
+      "via_keyrole": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",
+      "via_priv": "{{user_name}} har fullmakt gjennom rolla si som privatperson. Den kan difor ikkje slettast.",
+      "via_er": "{{user_name}} har fullmakt gjennom den einingsregistrerte rolla si i {{via_name}}. Den kan ikkje slettast."
     },
     "cannot_delegate_here": "Denne fullmakta kan ikkje bli gitt eller fjerna her.",
     "delegation_check_not_delegable": "Du kan ikkje gi denne fullmakta.",
