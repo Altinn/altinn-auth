@@ -111,8 +111,7 @@ Now, this message will be picked up by the queue consumer in the auditlog api an
 
 CI in altinn-auth builds and tests the service, and builds the image `ghcr.io/altinn/altinn-auth/audit-log`. The service runs on Azure Container Apps.
 
-- **AT22, AT23 and AT24:** deployed after a push to `main` that builds this vertical.
+- **AT22, AT23, AT24 and YT01:** deployed after a push to `main` that builds this vertical.
 - **TT02 and production:** run the workflow *Release App* for `Altinn.AuditLog` and publish the draft release. *Deploy app release* then deploys to TT02 and, after approval, to production.
-- **YT01:** not deployed automatically.
 
 The settings are in the `containerApp` section of [conf.json](conf.json). The [deploy-apps README](../../../.github/actions/deploy-apps/README.md#container-apps) describes the workflows and the variables they read.
