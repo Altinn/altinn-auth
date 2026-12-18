@@ -181,7 +181,9 @@ export const ClientAgentPackageList = ({
             })
           : userType === 'person'
             ? getFormattedDateOfBirthLabel(agent.agent.dateOfBirth)
-            : undefined,
+            : userType === 'system'
+              ? t('common.systemuser_lowercase')
+              : undefined,
       badge: isNewUser(agent.agentAddedAt)
         ? {
             label: t('client_administration_page.new_agent_tag'),
