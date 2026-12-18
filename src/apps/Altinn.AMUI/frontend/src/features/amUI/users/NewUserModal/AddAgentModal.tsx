@@ -21,29 +21,42 @@ export const AddAgentButton: React.FC<AddAgentButtonProps> = ({ variant, onCompl
   const [addAgent, { isLoading: isSubmitting }] = useAddAgentMutation();
 
   const handleAddAgent = async (recipient: Recipient, close: () => void) => {
-    if (recipient.kind !== 'person') {
+    if (recipient.kind === PartyType.Organization) {
       return;
     }
     setSubmitError(null);
     let assignment: AssignmentDto;
     try {
-      assignment = await addAgent({
-        personInput: {
-          personIdentifier: recipient.personIdentifier,
-          lastName: recipient.lastName,
-        },
-      }).unwrap();
+      assignment = await addAgent(
+        recipient.kind === PartyType.Person
+          ? {
+              personInput: {
+                personIdentifier: recipient.personIdentifier,
+                lastName: recipient.lastName,
+              },
+            }
+          : { to: recipient.systemUser.id },
+      ).unwrap();
     } catch (error: unknown) {
-      setSubmitError({ error: getActionError(error), recipientKind: 'person' });
+      setSubmitError({ error: getActionError(error), recipientKind: recipient.kind });
       return;
     }
     close();
-    onComplete?.({
-      id: assignment.toId || assignment.id,
-      name: recipient.lastName,
-      type: PartyType.Person,
-      isDeleted: false,
-    });
+    onComplete?.(
+      recipient.kind === PartyType.Person
+        ? {
+            id: assignment.toId || assignment.id,
+            name: recipient.lastName,
+            type: PartyType.Person,
+            isDeleted: false,
+          }
+        : {
+            id: recipient.systemUser.id,
+            name: recipient.systemUser.name,
+            type: PartyType.SystemUser,
+            isDeleted: false,
+          },
+    );
   };
 
   return (
@@ -56,7 +69,20 @@ export const AddAgentButton: React.FC<AddAgentButtonProps> = ({ variant, onCompl
         <AddUserForm
           heading={t('client_administration_page.add_agent_button')}
           headingId={headingId}
-          recipientKinds={[{ type: 'person', submitLabel: t('new_user_modal.add_person_button') }]}
+          recipientKinds={[
+            { type: PartyType.Person, submitLabel: t('new_user_modal.add_person_button') },
+            // Standard system users are not agents to begin with; agent ones always are.
+            ...(window.featureFlags?.showSystemUsersAsRightHolders
+              ? [
+                  {
+                    type: PartyType.SystemUser as const,
+                    systemUserType: 'standard' as const,
+                    submitLabel: t('new_user_modal.add_system_user_button'),
+                  },
+                ]
+              : []),
+          ]}
+          onKindChange={() => setSubmitError(null)}
           isSubmitting={isSubmitting}
           onSubmit={(recipient) => void handleAddAgent(recipient, close)}
         >
