@@ -6,6 +6,7 @@ using Altinn.Authorization.Api.Contracts.Authorization;
 using Altinn.Authorization.Api.Contracts.Register;
 using Altinn.Authorization.Api.Contracts.ResourceRegistry;
 using Altinn.Authorization.Services.Implementation;
+using Altinn.Authorization.Tests.Util;
 using Altinn.Common.AccessTokenClient.Services;
 using Altinn.Platform.Authorization.Clients;
 using Altinn.Platform.Authorization.Configuration;
@@ -17,6 +18,7 @@ using Altinn.Platform.Authorization.Services;
 using Altinn.Platform.Authorization.Services.Implementation;
 using Altinn.Platform.Authorization.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -57,6 +59,7 @@ public sealed class DependencyLookupTest : IDisposable
     ];
 
     private readonly MemoryCache _memoryCache = new(new MemoryCacheOptions());
+    private readonly HybridCache _hybridCache = TestSetupUtil.CreateHybridCache();
 
     /// <summary>
     /// Every lookup, combined with every way the service behind it can fail.
@@ -224,7 +227,7 @@ public sealed class DependencyLookupTest : IDisposable
     });
 
     private ResourceRegistryWrapper CreateResourceRegistry(StubHandler handler) =>
-        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _memoryCache, GeneralOptions());
+        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _hybridCache, GeneralOptions());
 
     private static ProfileWrapper CreateProfile(StubHandler handler) =>
         new(new ProfileClient(new HttpClient(handler), PlatformOptions()), NullLogger<ProfileWrapper>.Instance);
