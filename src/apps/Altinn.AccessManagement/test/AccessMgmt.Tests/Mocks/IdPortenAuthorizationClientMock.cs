@@ -17,6 +17,7 @@ namespace Altinn.AccessManagement.Tests.Mocks
             ["07124912037"] = HttpStatusCode.BadRequest,          // KASPER BØRSTAD
             ["02056260016"] = HttpStatusCode.Unauthorized,        // PAULA RIMSTAD
             ["27099450067"] = HttpStatusCode.Forbidden,           // ØRJAN RAVNÅS
+            ["01017270071"] = HttpStatusCode.NotFound,            // PERSON TO PERSON RECIPIENT
             ["01124621077"] = HttpStatusCode.InternalServerError, // KARI GUNNERUD (hits the fallback arm)
         };
 

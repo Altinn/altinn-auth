@@ -79,13 +79,15 @@ namespace Altinn.AccessManagement.Tests.Integration.Controllers.Bff
 
         /// <summary>
         /// Test case: Get IdPorten authorization when the external IdPorten API returns a non-success status.
-        /// Scenario: The external API responds with 400/401/403/500 (driven by the party's SSN in the mock).
+        /// Scenario: The external API responds with 400/401/403/404/500 (driven by the party's SSN in the mock).
         /// Expected: The status is mapped to the corresponding AM problem and forwarded to the caller.
+        /// A 404 on the list is not about one authorization, so it stays in the fallback arm as 500.
         /// </summary>
         [Theory]
         [InlineData("00000000-0000-0000-0005-000000002598", HttpStatusCode.BadRequest, "AM-00044")]
         [InlineData("00000000-0000-0000-0005-000000002203", HttpStatusCode.Unauthorized, "AM-00045")]
         [InlineData("00000000-0000-0000-0005-000000003899", HttpStatusCode.Forbidden, "AM-00046")]
+        [InlineData("00000000-0000-0000-0001-000000000002", HttpStatusCode.InternalServerError, "AM-00047")]
         [InlineData("00000000-0000-0000-0005-000000002182", HttpStatusCode.InternalServerError, "AM-00047")]
         public async Task GetIdPortenAuthorizations_ExternalApiReturnsError_ForwardsMappedProblem(string partyUuid, HttpStatusCode expectedStatusCode, string expectedErrorCode)
         {
@@ -104,13 +106,14 @@ namespace Altinn.AccessManagement.Tests.Integration.Controllers.Bff
 
         /// <summary>
         /// Test case: Delete IdPorten authorization when the external IdPorten API returns a non-success status.
-        /// Scenario: The external API responds with 400/401/403/500 (driven by the party's SSN in the mock).
+        /// Scenario: The external API responds with 400/401/403/404/500 (driven by the party's SSN in the mock).
         /// Expected: The status is mapped to the corresponding AM problem and forwarded to the caller.
         /// </summary>
         [Theory]
         [InlineData("00000000-0000-0000-0005-000000002598", HttpStatusCode.BadRequest, "AM-00044")]
         [InlineData("00000000-0000-0000-0005-000000002203", HttpStatusCode.Unauthorized, "AM-00045")]
         [InlineData("00000000-0000-0000-0005-000000003899", HttpStatusCode.Forbidden, "AM-00046")]
+        [InlineData("00000000-0000-0000-0001-000000000002", HttpStatusCode.NotFound, "AM-00056")]
         [InlineData("00000000-0000-0000-0005-000000002182", HttpStatusCode.InternalServerError, "AM-00047")]
         public async Task DeleteIdPortenAuthorization_ExternalApiReturnsError_ForwardsMappedProblem(string partyUuid, HttpStatusCode expectedStatusCode, string expectedErrorCode)
         {
