@@ -11,9 +11,12 @@ using System.Net.Http.Json;
 
 namespace Altinn.ResourceRegistry.Tests.ModelBinding;
 
+[UnitTest]
 public class RequestConditionCollectionModelBinderTests
     : IClassFixture<RequestConditionCollectionModelBinderTests.Factory>
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private readonly Factory _factory;
 
     public RequestConditionCollectionModelBinderTests(Factory factory)
@@ -41,10 +44,10 @@ public class RequestConditionCollectionModelBinderTests
             LastModified = lastModified,
         };
 
-        using var response = await client.PostAsJsonAsync("/", body);
+        using var response = await client.PostAsJsonAsync("/", body, cancellationToken: CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var result = await response.Content.ReadAsStringAsync();
+        var result = await response.Content.ReadAsStringAsync(CancellationToken);
 
         result.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
@@ -72,10 +75,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfMatch.ParseAdd(RequestCondition.SerializeETag(ifMatches));
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(result.ToString());
     }
@@ -103,10 +106,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfNoneMatch.ParseAdd(RequestCondition.SerializeETag(ifNoneMatches));
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(result.ToString());
     }
@@ -134,10 +137,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfUnmodifiedSince = ifUnmodifiedSince;
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(result.ToString());
     }
@@ -165,10 +168,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfModifiedSince = ifModifiedSince;
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(result.ToString());
     }
@@ -189,10 +192,10 @@ public class RequestConditionCollectionModelBinderTests
         request.Headers.IfMatch.ParseAdd(RequestCondition.SerializeETag("1"));
         request.Headers.IfUnmodifiedSince = new DateTimeOffset(2022, 02, 02, 02, 02, 02, TimeSpan.Zero);
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
@@ -213,10 +216,10 @@ public class RequestConditionCollectionModelBinderTests
         request.Headers.IfNoneMatch.ParseAdd(RequestCondition.SerializeETag("2"));
         request.Headers.IfModifiedSince = DateTimeOffset.UnixEpoch;
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
@@ -237,10 +240,10 @@ public class RequestConditionCollectionModelBinderTests
         request.Headers.IfMatch.ParseAdd(RequestCondition.SerializeETag("1"));
         request.Headers.IfMatch.ParseAdd(RequestCondition.SerializeETag("2"));
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
@@ -261,10 +264,10 @@ public class RequestConditionCollectionModelBinderTests
         request.Headers.IfNoneMatch.ParseAdd(RequestCondition.SerializeETag("1"));
         request.Headers.IfNoneMatch.ParseAdd(RequestCondition.SerializeETag("2"));
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Failed));
     }
@@ -284,10 +287,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfMatch.ParseAdd("*");
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
@@ -307,10 +310,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfMatch.ParseAdd("*");
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Failed));
     }
@@ -330,10 +333,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfNoneMatch.ParseAdd("*");
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Failed));
     }
@@ -353,10 +356,10 @@ public class RequestConditionCollectionModelBinderTests
         using var request = new HttpRequestMessage(HttpMethod.Post, "/");
         request.Headers.IfNoneMatch.ParseAdd("*");
         request.Content = JsonContent.Create(body);
-        using var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request, CancellationToken);
 
         response.EnsureSuccessStatusCode();
-        var responseContent = await response.Content.ReadAsStringAsync();
+        var responseContent = await response.Content.ReadAsStringAsync(CancellationToken);
 
         responseContent.Should().Be(nameof(VersionedEntityConditionResult.Succeeded));
     }
