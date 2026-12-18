@@ -44,7 +44,7 @@ reviews:
     - path: "src/apps/Altinn.Register/**"
       instructions: "Placeholder vertical. Do not suggest tidying or restructuring."
     - path: "src/apps/Altinn.ResourceRegistry/**"
-      instructions: "Intentional build island. Do not suggest aligning it with other verticals."
+      instructions: "Uses shared build settings with documented local compatibility exceptions. Build islands are temporary; the intended end state is a unified build process."
     - path: "**/*.bru"
       instructions: "Bruno files must be UTF-8 without BOM, LF line endings and two-space indentation."
     - path: "**/infra/**/*.tf"
