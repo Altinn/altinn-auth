@@ -60,7 +60,9 @@ export const RightsSection = ({
         : t('delegation_modal.actions.request_action_description');
     }
     if (isApprove) {
-      return t('delegation_modal.actions.approve_action_description');
+      return editable
+        ? t('delegation_modal.actions.approve_select_action_description')
+        : t('delegation_modal.actions.approve_action_description');
     }
     return actionDescription ?? t('delegation_modal.actions.action_description');
   };

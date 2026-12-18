@@ -6,7 +6,7 @@ import type { RequestDto } from '@/rtk/features/requestApi';
 import type { ServiceResource } from '@/rtk/features/singleRights/singleRightsApi';
 
 import { DelegationAction } from '../EditModal';
-import type { HandledRights } from '../utils/rightsUtils';
+import type { ApprovalSelection, HandledRights } from '../utils/rightsUtils';
 
 import { ResourceInfo } from './ResourceInfo';
 
@@ -27,6 +27,7 @@ let sentRequests: RequestDto[];
 let resourcesWithAccess: unknown[];
 let resourceRights: unknown;
 let delegationCheck: unknown;
+let delegationCheckFailed: boolean;
 
 // DelegationAction comes from EditModal, which drags in the loading animation.
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
@@ -63,7 +64,7 @@ vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
   useGetResourceRightsQuery: () => ({ data: resourceRights }),
   useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
-  useDelegationCheckQuery: () => ({ data: delegationCheck }),
+  useDelegationCheckQuery: () => ({ data: delegationCheck, isError: delegationCheckFailed }),
 }));
 
 vi.mock('@/resources/hooks/useDelegateRights', () => ({ useDelegateRights: () => vi.fn() }));
@@ -77,6 +78,7 @@ vi.mock('../../RevokeConfirmation', () => ({
 vi.mock('../../StatusSection/StatusSection', () => ({ StatusSection: () => null }));
 vi.mock('../../ResourcePackages/ResourcePackages', () => ({ ResourcePackages: () => null }));
 vi.mock('../LastModifiedInfo', () => ({ LastModifiedInfo: () => null }));
+vi.mock('./ResourceAlert', () => ({ ResourceAlert: () => <span>the lookup failed</span> }));
 
 const pendingRequest = (requestedRightKeys?: string[]) =>
   ({
@@ -116,6 +118,7 @@ beforeEach(() => {
   resourcesWithAccess = [];
   resourceRights = undefined;
   delegationCheck = undefined;
+  delegationCheckFailed = false;
   window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
   [createRequest, createRequestV2, updateRequest].forEach((mutation) =>
     mutation.mockReturnValue({ unwrap: () => Promise.resolve() }),
@@ -312,7 +315,7 @@ describe('ResourceInfo for a handled request', () => {
   });
 
   it('checks every right when the whole service was asked for', async () => {
-    await renderHandled({ outcome: 'requested' });
+    await renderHandled({ outcome: 'requested', rightKeys: null });
 
     screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
   });
@@ -325,5 +328,102 @@ describe('ResourceInfo for a handled request', () => {
     expect(
       screen.getByText('delegation_modal.actions.partial_access {"count":1,"total":3}'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('ResourceInfo for a request to approve', () => {
+  const onSelectionChange = vi.fn<(selection: ApprovalSelection) => void>();
+  const lastSelection = () => onSelectionChange.mock.lastCall?.[0];
+
+  const renderApprove = async (requestedRightKeys?: string[] | null, canAdjust = true) => {
+    delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
+    // The one who approves is not the one who gets the rights
+    resourcesWithAccess = [];
+    render(
+      <ResourceInfo
+        resource={resource}
+        toPartyName='Kari Nordmann'
+        availableActions={[DelegationAction.APPROVE]}
+        requestedRightKeys={requestedRightKeys}
+        onApprovalSelectionChange={canAdjust ? onSelectionChange : undefined}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /delegation_modal\.actions\./ }));
+  };
+
+  it('checks only the rights that are asked for', async () => {
+    await renderApprove(['read']);
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'write' })).not.toBeChecked();
+    expect(
+      screen.getByText('delegation_modal.actions.approve_select_action_description'),
+    ).toBeInTheDocument();
+    expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: false });
+  });
+
+  it('checks every right when the whole service is asked for', async () => {
+    await renderApprove();
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write', 'sign'], isAdjusted: false });
+  });
+
+  // The backend sends null, not an empty list, for a request for the whole service
+  it('checks every right when the rights asked for are null', async () => {
+    await renderApprove(null);
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write', 'sign'], isAdjusted: false });
+
+    await toggle('sign');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+  });
+
+  it('tells which rights the approver chooses, and that they differ from what was asked for', async () => {
+    await renderApprove(['read']);
+    await toggle('write');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+
+    await toggle('write');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: false });
+  });
+
+  it('counts fewer rights than the whole service as an adjustment', async () => {
+    await renderApprove();
+    await toggle('sign');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+  });
+
+  // Without an answer no right can be chosen. That must not be read as choosing none, which would
+  // stop a request from being approved as it was asked for
+  it('tells nothing about the rights when the lookup of what the approver can give failed', () => {
+    delegationCheckFailed = true;
+    render(
+      <ResourceInfo
+        resource={resource}
+        toPartyName='Kari Nordmann'
+        availableActions={[DelegationAction.APPROVE]}
+        requestedRightKeys={['read']}
+        onApprovalSelectionChange={onSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText('the lookup failed')).toBeInTheDocument();
+    expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  it('checks every right and lets none be changed when the approver cannot choose', async () => {
+    await renderApprove(['read'], false);
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(
+      screen.getByText('delegation_modal.actions.approve_action_description'),
+    ).toBeInTheDocument();
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 });

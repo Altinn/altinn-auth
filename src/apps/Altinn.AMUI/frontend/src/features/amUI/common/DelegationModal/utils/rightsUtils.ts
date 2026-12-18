@@ -27,8 +27,32 @@ export type ChipRight = {
 export type HandledRights = {
   /** Whether the rights were given (the request was approved) or only asked for (it was rejected) */
   outcome: 'given' | 'requested';
-  /** The rights to show as chosen. Empty or left out means every right of the service */
-  rightKeys?: string[];
+  /** The rights to show as chosen. Empty, null or left out means every right of the service */
+  rightKeys?: string[] | null;
+};
+
+/** What the approver has chosen to give for a request. */
+export type ApprovalSelection = {
+  rightKeys: string[];
+  /** Whether it differs from what was asked for */
+  isAdjusted: boolean;
+};
+
+/**
+ * Compares the checked rights with the rights that were asked for. A request without right keys
+ * (empty, null or left out) asks for the whole service, which is every right the approver can give.
+ */
+export const getApprovalSelection = (
+  rights: ChipRight[],
+  requestedRightKeys?: string[] | null,
+): ApprovalSelection => {
+  const rightKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
+  const requested = requestedRightKeys?.length
+    ? requestedRightKeys
+    : rights.filter((r) => r.delegable).map((r) => r.rightKey);
+  const isAdjusted =
+    rightKeys.length !== requested.length || rightKeys.some((key) => !requested.includes(key));
+  return { rightKeys, isAdjusted };
 };
 
 type MapRightsToChipRightsOptions = {

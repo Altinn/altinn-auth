@@ -473,6 +473,7 @@
       "request_action_description": "These are the technical actions that the service offers. You can only request power of attorney for the entire service.",
       "request_select_action_description": "These are the technical actions that the service offers. Click an action to select or deselect it.",
       "approve_action_description": "These are the technical actions that the service offers. You can only approve power of attorney for the entire service.",
+      "approve_select_action_description": "These are the technical actions that the service offers. The requested actions are marked. Click an action to select or deselect it.",
       "given_action_description": "These are the technical actions that the service offers. The marked actions were given.",
       "requested_action_description": "These are the technical actions that the service offers. The marked actions were requested.",
       "cannot_give_header": "You cannot grant access to:"
@@ -1359,6 +1360,7 @@
     "handled_received_modal_title": "{{fromPartyName}} requested these rights",
     "handled_sent_modal_title": "You requested these rights from {{fromPartyName}}.",
     "approve_request": "Approve",
+    "approve_with_adjustments": "Approve with adjustments",
     "reject_request": "Reject request",
     "review_approved": "Approved",
     "review_approved_with_adjustments": "Approved with adjustments",
