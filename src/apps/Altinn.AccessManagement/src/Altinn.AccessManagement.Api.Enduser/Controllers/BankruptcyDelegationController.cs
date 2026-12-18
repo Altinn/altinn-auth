@@ -4,6 +4,7 @@ using System.Net.Mime;
 using Altinn.AccessManagement.Api.Enduser.Models;
 using Altinn.AccessManagement.Api.Enduser.Validation;
 using Altinn.AccessManagement.Core.Constants;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Models;
 using Altinn.AccessMgmt.Core.Audit;
 using Altinn.AccessMgmt.Core.Services;
@@ -101,6 +102,13 @@ namespace Altinn.AccessManagement.Api.Enduser.Controllers
             if (entity.IsProblem)
             {
                 return entity.Problem.ToActionResult();
+            }
+
+            // Without an estate there is nothing to delegate, and the administrator would be notified of access to
+            // estates that do not exist.
+            if (!await bankruptcyDelegationService.HasBankruptcyEstates(party, cancellationToken))
+            {
+                return Problems.NoBankruptcyEstates.ToActionResult();
             }
 
             var result = await bankruptcyDelegationService.AddBankruptcyEstateAdministrator(party, entity.Value.Id, ConfigureBankruptcyUserConnections, cancellationToken);

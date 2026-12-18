@@ -1,0 +1,51 @@
+meta {
+  name: 03_AND_AddingAnAdministratorFails
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/bankruptcyestate/administrators?party={{party}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+}
+
+body:json {
+  {
+    "personIdentifier": "{{personIdentifier}}",
+    "lastName": "{{lastName}}"
+  }
+}
+
+docs {
+  AND the person cannot add an administrator, because they have no estates to delegate.
+  Expects 400 with AM-00055, and no administrator is added.
+}
+
+script:pre-request {
+  const helpers = require("./test/EnduserAPI/BankruptcyEstateAdministrator/helpers.js");
+  if (helpers.skipOutsideSupportedEnvironments()) {
+    return;
+  }
+  const td = helpers.testdata();
+
+  bru.setVar("party", td.creditor_VILJESTERK_GRANDIS.partyUuid);
+  bru.setVar("personIdentifier", td.user_LUN_ANALYSE_GÅSTOL.pid);
+  bru.setVar("lastName", td.user_LUN_ANALYSE_GÅSTOL.lastname);
+
+  await helpers.loginAs(td.creditor_VILJESTERK_GRANDIS);
+}
+
+tests {
+  test("AND adding an administrator returns 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("AND the error says the party has no bankruptcy estates", function() {
+    expect(res.getBody().code).to.equal("AM-00055");
+  });
+}
