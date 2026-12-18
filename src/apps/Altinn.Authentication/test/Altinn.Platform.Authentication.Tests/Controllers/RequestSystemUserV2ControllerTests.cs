@@ -132,6 +132,19 @@ public class RequestSystemUserV2ControllerTests(
     }
 
     [Fact]
+    public async Task CreateRequest_BearerTokenWithMalformedCookie_UsesBearerToken()
+    {
+        // The bearer token authenticates the request. A cookie that is not a JWT must not be parsed.
+        HttpClient client = CreateClient();
+        RequestSystemUserV2TestSetup.AddToken(client, RequestSystemUserV2TestSetup.WriteScope);
+        client.DefaultRequestHeaders.Add("Cookie", "AltinnStudioRuntime=not-a-jwt");
+
+        HttpResponseMessage response = await client.PostAsJsonAsync($"{BaseRoute}/vendor", RequestSystemUserV2TestSetup.ValidRequest());
+
+        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+    }
+
+    [Fact]
     public async Task CreateRequest_WithReadScope_ReturnsForbidden()
     {
         HttpClient client = CreateClient();
@@ -184,6 +197,7 @@ public class RequestSystemUserV2ControllerTests(
         string swagger = await client.GetStringAsync("/authentication/swagger/v2/swagger.json");
 
         Assert.Contains("/authentication/api/v2/systemuser/request/vendor", swagger);
+        Assert.Contains("\"501\"", swagger);
         Assert.DoesNotContain("/authentication/api/v1/", swagger);
     }
 

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,11 +9,9 @@ using Altinn.Platform.Authentication.Core.Models.Parties;
 using Altinn.Platform.Authentication.Core.Models.SystemUsers.V2;
 using Altinn.Platform.Authentication.Filters;
 using Altinn.Platform.Authentication.Model;
-using AltinnCore.Authentication.Utils;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement.Mvc;
 
 namespace Altinn.Authentication.Controllers;
@@ -49,16 +46,6 @@ public class RequestSystemUserV2Controller : ControllerBase
     /// </summary>
     public const string ROUTE_VENDOR_GET_REQUESTS_BY_SYSTEM_V2 = "v2/vendor/bysystem";
 
-    private readonly GeneralSettings _generalSettings;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="RequestSystemUserV2Controller"/> class.
-    /// </summary>
-    public RequestSystemUserV2Controller(IOptions<GeneralSettings> generalSettings)
-    {
-        _generalSettings = generalSettings.Value;
-    }
-
     /// <summary>
     /// Creates a new system user request with <c>vendorLocked</c>, the lists for the customer's
     /// own organisation, and access sets for clients.
@@ -72,9 +59,10 @@ public class RequestSystemUserV2Controller : ControllerBase
     [ProducesResponseType<RequestSystemResponseV2>(StatusCodes.Status201Created)]
     [ProducesResponseType<RequestSystemResponseV2>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
     public Task<ActionResult<RequestSystemResponseV2>> CreateRequest([FromBody] CreateRequestSystemUserV2 createRequest, CancellationToken cancellationToken = default)
     {
-        OrganisationNumber? vendorOrgNo = RetrieveOrgNoFromToken();
+        OrganisationNumber? vendorOrgNo = RetrieveOrgNoFromPrincipal();
         if (vendorOrgNo is null || vendorOrgNo == OrganisationNumber.Empty())
         {
             return Task.FromResult<ActionResult<RequestSystemResponseV2>>(
@@ -96,6 +84,7 @@ public class RequestSystemUserV2Controller : ControllerBase
     [HttpGet("vendor/{requestId}")]
     [ProducesResponseType<RequestSystemResponseV2>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
     public Task<ActionResult<RequestSystemResponseV2>> GetRequestByGuid(Guid requestId, CancellationToken cancellationToken = default)
     {
         if (!HasVendorOrgNo())
@@ -119,6 +108,7 @@ public class RequestSystemUserV2Controller : ControllerBase
     [HttpGet("vendor/byexternalref/{systemId}/{orgNo}/{externalRef}")]
     [ProducesResponseType<RequestSystemResponseV2>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
     public Task<ActionResult<RequestSystemResponseV2>> GetRequestByExternalRef(string systemId, string orgNo, string externalRef, CancellationToken cancellationToken = default)
     {
         if (!HasVendorOrgNo())
@@ -140,6 +130,7 @@ public class RequestSystemUserV2Controller : ControllerBase
     [Authorize(Policy = AuthzConstants.POLICY_SCOPE_SYSTEMUSERREQUEST_READ)]
     [HttpGet("vendor/bysystem/{systemId}", Name = ROUTE_VENDOR_GET_REQUESTS_BY_SYSTEM_V2)]
     [ProducesResponseType<Paginated<RequestSystemResponseV2>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status501NotImplemented)]
     public Task<ActionResult<Paginated<RequestSystemResponseV2>>> GetAllRequestsForVendor(
         string systemId,
         [FromQuery(Name = "token")] Opaque<Guid>? token = null,
@@ -163,28 +154,16 @@ public class RequestSystemUserV2Controller : ControllerBase
 
     private bool HasVendorOrgNo()
     {
-        OrganisationNumber? vendorOrgNo = RetrieveOrgNoFromToken();
+        OrganisationNumber? vendorOrgNo = RetrieveOrgNoFromPrincipal();
         return vendorOrgNo is not null && vendorOrgNo != OrganisationNumber.Empty();
     }
 
-    // Same as in RequestSystemUserController. Move to a shared helper when v2 gets services.
-    private OrganisationNumber? RetrieveOrgNoFromToken()
+    // Reads the vendor from the principal that authenticated the request, not by parsing the token again.
+    // JwtTokenUtil.GetTokenFromContext prefers the cookie over the Authorization header, while the
+    // authentication handler prefers the header, so parsing again could read a different credential.
+    private OrganisationNumber? RetrieveOrgNoFromPrincipal()
     {
-        string? token = JwtTokenUtil.GetTokenFromContext(HttpContext, _generalSettings.JwtCookieName);
-        if (string.IsNullOrEmpty(token))
-        {
-            return null;
-        }
-
-        JwtSecurityToken jwtSecurityToken = new(token);
-        foreach (Claim claim in jwtSecurityToken.Claims)
-        {
-            if (claim.Type.Equals("consumer"))
-            {
-                return OrganisationNumber.CreateFromMaskinPortenToken(claim.Value);
-            }
-        }
-
-        return null;
+        Claim? consumer = User.FindFirst("consumer");
+        return consumer is null ? null : OrganisationNumber.CreateFromMaskinPortenToken(consumer.Value);
     }
 }
