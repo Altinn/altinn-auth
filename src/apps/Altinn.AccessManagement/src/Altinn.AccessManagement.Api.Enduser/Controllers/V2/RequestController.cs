@@ -99,6 +99,7 @@ public class RequestController(
     /// <summary>
     /// Create request for an access package on behalf of a party.
     /// Give the recipient either as <c>to</c> (party UUID) or as <c>toOrg</c> (organization number), not both.
+    /// <c>toOrg</c> is accepted only when requests without a connection are enabled; otherwise <c>to</c> is required.
     /// The recipient must already have a connection to the party, or the response is 400.
     /// Between two organizations no connection is needed when requests without a connection are enabled.
     /// </summary>
@@ -133,6 +134,7 @@ public class RequestController(
     /// Create request for a resource on behalf of a party, optionally naming the rights being requested.
     /// Each right key must exist in the policy of the resource and be delegable.
     /// Give the recipient either as <c>to</c> (party UUID) or as <c>toOrg</c> (organization number), not both.
+    /// <c>toOrg</c> is accepted only when requests without a connection are enabled; otherwise <c>to</c> is required.
     /// The recipient must already have a connection to the party, or the response is 400.
     /// Between two organizations no connection is needed when requests without a connection are enabled.
     /// Sending the same request again returns the pending request. If a pending request for the resource asks for
@@ -236,7 +238,9 @@ public class RequestController(
     /// <summary>
     /// Finds the recipient of a new request, given either as <paramref name="to"/> (the party UUID) or as
     /// <paramref name="toOrg"/> (an organization number). Exactly one of them must be given, and an
-    /// organization number must be valid and belong to a known organization.
+    /// organization number must be valid and belong to a known organization. <paramref name="toOrg"/> is part of
+    /// the feature <see cref="AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection"/>, so while that
+    /// flag is off it is rejected and <paramref name="to"/> is required.
     /// </summary>
     /// <returns>
     /// The recipient when valid, with the parameter it was given in so later errors point at that parameter,
@@ -246,7 +250,22 @@ public class RequestController(
     {
         ValidationProblemBuilder errorBuilder = default;
 
-        if (to.HasValue == !string.IsNullOrEmpty(toOrg))
+        if (!await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection, ct))
+        {
+            if (!string.IsNullOrEmpty(toOrg))
+            {
+                errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/toOrg", [new("toOrg", "'toOrg' is not supported. Give the recipient as 'to'.")]);
+            }
+            else if (to is { } uuid)
+            {
+                return (RequestRecipient.FromTo(uuid), null);
+            }
+            else
+            {
+                errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/to", [new("to", "'to' is required.")]);
+            }
+        }
+        else if (to.HasValue == !string.IsNullOrEmpty(toOrg))
         {
             errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/to", [new("to", "Give either 'to' or 'toOrg', not both.")]);
         }

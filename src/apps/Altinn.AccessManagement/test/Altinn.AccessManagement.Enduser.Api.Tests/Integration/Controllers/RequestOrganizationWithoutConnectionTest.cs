@@ -34,6 +34,7 @@ public static class RequestOrganizationWithoutConnectionTest
     private static readonly Guid Organization = TestData.MittRegnskap.Id;
     private static readonly Guid OrganizationUser = TestData.AstridJohansen.Id;
     private static readonly Guid OtherOrganization = TestData.BakerJohnsen.Id;
+    private static readonly string OtherOrganizationOrgNo = TestData.BakerJohnsen.Entity.OrganizationIdentifier;
 
     // A person with no connection to the organizations above, as sender, and LarsBakke,
     // managing director of BakerJohnsen, as a person recipient without a connection to MittRegnskap.
@@ -80,6 +81,18 @@ public static class RequestOrganizationWithoutConnectionTest
         var problem = JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
         Assert.NotNull(problem);
         Assert.Contains(problem.Errors, e => e.ErrorCode == ValidationErrors.RequestConnectionNotFound.ErrorCode);
+    }
+
+    private static async Task AssertInvalidQueryParameterOn(HttpResponseMessage response, string field)
+    {
+        var content = await response.Content.ReadAsStringAsync(Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest, $"Expected BadRequest but got {response.StatusCode}. Response body: {content}");
+
+        var problem = JsonSerializer.Deserialize<AltinnValidationProblemDetails>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        Assert.NotNull(problem);
+        var error = Assert.Single(problem.Errors);
+        Assert.Equal(ValidationErrors.InvalidQueryParameter.ErrorCode, error.ErrorCode);
+        Assert.Equal($"/{field}", Assert.Single(error.Paths));
     }
 
     private static async Task AssertPendingFrom(HttpResponseMessage response, Guid from, Guid to)
@@ -174,6 +187,7 @@ public static class RequestOrganizationWithoutConnectionTest
     /// <summary>
     /// With the flag off, which is the default, a request between two organizations still needs a connection.
     /// The flag is turned off here rather than left to the configuration, so the tests do not depend on it.
+    /// <c>toOrg</c> belongs to the same feature, so with the flag off v2 rejects it and requires <c>to</c>.
     /// </summary>
     [IntegrationTest]
     public class FlagOff : IClassFixture<ApiFixture>
@@ -207,6 +221,37 @@ public static class RequestOrganizationWithoutConnectionTest
             var response = await PostResourceRequest(client, route, Organization, OtherOrganization);
 
             await AssertConnectionNotFound(response);
+        }
+
+        // toOrg is part of the feature, so with the flag off it is rejected, also for a recipient with a connection.
+        [Fact]
+        public async Task PackageRequest_WithToOrg_Returns400OnToOrg()
+        {
+            var client = CreateClient(Fixture, OrganizationUser);
+
+            var response = await client.PostAsync($"{RouteV2}/package?party={Organization}&toOrg={OtherOrganizationOrgNo}&package={PackageUrn}", null, Ct);
+
+            await AssertInvalidQueryParameterOn(response, "toOrg");
+        }
+
+        [Fact]
+        public async Task ResourceRequest_WithToOrg_Returns400OnToOrg()
+        {
+            var client = CreateClient(Fixture, OrganizationUser);
+
+            var response = await client.PostAsync($"{RouteV2}/resource?party={Organization}&toOrg={OtherOrganizationOrgNo}&resource={Resource}", null, Ct);
+
+            await AssertInvalidQueryParameterOn(response, "toOrg");
+        }
+
+        [Fact]
+        public async Task PackageRequest_WithoutTo_Returns400OnTo()
+        {
+            var client = CreateClient(Fixture, OrganizationUser);
+
+            var response = await client.PostAsync($"{RouteV2}/package?party={Organization}&package={PackageUrn}", null, Ct);
+
+            await AssertInvalidQueryParameterOn(response, "to");
         }
     }
 
