@@ -553,7 +553,7 @@
   "status_section": {
     "has_package_message": "{{user_name}} har denne fullmakta.",
     "access_status": {
-      "via_named_role": "{{user_name}} har fullmakt gjennom rolla {{role_name}} i {{via_name}}.",
+      "via_named_role": "{{user_name}} har fullmakt gjennom rolla {{role_name}} i {{via_name}}. Den kan difor ikkje slettast.",
       "via_role": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",
       "via_connection": "{{user_name}} har fullmakt gjennom {{via_name}}. Denne kan difor ikkje slettast.",
       "via_keyrole": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",

@@ -562,7 +562,7 @@
   "status_section": {
     "has_package_message": "{{user_name}} has this power of attorney.",
     "access_status": {
-      "via_named_role": "{{user_name}} has power of attorney through the role {{role_name}} in {{via_name}}.",
+      "via_named_role": "{{user_name}} has power of attorney through the role {{role_name}} in {{via_name}}. It therefore cannot be deleted.",
       "via_role": "{{user_name}} has power of attorney through the role they hold in {{via_name}}. It therefore cannot be deleted.",
       "via_connection": "{{user_name}} has power of attorney through {{via_name}}. It therefore cannot be deleted.",
       "via_keyrole": "{{user_name}} has power of attorney through the role they hold in {{via_name}}. It therefore cannot be deleted.",
