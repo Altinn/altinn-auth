@@ -1340,6 +1340,8 @@
     "handled_requests_title": "Handled requests",
     "pending_requests_title": "Unhandled requests",
     "handled_requests_description": "Here you can see requests that were processed up to a year ago.",
+    "handled_requests_description_activity_log": "Here you can see requests that were processed up to four weeks ago. For a complete overview, <a>see the activity log</a>.",
+    "view_activity_log": "View activity log",
     "search_placeholder": "Search requests",
     "no_search_results": "No results for \"{{searchTerm}}\".",
     "review_warning": "You cannot approve",

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { DsParagraph, List } from '@altinn/altinn-components';
+import { Trans, useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { Button, DsParagraph, List } from '@altinn/altinn-components';
 
 import { formatDateToNorwegian } from '@/resources/utils';
+import { amUIPath } from '@/routes/paths';
 
 import { useRestoreFocusContext } from '../common/RestoreFocus';
 import { CollapsibleContainer } from '../common/CollapsibleContainer/CollapsibleContainer';
@@ -13,6 +15,8 @@ import { HandledRequestModal } from './HandledRequestModal/HandledRequestModal';
 import { type Request } from './types';
 import classes from './RequestPage.module.css';
 import { useFilteredRequests } from './useFilteredRequests';
+
+const PAGE_SIZE = 7;
 
 interface HandledRequestsSectionProps {
   handledRequests: Request[] | undefined;
@@ -27,8 +31,17 @@ export const HandledRequestsSection = ({
 }: HandledRequestsSectionProps) => {
   const { t } = useTranslation();
   const [openHandledRequest, setOpenHandledRequest] = useState<Request | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [previousSearchString, setPreviousSearchString] = useState(searchString);
   const restoreFocus = useRestoreFocusContext();
   const filteredRequests = useFilteredRequests(handledRequests, searchString);
+  const paginatedRequests = filteredRequests.slice(0, PAGE_SIZE * currentPage);
+  const hasNextPage = filteredRequests.length > PAGE_SIZE * currentPage;
+
+  if (searchString !== previousSearchString) {
+    setPreviousSearchString(searchString);
+    setCurrentPage(1);
+  }
 
   const handleClose = () => {
     if (openHandledRequest) {
@@ -53,11 +66,18 @@ export const HandledRequestsSection = ({
           </DsParagraph>
         ) : (
           <DsParagraph className={classes.handledDescription}>
-            {t('request_page.handled_requests_description')}
+            {window.featureFlags?.enableActivityLog ? (
+              <Trans
+                i18nKey='request_page.handled_requests_description_activity_log'
+                components={{ a: <Link to={`/${amUIPath.ActivityLog}#request`} /> }}
+              />
+            ) : (
+              t('request_page.handled_requests_description')
+            )}
           </DsParagraph>
         )}
         <List>
-          {filteredRequests.map((request) => (
+          {paginatedRequests.map((request) => (
             <RequestListItem
               key={request.id}
               id={request.id}
@@ -77,6 +97,18 @@ export const HandledRequestsSection = ({
             />
           ))}
         </List>
+        {hasNextPage && (
+          <div className={classes.showMoreButtonContainer}>
+            <Button
+              className={classes.showMoreButton}
+              onClick={() => setCurrentPage((prevPage) => prevPage + 1)}
+              variant='outline'
+              size='md'
+            >
+              {t('common.show_more')}
+            </Button>
+          </div>
+        )}
       </CollapsibleContainer>
       <HandledRequestModal
         request={openHandledRequest}

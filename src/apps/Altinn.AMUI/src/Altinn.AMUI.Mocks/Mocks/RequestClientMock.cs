@@ -29,8 +29,11 @@ namespace Altinn.AMUI.Mocks.Mocks
         // Party that triggers the handled-requests test data (mix of pending, recently handled and old handled requests)
         private static readonly Guid HandledRequestsTriggerParty = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-        // The one handled request that should always be considered "recent" (within the last year)
+        // The one handled request that should always be considered "recent" (within the last four weeks)
         private static readonly Guid RecentHandledRequestId = Guid.Parse("5a11ab1e-0000-0000-0000-000000000002");
+
+        // The one handled request that should always be between four weeks and one year old
+        private static readonly Guid HandledTwoMonthsAgoRequestId = Guid.Parse("5a11ab1e-0000-0000-0000-000000000005");
 
         // The request in receivedRequestsWithRightKeys.json that is already approved, so approving it again fails
         private static readonly Guid AlreadyHandledRequestId = Guid.Parse("c0ffee00-0000-0000-0000-000000000003");
@@ -306,8 +309,8 @@ namespace Altinn.AMUI.Mocks.Mocks
             return await Task.FromResult(Util.GetMockData<List<ReceivedRequestCountSubunit>>(dataPath));
         }
 
-        // Loads the handled-requests test data and stamps the "recent" handled request with the current
-        // time, so the one-year filter test stays deterministic regardless of when it runs.
+        // Loads the handled-requests test data and stamps the handled requests from the last year relative to
+        // the current time, so the age filter tests stay deterministic regardless of when they run.
         private PaginatedResult<Request> GetHandledRequestsMockData()
         {
             string dataPath = Path.Combine(dataFolder, "Request", "handledRequestsFilter.json");
@@ -316,6 +319,11 @@ namespace Altinn.AMUI.Mocks.Mocks
             foreach (Request request in result.Items.Where(r => r.Id == RecentHandledRequestId))
             {
                 request.LastUpdated = DateTimeOffset.UtcNow;
+            }
+
+            foreach (Request request in result.Items.Where(r => r.Id == HandledTwoMonthsAgoRequestId))
+            {
+                request.LastUpdated = DateTimeOffset.UtcNow.AddMonths(-2);
             }
 
             return result;
