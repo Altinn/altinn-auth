@@ -1,0 +1,45 @@
+meta {
+  name: AuditInfo
+  seq: 13
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  # Enduser connections: who last changed an access, and when (#3983)
+
+  `permissions[].auditInfo` on the access package, resource and instance lists under
+  `/accessmanagement/api/v1/enduser/connections`:
+
+  - `lastModified`: when the access was given or last changed.
+  - `lastModifiedBy`: who did it, with only id, name, type and variant.
+
+  auditInfo is filled in for access given directly as rightholder, and for access
+  inherited from it through a key role or a main unit. It is null for access through
+  roles, and for client delegations (covered in ClientDelegationsV2/05). It is null
+  everywhere while the feature flag AccessManagement.Enduser.ConnectionsChangeInfo is off,
+  and the assertions in utils/auditInfoHelper.js say so when they fail.
+
+  By design, auditInfo is the last write to the row, not a record of what changed: that is
+  why the fields are lastModified and lastModifiedBy, not performed. Saving the same
+  resource or instance rights again (PUT .../rights with unchanged keys) rewrites the
+  policy, so both fields change although the rights did not. Giving a package that is
+  already given writes nothing, so they stay. The scenarios do not assert on the re-save.
+
+  Each subfolder is one scenario that starts from a known state and removes what it
+  created, so the folder can run repeatedly against a shared environment.
+
+  ## Environments
+
+  Verified against AT22. In TT02 the feature flag was off on 2026-12-07 (auditInfo null
+  everywhere), so the folder skips its requests there.
+}
+
+script:pre-request {
+  // AccessManagement.Enduser.ConnectionsChangeInfo is off in TT02; remove this when it is on.
+  if (bru.getEnvVar("tokenEnv") === "tt02") {
+    bru.runner.skipRequest();
+  }
+}

@@ -1,0 +1,39 @@
+meta {
+  name: 09_CLEANUP_RemoveTheResource
+  type: http
+  seq: 9
+}
+
+delete {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources?party={{party}}&from={{party}}&to={{to}}&resource={{resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+}
+
+docs {
+  CLEANUP the resource is removed from the receiver.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.resource.refId);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("CLEANUP removing the resource returns 204", function() {
+    expect(res.status).to.equal(204);
+  });
+}

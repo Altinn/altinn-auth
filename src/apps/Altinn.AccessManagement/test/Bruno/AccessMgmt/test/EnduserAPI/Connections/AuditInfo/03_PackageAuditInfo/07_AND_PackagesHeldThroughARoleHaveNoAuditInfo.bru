@@ -1,0 +1,50 @@
+meta {
+  name: 07_AND_PackagesHeldThroughARoleHaveNoAuditInfo
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/accesspackages?party={{party}}&from={{party}}&to={{to}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+}
+
+docs {
+  AND the packages the giver's daily manager holds through the role, not through a
+  delegation, have no auditInfo.
+}
+
+script:pre-request {
+  const { loginAs, orgs } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const o = orgs();
+
+  bru.setVar("party", o.giver.partyUuid);
+  bru.setVar("to", o.giver.dagligleder.partyUuid);
+
+  await loginAs(o.giver.dagligleder);
+}
+
+tests {
+  const { orgs, packagePermissions, withReason } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const { expectAuditInfo, expectNoAuditInfo } = require("./utils/auditInfoHelper.js");
+  const o = orgs();
+
+  test("AND the daily manager's package list returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND packages held through a role have auditInfo null", function() {
+    const viaRole = (res.getBody().data || [])
+      .flatMap(p => p.permissions)
+      .filter(perm => perm.role && perm.role.code !== "rettighetshaver");
+    expect(viaRole.length, "expected packages held through a role").to.be.greaterThan(0);
+    viaRole.forEach(expectNoAuditInfo);
+  });
+}
