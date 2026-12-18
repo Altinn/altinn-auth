@@ -123,6 +123,7 @@ export const RightsSection = ({
           undelegableActions={undelegableActions}
           showUndelegable={availableActions?.includes(DelegationAction.DELEGATE)}
           editable={editable}
+          lockedForName={isApprove ? toName : undefined}
           isLoading={isDelegationCheckLoading}
           undelegableHeadingLevel={5}
         />

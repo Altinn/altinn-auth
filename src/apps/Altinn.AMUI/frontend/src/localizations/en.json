@@ -251,7 +251,8 @@
       "right_inherited_via_er": "{{user_name}} has this action through the role they hold in {{via_name}}. It cannot be changed here.",
       "right_not_editable": "Action cannot be changed here.",
       "right_not_delegable": "You lack this action yourself and therefore cannot remove it from others.",
-      "right_already_given": "This action has already been given and cannot be removed here."
+      "right_already_given": "This action has already been given and cannot be removed here.",
+      "right_already_given_to": "{{user_name}} already has this action. You cannot remove it here."
     }
   },
   "access_packages": {
