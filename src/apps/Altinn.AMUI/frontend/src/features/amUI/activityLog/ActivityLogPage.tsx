@@ -51,12 +51,23 @@ export const ActivityLogPage = () => {
   const { data: isAdmin, isLoading: isLoadingIsAdmin } = useGetIsAdminQuery();
   const { data: isMaskinportenAdmin, isLoading: isLoadingIsMaskinportenAdmin } =
     useGetIsMaskinportenAdminQuery(undefined, { skip: !isOrganization(reportee) });
-  const { data: currentUser } = useGetPartyFromLoggedInUserQuery();
+  const {
+    data: currentUser,
+    isLoading: isLoadingCurrentUser,
+    isError: isCurrentUserError,
+  } = useGetPartyFromLoggedInUserQuery();
   const reporteeName = formatEntityDisplayName(reportee);
   const reporteeKind = getReporteeKind(reportee, currentUser?.id);
 
+  // For a person the directions depend on whether the log is the user's, so the log waits for
+  // the user to be known, and is not shown if that cannot be found out.
+  const needsCurrentUser = !!reportee && !isOrganization(reportee);
   const isLoadingPermissions =
-    isLoadingReportee || isLoadingIsAdmin || isLoadingIsMaskinportenAdmin;
+    isLoadingReportee ||
+    isLoadingIsAdmin ||
+    isLoadingIsMaskinportenAdmin ||
+    (needsCurrentUser && isLoadingCurrentUser);
+  const isCurrentUserUnknown = needsCurrentUser && isCurrentUserError;
   const hasAccess = hasActivityLogPermission(isAdmin, isMaskinportenAdmin);
 
   // The Maskinporten area is for Maskinporten administrators; the other areas are for access managers.
@@ -86,7 +97,15 @@ export const ActivityLogPage = () => {
               reportee={reportee}
               isLoading={isLoadingPermissions}
             />
-            {!isLoadingPermissions && (
+            {!isLoadingPermissions && isCurrentUserUnknown && (
+              <DsAlert
+                data-color='danger'
+                role='alert'
+              >
+                {t('activity_log_page.load_error')}
+              </DsAlert>
+            )}
+            {!isLoadingPermissions && !isCurrentUserUnknown && (
               <AmTabs
                 value={activeTab}
                 onChange={setActiveTab}
