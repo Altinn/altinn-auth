@@ -648,7 +648,8 @@
     "trigger": {
       "created": "Created",
       "updated": "Updated",
-      "deleted": "Deleted"
+      "deleted": "Deleted",
+      "rightschanged": "Rights changed"
     },
     "events": {
       "assignment": {
@@ -678,6 +679,63 @@
           "from": "<0>{{counterpart}}</0> lost {{object}} via {{via}}.",
           "to": "{{reportee}} lost {{object}} from <0>{{counterpart}}</0> via {{via}}.",
           "by": "It was {{by}} who removed the delegation."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "A request for {{object}} to <0>{{counterpart}}</0> was created.",
+          "to": "A request for {{object}} from <0>{{counterpart}}</0> was created.",
+          "by": "It was {{by}} who created the request.",
+          "draft": {
+            "from": "A draft request for {{object}} to <0>{{counterpart}}</0> was created.",
+            "to": "A draft request for {{object}} from <0>{{counterpart}}</0> was created.",
+            "by": "It was {{by}} who created the draft."
+          },
+          "pending": {
+            "from": "A request for {{object}} was sent to <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sent a request for {{object}}.",
+            "by": "It was {{by}} who sent the request."
+          }
+        },
+        "updated": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was updated.",
+          "to": "The request for {{object}} from <0>{{counterpart}}</0> was updated.",
+          "by": "It was {{by}} who made the change.",
+          "pending": {
+            "from": "A request for {{object}} was sent to <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sent a request for {{object}}.",
+            "by": "It was {{by}} who sent the request."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> approved the request for {{object}}.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was approved.",
+            "by": "It was {{by}} who approved the request."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> approved the request for {{object}} with adjustments.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was approved with adjustments.",
+            "by": "It was {{by}} who approved the request."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> rejected the request for {{object}}.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was rejected.",
+            "by": "It was {{by}} who rejected the request."
+          },
+          "withdrawn": {
+            "from": "The request for {{object}} to <0>{{counterpart}}</0> was withdrawn.",
+            "to": "<0>{{counterpart}}</0> withdrew the request for {{object}}.",
+            "by": "It was {{by}} who withdrew the request."
+          }
+        },
+        "rightschanged": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was changed.",
+          "to": "<0>{{counterpart}}</0> changed the request for {{object}}.",
+          "by": "It was {{by}} who changed the request."
+        },
+        "deleted": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was removed.",
+          "to": "The request for {{object}} from <0>{{counterpart}}</0> was removed.",
+          "by": "It was {{by}} who removed the request."
         }
       },
       "fallback": {

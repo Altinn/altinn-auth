@@ -42,8 +42,22 @@ export const formatActivityLogTimestamp = (
   });
 };
 
-/** Blue for access given, red for access taken away, neutral for the rest. */
+/**
+ * Blue for access given, red for access taken away, neutral for the rest. A request gives access
+ * when it is approved, and is red when it is rejected or removed.
+ */
 export const getActivityLogColor = (entry: ActivityLogDto): Color => {
+  if (entry.type === 'Request') {
+    switch (entry.status) {
+      case 'Approved':
+      case 'ApprovedWithAdjustments':
+        return 'company';
+      case 'Rejected':
+        return 'danger';
+      default:
+        return entry.trigger === 'Deleted' ? 'danger' : 'neutral';
+    }
+  }
   switch (entry.trigger) {
     case 'Created':
       return 'company';
@@ -54,7 +68,10 @@ export const getActivityLogColor = (entry: ActivityLogDto): Color => {
   }
 };
 
-/** The other party in the entry: the receiver when the reportee gave access, the giver when it received. */
+/**
+ * The other party in the entry: the receiver when the reportee gave access, the giver when it
+ * received. For a request, the party that was asked when the reportee sent it, else the sender.
+ */
 export const getActivityLogCounterpart = (
   entry: ActivityLogDto,
   direction: ActivityLogDirection,
@@ -196,6 +213,13 @@ export const getActivityLogDateFilterLabel = ({
 export const getActivityLogEventKey = (entry: ActivityLogDto): string =>
   `${EVENTS_KEY}.${entry.type.toLowerCase()}.${entry.trigger.toLowerCase()}`;
 
+/**
+ * The translation key for the entry's event at the status a request got in the format of:
+ * `events.<type>.<trigger>.<status>`.
+ */
+export const getActivityLogStatusEventKey = (entry: ActivityLogDto): string | undefined =>
+  entry.status ? `${getActivityLogEventKey(entry)}.${entry.status.toLowerCase()}` : undefined;
+
 interface ActivityLogSentence {
   /** Key of the sentence describing what happened. */
   key: string;
@@ -233,7 +257,11 @@ export const getActivityLogSentence = ({
   exists,
 }: GetActivityLogSentenceParams): ActivityLogSentence => {
   const candidateKey = getActivityLogEventKey(entry);
-  const eventKey = exists(`${candidateKey}.${direction}`) ? candidateKey : `${EVENTS_KEY}.fallback`;
+  // The most specific sentence there is: for the status, else for the trigger, else the fallback.
+  const eventKey =
+    [getActivityLogStatusEventKey(entry), candidateKey].find(
+      (key) => key !== undefined && exists(`${key}.${direction}`),
+    ) ?? `${EVENTS_KEY}.fallback`;
   const byKey = `${eventKey}.by`;
   // The delegation sentences name the facilitator. Without one, the assignment sentence says the
   // same thing without the via clause.

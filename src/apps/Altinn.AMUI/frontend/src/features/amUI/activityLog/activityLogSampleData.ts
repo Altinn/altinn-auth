@@ -9,8 +9,8 @@ import type {
 import type { ActivityLogValueFilter } from './useActivityLogQueryState';
 
 /**
- * Sample activity log data for Storybook and the tests: the Maskinporten log and the connections
- * log of Fysioterapeutene AS. `getSampleActivityLog` plays the part of the area endpoints.
+ * Sample activity log data for Storybook and the tests: the Maskinporten log, the connections log
+ * and the request log of Fysioterapeutene AS. `getSampleActivityLog` plays the part of the area endpoints.
  */
 
 type Party = ActivityLogFilterValueDto;
@@ -197,7 +197,148 @@ const sampleType = (
   subtype: ActivityTypeDto['subtype'],
   trigger: ActivityTypeDto['trigger'],
   name: string,
-): ActivityTypeDto => ({ id, type, subtype, trigger, status: null, name, description: '' });
+  status: ActivityTypeDto['status'] = null,
+): ActivityTypeDto => ({ id, type, subtype, trigger, status, name, description: '' });
+
+/**
+ * An entry in the request log, sent by the reportee unless `from` is set. `from` is the party
+ * asking and `to` the party being asked, which is the opposite of the access the request leads to.
+ */
+const request = (
+  when: string,
+  to: Party,
+  fields: Partial<ActivityLogDto> & Pick<ActivityLogDto, 'trigger'>,
+  from = sampleReportee,
+) => entry(when, from, to, { type: 'Request', ...rettighetshaver, ...fields });
+
+/** The request log: requests the reportee sent and received, for packages and single services. */
+export const sampleRequestActivityLogEntries: ActivityLogDto[] = [
+  request('2025-04-03T10:15:00', skatteetaten, {
+    trigger: 'Updated',
+    status: 'Approved',
+    ...packageFields('Skatt næring'),
+    byId: ola.id,
+    byName: ola.name,
+  }),
+  request('2025-04-02T09:00:00', skatteetaten, {
+    trigger: 'Created',
+    status: 'Pending',
+    ...packageFields('Skatt næring'),
+  }),
+  request('2025-04-02T08:59:00', skatteetaten, { trigger: 'Created', subtype: null }),
+  request('2025-03-20T14:00:00', regnskapsbyraaet, {
+    trigger: 'Updated',
+    status: 'Rejected',
+    ...resourceFields('A-melding'),
+    byId: petter.id,
+    byName: petter.name,
+  }),
+  request('2025-03-19T12:30:00', regnskapsbyraaet, {
+    trigger: 'RightsChanged',
+    status: 'Pending',
+    ...resourceFields('A-melding'),
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  request('2025-03-18T12:00:00', regnskapsbyraaet, {
+    trigger: 'Updated',
+    status: 'Pending',
+    ...resourceFields('A-melding'),
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  request('2025-03-18T11:45:00', regnskapsbyraaet, {
+    trigger: 'Created',
+    status: 'Draft',
+    ...resourceFields('A-melding'),
+    byId: kari.id,
+    byName: kari.name,
+  }),
+  request('2025-02-10T16:20:00', liseLarsen, {
+    trigger: 'Updated',
+    status: 'Withdrawn',
+    ...packageFields('Lønn'),
+  }),
+  request('2025-02-08T10:00:00', liseLarsen, {
+    trigger: 'Created',
+    status: 'Pending',
+    ...packageFields('Lønn'),
+  }),
+  request(
+    '2025-04-01T13:00:00',
+    sampleReportee,
+    {
+      trigger: 'Updated',
+      status: 'ApprovedWithAdjustments',
+      ...resourceFields('Skattemelding for næringsdrivende'),
+    },
+    ola,
+  ),
+  request(
+    '2025-03-30T08:00:00',
+    sampleReportee,
+    {
+      trigger: 'Created',
+      status: 'Pending',
+      ...resourceFields('Skattemelding for næringsdrivende'),
+      byId: ola.id,
+      byName: ola.name,
+    },
+    ola,
+  ),
+  request(
+    '2025-01-07T09:40:00',
+    sampleReportee,
+    {
+      trigger: 'Deleted',
+      status: 'Pending',
+      ...packageFields('Regnskap'),
+      byId: null,
+      byName: null,
+    },
+    fysioPartner,
+  ),
+];
+
+/** What `GET request/activitylog/filter/fields` returns, lower-cased. */
+export const sampleRequestFilterFields = ['from', 'to', 'by', 'package', 'resource'];
+
+/** What `GET request/activitylog/types` returns: a selection of the area's catalog entries. */
+export const sampleRequestActivityTypes: ActivityTypeDto[] = [
+  sampleType('request-created', 'Request', null, 'Created', 'Forespørsel opprettet'),
+  sampleType('request-deleted', 'Request', null, 'Deleted', 'Forespørsel fjernet'),
+  sampleType(
+    'request-package-sent',
+    'Request',
+    'Package',
+    'Created',
+    'Forespørsel om tilgangspakke sendt',
+    'Pending',
+  ),
+  sampleType(
+    'request-package-approved',
+    'Request',
+    'Package',
+    'Updated',
+    'Forespørsel om tilgangspakke godkjent',
+    'Approved',
+  ),
+  sampleType(
+    'request-resource-sent',
+    'Request',
+    'Resource',
+    'Created',
+    'Forespørsel om enkelttjeneste sendt',
+    'Pending',
+  ),
+  sampleType(
+    'request-resource-rights-changed',
+    'Request',
+    'Resource',
+    'RightsChanged',
+    'Forespørsel om enkelttjeneste endret',
+  ),
+];
 
 /** What `GET connections/activitylog/types` returns: the catalog entries of the area. */
 export const sampleConnectionsActivityTypes: ActivityTypeDto[] = [
