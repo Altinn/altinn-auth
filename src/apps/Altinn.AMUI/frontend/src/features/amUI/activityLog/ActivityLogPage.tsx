@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DsAlert, DsParagraph } from '@altinn/altinn-components';
 
 import { PageWrapper } from '@/components';
+import type { AuthorizedPartyEntity } from '@/dataObjects/dtos/Party';
 import { formatEntityDisplayName, isOrganization } from '@/resources/utils/reporteeUtils';
 import { hasActivityLogPermission } from '@/resources/utils/permissionUtils';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
@@ -12,6 +13,7 @@ import {
   useGetIsMaskinportenAdminQuery,
   useGetReporteeQuery,
 } from '@/rtk/features/userInfoApi';
+import { useGetPartyFromLoggedInUserQuery } from '@/rtk/features/lookupApi';
 
 import { AmTabs } from '../common/AmTabs/AmTabs';
 import { Breadcrumbs } from '../common/Breadcrumbs/Breadcrumbs';
@@ -19,12 +21,26 @@ import { PageLayoutWrapper } from '../common/PageLayoutWrapper';
 import { ReporteePageHeading } from '../common/ReporteePageHeading';
 
 import { ActivityLogTab } from './ActivityLogTab';
-import { type ActivityLogArea, activityLogAreas } from './types';
+import { type ActivityLogArea, type ActivityLogReporteeKind, activityLogAreas } from './types';
 
 const tabLabelKeys: Record<ActivityLogArea, string> = {
   connections: 'activity_log_page.tab_connections',
   request: 'activity_log_page.tab_request',
   maskinporten: 'activity_log_page.tab_maskinporten',
+};
+
+/** Whether the log is shown for an organisation, the logged-in user, or another person. */
+const getReporteeKind = (
+  reportee: AuthorizedPartyEntity | undefined,
+  currentUserId: string | undefined,
+): ActivityLogReporteeKind => {
+  if (isOrganization(reportee)) {
+    return 'organization';
+  }
+  if (reportee && reportee.id === currentUserId) {
+    return 'me';
+  }
+  return 'person';
 };
 
 export const ActivityLogPage = () => {
@@ -35,10 +51,23 @@ export const ActivityLogPage = () => {
   const { data: isAdmin, isLoading: isLoadingIsAdmin } = useGetIsAdminQuery();
   const { data: isMaskinportenAdmin, isLoading: isLoadingIsMaskinportenAdmin } =
     useGetIsMaskinportenAdminQuery(undefined, { skip: !isOrganization(reportee) });
+  const {
+    data: currentUser,
+    isLoading: isLoadingCurrentUser,
+    isError: isCurrentUserError,
+  } = useGetPartyFromLoggedInUserQuery();
   const reporteeName = formatEntityDisplayName(reportee);
+  const reporteeKind = getReporteeKind(reportee, currentUser?.id);
 
+  // For a person the directions depend on whether the log is the user's, so the log waits for
+  // the user to be known, and is not shown if that cannot be found out.
+  const needsCurrentUser = !!reportee && !isOrganization(reportee);
   const isLoadingPermissions =
-    isLoadingReportee || isLoadingIsAdmin || isLoadingIsMaskinportenAdmin;
+    isLoadingReportee ||
+    isLoadingIsAdmin ||
+    isLoadingIsMaskinportenAdmin ||
+    (needsCurrentUser && isLoadingCurrentUser);
+  const isCurrentUserUnknown = needsCurrentUser && isCurrentUserError;
   const hasAccess = hasActivityLogPermission(isAdmin, isMaskinportenAdmin);
 
   // The Maskinporten area is for Maskinporten administrators; the other areas are for access managers.
@@ -68,7 +97,15 @@ export const ActivityLogPage = () => {
               reportee={reportee}
               isLoading={isLoadingPermissions}
             />
-            {!isLoadingPermissions && (
+            {!isLoadingPermissions && isCurrentUserUnknown && (
+              <DsAlert
+                data-color='danger'
+                role='alert'
+              >
+                {t('activity_log_page.load_error')}
+              </DsAlert>
+            )}
+            {!isLoadingPermissions && !isCurrentUserUnknown && (
               <AmTabs
                 value={activeTab}
                 onChange={setActiveTab}
@@ -87,14 +124,17 @@ export const ActivityLogPage = () => {
                     key={area}
                     value={area}
                   >
-                    {area === 'maskinporten' ? (
+                    {area === 'request' ? (
+                      // The log for the request area is added in a follow-up.
+                      <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
+                    ) : (
+                      // Hidden tabs are rendered too; only the active one fetches its log.
                       <ActivityLogTab
                         area={area}
+                        isActive={area === activeTab}
+                        reporteeKind={reporteeKind}
                         reporteeName={reporteeName}
                       />
-                    ) : (
-                      // The log for the other areas is added in a follow-up.
-                      <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
                     )}
                   </AmTabs.Panel>
                 ))}

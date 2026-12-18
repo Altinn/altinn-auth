@@ -12,20 +12,28 @@ import {
 } from '@altinn/altinn-components';
 import { CalendarIcon } from '@navikt/aksel-icons';
 
+import { StatusMessageForScreenReader } from '@/components/StatusMessageForScreenReader/StatusMessageForScreenReader';
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
 
 import type {
+  ActivityLogAccessKind,
   ActivityLogArea,
   ActivityLogDirection,
   ActivityLogDto,
   ActivityLogFilterValueDto,
+  ActivityLogReporteeKind,
 } from './types';
-import { ACTIVITY_LOG_DATE_FILTER, ACTIVITY_LOG_PARTY_FILTER } from './useActivityLogQueryState';
+import {
+  ACTIVITY_LOG_ACCESS_KIND_FILTER,
+  ACTIVITY_LOG_DATE_FILTER,
+  ACTIVITY_LOG_PARTY_FILTER,
+} from './useActivityLogQueryState';
 import {
   getActivityLogDateFilterLabel,
   getActivityLogLocale,
-  getActivityLogPartyFilterLabel,
-  getActivityLogPartyOptions,
+  getActivityLogFilterLabel,
+  getActivityLogFilterOptions,
+  getActivityLogResourceTerm,
 } from './activityLogUtils';
 import { ActivityLogTimeline } from './ActivityLogTimeline';
 import classes from './ActivityLogTabPanel.module.css';
@@ -45,11 +53,20 @@ export interface ActivityLogTabPanelProps {
   area: ActivityLogArea;
   direction: ActivityLogDirection;
   onDirectionChange: (direction: ActivityLogDirection) => void;
+  /** The directions to offer, in order; both unless given. */
+  directions?: ActivityLogDirection[];
+  /**Names the directions */
+  reporteeKind?: ActivityLogReporteeKind;
   /** Display name of the reportee the log is shown for. */
   reporteeName: string;
   /**The toolbar's filter state */
   filterState: FilterState;
   onFilterStateChange: (filterState: FilterState) => void;
+  /**
+   * The kinds of access to offer in the access kind filter, in order; the filter is left out when
+   * none are given, as in an area whose log holds one kind only.
+   */
+  accessKinds?: ActivityLogAccessKind[];
   /**
    * The value filters to offer, in order: the party filter for the counterpart of the direction and
    * one per other field the area reports. The period can always be chosen.
@@ -75,54 +92,58 @@ interface ValueFilterSettings {
   isLoading?: boolean;
   /** Whether choosing a value replaces the previous choice instead of adding to it. */
   singleSelect?: boolean;
+  /** Whether the picker has a search box; left out for a short, fixed list of values. */
+  searchable?: boolean;
 }
 
-/**
- * A searchable picker over (id, name) pairs: a single choice for the party filter, any number for
- * the other value filters. The picker also narrows the options it has client-side, with the same substring match as the server,
- * so the server's hits stay visible while a lookup is under way.
- */
 const toValueFilter = (
   name: string,
   title: string,
   values: ActivityLogFilterValueDto[],
-  { onSearch, isLoading, singleSelect = false }: ValueFilterSettings,
+  { onSearch, isLoading, singleSelect = false, searchable = true }: ValueFilterSettings,
 ): FilterProps => ({
   id: name,
   name,
   title,
   label: title,
   removable: true,
-  searchable: true,
   loading: isLoading,
-  search: {
-    name: `${name}-search`,
-    onChange: (event) => onSearch?.((event.target as HTMLInputElement).value),
-    onClear: () => onSearch?.(''),
-  },
-  // The picker's own search box starts out empty each time it opens, so the lookup must too.
-  onOpenChange: (open) => {
-    if (!open) {
-      onSearch?.('');
-    }
-  },
+  ...(searchable && {
+    searchable: true,
+    search: {
+      name: `${name}-search`,
+      onChange: (event) => onSearch?.((event.target as HTMLInputElement).value),
+      onClear: () => onSearch?.(''),
+    },
+    // The picker's own search box starts out empty each time it opens, so the lookup must too.
+    onOpenChange: (open) => {
+      if (!open) {
+        onSearch?.('');
+      }
+    },
+  }),
   items: values.map((value) => ({
     id: `${name}-${value.id}`,
     value: value.id,
     name,
     role: singleSelect ? 'radio' : 'checkbox',
     label: value.name,
-    searchWords: [value.name],
+    ...(searchable && { searchWords: [value.name] }),
   })),
 });
+
+const DEFAULT_DIRECTIONS: ActivityLogDirection[] = ['from', 'to'];
 
 export const ActivityLogTabPanel = ({
   area,
   direction,
   onDirectionChange,
+  directions = DEFAULT_DIRECTIONS,
+  reporteeKind = 'organization',
   reporteeName,
   filterState,
   onFilterStateChange,
+  accessKinds,
   valueFilters,
   onValueFilterSearch,
   entries,
@@ -135,22 +156,30 @@ export const ActivityLogTabPanel = ({
   const { t } = useTranslation();
   const locale = getActivityLogLocale(useLanguageCode());
 
+  const directionLabel = (option: ActivityLogDirection): string =>
+    reporteeKind === 'organization'
+      ? t(`activity_log_page.direction_${option}`)
+      : t(`activity_log_page.direction_${option}_me`);
+
   const dateLabelPrefix = t('activity_log_page.filter_date');
+  const accessKindLabel = t('activity_log_page.filter_access_kind');
   const hasActiveFilter = Object.values(filterState).some((values) => (values ?? []).length > 0);
 
-  // The party filter is named for the side it applies to; the others for their field.
+  // The party filter is named for the side it applies to; the others for their field, which for
+  // resources is what the area calls them.
   const valueFilterLabel = (filter: ActivityLogValueFilterProps): string => {
     if (filter.name === ACTIVITY_LOG_PARTY_FILTER) {
       return direction === 'from'
         ? t('activity_log_page.filter_party_to')
         : t('activity_log_page.filter_party_from');
     }
-    return t(`activity_log_page.filter_field.${filter.field}`);
+    const field = filter.field === 'resource' ? getActivityLogResourceTerm(area) : filter.field;
+    return t(`activity_log_page.filter_field.${field}`);
   };
   const valueFilterOptions = useMemo(
     () =>
       Object.fromEntries(
-        valueFilters.map((filter) => [filter.name, getActivityLogPartyOptions(filter.options)]),
+        valueFilters.map((filter) => [filter.name, getActivityLogFilterOptions(filter.options)]),
       ),
     [valueFilters],
   );
@@ -162,6 +191,21 @@ export const ActivityLogTabPanel = ({
       singleSelect: filter.name === ACTIVITY_LOG_PARTY_FILTER,
     }),
   );
+  // A fixed choice among the kinds of access the area holds, any number of them at a time.
+  const accessKindOptions = useMemo(
+    () =>
+      (accessKinds ?? []).map((kind) => ({
+        id: kind,
+        name: t(`activity_log_page.access_kind.${kind}`),
+      })),
+    [accessKinds, t],
+  );
+  const accessKindFilter =
+    accessKindOptions.length > 0
+      ? toValueFilter(ACTIVITY_LOG_ACCESS_KIND_FILTER, accessKindLabel, accessKindOptions, {
+          searchable: false,
+        })
+      : undefined;
   const dateFilter: FilterProps = {
     id: ACTIVITY_LOG_DATE_FILTER,
     name: ACTIVITY_LOG_DATE_FILTER,
@@ -182,6 +226,9 @@ export const ActivityLogTabPanel = ({
   };
 
   const getFilterLabel = (name: string, values?: (string | number)[]) => {
+    if (name === ACTIVITY_LOG_ACCESS_KIND_FILTER) {
+      return getActivityLogFilterLabel(accessKindLabel, values, accessKindOptions);
+    }
     if (name === ACTIVITY_LOG_DATE_FILTER) {
       return getActivityLogDateFilterLabel({
         prefix: dateLabelPrefix,
@@ -193,35 +240,47 @@ export const ActivityLogTabPanel = ({
     }
     const filter = valueFilters.find((candidate) => candidate.name === name);
     return filter
-      ? getActivityLogPartyFilterLabel(valueFilterLabel(filter), values, valueFilterOptions[name])
+      ? getActivityLogFilterLabel(valueFilterLabel(filter), values, valueFilterOptions[name])
       : undefined;
+  };
+
+  const isEmpty = !isError && !isLoading && entries.length === 0;
+  const statusMessage = () => {
+    if (isError) {
+      return null;
+    }
+    if (isLoading) {
+      return t('activity_log_page.loading');
+    }
+    if (isEmpty) {
+      return (
+        <DsParagraph data-color='info'>
+          {hasActiveFilter ? t('activity_log_page.no_results') : t('activity_log_page.empty')}
+        </DsParagraph>
+      );
+    }
+    return t('activity_log_page.showing_entries', { count: entries.length });
   };
 
   return (
     <div className={classes.panel}>
-      <FieldsetBase
-        legend={t('activity_log_page.direction_legend')}
-        className={classes.directionFieldset}
-      >
-        <RadioOptions
-          name={`${area}-direction`}
-          inline
-          options={[
-            {
-              value: 'from',
-              label: t('activity_log_page.direction_from'),
-              checked: direction === 'from',
-              onChange: () => onDirectionChange('from'),
-            },
-            {
-              value: 'to',
-              label: t('activity_log_page.direction_to'),
-              checked: direction === 'to',
-              onChange: () => onDirectionChange('to'),
-            },
-          ]}
-        />
-      </FieldsetBase>
+      {directions.length > 1 && (
+        <FieldsetBase
+          legend={t('activity_log_page.direction_legend')}
+          className={classes.directionFieldset}
+        >
+          <RadioOptions
+            name={`${area}-direction`}
+            inline
+            options={directions.map((option) => ({
+              value: option,
+              label: directionLabel(option),
+              checked: direction === option,
+              onChange: () => onDirectionChange(option),
+            }))}
+          />
+        </FieldsetBase>
+      )}
       <Toolbar
         filter={{
           filterState,
@@ -231,18 +290,27 @@ export const ActivityLogTabPanel = ({
           removeLabel: t('activity_log_page.remove_filter'),
           resetLabel: t('activity_log_page.reset_filters'),
           getFilterLabel,
-          filters: [...toolbarValueFilters, dateFilter],
+          filters: [
+            ...(accessKindFilter ? [accessKindFilter] : []),
+            ...toolbarValueFilters,
+            dateFilter,
+          ],
         }}
       />
-      {isError ? (
+      {isError && (
         <DsAlert
           data-color='danger'
           role='alert'
         >
           {t('activity_log_page.load_error')}
         </DsAlert>
-      ) : (
+      )}
+      <StatusMessageForScreenReader visible={isEmpty}>
+        {statusMessage()}
+      </StatusMessageForScreenReader>
+      {!isError && (
         <ActivityLogTimeline
+          area={area}
           direction={direction}
           reporteeName={reporteeName}
           entries={entries}
@@ -250,11 +318,6 @@ export const ActivityLogTabPanel = ({
           hasMore={hasMore}
           isLoadingMore={isLoadingMore}
           onLoadMore={onLoadMore}
-          emptyState={
-            <DsParagraph data-color='info'>
-              {hasActiveFilter ? t('activity_log_page.no_results') : t('activity_log_page.empty')}
-            </DsParagraph>
-          }
         />
       )}
     </div>

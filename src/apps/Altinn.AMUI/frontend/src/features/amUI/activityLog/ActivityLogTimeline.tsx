@@ -10,7 +10,7 @@ import {
 
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
 
-import type { ActivityLogDirection, ActivityLogDto } from './types';
+import type { ActivityLogArea, ActivityLogDirection, ActivityLogDto } from './types';
 import {
   formatActivityLogTimestamp,
   getActivityLogColor,
@@ -20,6 +20,7 @@ import {
 import classes from './ActivityLogTimeline.module.css';
 
 interface ActivityLogTimelineProps {
+  area: ActivityLogArea;
   direction: ActivityLogDirection;
   /** Display name of the reportee the log is shown for. */
   reporteeName: string;
@@ -30,11 +31,21 @@ interface ActivityLogTimelineProps {
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
-  /** Shown when there are no entries to display. */
-  emptyState?: React.ReactNode;
 }
 
+/** The list of entries, named so that assistive technology can tell it from the filter lists. */
+const ActivityLogList = (props: React.ComponentProps<'ul'>) => {
+  const { t } = useTranslation();
+  return (
+    <ul
+      aria-label={t('activity_log_page.list_label')}
+      {...props}
+    />
+  );
+};
+
 export const ActivityLogTimeline = ({
+  area,
   direction,
   reporteeName,
   entries,
@@ -42,7 +53,6 @@ export const ActivityLogTimeline = ({
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
-  emptyState,
 }: ActivityLogTimelineProps) => {
   const { t, i18n } = useTranslation();
   const locale = getActivityLogLocale(useLanguageCode());
@@ -52,16 +62,17 @@ export const ActivityLogTimeline = ({
   }
 
   if (entries.length === 0) {
-    return <>{emptyState}</>;
+    return null;
   }
 
   return (
     <div className={classes.timeline}>
-      <Timeline>
+      <Timeline as={ActivityLogList}>
         {entries.map((entry) => {
           const color = getActivityLogColor(entry);
           const sentence = getActivityLogSentence({
             entry,
+            area,
             direction,
             reporteeName,
             t,
@@ -114,17 +125,19 @@ export const ActivityLogTimeline = ({
 };
 
 const ActivityLogTimelineSkeleton = () => (
-  <Timeline>
-    {[0, 1, 2].map((index) => (
-      <TimelineSegment
-        key={index}
-        loading
-        byline='xxxxxxxxxxxxxxxxxxxxx'
-      >
-        <TimelineActivity loading>
-          xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-        </TimelineActivity>
-      </TimelineSegment>
-    ))}
-  </Timeline>
+  <div aria-hidden='true'>
+    <Timeline>
+      {[0, 1, 2].map((index) => (
+        <TimelineSegment
+          key={index}
+          loading
+          byline='xxxxxxxxxxxxxxxxxxxxx'
+        >
+          <TimelineActivity loading>
+            xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          </TimelineActivity>
+        </TimelineSegment>
+      ))}
+    </Timeline>
+  </div>
 );

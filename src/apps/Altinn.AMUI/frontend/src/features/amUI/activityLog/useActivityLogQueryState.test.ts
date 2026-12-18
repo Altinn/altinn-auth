@@ -1,11 +1,16 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { sampleConnectionsActivityTypes } from './activityLogSampleData';
 import {
+  ACTIVITY_LOG_ACCESS_KIND_FILTER,
   ACTIVITY_LOG_DATE_FILTER,
   ACTIVITY_LOG_PARTY_FILTER,
+  getActivityLogAccessKinds,
   getActivityLogDateBounds,
+  getActivityLogTypeIds,
   getActivityLogValueFilters,
+  getSelectedAccessKinds,
   getSelectedIds,
   useActivityLogFilterOptions,
   useActivityLogQueryState,
@@ -92,6 +97,69 @@ describe('getActivityLogValueFilters', () => {
   });
 });
 
+describe('getActivityLogAccessKinds', () => {
+  it('offers the kinds the catalog holds, in a fixed order', () => {
+    expect(getActivityLogAccessKinds(sampleConnectionsActivityTypes)).toEqual([
+      'package',
+      'resource',
+      'instance',
+      'role',
+    ]);
+    expect(
+      getActivityLogAccessKinds(
+        sampleConnectionsActivityTypes.filter((type) => type.subtype !== 'Package'),
+      ),
+    ).toEqual(['resource', 'instance', 'role']);
+    expect(getActivityLogAccessKinds([])).toEqual([]);
+  });
+});
+
+describe('getSelectedAccessKinds', () => {
+  it('reads the kinds chosen in the access kind filter, ignoring anything else', () => {
+    expect(getSelectedAccessKinds({})).toEqual([]);
+    expect(
+      getSelectedAccessKinds({
+        [ACTIVITY_LOG_ACCESS_KIND_FILTER]: ['role', 'package', 'nope'],
+        [ACTIVITY_LOG_BY_FILTER]: ['helle'],
+      }),
+    ).toEqual(['role', 'package']);
+  });
+});
+
+describe('getActivityLogTypeIds', () => {
+  it('sends nothing when no kind is chosen', () => {
+    expect(getActivityLogTypeIds(sampleConnectionsActivityTypes, [])).toEqual([]);
+  });
+
+  it('expands each chosen kind to every catalog entry of that kind, in catalog order', () => {
+    expect(getActivityLogTypeIds(sampleConnectionsActivityTypes, ['package'])).toEqual([
+      'package-created',
+      'package-deleted',
+      'delegated-package-created',
+      'delegated-package-deleted',
+    ]);
+    expect(getActivityLogTypeIds(sampleConnectionsActivityTypes, ['role', 'instance'])).toEqual([
+      'assignment-created',
+      'assignment-deleted',
+      'instance-created',
+      'instance-updated',
+      'instance-deleted',
+    ]);
+  });
+
+  it('never includes the main record of a delegation, which is no kind of access', () => {
+    const ids = getActivityLogTypeIds(sampleConnectionsActivityTypes, [
+      'package',
+      'resource',
+      'instance',
+      'role',
+    ]);
+
+    expect(ids).not.toContain('delegation-created');
+    expect(ids).not.toContain('delegation-deleted');
+  });
+});
+
 describe('useActivityLogFilterOptions', () => {
   const lise = { id: 'lise', name: 'Lise Larsen AS' };
   const fysio = { id: 'fysio', name: 'Fysio Partner AS' };
@@ -130,7 +198,6 @@ describe('useActivityLogQueryState', () => {
     const { result } = renderHook(() => useActivityLogQueryState());
 
     expect(result.current.direction).toBe('from');
-    expect(result.current.counterpartField).toBe('to');
     expect(result.current.filterState).toEqual({});
     expect(result.current.after).toBeUndefined();
     expect(result.current.before).toBeUndefined();
@@ -153,7 +220,7 @@ describe('useActivityLogQueryState', () => {
     expect(result.current.before).toBe(localInstant('2025-01-31T23:59:59.999'));
   });
 
-  it('exposes the selected parties and the side of the entries they apply to', () => {
+  it('exposes the selected parties', () => {
     const { result } = renderHook(() => useActivityLogQueryState());
 
     act(() => result.current.changeFilterState({ [ACTIVITY_LOG_PARTY_FILTER]: ['lise', 'fysio'] }));
@@ -161,10 +228,6 @@ describe('useActivityLogQueryState', () => {
       'lise',
       'fysio',
     ]);
-    expect(result.current.counterpartField).toBe('to');
-
-    act(() => result.current.changeDirection('to'));
-    expect(result.current.counterpartField).toBe('from');
   });
 
   it('drops the dates left behind when the date filter is removed', () => {
@@ -193,6 +256,7 @@ describe('useActivityLogQueryState', () => {
       result.current.changeFilterState({
         [ACTIVITY_LOG_PARTY_FILTER]: ['lise'],
         [ACTIVITY_LOG_BY_FILTER]: ['helle'],
+        [ACTIVITY_LOG_ACCESS_KIND_FILTER]: ['package'],
         [ACTIVITY_LOG_DATE_FILTER]: ['fromAndToDate'],
         fromDate: ['2025-01-01'],
       }),
@@ -202,6 +266,7 @@ describe('useActivityLogQueryState', () => {
     expect(result.current.direction).toBe('to');
     expect(result.current.filterState).toEqual({
       [ACTIVITY_LOG_BY_FILTER]: ['helle'],
+      [ACTIVITY_LOG_ACCESS_KIND_FILTER]: ['package'],
       [ACTIVITY_LOG_DATE_FILTER]: ['fromAndToDate'],
       fromDate: ['2025-01-01'],
     });

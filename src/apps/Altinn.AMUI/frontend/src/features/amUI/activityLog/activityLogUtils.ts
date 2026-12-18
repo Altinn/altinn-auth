@@ -3,7 +3,13 @@ import type { Color, LanguageCode } from '@altinn/altinn-components';
 
 import { formatDateToNorwegianWithMonthName } from '@/resources/utils/dateUtils';
 
-import type { ActivityLogDirection, ActivityLogDto, ActivityLogFilterValueDto } from './types';
+import type {
+  ActivityLogAccessKind,
+  ActivityLogArea,
+  ActivityLogDirection,
+  ActivityLogDto,
+  ActivityLogFilterValueDto,
+} from './types';
 
 type TranslateFunction = TFunction<'translation', undefined>;
 
@@ -59,48 +65,83 @@ export const getActivityLogCounterpart = (
 };
 
 /**
- * The thing the entry concerns, as a translated label: the scope for scope entries, the package
- * for package entries, else the role.
+ * The kind of access an entry, or a catalog entry, concerns: the child record category, or the
+ * role for the main record of an assignment. The main record of a delegation links a client to an
+ * agent through a facilitator and is not an access of its own, so it has no kind.
  */
-export const getActivityLogObjectLabel = (entry: ActivityLogDto, t: TranslateFunction): string => {
-  if (entry.subtype === 'Resource') {
-    return t(`${OBJECT_KEY}.scope`, { name: entry.resourceName ?? '' });
+export const getActivityLogAccessKind = ({
+  type,
+  subtype,
+}: Pick<ActivityLogDto, 'type' | 'subtype'>): ActivityLogAccessKind | undefined => {
+  switch (subtype) {
+    case 'Package':
+      return 'package';
+    case 'Resource':
+      return 'resource';
+    case 'Instance':
+      return 'instance';
+    case null:
+    case undefined:
+      return type === 'Assignment' ? 'role' : undefined;
+    default:
+      // A subtype this version does not know is not a role.
+      return undefined;
   }
-  if (entry.subtype === 'Package') {
-    return t(`${OBJECT_KEY}.package`, { name: entry.packageName ?? '' });
-  }
-  return entry.roleName
-    ? t(`${OBJECT_KEY}.role`, { name: entry.roleName })
-    : t(`${OBJECT_KEY}.access`);
 };
 
+/** What the area calls its resources: scopes in the Maskinporten log, single services elsewhere. */
+export const getActivityLogResourceTerm = (area: ActivityLogArea): 'scope' | 'resource' =>
+  area === 'maskinporten' ? 'scope' : 'resource';
+
 /**
- * One filter option per party. `GET {area}/filter/{to|from}` returns a pair per historical name,
- * so a renamed party recurs with the same id; its names are folded into one option so that what
- * the user picks is what the active filter shows, while every historical name stays findable.
+ * The thing the entry concerns, as a translated label: the scope or service for resource entries,
+ * the package for package entries, the instance's service for instance entries, else the role.
  */
-export const getActivityLogPartyOptions = (
-  parties: ActivityLogFilterValueDto[],
+export const getActivityLogObjectLabel = (
+  entry: ActivityLogDto,
+  area: ActivityLogArea,
+  t: TranslateFunction,
+): string => {
+  switch (getActivityLogAccessKind(entry)) {
+    case 'resource':
+      return t(`${OBJECT_KEY}.${getActivityLogResourceTerm(area)}`, {
+        name: entry.resourceName ?? '',
+      });
+    case 'package':
+      return t(`${OBJECT_KEY}.package`, { name: entry.packageName ?? '' });
+    case 'instance':
+      return t(`${OBJECT_KEY}.instance`, { name: entry.resourceName ?? '' });
+    case 'role':
+      return entry.roleName
+        ? t(`${OBJECT_KEY}.role`, { name: entry.roleName })
+        : t(`${OBJECT_KEY}.access`);
+    default:
+      return t(`${OBJECT_KEY}.access`);
+  }
+};
+
+export const getActivityLogFilterOptions = (
+  values: ActivityLogFilterValueDto[],
 ): ActivityLogFilterValueDto[] => {
   const namesById = new Map<string, string[]>();
-  for (const party of parties) {
-    const names = namesById.get(party.id) ?? [];
-    if (!names.includes(party.name)) {
-      names.push(party.name);
+  for (const value of values) {
+    const names = namesById.get(value.id) ?? [];
+    if (!names.includes(value.name)) {
+      names.push(value.name);
     }
-    namesById.set(party.id, names);
+    namesById.set(value.id, names);
   }
   return [...namesById].map(([id, names]) => ({ id, name: names.join(' / ') }));
 };
 
-/** The active-filter chip text: the prefix alone, or the prefix followed by the selected party names. */
-export const getActivityLogPartyFilterLabel = (
+/** The active-filter chip text: the prefix alone, or the prefix followed by the names of the selected options. */
+export const getActivityLogFilterLabel = (
   prefix: string,
   selectedIds: (string | number)[] | undefined,
-  partyOptions: ActivityLogFilterValueDto[],
+  options: ActivityLogFilterValueDto[],
 ): string => {
   const names = (selectedIds ?? [])
-    .map((id) => partyOptions.find((party) => party.id === String(id))?.name)
+    .map((id) => options.find((option) => option.id === String(id))?.name)
     .filter(Boolean);
   return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
 };
@@ -164,6 +205,8 @@ interface ActivityLogSentence {
     reportee: string;
     counterpart: string;
     object: string;
+    /** The facilitator of a delegation, named in the delegation sentences. */
+    via: string;
     by: string;
     typeName: string;
   };
@@ -171,6 +214,7 @@ interface ActivityLogSentence {
 
 interface GetActivityLogSentenceParams {
   entry: ActivityLogDto;
+  area: ActivityLogArea;
   direction: ActivityLogDirection;
   /** Display name of the reportee the log is shown for. */
   reporteeName: string;
@@ -182,6 +226,7 @@ interface GetActivityLogSentenceParams {
 /** Resolves the sentence that describes an entry from the reportee's point of view. */
 export const getActivityLogSentence = ({
   entry,
+  area,
   direction,
   reporteeName,
   t,
@@ -190,14 +235,25 @@ export const getActivityLogSentence = ({
   const candidateKey = getActivityLogEventKey(entry);
   const eventKey = exists(`${candidateKey}.${direction}`) ? candidateKey : `${EVENTS_KEY}.fallback`;
   const byKey = `${eventKey}.by`;
+  // The delegation sentences name the facilitator. Without one, the assignment sentence says the
+  // same thing without the via clause.
+  const withoutViaKey = `${EVENTS_KEY}.assignment.${entry.trigger.toLowerCase()}`;
+  const sentenceKey =
+    entry.type === 'Delegation' &&
+    !entry.viaName &&
+    eventKey === candidateKey &&
+    exists(`${withoutViaKey}.${direction}`)
+      ? withoutViaKey
+      : eventKey;
 
   return {
-    key: `${eventKey}.${direction}`,
+    key: `${sentenceKey}.${direction}`,
     byKey: entry.byName && exists(byKey) ? byKey : undefined,
     values: {
       reportee: reporteeName,
       counterpart: getActivityLogCounterpart(entry, direction)?.name ?? '',
-      object: getActivityLogObjectLabel(entry, t),
+      object: getActivityLogObjectLabel(entry, area, t),
+      via: entry.viaName ?? '',
       by: entry.byName ?? '',
       typeName: t(`${TRIGGER_KEY}.${entry.trigger.toLowerCase()}`),
     },

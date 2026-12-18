@@ -61,8 +61,15 @@ namespace Altinn.AMUI.Mocks.Mocks
         /// <inheritdoc />
         public Task<IEnumerable<string>> GetFilterFields(string area, CancellationToken cancellationToken = default)
         {
-            string dataPath = Path.Combine(dataFolder, $"{area}_filter_fields.json");
+            string dataPath = Path.Combine(dataFolder, $"{area.ToLowerInvariant()}_filter_fields.json");
             return Task.FromResult<IEnumerable<string>>(Util.GetMockData<List<string>>(dataPath));
+        }
+
+        /// <inheritdoc />
+        public Task<IEnumerable<ActivityTypeDto>> GetActivityTypes(string area, string languageCode, CancellationToken cancellationToken = default)
+        {
+            string dataPath = Path.Combine(dataFolder, $"{area.ToLowerInvariant()}_types.json");
+            return Task.FromResult<IEnumerable<ActivityTypeDto>>(Util.GetMockData<List<ActivityTypeDto>>(dataPath));
         }
 
         private static ActivityLogQuery WithoutOwnFilter(ActivityLogQuery query, string field)
@@ -120,7 +127,7 @@ namespace Altinn.AMUI.Mocks.Mocks
 
         private IEnumerable<ActivityLogDto> GetEntriesInSearch(string area, ActivityLogQuery query)
         {
-            string dataPath = Path.Combine(dataFolder, $"{area}.json");
+            string dataPath = Path.Combine(dataFolder, $"{area.ToLowerInvariant()}.json");
             IEnumerable<ActivityLogDto> entries = Util.GetMockData<List<ActivityLogDto>>(dataPath);
 
             bool fromParty = string.Equals(query.Direction, "from", StringComparison.OrdinalIgnoreCase);
