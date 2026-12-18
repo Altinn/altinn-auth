@@ -37,7 +37,8 @@ namespace Altinn.AccessManagement.Api.Enduser.Controllers.Base;
 ///
 /// Shared actions for access requests (tilgangsforespørsler) in the enduser API.
 /// Holds no route; each versioned controller owns its own route metadata.
-/// Creating a resource request is versioned, so it lives in the versioned controllers.
+/// Creating a request is versioned, so the create actions live in the versioned controllers and
+/// share <see cref="CreatePackageRequestCore"/> and <see cref="ValidateResourceRequest"/>.
 /// </summary>
 /// <typeparam name="TRequest">The request model returned by the version, made by <see cref="ConvertRequest"/>.</typeparam>
 /// <typeparam name="TStatus">The status type the version filters on, turned into statuses by <see cref="GetStatusFilter"/>.</typeparam>
@@ -452,31 +453,18 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     }
 
     /// <summary>
-    /// Create request on behalf of a party
+    /// Creates a package request on behalf of a party, shared by the versioned create actions.
+    /// When <paramref name="requireConnection"/> is true, <paramref name="to"/> must already have a
+    /// connection to <paramref name="party"/>, or the response is 400 on the field the recipient was given in.
     /// </summary>
-    [HttpPost("package")]
-    [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
-    [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
-    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
-    [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<TRequest>> CreatePackageRequest(
-        [FromQuery][Required] Guid party,
-        [FromQuery][Required] Guid to,
-        [FromQuery][Required] string package,
-        CancellationToken ct = default
-        )
+    protected async Task<ActionResult<TRequest>> CreatePackageRequestCore(Guid party, RequestRecipient to, string package, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        var (hasConnections, _) = await ConnectionQuery.HasConnection(to, party);
-        if (!hasConnections)
+        if (requireConnection && !await HasConnection(party, to.Id))
         {
-            errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
+            AddConnectionNotFound(ref errorBuilder, party, to);
         }
 
         if (errorBuilder.TryBuild(out var problem))
@@ -489,7 +477,7 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         Will create an Assignment from BakerAS to Kari with an AssignmentResource for AppResource01.
         */
         var result = await RequestService.CreatePackageRequest(
-           toId: to,
+           toId: to.Id,
            fromId: party,
            byId: authUserUuid,
            roleId: RoleConstants.Rightholder.Id,
@@ -509,6 +497,21 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
     private async Task<ActionResult<TRequest>> ApprovePackageRequest(Guid partyUuid, AccessRequest request, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
+
+        // AddPackage needs a connection, so the rightholder assignment is created before it is called. Its other checks
+        // run first, so a package that cannot be given does not leave the assignment behind as a new connection
+        // between parties that had none, which a request between two organizations can reach.
+        var packageProblem = await ConnectionService.ValidatePackageAssignment(
+            request.To.Id,
+            request.From.Id,
+            request.Package.Id.Value,
+            ConfigurePackageApprovalConnections,
+            ct);
+
+        if (packageProblem is { })
+        {
+            return packageProblem.ToActionResult();
+        }
 
         var assignment = await AssignmentService.GetOrCreateAssignment(request.To.Id, request.From.Id, RoleConstants.Rightholder, cancellationToken: ct);
         if (assignment is null)
@@ -635,17 +638,18 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
     /// <summary>
     /// Validation shared by the versioned endpoints for creating a resource request: the parties must be
-    /// connected, and the resource must exist and must not be marked as non-delegable in the resource registry.
+    /// connected when <paramref name="requireConnection"/> is true, and the resource must exist and must not be
+    /// marked as non-delegable in the resource registry. A missing connection is reported on the field the
+    /// recipient was given in.
     /// </summary>
     /// <returns>The resource when valid, otherwise the problem to return.</returns>
-    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, Guid to, string resource, CancellationToken ct)
+    protected async Task<(Altinn.AccessMgmt.PersistenceEF.Models.Resource Resource, ValidationProblemInstance Problem)> ValidateResourceRequest(Guid party, RequestRecipient to, string resource, bool requireConnection, CancellationToken ct)
     {
         ValidationProblemBuilder errorBuilder = default;
 
-        var (hasConnections, _) = await ConnectionQuery.HasConnection(to, party);
-        if (!hasConnections)
+        if (requireConnection && !await HasConnection(party, to.Id))
         {
-            errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, "/to", [new("to", $"No connection between party:'{party}' and to:'{to}'")]);
+            AddConnectionNotFound(ref errorBuilder, party, to);
         }
 
         var resourceObj = await ResourceService.GetResource(resource, ct);
@@ -661,6 +665,19 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
 
         errorBuilder.TryBuild(out var problem);
         return (resourceObj, problem);
+    }
+
+    private async Task<bool> HasConnection(Guid party, Guid to)
+    {
+        var (hasConnection, _) = await ConnectionQuery.HasConnection(to, party);
+        return hasConnection;
+    }
+
+    // Reported on the field the caller gave the recipient in, with the value given there, so a recipient
+    // given as an organization number is not answered with its party UUID.
+    private static void AddConnectionNotFound(ref ValidationProblemBuilder errorBuilder, Guid party, RequestRecipient to)
+    {
+        errorBuilder.Add(ValidationErrors.RequestConnectionNotFound, $"/{to.Field}", [new(to.Field, $"No connection between party:'{party}' and {to.Field}:'{to.Value}'")]);
     }
 
     private async Task<ActionResult<TRequest>> UpdateRequestStatus(Guid partyUuid, Guid id, RequestStatusV2 status, CancellationToken ct)
@@ -698,5 +715,20 @@ public abstract class RequestControllerBase<TRequest, TStatus>(
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// The recipient of a new request: the party it resolves to, and the query parameter and value the
+    /// caller gave it in, so validation errors point at what the caller sent.
+    /// </summary>
+    /// <param name="Id">The recipient's party UUID.</param>
+    /// <param name="Field">The query parameter the recipient was given in, such as <c>to</c> or <c>toOrg</c>.</param>
+    /// <param name="Value">The value given in <paramref name="Field"/>.</param>
+    protected readonly record struct RequestRecipient(Guid Id, string Field, string Value)
+    {
+        /// <summary>
+        /// A recipient given as a party UUID in the <c>to</c> query parameter.
+        /// </summary>
+        public static RequestRecipient FromTo(Guid to) => new(to, "to", to.ToString());
     }
 }
