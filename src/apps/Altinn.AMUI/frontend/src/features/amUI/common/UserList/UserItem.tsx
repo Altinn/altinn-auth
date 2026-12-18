@@ -66,7 +66,7 @@ export const UserItem = ({
       (child) =>
         child.type === PartyType.Person ||
         child.type === PartyType.Organization ||
-        child.type === PartyType.SystemUser,
+        (window.featureFlags?.showSystemUsersAsRightHolders && child.type === PartyType.SystemUser),
     ) || [];
   const hasInheritingUsers = childrenToDisplay.length > 0;
   const [isExpanded, setExpanded] = useState(false);

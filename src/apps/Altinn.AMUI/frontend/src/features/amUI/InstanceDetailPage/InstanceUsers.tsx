@@ -21,9 +21,18 @@ import {
   TechnicalErrorParagraphs,
 } from '../common/TechnicalErrorParagraphs/TechnicalErrorParagraphs';
 import { usePartyRepresentation } from '../common/PartyRepresentationContext/PartyRepresentationContext';
-import type { UserActionTarget } from '../common/UserSearch/types';
+import type { UserActionTarget, UserSearchNode } from '../common/UserSearch/types';
 
 import { AddUserButton } from './AddUserModal';
+
+/** System users cannot be delegated instances, so remove them at every level of the tree. */
+const withoutSystemUsers = (nodes: UserSearchNode[]): UserSearchNode[] =>
+  nodes
+    .filter((node) => node.type !== PartyType.SystemUser)
+    .map((node) => ({
+      ...node,
+      children: node.children ? withoutSystemUsers(node.children) : node.children,
+    }));
 
 interface InstanceUsersProps {
   resourceId: string;
@@ -109,17 +118,15 @@ export const InstanceUsers = ({
           { fromPartyUuid: fromParty?.id },
         )
       : mapPartiesToUserSearchNodes(instanceUsersQuery.data);
-    return nodes.filter((user) => user.type !== PartyType.SystemUser);
+    return withoutSystemUsers(nodes);
   }, [isAdmin, instancesQuery.data, instanceUsersQuery.data, fromParty?.id]);
 
   const indirectUsers = useMemo(() => {
     const nodes = isAdmin
       ? mapConnectionsToUserSearchNodes(rightHoldersQuery.data)
       : mapSimplifiedConnectionsToUserSearchNodes(simplifiedConnectionsQuery.data);
-    return nodes.filter(
-      (user) =>
-        (user.type !== PartyType.Organization && user.type !== PartyType.SystemUser) ||
-        (user.children && user.children.length > 0),
+    return withoutSystemUsers(nodes).filter(
+      (user) => user.type !== PartyType.Organization || (user.children && user.children.length > 0),
     );
   }, [isAdmin, rightHoldersQuery.data, simplifiedConnectionsQuery.data]);
 
