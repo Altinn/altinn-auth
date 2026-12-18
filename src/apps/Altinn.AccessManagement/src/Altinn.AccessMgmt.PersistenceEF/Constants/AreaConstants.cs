@@ -932,7 +932,7 @@ public static class AreaConstants
     /// <remarks>
     /// - <c>Id:</c> 01a28891-03c1-7488-ba9e-a2d7210710a7
     /// - <c>Name:</c> "Post fra det offentlige"
-    /// - <c>Description:</c> "Dette fullmaktsområdet omfatter tilgangspakker knyttet til post fra det offentlige."
+    /// - <c>Description:</c> "Dette fullmaktsområdet omfatter tilgangspakker knyttet til brev og meldinger fra stat og kommune."
     /// - <c>Urn:</c> "accesspackage:area:post_fra_det_offentlige"
     /// - <c>IconUrl:</c> "Aksel_Interface_EnvelopeClosed.svg"
     /// - <c>GroupId:</c> Inhabitant (Innbygger)
@@ -942,17 +942,17 @@ public static class AreaConstants
         Entity = new()
         {
             Name = "Post fra det offentlige",
-            Description = "Dette fullmaktsområdet omfatter tilgangspakker knyttet til post fra det offentlige.",
+            Description = "Dette fullmaktsområdet omfatter tilgangspakker knyttet til brev og meldinger fra stat og kommune.",
             IconUrl = new Uri(AltinnCDNPackageIcons, "Aksel_Interface_EnvelopeClosed.svg").ToString(),
             GroupId = AreaGroupConstants.Inhabitant,
             Urn = "accesspackage:area:post_fra_det_offentlige"
         },
         EN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Mail from the public sector"),
-            KeyValuePair.Create("Description", "This authorization area includes access packages related to mail from the public sector.")),
+            KeyValuePair.Create("Description", "This authorization area includes access packages related to letters and messages from central and local government.")),
         NN = TranslationEntryList.Create(
             KeyValuePair.Create("Name", "Post frå det offentlege"),
-            KeyValuePair.Create("Description", "Dette fullmaktsområdet omfattar tilgangspakkar knytt til post frå det offentlege.")),
+            KeyValuePair.Create("Description", "Dette fullmaktsområdet omfattar tilgangspakkar knytt til brev og meldingar frå stat og kommune.")),
     };
 
     /// <summary>
