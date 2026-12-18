@@ -141,11 +141,19 @@ export const ResourceInfo = ({
   });
 
   React.useEffect(() => {
-    // Nothing is reported until the rights are known, so that an empty list is not read as a choice
-    if (canAdjustApproval && rights.length > 0) {
+    // Nothing is reported until the rights are known, so that an empty list is not read as a choice.
+    // That also holds when the lookup of what the approver can give failed: no right can be chosen
+    // then, and the request can still be approved as it was asked for
+    if (canAdjustApproval && rights.length > 0 && delegationCheckedActions) {
       onApprovalSelectionChange?.(getApprovalSelection(rights, requestedRightKeys));
     }
-  }, [canAdjustApproval, onApprovalSelectionChange, rights, requestedRightKeys]);
+  }, [
+    canAdjustApproval,
+    onApprovalSelectionChange,
+    rights,
+    requestedRightKeys,
+    delegationCheckedActions,
+  ]);
 
   const newRightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
   const givenRightKeys = rights.filter((r) => r.delegated).map((r) => r.rightKey);

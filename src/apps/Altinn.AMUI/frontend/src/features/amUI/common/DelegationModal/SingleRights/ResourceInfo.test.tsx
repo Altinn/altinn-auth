@@ -27,6 +27,7 @@ let sentRequests: RequestDto[];
 let resourcesWithAccess: unknown[];
 let resourceRights: unknown;
 let delegationCheck: unknown;
+let delegationCheckFailed: boolean;
 
 // DelegationAction comes from EditModal, which drags in the loading animation.
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
@@ -63,7 +64,7 @@ vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
   useGetResourceRightsQuery: () => ({ data: resourceRights }),
   useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
-  useDelegationCheckQuery: () => ({ data: delegationCheck }),
+  useDelegationCheckQuery: () => ({ data: delegationCheck, isError: delegationCheckFailed }),
 }));
 
 vi.mock('@/resources/hooks/useDelegateRights', () => ({ useDelegateRights: () => vi.fn() }));
@@ -77,6 +78,7 @@ vi.mock('../../RevokeConfirmation', () => ({
 vi.mock('../../StatusSection/StatusSection', () => ({ StatusSection: () => null }));
 vi.mock('../../ResourcePackages/ResourcePackages', () => ({ ResourcePackages: () => null }));
 vi.mock('../LastModifiedInfo', () => ({ LastModifiedInfo: () => null }));
+vi.mock('./ResourceAlert', () => ({ ResourceAlert: () => <span>the lookup failed</span> }));
 
 const pendingRequest = (requestedRightKeys?: string[]) =>
   ({
@@ -116,6 +118,7 @@ beforeEach(() => {
   resourcesWithAccess = [];
   resourceRights = undefined;
   delegationCheck = undefined;
+  delegationCheckFailed = false;
   window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
   [createRequest, createRequestV2, updateRequest].forEach((mutation) =>
     mutation.mockReturnValue({ unwrap: () => Promise.resolve() }),
@@ -394,6 +397,24 @@ describe('ResourceInfo for a request to approve', () => {
     await toggle('sign');
 
     expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
+  });
+
+  // Without an answer no right can be chosen. That must not be read as choosing none, which would
+  // stop a request from being approved as it was asked for
+  it('tells nothing about the rights when the lookup of what the approver can give failed', () => {
+    delegationCheckFailed = true;
+    render(
+      <ResourceInfo
+        resource={resource}
+        toPartyName='Kari Nordmann'
+        availableActions={[DelegationAction.APPROVE]}
+        requestedRightKeys={['read']}
+        onApprovalSelectionChange={onSelectionChange}
+      />,
+    );
+
+    expect(screen.getByText('the lookup failed')).toBeInTheDocument();
+    expect(onSelectionChange).not.toHaveBeenCalled();
   });
 
   it('checks every right and lets none be changed when the approver cannot choose', async () => {
