@@ -77,6 +77,26 @@ public sealed class DuoRepo(string accConnString, string? regConnString = null)
     /// </summary>
     public NpgsqlConnection CreateAccConnection() => new(accConnString);
 
+    /// <summary>
+    /// Creates an unopened connection to the AccessMgmt database outside the connection pool, so
+    /// session settings made on it (read-only, temp tables) end when it is closed instead of
+    /// following the session back into the pool.
+    /// </summary>
+    public NpgsqlConnection CreateUnpooledAccConnection() => new(Unpooled(accConnString));
+
+    /// <summary>
+    /// Creates an unopened connection to the Register database outside the connection pool, like
+    /// <see cref="CreateUnpooledAccConnection"/>; throws when the environment has no Register
+    /// connection string.
+    /// </summary>
+    public NpgsqlConnection CreateUnpooledRegConnection() =>
+        string.IsNullOrWhiteSpace(regConnString)
+            ? throw new InvalidOperationException("Register connection string is not configured for this environment.")
+            : new NpgsqlConnection(Unpooled(regConnString));
+
+    private static string Unpooled(string connString) =>
+        new NpgsqlConnectionStringBuilder(connString) { Pooling = false }.ConnectionString;
+
     // ── Known filter GUIDs (AccessMgmt) ──────────────────────────────────────
 
     /// <summary>Provider IDs whose roles are included in assignment sync (Altinn 3 role providers).</summary>
