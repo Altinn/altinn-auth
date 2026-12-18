@@ -312,7 +312,7 @@ describe('ResourceInfo for a handled request', () => {
   });
 
   it('checks every right when the whole service was asked for', async () => {
-    await renderHandled({ outcome: 'requested' });
+    await renderHandled({ outcome: 'requested', rightKeys: null });
 
     screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
   });
@@ -332,7 +332,7 @@ describe('ResourceInfo for a request to approve', () => {
   const onSelectionChange = vi.fn<(selection: ApprovalSelection) => void>();
   const lastSelection = () => onSelectionChange.mock.lastCall?.[0];
 
-  const renderApprove = async (requestedRightKeys?: string[], canAdjust = true) => {
+  const renderApprove = async (requestedRightKeys?: string[] | null, canAdjust = true) => {
     delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
     // The one who approves is not the one who gets the rights
     resourcesWithAccess = [];
@@ -364,6 +364,18 @@ describe('ResourceInfo for a request to approve', () => {
 
     screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
     expect(lastSelection()).toEqual({ rightKeys: ['read', 'write', 'sign'], isAdjusted: false });
+  });
+
+  // The backend sends null, not an empty list, for a request for the whole service
+  it('checks every right when the rights asked for are null', async () => {
+    await renderApprove(null);
+
+    screen.getAllByRole('checkbox').forEach((chip) => expect(chip).toBeChecked());
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write', 'sign'], isAdjusted: false });
+
+    await toggle('sign');
+
+    expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: true });
   });
 
   it('tells which rights the approver chooses, and that they differ from what was asked for', async () => {

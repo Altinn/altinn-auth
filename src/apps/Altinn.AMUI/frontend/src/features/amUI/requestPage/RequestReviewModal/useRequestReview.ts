@@ -208,7 +208,9 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     snapshotRequests.resourceRequests.find((r) => r.resource.identifier === resourceIdentifier);
 
   // With version 2 the detail view of a handled request shows the rights that were given, or the
-  // rights that were asked for when it was rejected
+  // rights that were asked for when it was rejected. The rights given come from the answer to the
+  // approval. The rights asked for are the ones the approver was shown, since rejecting does not
+  // return them
   const toProcessedRequest = (
     key: string,
     status: ProcessedStatus,
@@ -227,6 +229,24 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
         }
       : { outcome: 'requested', rightKeys: requestedRightKeys };
     return { status, handledAt, handledRights };
+  };
+
+  // A service is approved through version 2 when the approver can choose rights. Its answer says
+  // which rights were given, also when none were chosen and what was asked for is given
+  const approve = async (
+    party: string,
+    requestId: string,
+    key: string,
+    rightKeys?: string[],
+  ): Promise<ProcessedRequest> => {
+    const result =
+      canAdjustRights && findResourceRequest(key)
+        ? await approveRequestV2({ party, id: requestId, rightKeys }).unwrap()
+        : await approveRequest({ party, id: requestId }).unwrap();
+    const status: ProcessedStatus =
+      result.status === 'ApprovedWithAdjustments' ? 'approvedWithAdjustments' : 'approved';
+    const givenRightKeys = result.approvedRightKeys?.length ? result.approvedRightKeys : rightKeys;
+    return toProcessedRequest(key, status, result.lastUpdated, givenRightKeys);
   };
 
   const handleApprove = async ({
@@ -248,20 +268,9 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     setActionError(null);
 
     try {
-      const result =
-        resourceId && canAdjustRights
-          ? await approveRequestV2({ party: actingParty.id, id: requestId, rightKeys }).unwrap()
-          : await approveRequest({ party: actingParty.id, id: requestId }).unwrap();
       const id = resourceId ?? packageId ?? '';
-      const status: ProcessedStatus =
-        result.status === 'ApprovedWithAdjustments' ? 'approvedWithAdjustments' : 'approved';
-      const givenRightKeys = result.approvedRightKeys?.length
-        ? result.approvedRightKeys
-        : rightKeys;
-      setProcessedRequests((prev) => ({
-        ...prev,
-        [id]: toProcessedRequest(id, status, result.lastUpdated, givenRightKeys),
-      }));
+      const processed = await approve(actingParty.id, requestId, id, rightKeys);
+      setProcessedRequests((prev) => ({ ...prev, [id]: processed }));
       openSnackbar({
         message: t('request_page.request_approved'),
         color: 'success',
@@ -311,18 +320,18 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
   ) => {
     if (!actingParty?.id) return;
     const partyUuid = actingParty.id;
-    const mutate = type === 'approve_all' ? approveRequest : rejectRequest;
-    const status: ProcessedStatus = type === 'approve_all' ? 'approved' : 'rejected';
     setBulkActionLoading(type === 'approve_all' ? 'approveAll' : 'rejectAll');
     setActionError(null);
     try {
       const results = await Promise.allSettled(
         items.map(async ({ id, key }) => {
-          const result = await mutate({ party: partyUuid, id }).unwrap();
-          setProcessedRequests((prev) => ({
-            ...prev,
-            [key]: toProcessedRequest(key, status, result.lastUpdated),
-          }));
+          const reject = async () => {
+            const result = await rejectRequest({ party: partyUuid, id }).unwrap();
+            return toProcessedRequest(key, 'rejected', result.lastUpdated);
+          };
+          const processed =
+            type === 'approve_all' ? await approve(partyUuid, id, key) : await reject();
+          setProcessedRequests((prev) => ({ ...prev, [key]: processed }));
         }),
       );
       const failed = results.find((r) => r.status === 'rejected');

@@ -436,6 +436,44 @@ describe('useRequestReview', () => {
       });
     });
 
+    it('approves every service through version 2, and shows the rights its answer says were given', async () => {
+      // The one who asked changed the request after it was opened here
+      mockApproveV2Fn.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue({
+          lastUpdated: LAST_UPDATED,
+          status: 'Approved',
+          approvedRightKeys: ['write'],
+        }),
+      });
+      mockCanDelegatePackage.mockReturnValue({ result: true, reasons: [] });
+      window.featureFlags.enableRequestRightKeys = true;
+      vi.mocked(requestApiModule.useGetEnrichedReceivedResourceRequestsV2Query).mockReturnValue({
+        data: [makeResourceReq('req-r1', 'resource-1', ['read'])],
+        isLoading: false,
+        isFetching: false,
+      } as never);
+      const { result } = renderWithData([], [makePackageReq('req-p1', 'package-1')]);
+      await act(async () => {});
+      await act(async () => {
+        await result.current.handleApproveAll();
+      });
+
+      expect(mockApproveV2Fn).toHaveBeenCalledWith({
+        party: PARTY_UUID,
+        id: 'req-r1',
+        rightKeys: undefined,
+      });
+      expect(mockApproveFn).toHaveBeenCalledWith({ party: PARTY_UUID, id: 'req-p1' });
+      expect(result.current.processedRequests['resource-1'].handledRights).toEqual({
+        outcome: 'given',
+        rightKeys: ['write'],
+      });
+      expect(result.current.processedRequests['package-1']).toEqual({
+        status: 'approved',
+        handledAt: LAST_UPDATED,
+      });
+    });
+
     it('still approves a package through version 1', async () => {
       window.featureFlags.enableRequestRightKeys = true;
       const { result } = renderWithData([], [makePackageReq('req-p1', 'package-1')]);

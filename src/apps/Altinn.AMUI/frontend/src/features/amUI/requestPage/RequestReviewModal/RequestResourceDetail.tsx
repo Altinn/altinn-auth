@@ -30,8 +30,8 @@ interface RequestResourceDetailProps {
   handledRights?: HandledRights;
   /** Lets the approver choose which rights to give */
   canAdjustRights?: boolean;
-  /** The rights asked for. Empty or left out means the whole service */
-  requestedRightKeys?: string[];
+  /** The rights asked for. Empty, null or left out means the whole service */
+  requestedRightKeys?: string[] | null;
 }
 
 export const RequestResourceDetail = ({

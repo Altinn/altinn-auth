@@ -18,10 +18,10 @@ export interface RequestDto {
   lastUpdated: string;
   lastUpdatedByName?: string;
   resourceId?: string;
-  /** Empty or left out when the whole resource is requested */
-  requestedRightKeys?: string[];
+  /** Empty, null or left out when the whole resource is requested */
+  requestedRightKeys?: string[] | null;
   /** The rights that were given when the request was approved. Only set by version 2 of the request API */
-  approvedRightKeys?: string[];
+  approvedRightKeys?: string[] | null;
   packageId?: string;
 }
 

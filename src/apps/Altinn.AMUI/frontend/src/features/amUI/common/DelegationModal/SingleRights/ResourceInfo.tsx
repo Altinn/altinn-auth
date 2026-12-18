@@ -52,8 +52,8 @@ export interface ResourceInfoProps {
   packageLink?: 'packagesTab' | 'poaOverview';
   /** For a request that is already handled: the rights that were given or asked for. */
   handledRights?: HandledRights;
-  /** For a request to approve: the rights asked for. Empty or left out means the whole service. */
-  requestedRightKeys?: string[];
+  /** For a request to approve: the rights asked for. Empty, null or left out means the whole service. */
+  requestedRightKeys?: string[] | null;
   /**
    * For a request to approve: lets the approver choose which rights to give, and is told what is
    * chosen. Must keep its identity between renders.
