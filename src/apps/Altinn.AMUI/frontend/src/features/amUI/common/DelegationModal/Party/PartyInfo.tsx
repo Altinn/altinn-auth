@@ -81,7 +81,9 @@ export const PartyInfo = ({
       ? getFormattedDateOfBirthLabel(party.dateOfBirth)
       : party.organizationIdentifier
         ? `${t('common.org_nr')} ${formatOrgNr(party.organizationIdentifier)}`
-        : undefined;
+        : party.type === PartyType.SystemUser
+          ? t('common.systemuser_lowercase')
+          : undefined;
 
   const actionDescriptionKey = getActionDescriptionKey(userHasAccess, canRevoke);
 
