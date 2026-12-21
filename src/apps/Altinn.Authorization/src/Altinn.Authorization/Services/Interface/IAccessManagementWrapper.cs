@@ -25,12 +25,14 @@ public interface IAccessManagementWrapper
     /// Endpoint to get the list of all authorized parties for the authenticated user
     /// </summary>
     /// <returns>Enumerable of all the parties the user have access to</returns>
+    /// <exception cref="HttpRequestException">Access Management did not answer with success. <see cref="HttpRequestException.StatusCode"/> is 403 when the token lacks the end user scope.</exception>
     public Task<IEnumerable<AuthorizedPartyDto>> GetAuthorizedParties(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Endpoint to get the a specific authorized party for the authenticated user, if the user has access
     /// </summary>
     /// <returns>The party, if the user have access</returns>
+    /// <exception cref="HttpRequestException">Access Management did not answer with success. <see cref="HttpRequestException.StatusCode"/> is 403 when the token lacks the end user scope.</exception>
     public Task<AuthorizedPartyDto> GetAuthorizedParty(int partyId, CancellationToken cancellationToken = default);
 
     /// <summary>

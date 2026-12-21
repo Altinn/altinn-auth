@@ -259,7 +259,8 @@ public sealed class DependencyLookupTest : IDisposable
             GeneralOptions(),
             new AccessManagementClient(new HttpClient(handler), PlatformOptions()),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
-            _memoryCache);
+            _memoryCache,
+            Mock.Of<IRegisterService>());
 
     /// <summary>
     /// Answers each request with the next scripted outcome, and repeats the last one. An outcome is a status
