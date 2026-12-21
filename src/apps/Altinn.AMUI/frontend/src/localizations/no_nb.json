@@ -553,7 +553,7 @@
     "heading_for": "Er du sikker på at du vil slette <b>{{name}}</b> for <b>{{to_name}}</b>?"
   },
   "status_section": {
-    "has_package_message": "{{user_name}} har denne fullmakten.",
+    "has_package_message": "{{user_name}} har fullmakt",
     "access_status": {
       "via_named_role": "{{user_name}} har fullmakt gjennom rollen {{role_name}} i {{via_name}}. Den kan derfor ikke slettes.",
       "via_role": "{{user_name}} har fullmakt gjennom rollen de har i {{via_name}}. Den kan derfor ikke slettes.",
@@ -562,9 +562,20 @@
       "via_priv": "{{user_name}} har fullmakt gjennom sin rolle som privatperson. Den kan derfor ikke slettes.",
       "via_er": "{{user_name}} har fullmakt gjennom sin enhetsregistrerte rolle i {{via_name}}. Den kan ikke slettes."
     },
-    "cannot_delegate_here": "Denne fullmakten kan ikke gis/fjernes her.",
-    "delegation_check_not_delegable": "Du kan ikke gi denne fullmakten.",
-    "no_permissions_fulltext": "Virksomheten kan ha innhold som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldinger og tjenester skal bli synlige."
+    "cannot_delegate_here": "Denne fullmakten er kun til visning og kan ikke redigeres her",
+    "delegation_check_not_delegable": "Du kan ikke gi denne fullmakten videre, siden du ikke har den selv",
+    "cannot_request_here": "Denne fullmakten er kun til visning og kan ikke bes om her",
+    "client_access_role_name": "klienttilgang",
+    "no_permissions_fulltext": "Virksomheten kan ha innhold som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldinger og tjenester skal bli synlige.",
+    "trigger": {
+      "no_permissions": "Virksomheten kan ha innhold som ingen ser.",
+      "has_access": "Har fullmakt",
+      "inherited": "Gjennom rolle",
+      "cannot_delegate_here": "Kan ikke gis/fjernes her",
+      "delegation_check_not_delegable": "Du mangler fullmakt",
+      "pending_request": "Venter på behandling",
+      "cannot_request_here": "Kan ikke bes om her"
+    }
   },
   "new_user_modal": {
     "not_found_error_person": "Fant ingen bruker med dette fødselsnummeret/brukernavnet og navnet. Vennligst sjekk at informasjonen er korrekt.",

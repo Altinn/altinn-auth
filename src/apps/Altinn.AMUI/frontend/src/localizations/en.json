@@ -560,7 +560,7 @@
     "heading_for": "Are you sure you want to delete <b>{{name}}</b> for <b>{{to_name}}</b>?"
   },
   "status_section": {
-    "has_package_message": "{{user_name}} has this power of attorney.",
+    "has_package_message": "{{user_name}} has power of attorney",
     "access_status": {
       "via_named_role": "{{user_name}} has power of attorney through the role {{role_name}} in {{via_name}}. It therefore cannot be deleted.",
       "via_role": "{{user_name}} has power of attorney through the role they hold in {{via_name}}. It therefore cannot be deleted.",
@@ -569,9 +569,20 @@
       "via_priv": "{{user_name}} has power of attorney through their role as a private individual. It therefore cannot be deleted.",
       "via_er": "{{user_name}} has power of attorney through their registered role in {{via_name}}. It cannot be deleted."
     },
-    "cannot_delegate_here": "This power of attorney cannot be granted here.",
-    "delegation_check_not_delegable": "You cannot grant this power of attorney.",
-    "no_permissions_fulltext": "Your organization might have content that no one sees. You must grant access to {{packageName}} for such messages and services to be visible."
+    "cannot_delegate_here": "This power of attorney is view-only and cannot be edited here",
+    "delegation_check_not_delegable": "You cannot pass this power of attorney on, since you do not have it yourself",
+    "cannot_request_here": "This power of attorney is view-only and cannot be requested here",
+    "client_access_role_name": "client access",
+    "no_permissions_fulltext": "Your organization might have content that no one sees. You must grant access to {{packageName}} for such messages and services to be visible.",
+    "trigger": {
+      "no_permissions": "Your organization might have content that no one sees.",
+      "has_access": "Has power of attorney",
+      "inherited": "Through role",
+      "cannot_delegate_here": "Cannot be granted/removed here",
+      "delegation_check_not_delegable": "You lack power of attorney",
+      "pending_request": "Awaiting processing",
+      "cannot_request_here": "Cannot be requested here"
+    }
   },
   "new_user_modal": {
     "not_found_error_person": "Did not find a user with the given name and national identity number or username. Please check that you entered the correct information.",

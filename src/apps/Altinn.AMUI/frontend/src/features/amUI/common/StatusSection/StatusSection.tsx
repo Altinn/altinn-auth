@@ -72,7 +72,7 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Virksomheten kan ha innhold som ingen ser.'
+        triggerText={t('status_section.trigger.no_permissions')}
         content={
           <DsParagraph>
             <Trans
@@ -96,8 +96,12 @@ export const StatusSection = ({
             size='md'
           />
         }
-        triggerText='Har fullmakt'
-        content={<DsParagraph>{formattedUserName} har fullmakt</DsParagraph>}
+        triggerText={t('status_section.trigger.has_access')}
+        content={
+          <DsParagraph>
+            {t('status_section.has_package_message', { user_name: formattedUserName })}
+          </DsParagraph>
+        }
       />,
     );
   }
@@ -120,13 +124,13 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Gjennom rolle'
+        triggerText={t('status_section.trigger.inherited')}
         content={
           <div className={classes.rolePopover}>
             {uniqueInheritedStatus.map((status) => {
               const roleName = status.viaRole
                 ? status.viaRole.code === 'agent'
-                  ? 'klienttilgang'
+                  ? t('status_section.client_access_role_name')
                   : getRoleByCode(status.viaRole.code)?.name
                 : '';
               const formattedViaName = formatEntityDisplayName(status.via);
@@ -165,10 +169,8 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Kan ikke gis/fjernes her'
-        content={
-          <DsParagraph>Denne fullmakten er kun til visning og kan ikke redigeres her</DsParagraph>
-        }
+        triggerText={t('status_section.trigger.cannot_delegate_here')}
+        content={<DsParagraph>{t('status_section.cannot_delegate_here')}</DsParagraph>}
       />,
     );
   }
@@ -182,12 +184,8 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Du mangler fullmakt'
-        content={
-          <DsParagraph>
-            Du kan ikke gi denne fullmakten videre, siden du ikke har den selv
-          </DsParagraph>
-        }
+        triggerText={t('status_section.trigger.delegation_check_not_delegable')}
+        content={<DsParagraph>{t('status_section.delegation_check_not_delegable')}</DsParagraph>}
       />,
     );
   }
@@ -201,7 +199,7 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Venter på behandling'
+        triggerText={t('status_section.trigger.pending_request')}
         content={
           <Trans
             i18nKey={'delegation_modal.request.pending_request_info'}
@@ -224,8 +222,8 @@ export const StatusSection = ({
             aria-hidden='true'
           />
         }
-        triggerText='Kan ikke bes om her'
-        content={<DsParagraph>Denne fullmakten er kun til visning og kan ikke bes her</DsParagraph>}
+        triggerText={t('status_section.trigger.cannot_request_here')}
+        content={<DsParagraph>{t('status_section.cannot_request_here')}</DsParagraph>}
       />,
     );
   }
