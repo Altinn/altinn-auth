@@ -1077,7 +1077,7 @@
     "already_rejected": "This consent is already rejected.",
     "already_rejected_poa": "This power of attorney is already rejected.",
     "already_revoked": "This consent is already revoked.",
-    "already_revokedd_poa": "This power of attorney is already revoked.",
+    "already_revoked_poa": "This power of attorney is already revoked.",
     "receipt_header_consent": "The consent has been registered!",
     "receipt_header_poa": "The power of attorney has been registered!",
     "receipt_body_consent": "You can withdraw this consent at any time in the overview below Consent and power of attorney agreements.",
