@@ -155,7 +155,7 @@ describe('ActivityLogPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows the log in the connections tab and a placeholder in the request tab', async () => {
+  it('shows the log of the request area in the request tab', async () => {
     setPermissions({ isAdmin: true, isMaskinportenAdmin: false });
     renderPage();
 
@@ -166,13 +166,13 @@ describe('ActivityLogPage', () => {
       'aria-selected',
       'true',
     );
-    expect(tabProps('request')).toBeUndefined();
 
     await userEvent.click(screen.getByRole('tab', { name: 'activity_log_page.tab_request' }));
 
     expect(
-      openPanel('activity_log_page.tab_request').getByText('activity_log_page.empty'),
+      openPanel('activity_log_page.tab_request').getByText('log for request'),
     ).toBeInTheDocument();
+    expect(tabProps('request')).toMatchObject({ isActive: true });
   });
 
   it('lets only the active tab fetch its log', async () => {

@@ -7,9 +7,16 @@ export type ActivityLogArea = (typeof activityLogAreas)[number];
  * The areas whose log mixes several kinds of access (packages, services, instances and roles), so
  * that the kind can be chosen as a filter. The Maskinporten log holds scopes only.
  */
-export const activityLogAreasWithAccessKindFilter: readonly ActivityLogArea[] = ['connections'];
+export const activityLogAreasWithAccessKindFilter: readonly ActivityLogArea[] = [
+  'connections',
+  'request',
+];
 
-/** `from`: access given by the reportee. `to`: access received by the reportee. */
+/**
+ * `from`: access given by the reportee. `to`: access received by the reportee. In the "request" area
+ * the sides are those of the request, not of the access it asks for: `from` is the requests the
+ * reportee sent, `to` the requests it received.
+ */
 export type ActivityLogDirection = 'from' | 'to';
 
 /**
@@ -22,7 +29,12 @@ export type ActivityLogType = 'Assignment' | 'Delegation' | 'Request';
 
 export type ActivityLogSubtype = 'Package' | 'Resource' | 'Instance';
 
-export type ActivityLogTrigger = 'Created' | 'Updated' | 'Deleted';
+/** `RightsChanged`: the sender changed which rights a request for a single service is for. */
+export type ActivityLogTrigger = 'Created' | 'Updated' | 'Deleted' | 'RightsChanged';
+
+/** The status a request had after the event (the API's `RequestStatusV2`). */
+export type ActivityLogRequestStatus =
+  'None' | 'Draft' | 'Pending' | 'Approved' | 'Rejected' | 'Withdrawn' | 'ApprovedWithAdjustments';
 
 /**
  * The kinds of access an entry can concern, in the order the access kind filter offers them: the
@@ -45,6 +57,8 @@ export interface ActivityLogDto {
   /** The child record category, or null when the entry describes the main record itself. */
   subtype?: ActivityLogSubtype | null;
   trigger: ActivityLogTrigger;
+  /** The status the request got, on the package and service entries of a request; else null. */
+  status?: ActivityLogRequestStatus | null;
   /** ISO 8601 timestamp of when the event happened. */
   when: string;
   byId?: string | null;

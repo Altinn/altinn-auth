@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { DsAlert, DsParagraph } from '@altinn/altinn-components';
+import { DsAlert } from '@altinn/altinn-components';
 
 import { PageWrapper } from '@/components';
 import type { AuthorizedPartyEntity } from '@/dataObjects/dtos/Party';
@@ -124,18 +124,13 @@ export const ActivityLogPage = () => {
                     key={area}
                     value={area}
                   >
-                    {area === 'request' ? (
-                      // The log for the request area is added in a follow-up.
-                      <DsParagraph data-color='info'>{t('activity_log_page.empty')}</DsParagraph>
-                    ) : (
-                      // Hidden tabs are rendered too; only the active one fetches its log.
-                      <ActivityLogTab
-                        area={area}
-                        isActive={area === activeTab}
-                        reporteeKind={reporteeKind}
-                        reporteeName={reporteeName}
-                      />
-                    )}
+                    {/* Hidden tabs are rendered too; only the active one fetches its log. */}
+                    <ActivityLogTab
+                      area={area}
+                      isActive={area === activeTab}
+                      reporteeKind={reporteeKind}
+                      reporteeName={reporteeName}
+                    />
                   </AmTabs.Panel>
                 ))}
               </AmTabs>

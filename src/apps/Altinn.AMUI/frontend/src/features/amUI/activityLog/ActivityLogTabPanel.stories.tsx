@@ -11,8 +11,11 @@ import {
   sampleConnectionsFilterFields,
   sampleFilterFields,
   sampleReportee,
+  sampleRequestActivityLogEntries,
+  sampleRequestActivityTypes,
+  sampleRequestFilterFields,
 } from './activityLogSampleData';
-import type { ActivityLogArea } from './types';
+import type { ActivityLogArea, ActivityLogDto, ActivityTypeDto } from './types';
 import {
   getActivityLogAccessKinds,
   getActivityLogValueFilters,
@@ -24,11 +27,28 @@ import {
 const STORY_PAGE_SIZE = 4;
 
 interface StoryArgs {
-  area?: Extract<ActivityLogArea, 'maskinporten' | 'connections'>;
+  area?: ActivityLogArea;
   isLoading?: boolean;
   isError?: boolean;
   empty?: boolean;
 }
+
+const sampleByArea: Record<
+  ActivityLogArea,
+  { filterFields: string[]; entries: ActivityLogDto[]; types?: ActivityTypeDto[] }
+> = {
+  maskinporten: { filterFields: sampleFilterFields, entries: sampleActivityLogEntries },
+  connections: {
+    filterFields: sampleConnectionsFilterFields,
+    entries: sampleConnectionsActivityLogEntries,
+    types: sampleConnectionsActivityTypes,
+  },
+  request: {
+    filterFields: sampleRequestFilterFields,
+    entries: sampleRequestActivityLogEntries,
+    types: sampleRequestActivityTypes,
+  },
+};
 
 const ActivityLogTabPanelStory = ({
   area = 'maskinporten',
@@ -41,13 +61,10 @@ const ActivityLogTabPanelStory = ({
   const [pageNo, setPageNo] = useState(0);
   const [search, setSearch] = useState<{ name: string; term: string }>();
 
-  // The connections log mixes kinds of access, so its catalog gives the kind filter its options.
-  const isConnections = area === 'connections';
-  const filterFields = isConnections ? sampleConnectionsFilterFields : sampleFilterFields;
-  const allEntries = isConnections ? sampleConnectionsActivityLogEntries : sampleActivityLogEntries;
-  const accessKinds = isConnections
-    ? getActivityLogAccessKinds(sampleConnectionsActivityTypes)
-    : undefined;
+  // The connections and request logs mix kinds of access, so their catalogs give the kind filter
+  // its options.
+  const { filterFields, entries: allEntries, types } = sampleByArea[area];
+  const accessKinds = types ? getActivityLogAccessKinds(types) : undefined;
 
   const valueFilters = getActivityLogValueFilters(filterFields, direction);
   const selectedIdsByName = Object.fromEntries(
@@ -108,7 +125,7 @@ const meta: Meta<StoryArgs> = {
     />
   ),
   argTypes: {
-    area: { control: 'radio', options: ['maskinporten', 'connections'] },
+    area: { control: 'radio', options: ['maskinporten', 'connections', 'request'] },
   },
   decorators: [
     (Story) => (
@@ -126,6 +143,8 @@ type Story = StoryObj<StoryArgs>;
 export const Maskinporten: Story = { args: {} };
 
 export const Connections: Story = { args: { area: 'connections' } };
+
+export const Request: Story = { args: { area: 'request' } };
 
 export const Loading: Story = { args: { isLoading: true } };
 
