@@ -35,7 +35,11 @@ export const isAccepted = (events: ConsentRequestEvent[]): boolean => {
 };
 
 export const isRevoked = (events: ConsentRequestEvent[]): boolean => {
-  return hasConsentEvents(events, ['Revoked', 'Deleted', 'Rejected']);
+  return hasConsentEvents(events, ['Revoked', 'Deleted']);
+};
+
+export const isRejected = (events: ConsentRequestEvent[]): boolean => {
+  return hasConsentEvents(events, ['Rejected']);
 };
 
 export const canConsentBeRevoked = (events: ConsentRequestEvent[]) => {

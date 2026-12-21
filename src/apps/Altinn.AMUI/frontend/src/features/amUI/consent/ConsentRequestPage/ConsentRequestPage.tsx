@@ -15,7 +15,14 @@ import { getChangeReporteeAndRedirectUrl } from '@/resources/utils/changeReporte
 import { GeneralPath } from '@/routes/paths';
 
 import type { ConsentRequest, ProblemDetail } from '../types';
-import { getLanguage, isAccepted, isExpired, isRevoked, replaceStaticMetadata } from '../utils';
+import {
+  getLanguage,
+  isAccepted,
+  isExpired,
+  isRejected,
+  isRevoked,
+  replaceStaticMetadata,
+} from '../utils';
 import { RequestPageLayout } from '../../common/RequestPageLayout/RequestPageLayout';
 import { ConsentStatus } from '../components/ConsentStatus/ConsentStatus';
 import { ConsentRights } from '../components/ConsentRights/ConsentRights';
@@ -67,7 +74,8 @@ export const ConsentRequestPage = () => {
   ] = useRejectConsentRequestMutation();
 
   const isRequestApproved = isAccepted(request?.consentRequestEvents ?? []);
-  const isRequestRejected = isRevoked(request?.consentRequestEvents ?? []);
+  const isRequestRejected = isRejected(request?.consentRequestEvents ?? []);
+  const isRequestRevoked = isRevoked(request?.consentRequestEvents ?? []);
   const isRequestExpired = isExpired(request?.consentRequestEvents ?? []);
 
   const isActionButtonDisabled =
@@ -77,6 +85,7 @@ export const ConsentRequestPage = () => {
     rejectResponse ||
     isRequestApproved ||
     isRequestRejected ||
+    isRequestRevoked ||
     isRequestExpired;
 
   const approveConsent = async (): Promise<void> => {
@@ -190,7 +199,7 @@ export const ConsentRequestPage = () => {
     );
     body = (
       <div className={classes.consentContent}>
-        {isRequestApproved && (
+        {isRequestApproved && !isRequestRevoked && (
           <DsAlert
             data-color='warning'
             className={classes.consentAlert}
@@ -213,6 +222,16 @@ export const ConsentRequestPage = () => {
                 ),
               }}
             />
+          </DsAlert>
+        )}
+        {isRequestRevoked && (
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
+            {memoizedRequest?.isPoa
+              ? t('consent_request.already_revoked_poa')
+              : t('consent_request.already_revoked')}
           </DsAlert>
         )}
         {isRequestRejected && (
