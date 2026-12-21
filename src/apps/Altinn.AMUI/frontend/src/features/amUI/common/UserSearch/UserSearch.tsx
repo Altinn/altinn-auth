@@ -2,12 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { DsSearch, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { SEARCH_PARAM, useDebouncedValue, useUrlSearchParam } from '@/resources/hooks';
 import { PartyType } from '@/dataObjects/dtos/Party';
 
 import { useFilteredUsers } from '../UserList/useFilteredUsers';
-import { DelegationAction } from '../DelegationModal/EditModal';
 import { UserList } from '../UserList/UserList';
 import { usePartyRepresentation } from '../PartyRepresentationContext/PartyRepresentationContext';
 import { SearchHitsStatus } from '../SearchHitsStatus/SearchHitsStatus';
@@ -84,7 +83,7 @@ export const UserSearch: React.FC<UserSearchProps> = ({
   const directUsers = useMemo(() => filterAvailableUserTypes(initialUsers), [initialUsers]);
 
   const indirectUsers = useMemo(
-    () => filterAvailableUserTypes(initialIndirectUsers),
+    () => filterAvailableUserTypes(initialIndirectUsers).filter((x) => !isRightsLocked(x)),
     [initialIndirectUsers],
   );
 
@@ -187,7 +186,6 @@ export const UserSearch: React.FC<UserSearchProps> = ({
             users={filteredDirectUsers}
             hasNextPage={hasNextPage}
             goNextPage={goNextPage}
-            availableAction={DelegationAction.REVOKE}
             isActionLoading={isActionLoading}
             onRevoke={onRevoke}
             onSelect={onSelect}
@@ -214,7 +212,6 @@ export const UserSearch: React.FC<UserSearchProps> = ({
               users={filteredIndirectUsers}
               hasNextPage={!!hasNextIndirectPage}
               goNextPage={goNextIndirectPage}
-              availableAction={DelegationAction.DELEGATE}
               onDelegate={canDelegate ? onDelegate : undefined}
               onSelect={onSelect}
               isActionLoading={isActionLoading}

@@ -7,6 +7,7 @@ import {
   formatOrgNr,
   isSubUnitByType,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useAccessPackageLookup } from '@/resources/hooks/useAccessPackageLookup';
 import type { Client } from '@/rtk/features/clientApi';
@@ -142,6 +143,7 @@ export const ClientAccessList = ({
       name: formatEntityDisplayName(client.client),
       organizationIdentifier: client.client.organizationIdentifier ?? undefined,
       type: userType,
+      isRightsLocked: isRightsLocked(client.client),
       subUnit: isSubUnitByType(client.client.unitType),
       deleted: client.client.isDeleted ?? undefined,
       collapsible: true,

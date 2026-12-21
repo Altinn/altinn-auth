@@ -14,6 +14,7 @@ import { clientActionControlId } from './DelegationControl';
 
 export type ClientAccessRow = Omit<UserListItemData, 'children'> & {
   entries: ClientAccessEntry[];
+  isRightsLocked?: boolean;
   /** Rendered above the row's access lists, e.g. bulk actions. */
   actions?: ReactNode;
 };
@@ -103,10 +104,11 @@ export const ClientAccessRows = ({
     restoreFocusOnUnmountRef.current = openItemId ? () => restoreFocusOnClose(openItemId) : null;
   });
   useEffect(() => () => restoreFocusOnUnmountRef.current?.(), []);
-
   const items: UserListItemData[] = rows.map(({ entries, actions, ...item }) => ({
     ...item,
-    children: (
+    children: item.isRightsLocked ? (
+      <div>TODO: låst systembruker skal ha rettighetssett</div>
+    ) : (
       <>
         {actions}
         <ClientAccessSections

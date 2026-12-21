@@ -390,6 +390,7 @@
   },
   "user_rights_page": {
     "page_title": "Powers of attorney granted to chosen user - Altinn",
+    "locked_system_user_info": "The vendor manages the powers of attorney for this user. They cannot be changed here.",
     "access_packages_title": "Access packages",
     "single_rights_title": "Single services",
     "instances_title": "Shared from inbox",
