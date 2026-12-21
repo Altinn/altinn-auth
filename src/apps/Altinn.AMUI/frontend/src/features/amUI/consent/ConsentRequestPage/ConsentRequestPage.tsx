@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams, Link } from 'react-router';
 import { DsAlert, DsButton, DsHeading, DsParagraph } from '@altinn/altinn-components';
 
 import { ConsentPath } from '@/routes/paths/consentPath';
@@ -11,6 +11,8 @@ import {
   useRejectConsentRequestMutation,
 } from '@/rtk/features/consentApi';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { getChangeReporteeAndRedirectUrl } from '@/resources/utils/changeReporteeUtils';
+import { GeneralPath } from '@/routes/paths';
 
 import type { ConsentRequest, ProblemDetail } from '../types';
 import { getLanguage, isAccepted, isExpired, isRevoked, replaceStaticMetadata } from '../utils';
@@ -189,14 +191,35 @@ export const ConsentRequestPage = () => {
     body = (
       <div className={classes.consentContent}>
         {isRequestApproved && (
-          <DsAlert data-color='warning'>
-            {memoizedRequest?.isPoa
-              ? t('consent_request.already_approved_poa')
-              : t('consent_request.already_approved')}
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
+            <Trans
+              i18nKey={
+                memoizedRequest.isPoa
+                  ? 'consent_request.already_approved_poa'
+                  : 'consent_request.already_approved'
+              }
+              components={{
+                switchLink: (
+                  <Link
+                    to={getChangeReporteeAndRedirectUrl(
+                      memoizedRequest.fromParty.id,
+                      `${window.location.origin}${GeneralPath.BasePath}/${ConsentPath.Consent}/${ConsentPath.Active}`,
+                    )}
+                    reloadDocument
+                  />
+                ),
+              }}
+            />
           </DsAlert>
         )}
         {isRequestRejected && (
-          <DsAlert data-color='warning'>
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
             {memoizedRequest?.isPoa
               ? t('consent_request.already_rejected_poa')
               : t('consent_request.already_rejected')}
