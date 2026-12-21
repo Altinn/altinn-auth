@@ -477,7 +477,9 @@
       "approve_select_action_description": "These are the technical actions that the service offers. The requested actions are marked. Click an action to select or deselect it.",
       "given_action_description": "These are the technical actions that the service offers. The marked actions were given.",
       "requested_action_description": "These are the technical actions that the service offers. The marked actions were requested.",
-      "cannot_give_header": "You cannot grant access to:"
+      "cannot_give_header": "You cannot grant access to:",
+      "cannot_give_requested_header": "Requested, but you cannot grant access to:",
+      "cannot_give_other_header": "Other actions you cannot grant access to:"
     },
     "instance_actions": {
       "access_to_all": "Power of attorney for the entire message or form",
@@ -533,6 +535,9 @@
       "time_of_error": "Error occurred at time: {{time}}",
       "error_status": "Status: {{status}}",
       "access_list_service": "Who can use this service is determined by {{resourceOwner}}, and {{reportee}} has not been given that opportunity. We recommend contacting {{resourceOwner}}.",
+      "approve_partly_heading": "You cannot approve the whole request",
+      "approve_partly_adjusted": "There are actions you cannot approve authorization for. You can still handle the request, but it must be approved with adjustments. Alternatively, ask someone else to handle it.",
+      "approve_partly_whole_service": "There are actions you cannot approve authorization for. You can still handle the request, and will then give the actions you are able to give. Alternatively, ask someone else to handle it.",
       "missing_approve_rights": "You do not have the necessary authorization for all or part of this service and therefore cannot approve requests from others. If you only want to grant parts of the service, you can do so by granting authorization in the usual way.",
       "missing_rights": "You cannot give this power of attorney because you do not have access yourself."
     },
@@ -1376,11 +1381,15 @@
     "search_placeholder": "Search requests",
     "no_search_results": "No results for \"{{searchTerm}}\".",
     "review_warning": "You cannot approve",
+    "review_partial_warning": "You cannot approve everything",
     "review_user_link": "See the powers of attorney {{name}} has now",
     "review_close_info": "If you do not choose to approve or reject a request, it will remain as an active request.",
     "request_approved": "Request approved",
     "request_rejected": "Request rejected",
     "approve_failed": "Approval failed",
+    "approve_failed_already_handled": "The request can no longer be approved. It has already been handled or withdrawn.",
+    "approve_failed_invalid_rights": "One or more of the actions can no longer be given on this service. Deselect them and try again.",
+    "approve_failed_rights_not_yours": "You cannot give one or more of the actions. Deselect them and try again.",
     "reject_failed": "Rejection failed",
     "error_partial_loading_requests": "Could not load all requests",
     "package_list_title": "Access packages:",

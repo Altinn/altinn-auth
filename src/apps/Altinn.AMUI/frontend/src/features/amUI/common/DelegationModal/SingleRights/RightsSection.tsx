@@ -14,6 +14,7 @@ interface RightsSectionProps {
   rights: ChipRight[];
   setRights: React.Dispatch<React.SetStateAction<ChipRight[]>>;
   undelegableActions: string[];
+  requestedUndelegableActions?: string[];
   isDelegationCheckLoading: boolean;
   toName?: string;
   availableActions: DelegationAction[] | undefined;
@@ -31,6 +32,7 @@ export const RightsSection = ({
   rights,
   setRights,
   undelegableActions,
+  requestedUndelegableActions,
   isDelegationCheckLoading,
   toName,
   availableActions,
@@ -121,7 +123,10 @@ export const RightsSection = ({
           description={rightsDescription()}
           allAccessTitle={allAccessTitle ?? t('delegation_modal.actions.access_to_all')}
           undelegableActions={undelegableActions}
-          showUndelegable={availableActions?.includes(DelegationAction.DELEGATE)}
+          requestedUndelegableActions={requestedUndelegableActions}
+          showUndelegable={
+            availableActions?.includes(DelegationAction.DELEGATE) || (isApprove && editable)
+          }
           editable={editable}
           lockedForName={isApprove ? toName : undefined}
           isLoading={isDelegationCheckLoading}

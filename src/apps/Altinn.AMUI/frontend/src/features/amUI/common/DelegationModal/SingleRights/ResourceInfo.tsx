@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DsButton, DsParagraph } from '@altinn/altinn-components';
+import { DsAlert, DsButton, DsHeading, DsParagraph } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
 import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
@@ -238,10 +238,32 @@ export const ResourceInfo = ({
   const cannotDelegateHere = resource?.delegable === false && !isSingleRightRequest;
   const cannotRequestRight = resource?.delegable === false && isSingleRightRequest;
 
+  // An approver who can choose rights can give the ones they have. The rights are then shown
+  // together with a warning, where an approver who cannot choose only gets the warning
+  const canApprovePartly = canAdjustApproval && hasDelegableRights;
+  const asksForWholeService = !requestedRightKeys?.length;
+  // Rights the one who asks already has are shown as given, not as something the approver lacks
+  const rightsNotToGive = hasApproveAction
+    ? rights.filter((r) => !r.delegable && !r.delegated)
+    : [];
+  const askedForNotToGive = rightsNotToGive.filter(
+    (r) => asksForWholeService || requestedRightKeys?.includes(r.rightKey),
+  );
+  const cannotGiveAllAskedFor = canApprovePartly && askedForNotToGive.length > 0;
+  const cannotApproveAllHeading = cannotGiveAllAskedFor
+    ? t('delegation_modal.service_error.approve_partly_heading')
+    : null;
+  // The rights that are asked for but cannot be given are named apart from the rest, so it shows
+  // what the one who asks will not get. For the whole service that is every one of them
+  const notToGiveNames = hasApproveAction
+    ? rightsNotToGive.filter((r) => !askedForNotToGive.includes(r)).map((r) => r.rightName)
+    : undelegableActions;
+  const askedForNotToGiveNames = askedForNotToGive.map((r) => r.rightName);
+
   const displayResourceAlert =
     (isSingleRightRequest && resource?.delegable === false) ||
     !!technicalErrorDetails ||
-    (hasApproveAction && missingAccess) ||
+    (hasApproveAction && !canApprovePartly && missingAccess) ||
     ((hasDelegateAction || hasApproveAction) &&
       !hasAccessToEdit &&
       (isDelegationCheckError ||
@@ -284,7 +306,7 @@ export const ResourceInfo = ({
   return (
     <>
       <StatusMessageForScreenReader politenessSetting='assertive'>
-        {delegationError ?? missingAccess ?? ''}
+        {delegationError ?? (canApprovePartly ? cannotApproveAllHeading : missingAccess) ?? ''}
       </StatusMessageForScreenReader>
       <div>
         <ResourceHeading
@@ -305,6 +327,25 @@ export const ResourceInfo = ({
           <ResourceInfoSkeleton />
         ) : (
           <>
+            {cannotApproveAllHeading && (
+              <DsAlert
+                data-color='warning'
+                data-size='sm'
+                className={classes.resourceAlert}
+              >
+                <DsHeading
+                  level={3}
+                  data-size='2xs'
+                >
+                  {cannotApproveAllHeading}
+                </DsHeading>
+                <DsParagraph>
+                  {asksForWholeService
+                    ? t('delegation_modal.service_error.approve_partly_whole_service')
+                    : t('delegation_modal.service_error.approve_partly_adjusted')}
+                </DsParagraph>
+              </DsAlert>
+            )}
             <div
               className={classes.resourceInfo}
               data-size={isSmall ? 'xs' : 'md'}
@@ -337,7 +378,8 @@ export const ResourceInfo = ({
               <RightsSection
                 rights={rights}
                 setRights={setRights}
-                undelegableActions={undelegableActions}
+                undelegableActions={notToGiveNames}
+                requestedUndelegableActions={askedForNotToGiveNames}
                 isDelegationCheckLoading={isDelegationCheckLoading}
                 toName={toName}
                 availableActions={availableActions}

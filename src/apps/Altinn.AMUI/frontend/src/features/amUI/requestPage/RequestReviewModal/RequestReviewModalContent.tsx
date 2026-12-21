@@ -62,6 +62,7 @@ export const RequestReviewModalContent = ({
     actionLoading,
     bulkActionLoading,
     cannotApprove,
+    mustBeApprovedAlone,
     canAdjustRights,
     selectedRequestedRightKeys,
     hasPendingRequests,
@@ -130,10 +131,15 @@ export const RequestReviewModalContent = ({
         </span>
       );
     }
-    if (cannotApprove({ resourceId, packageId })) {
+    const cannotApproveAll = mustBeApprovedAlone({ resourceId });
+    if (cannotApproveAll || cannotApprove({ resourceId, packageId })) {
       return (
         <span className={classes.processedStatus}>
-          <DsParagraph data-size='md'>{t('request_page.review_warning')}</DsParagraph>
+          <DsParagraph data-size='md'>
+            {cannotApproveAll
+              ? t('request_page.review_partial_warning')
+              : t('request_page.review_warning')}
+          </DsParagraph>
           <ExclamationmarkTriangleFillIcon
             className={classes.warningIcon}
             aria-hidden='true'

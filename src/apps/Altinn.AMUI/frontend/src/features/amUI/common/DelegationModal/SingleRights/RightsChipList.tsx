@@ -20,6 +20,8 @@ export interface RightsChipListProps {
   allAccessTitle: string;
   /*** The actions that cannot be passed on, named so the user knows what is missing */
   undelegableActions: string[];
+  /*** The actions that are asked for but cannot be passed on. Named apart from the others */
+  requestedUndelegableActions?: string[];
   /*** Only worth naming the undelegable actions when something is actually being given */
   showUndelegable?: boolean;
   editable?: boolean;
@@ -42,6 +44,7 @@ export const RightsChipList = ({
   description,
   allAccessTitle,
   undelegableActions,
+  requestedUndelegableActions = [],
   showUndelegable = true,
   editable,
   lockedForName,
@@ -53,6 +56,18 @@ export const RightsChipList = ({
   const [isExpanded, setIsExpanded] = useState(false);
 
   const checkedCount = rights.filter((r) => r.checked).length;
+  const undelegableLists = [
+    {
+      header: 'delegation_modal.actions.cannot_give_requested_header',
+      actions: requestedUndelegableActions,
+    },
+    {
+      header: requestedUndelegableActions.length
+        ? 'delegation_modal.actions.cannot_give_other_header'
+        : 'delegation_modal.actions.cannot_give_header',
+      actions: undelegableActions,
+    },
+  ].filter(({ actions }) => actions.length > 0);
 
   return (
     <ListItem
@@ -85,18 +100,22 @@ export const RightsChipList = ({
             lockedForName={lockedForName}
           />
         </div>
-        {showUndelegable && undelegableActions.length > 0 && (
-          <div className={classes.undelegableSection}>
-            <DsHeading
-              level={undelegableHeadingLevel}
-              data-size='2xs'
-              className={classes.undelegableHeader}
+        {showUndelegable &&
+          undelegableLists.map(({ header, actions }) => (
+            <div
+              key={header}
+              className={classes.undelegableSection}
             >
-              {t('delegation_modal.actions.cannot_give_header')}
-            </DsHeading>
-            <div className={classes.undelegableActions}>{undelegableActions.join(', ')}</div>
-          </div>
-        )}
+              <DsHeading
+                level={undelegableHeadingLevel}
+                data-size='2xs'
+                className={classes.undelegableHeader}
+              >
+                {t(header)}
+              </DsHeading>
+              <div className={classes.undelegableActions}>{actions.join(', ')}</div>
+            </div>
+          ))}
       </div>
     </ListItem>
   );

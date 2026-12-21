@@ -470,7 +470,9 @@
       "approve_select_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. Handlingene det er bedt om er markert. Klikk på en handling for å velge den eller velge den bort.",
       "given_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. De markerte handlingene ble gitt.",
       "requested_action_description": "Her ser du de tekniske handlingene som tjenesten tilbyr. De markerte handlingene ble det bedt om.",
-      "cannot_give_header": "Du kan ikke gi tilgang til:"
+      "cannot_give_header": "Du kan ikke gi tilgang til:",
+      "cannot_give_requested_header": "Det er bedt om, men du kan ikke gi tilgang til:",
+      "cannot_give_other_header": "Andre handlinger du ikke kan gi tilgang til:"
     },
     "instance_actions": {
       "access_to_all": "Fullmakt til hele meldingen eller skjemaet",
@@ -526,6 +528,9 @@
       "time_of_error": "Tidspunkt feilen inntraff: {{time}}",
       "error_status": "Status: {{status}}",
       "access_list_service": "Hvem som får benytte denne tjenesten bestemmes av {{resourceOwner}}, og {{reportee}} er ikke gitt den muligheten. Vi anbefaler dere å ta kontakt med {{resourceOwner}}.",
+      "approve_partly_heading": "Du kan ikke godkjenne hele forespørselen",
+      "approve_partly_adjusted": "Det finnes handlinger du ikke kan godkjenne fullmakt til. Du kan fremdeles behandle forespørselen, men godkjenning må skje med justeringer. Alternativt må du be noen andre behandle den.",
+      "approve_partly_whole_service": "Det finnes handlinger du ikke kan godkjenne fullmakt til. Du kan fremdeles behandle forespørselen, og gir da fullmakt til de handlingene du kan gi. Alternativt må du be noen andre behandle den.",
       "missing_approve_rights": "Du mangler fullmakt til hele eller deler av denne tjenesten og kan derfor ikke godkjenne forespørsler fra andre. Dersom du kun ønsker å gi deler av tjenesten, kan du gjøre dette ved å gi fullmakt på vanlig måte.",
       "missing_rights": "Du får ikke gitt denne fullmakten til andre fordi du mangler tilgang til den selv."
     },
@@ -1368,11 +1373,15 @@
     "search_placeholder": "Søk i forespørsler",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikke godkjenne",
+    "review_partial_warning": "Du kan ikke godkjenne alt",
     "review_user_link": "Se fullmaktene {{name}} har nå",
     "review_close_info": "Hvis du ikke velger godkjenn eller avvis på en forespørsel, vil den bli liggende igjen som en aktiv forespørsel.",
     "request_approved": "Forespørsel godkjent",
     "request_rejected": "Forespørsel avvist",
     "approve_failed": "Godkjenning feilet",
+    "approve_failed_already_handled": "Forespørselen kan ikke lenger godkjennes. Den er allerede behandlet eller trukket tilbake.",
+    "approve_failed_invalid_rights": "En eller flere av handlingene kan ikke lenger gis på denne tjenesten. Velg dem bort og prøv igjen.",
+    "approve_failed_rights_not_yours": "Du kan ikke gi en eller flere av handlingene. Velg dem bort og prøv igjen.",
     "reject_failed": "Avvising feilet",
     "error_partial_loading_requests": "Kunne ikke laste alle forespørsler",
     "package_list_title": "Tilgangspakker:",
