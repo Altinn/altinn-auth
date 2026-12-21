@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Trans, useTranslation } from 'react-i18next';
+import { useNavigate, useSearchParams, Link } from 'react-router';
 import { DsAlert, DsButton, DsHeading, DsParagraph } from '@altinn/altinn-components';
 
 import { ConsentPath } from '@/routes/paths/consentPath';
@@ -11,9 +11,18 @@ import {
   useRejectConsentRequestMutation,
 } from '@/rtk/features/consentApi';
 import { useDocumentTitle } from '@/resources/hooks/useDocumentTitle';
+import { getChangeReporteeAndRedirectUrl } from '@/resources/utils/changeReporteeUtils';
+import { GeneralPath } from '@/routes/paths';
 
 import type { ConsentRequest, ProblemDetail } from '../types';
-import { getLanguage, isAccepted, isExpired, isRevoked, replaceStaticMetadata } from '../utils';
+import {
+  getLanguage,
+  isAccepted,
+  isExpired,
+  isRejected,
+  isRevoked,
+  replaceStaticMetadata,
+} from '../utils';
 import { RequestPageLayout } from '../../common/RequestPageLayout/RequestPageLayout';
 import { ConsentStatus } from '../components/ConsentStatus/ConsentStatus';
 import { ConsentRights } from '../components/ConsentRights/ConsentRights';
@@ -65,7 +74,8 @@ export const ConsentRequestPage = () => {
   ] = useRejectConsentRequestMutation();
 
   const isRequestApproved = isAccepted(request?.consentRequestEvents ?? []);
-  const isRequestRejected = isRevoked(request?.consentRequestEvents ?? []);
+  const isRequestRejected = isRejected(request?.consentRequestEvents ?? []);
+  const isRequestRevoked = isRevoked(request?.consentRequestEvents ?? []);
   const isRequestExpired = isExpired(request?.consentRequestEvents ?? []);
 
   const isActionButtonDisabled =
@@ -75,6 +85,7 @@ export const ConsentRequestPage = () => {
     rejectResponse ||
     isRequestApproved ||
     isRequestRejected ||
+    isRequestRevoked ||
     isRequestExpired;
 
   const approveConsent = async (): Promise<void> => {
@@ -188,15 +199,46 @@ export const ConsentRequestPage = () => {
     );
     body = (
       <div className={classes.consentContent}>
-        {isRequestApproved && (
-          <DsAlert data-color='warning'>
+        {isRequestApproved && !isRequestRevoked && !isRequestExpired && (
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
+            <Trans
+              i18nKey={
+                memoizedRequest.isPoa
+                  ? 'consent_request.already_approved_poa'
+                  : 'consent_request.already_approved'
+              }
+              components={{
+                switchLink: (
+                  <Link
+                    to={getChangeReporteeAndRedirectUrl(
+                      memoizedRequest.fromParty.id,
+                      `${window.location.origin}${GeneralPath.BasePath}/${ConsentPath.Consent}/${ConsentPath.Active}`,
+                    )}
+                    reloadDocument
+                  />
+                ),
+              }}
+            />
+          </DsAlert>
+        )}
+        {isRequestRevoked && (
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
             {memoizedRequest?.isPoa
-              ? t('consent_request.already_approved_poa')
-              : t('consent_request.already_approved')}
+              ? t('consent_request.already_revoked_poa')
+              : t('consent_request.already_revoked')}
           </DsAlert>
         )}
         {isRequestRejected && (
-          <DsAlert data-color='warning'>
+          <DsAlert
+            data-color='warning'
+            className={classes.consentAlert}
+          >
             {memoizedRequest?.isPoa
               ? t('consent_request.already_rejected_poa')
               : t('consent_request.already_rejected')}
