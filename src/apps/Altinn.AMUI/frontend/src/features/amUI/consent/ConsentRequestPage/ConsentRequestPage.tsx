@@ -199,7 +199,7 @@ export const ConsentRequestPage = () => {
     );
     body = (
       <div className={classes.consentContent}>
-        {isRequestApproved && !isRequestRevoked && (
+        {isRequestApproved && !isRequestRevoked && !isRequestExpired && (
           <DsAlert
             data-color='warning'
             className={classes.consentAlert}
