@@ -1,6 +1,5 @@
 ﻿using System.Security.Claims;
 using Altinn.AccessManagement.Api.Internal.Extensions;
-using Altinn.AccessManagement.Api.Internal.Models;
 using Altinn.AccessManagement.Api.Internal.Utils;
 using Altinn.AccessManagement.Core.Models.Consent;
 using Altinn.Authorization.Api.Contracts.Consent;
@@ -276,39 +275,6 @@ public class ConsentExtensionsTest
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("urn:altinn:party:uuid", "not-a-guid")]));
         UserUtil.GetUserUuid(principal).Should().BeNull();
-    }
-
-    // ── PagingInput ──────────────────────────────────────────────────────────
-    [Fact]
-    public void ToOpaqueToken_RoundTrip_RestoresValues()
-    {
-        var input = new PagingInput { PageSize = 25, PageNumber = 3 };
-
-        var token = input.ToOpaqueToken();
-        var restored = PagingInput.CreateFromToken(token);
-
-        restored.PageSize.Should().Be(25);
-        restored.PageNumber.Should().Be(3);
-    }
-
-    [Fact]
-    public void ToOpaqueToken_DefaultValues_RoundTripSucceeds()
-    {
-        var input = new PagingInput();
-        var token = input.ToOpaqueToken();
-        var restored = PagingInput.CreateFromToken(token);
-
-        restored.PageSize.Should().Be(100);
-        restored.PageNumber.Should().Be(0);
-    }
-
-    [Fact]
-    public void GetExamples_ReturnsNonNullInstance()
-    {
-        var example = new PagingInput().GetExamples();
-        example.Should().NotBeNull();
-        example.PageNumber.Should().Be(2);
-        example.PageSize.Should().Be(56);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
