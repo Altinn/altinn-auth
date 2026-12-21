@@ -42,30 +42,19 @@ export const formatActivityLogTimestamp = (
   });
 };
 
-/**
- * Blue for access given, red for access taken away, neutral for the rest. A request gives access
- * when it is approved, and is red when it is rejected or removed.
- */
+/** Gets the color of an activity log entry based on its type, trigger, and status. */
 export const getActivityLogColor = (entry: ActivityLogDto): Color => {
-  if (entry.type === 'Request') {
-    switch (entry.status) {
-      case 'Approved':
-      case 'ApprovedWithAdjustments':
-        return 'company';
-      case 'Rejected':
-        return 'danger';
-      default:
-        return entry.trigger === 'Deleted' ? 'danger' : 'neutral';
-    }
-  }
-  switch (entry.trigger) {
-    case 'Created':
-      return 'company';
-    case 'Deleted':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
+  const isRequest = entry.type === 'Request';
+
+  const isPositive = isRequest
+    ? entry.status === 'Approved' || entry.status === 'ApprovedWithAdjustments'
+    : entry.trigger === 'Created';
+
+  const isNegative = (isRequest && entry.status === 'Rejected') || entry.trigger === 'Deleted';
+
+  if (isPositive) return 'company';
+  if (isNegative) return 'danger';
+  return 'neutral';
 };
 
 /**
@@ -83,8 +72,7 @@ export const getActivityLogCounterpart = (
 
 /**
  * The kind of access an entry, or a catalog entry, concerns: the child record category, or the
- * role for the main record of an assignment. The main record of a delegation links a client to an
- * agent through a facilitator and is not an access of its own, so it has no kind.
+ * role for the main record of an assignment.
  */
 export const getActivityLogAccessKind = ({
   type,
@@ -263,8 +251,7 @@ export const getActivityLogSentence = ({
       (key) => key !== undefined && exists(`${key}.${direction}`),
     ) ?? `${EVENTS_KEY}.fallback`;
   const byKey = `${eventKey}.by`;
-  // The delegation sentences name the facilitator. Without one, the assignment sentence says the
-  // same thing without the via clause.
+  // The delegation sentences name the facilitator.
   const withoutViaKey = `${EVENTS_KEY}.assignment.${entry.trigger.toLowerCase()}`;
   const sentenceKey =
     entry.type === 'Delegation' &&
