@@ -66,11 +66,13 @@ public sealed class AccessManagementWrapperTest : IDisposable
         Assert.Equal(AuthorizedPartyType.Person, parties[1].Type);
     }
 
-    [Fact]
-    public async Task GetAuthorizedParties_NoResult_Throws()
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"links":{"next":null}}""")]
+    public async Task GetAuthorizedParties_NoResult_Throws(string body)
     {
         // An empty list would read as "the user can represent no one".
-        RecordingHandler handler = new(HttpStatusCode.OK, "null");
+        RecordingHandler handler = new(HttpStatusCode.OK, body);
 
         await Assert.ThrowsAsync<HttpRequestException>(() => CreateWrapper(handler).GetAuthorizedParties(TestContext.Current.CancellationToken));
     }

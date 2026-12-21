@@ -16,9 +16,12 @@ public class PaginatedResultDto<T>
     public PaginatedResultLinksDto Links { get; set; }
 
     /// <summary>
-    /// Gets or sets the items in this page
+    /// Gets or sets the items in this page, or <c>null</c> when the response has no items property
     /// </summary>
-    public List<T> Items { get; set; } = [];
+    /// <remarks>
+    /// Deliberately not initialized to an empty list: a response without items must not read as an empty result.
+    /// </remarks>
+    public List<T> Items { get; set; }
 }
 
 /// <summary>
