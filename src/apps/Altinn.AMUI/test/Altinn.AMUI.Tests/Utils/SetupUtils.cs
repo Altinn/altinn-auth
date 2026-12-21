@@ -636,11 +636,17 @@ namespace Altinn.AMUI.Tests.Utils
         ///     Gets a HttpClient for unittests testing
         /// </summary>
         /// <param name="customFactory">Web app factory to configure test services for RequestController tests</param>
+        /// <param name="featureFlags">Feature flag values to override for the test client</param>
         /// <returns>HttpClient</returns>
-        public static HttpClient GetTestClient(CustomWebApplicationFactory<RequestController> customFactory)
+        public static HttpClient GetTestClient(CustomWebApplicationFactory<RequestController> customFactory, Dictionary<string, bool> featureFlags = null)
         {
             WebApplicationFactory<RequestController> factory = customFactory.WithWebHostBuilder(builder =>
             {
+                if (featureFlags != null)
+                {
+                    SetFeatureFlags(builder, featureFlags);
+                }
+
                 builder.ConfigureTestServices(services =>
                 {
                     services.AddTransient<IRequestClient, RequestClientMock>();

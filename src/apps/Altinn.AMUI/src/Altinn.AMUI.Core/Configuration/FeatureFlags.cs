@@ -19,6 +19,11 @@ namespace Altinn.AMUI.Core.Configuration
         public const string ShowIdPortenAuthorizations = "AccessManagementUI.ShowIdPortenAuthorizations";
 
         /// <summary>
+        /// Whether or not to enable the activity log
+        /// </summary>
+        public const string EnableActivityLog = "AccessManagementUI.EnableActivityLog";
+
+        /// <summary>
         /// Whether or not to show the planned maintenance service announcement on the settings page
         /// </summary>
         public const string ShowSettingsPageServiceAnnouncement = "AccessManagementUI.ShowSettingsPageServiceAnnouncement";

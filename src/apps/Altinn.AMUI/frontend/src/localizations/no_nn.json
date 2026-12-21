@@ -1360,6 +1360,8 @@
     "handled_requests_title": "Behandla førespurnader",
     "pending_requests_title": "Ubehandla førespurnader",
     "handled_requests_description": "Her kan du sjå førespurnader som blei behandla for opptil eit år sidan.",
+    "handled_requests_description_activity_log": "Her kan du sjå førespurnader som blei behandla for opptil fire veker sidan. For fullstendig oversikt, <a>sjå aktivitetslogg</a>.",
+    "view_activity_log": "Sjå aktivitetslogg",
     "search_placeholder": "Søk i førespurnader",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikkje godkjenne",

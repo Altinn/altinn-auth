@@ -1362,6 +1362,8 @@
     "handled_requests_title": "Behandlede forespørsler",
     "pending_requests_title": "Ubehandlede forespørsler",
     "handled_requests_description": "Her vises forespørsler som ble behandlet for opptil et år siden.",
+    "handled_requests_description_activity_log": "Her vises forespørsler som ble behandlet for opptil fire uker siden. For fullstendig oversikt, <a>se aktivitetslogg</a>.",
+    "view_activity_log": "Se aktivitetslogg",
     "search_placeholder": "Søk i forespørsler",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikke godkjenne",
