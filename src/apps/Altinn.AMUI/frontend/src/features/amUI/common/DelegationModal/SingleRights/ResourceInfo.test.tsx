@@ -26,6 +26,7 @@ const rightsMeta = ['read', 'write', 'sign'].map((key) => ({ key, name: key }));
 let sentRequests: RequestDto[];
 let resourcesWithAccess: unknown[];
 let resourceRights: unknown;
+let resourceRightsLoading: boolean;
 let delegationCheck: unknown;
 let delegationCheckFailed: boolean;
 
@@ -62,7 +63,7 @@ vi.mock('@/rtk/features/requestApi', () => ({
 
 vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
-  useGetResourceRightsQuery: () => ({ data: resourceRights }),
+  useGetResourceRightsQuery: () => ({ data: resourceRights, isLoading: resourceRightsLoading }),
   useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
   useDelegationCheckQuery: () => ({ data: delegationCheck, isError: delegationCheckFailed }),
 }));
@@ -117,6 +118,7 @@ beforeEach(() => {
   sentRequests = [];
   resourcesWithAccess = [];
   resourceRights = undefined;
+  resourceRightsLoading = false;
   delegationCheck = undefined;
   delegationCheckFailed = false;
   window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
@@ -312,6 +314,15 @@ describe('ResourceInfo for a handled request', () => {
     expect(screen.getByRole('checkbox', { name: 'write' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'sign' })).not.toBeChecked();
     expect(screen.getByText('delegation_modal.name_requested')).toBeInTheDocument();
+  });
+
+  // An approval makes what the receiver has be read again, which must not hide what was given
+  it('shows the rights that were given while what the receiver has is being read', async () => {
+    resourcesWithAccess = [{ resource, permissions: [] }];
+    resourceRightsLoading = true;
+    await renderHandled({ outcome: 'given', rightKeys: ['read'] });
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
   });
 
   it('checks every right when the whole service was asked for', async () => {

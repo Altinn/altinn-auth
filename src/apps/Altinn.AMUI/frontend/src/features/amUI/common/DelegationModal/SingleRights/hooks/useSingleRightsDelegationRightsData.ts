@@ -72,11 +72,13 @@ export const useSingleRightsDelegationRightsData = ({
     { skip: !resource.identifier || isRequest || !!handledRights },
   );
 
+  // A handled request shows the rights that were given or asked for, not what the receiver has. So
+  // it does not wait for those, which are read again when a request is approved
   const isLoading =
     isResourceAccessLoading ||
     isRightsMetaLoading ||
     isDelegationCheckLoading ||
-    (hasResourceAccess && isResourceRightsLoading);
+    (hasResourceAccess && isResourceRightsLoading && !handledRights);
 
   const isRightsMetaEmpty =
     !isRightsMetaLoading &&
