@@ -845,7 +845,6 @@
     "new_agent_tag": "NY",
     "direct_connections_heading": "Brukere med klienttilgang",
     "indirect_connections_heading": "Andre brukere",
-    "organization_identifier": "Org.nr. {{orgnr}}",
     "no_clients": "Organisasjonen har ingen klienter",
     "clients_filter_label": "Klientforhold",
     "clients_filter_register": "Fra Enhetsregisteret",

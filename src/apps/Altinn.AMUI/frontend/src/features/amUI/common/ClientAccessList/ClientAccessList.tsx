@@ -2,9 +2,8 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  getFormattedDateOfBirthLabel,
+  getPartySubtitle,
   formatEntityDisplayName,
-  formatOrgNr,
   isSubUnitByType,
   getAvatarType,
   isRightsLocked,
@@ -152,14 +151,7 @@ export const ClientAccessList = ({
       titleAs: 'div',
       entries: buildEntries(client),
       actions: renderClientActions?.(client, restoreFocusFallbackId),
-      description:
-        userType === 'company'
-          ? t('client_administration_page.organization_identifier', {
-              orgnr: formatOrgNr(client.client.organizationIdentifier),
-            })
-          : userType === 'person'
-            ? getFormattedDateOfBirthLabel(client.client.dateOfBirth)
-            : undefined,
+      description: getPartySubtitle(client.client),
     };
   });
 

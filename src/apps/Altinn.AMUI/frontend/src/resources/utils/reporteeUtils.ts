@@ -92,3 +92,26 @@ export const getFormattedDateOfBirthLabel = (dateOfBirth?: string | null): strin
   }
   return `${t('common.date_of_birth')} ${formatDate(dateOfBirth)}`;
 };
+
+/** The label for an organization number, such as "Org.nr. 123 456 789". */
+export const getOrgNrLabel = (orgNo: string): string =>
+  `${t('common.org_nr')} ${formatOrgNr(orgNo)}`;
+
+/**
+ * The line shown under a party's name: date of birth for a person, organization number for an
+ * organization, and the system user label for a system user.
+ */
+export const getPartySubtitle = (
+  party: Partial<Pick<PartyEntity, 'type' | 'dateOfBirth' | 'organizationIdentifier'>>,
+): string | undefined => {
+  if (party.type === PartyType.Person) {
+    return getFormattedDateOfBirthLabel(party.dateOfBirth);
+  }
+  if (party.organizationIdentifier) {
+    return getOrgNrLabel(party.organizationIdentifier);
+  }
+  if (isSystemUser(party)) {
+    return t('common.systemuser_lowercase');
+  }
+  return undefined;
+};

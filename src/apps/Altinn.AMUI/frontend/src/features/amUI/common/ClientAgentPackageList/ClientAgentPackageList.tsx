@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  getFormattedDateOfBirthLabel,
+  getPartySubtitle,
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
@@ -176,16 +176,7 @@ export const ClientAgentPackageList = ({
       as: 'button',
       entries: buildEntries(recipient, idPrefix),
       actions: renderAgentActions?.(agent, idPrefix, restoreFocusFallbackId),
-      description:
-        userType === 'company'
-          ? t('client_administration_page.organization_identifier', {
-              orgnr: agent.agent.organizationIdentifier,
-            })
-          : userType === 'person'
-            ? getFormattedDateOfBirthLabel(agent.agent.dateOfBirth)
-            : userType === 'system'
-              ? t('common.systemuser_lowercase')
-              : undefined,
+      description: getPartySubtitle(agent.agent),
       badge: isNewUser(agent.agentAddedAt)
         ? {
             label: t('client_administration_page.new_agent_tag'),
