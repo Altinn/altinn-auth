@@ -1,7 +1,7 @@
 import {
   Buildings3FillIcon,
   ExclamationmarkTriangleFillIcon,
-  HourglassIcon,
+  HourglassTopFilledIcon,
   PadlockLockedFillIcon,
 } from '@navikt/aksel-icons';
 import { Avatar, DsParagraph, DsPopover } from '@altinn/altinn-components';
@@ -194,7 +194,7 @@ export const StatusSection = ({
       <StatusElement
         key='pending-request'
         triggerIcon={
-          <HourglassIcon
+          <HourglassTopFilledIcon
             className={classes.inheritedInfoIcon}
             aria-hidden='true'
           />
