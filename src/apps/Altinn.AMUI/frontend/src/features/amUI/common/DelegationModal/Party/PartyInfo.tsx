@@ -3,13 +3,12 @@ import { useRef } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import {
-  formatOrgNr,
-  getFormattedDateOfBirthLabel,
+  getPartySubtitle,
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
 } from '@/resources/utils/reporteeUtils';
-import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
+import type { PartyEntity } from '@/dataObjects/dtos/Party';
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 import type { ActionError } from '@/resources/hooks/useActionError';
 
@@ -76,14 +75,7 @@ export const PartyInfo = ({
   const canRevoke = userHasAccess && !!onRevoke;
   const canDelegate = !userHasAccess && !!onDelegate;
 
-  const partySubtitle =
-    party.type === PartyType.Person
-      ? getFormattedDateOfBirthLabel(party.dateOfBirth)
-      : party.organizationIdentifier
-        ? `${t('common.org_nr')} ${formatOrgNr(party.organizationIdentifier)}`
-        : party.type === PartyType.SystemUser
-          ? t('common.systemuser_lowercase')
-          : undefined;
+  const partySubtitle = getPartySubtitle(party);
 
   const actionDescriptionKey = getActionDescriptionKey(userHasAccess, canRevoke);
 

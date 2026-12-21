@@ -15,7 +15,11 @@ import { ArrowRightIcon, BellFillIcon } from '@navikt/aksel-icons';
 import type { AuthorizedPartyEntity } from '@/dataObjects/dtos/Party';
 import { useGetReceivedRequestsCountForSubunitsQuery } from '@/rtk/features/requestApi';
 import { getChangeReporteeAndRedirectUrl } from '@/resources/utils/changeReporteeUtils';
-import { formatEntityDisplayName, formatOrgNr } from '@/resources/utils/reporteeUtils';
+import {
+  formatEntityDisplayName,
+  formatOrgNr,
+  getPartySubtitle,
+} from '@/resources/utils/reporteeUtils';
 import { useIsTabletOrSmaller } from '@/resources/utils/screensizeUtils';
 import { amUIPath, GeneralPath } from '@/routes/paths';
 
@@ -116,7 +120,7 @@ export const SubunitRequestsAlert = ({
               <UserListItem
                 id={reportee?.id ?? ''}
                 name={reporteeName}
-                description={`${t('common.org_nr')} ${formatOrgNr(reportee?.organizationIdentifier)}`}
+                description={reportee ? getPartySubtitle(reportee) : undefined}
                 type='company'
                 titleAs='span'
                 size='sm'

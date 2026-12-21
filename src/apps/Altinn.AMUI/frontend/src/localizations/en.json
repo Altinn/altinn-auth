@@ -910,7 +910,6 @@
     "new_agent_tag": "NEW",
     "direct_connections_heading": "Users with client access",
     "indirect_connections_heading": "Other users",
-    "organization_identifier": "Org.nr. {{orgnr}}",
     "no_clients": "The organization has no registered clients",
     "clients_filter_label": "Client relationships",
     "clients_filter_register": "From the Central Coordinating Register",

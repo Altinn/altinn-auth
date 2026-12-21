@@ -44,8 +44,7 @@ import {
 import { getCookie } from '@/resources/Cookie/CookieMethods';
 import { useGetPartyFromLoggedInUserQuery } from '@/rtk/features/lookupApi';
 import {
-  getFormattedDateOfBirthLabel,
-  formatOrgNr,
+  getPartySubtitle,
   isOrganization,
   isSubUnit,
   formatEntityDisplayName,
@@ -247,16 +246,11 @@ export const LandingPage = () => {
   const isReporteeSubUnit = isSubUnit(reportee);
 
   const getReporteeDescription = (): string => {
-    if (isOrganization(reportee) && reportee?.organizationIdentifier) {
-      const orgNrString = `${t('common.org_nr')} ${formatOrgNr(reportee?.organizationIdentifier)}`;
-      if (isReporteeSubUnit) {
-        return `↳ ${orgNrString}, ${t('common.subunit').toLowerCase()}`;
-      }
-      return orgNrString;
-    } else if (reportee?.dateOfBirth) {
-      return getFormattedDateOfBirthLabel(reportee?.dateOfBirth);
+    const subtitle = reportee ? (getPartySubtitle(reportee) ?? '') : '';
+    if (isOrganization(reportee) && isReporteeSubUnit && subtitle) {
+      return `↳ ${subtitle}, ${t('common.subunit').toLowerCase()}`;
     }
-    return '';
+    return subtitle;
   };
 
   return (
