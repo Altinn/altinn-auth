@@ -23,6 +23,8 @@ export interface RightsChipListProps {
   /*** Only worth naming the undelegable actions when something is actually being given */
   showUndelegable?: boolean;
   editable?: boolean;
+  /*** Who already has the locked actions, when that is someone else than the user */
+  lockedForName?: string;
   isLoading?: boolean;
   /*** Sits under whatever heading the caller rendered above the list */
   undelegableHeadingLevel?: 4 | 5;
@@ -42,6 +44,7 @@ export const RightsChipList = ({
   undelegableActions,
   showUndelegable = true,
   editable,
+  lockedForName,
   isLoading,
   undelegableHeadingLevel = 4,
 }: RightsChipListProps) => {
@@ -79,6 +82,7 @@ export const RightsChipList = ({
             rights={rights}
             setRights={setRights}
             editable={editable}
+            lockedForName={lockedForName}
           />
         </div>
         {showUndelegable && undelegableActions.length > 0 && (

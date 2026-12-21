@@ -26,6 +26,7 @@ const rightsMeta = ['read', 'write', 'sign'].map((key) => ({ key, name: key }));
 let sentRequests: RequestDto[];
 let resourcesWithAccess: unknown[];
 let resourceRights: unknown;
+let resourceRightsLoading: boolean;
 let delegationCheck: unknown;
 let delegationCheckFailed: boolean;
 
@@ -62,7 +63,7 @@ vi.mock('@/rtk/features/requestApi', () => ({
 
 vi.mock('@/rtk/features/singleRights/singleRightsApi', () => ({
   useGetSingleRightsForRightholderQuery: () => ({ data: resourcesWithAccess }),
-  useGetResourceRightsQuery: () => ({ data: resourceRights }),
+  useGetResourceRightsQuery: () => ({ data: resourceRights, isLoading: resourceRightsLoading }),
   useGetResourceRightsMetaQuery: () => ({ data: rightsMeta }),
   useDelegationCheckQuery: () => ({ data: delegationCheck, isError: delegationCheckFailed }),
 }));
@@ -78,7 +79,7 @@ vi.mock('../../RevokeConfirmation', () => ({
 vi.mock('../../StatusSection/StatusSection', () => ({ StatusSection: () => null }));
 vi.mock('../../ResourcePackages/ResourcePackages', () => ({ ResourcePackages: () => null }));
 vi.mock('../LastModifiedInfo', () => ({ LastModifiedInfo: () => null }));
-vi.mock('./ResourceAlert', () => ({ ResourceAlert: () => <span>the lookup failed</span> }));
+vi.mock('./ResourceAlert', () => ({ ResourceAlert: () => <span>resource alert</span> }));
 
 const pendingRequest = (requestedRightKeys?: string[]) =>
   ({
@@ -117,6 +118,7 @@ beforeEach(() => {
   sentRequests = [];
   resourcesWithAccess = [];
   resourceRights = undefined;
+  resourceRightsLoading = false;
   delegationCheck = undefined;
   delegationCheckFailed = false;
   window.featureFlags = { ...window.featureFlags, enableRequestRightKeys: true };
@@ -314,6 +316,15 @@ describe('ResourceInfo for a handled request', () => {
     expect(screen.getByText('delegation_modal.name_requested')).toBeInTheDocument();
   });
 
+  // An approval makes what the receiver has be read again, which must not hide what was given
+  it('shows the rights that were given while what the receiver has is being read', async () => {
+    resourcesWithAccess = [{ resource, permissions: [] }];
+    resourceRightsLoading = true;
+    await renderHandled({ outcome: 'given', rightKeys: ['read'] });
+
+    expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+  });
+
   it('checks every right when the whole service was asked for', async () => {
     await renderHandled({ outcome: 'requested', rightKeys: null });
 
@@ -337,8 +348,6 @@ describe('ResourceInfo for a request to approve', () => {
 
   const renderApprove = async (requestedRightKeys?: string[] | null, canAdjust = true) => {
     delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
-    // The one who approves is not the one who gets the rights
-    resourcesWithAccess = [];
     render(
       <ResourceInfo
         resource={resource}
@@ -413,8 +422,63 @@ describe('ResourceInfo for a request to approve', () => {
       />,
     );
 
-    expect(screen.getByText('the lookup failed')).toBeInTheDocument();
+    expect(screen.getByText('resource alert')).toBeInTheDocument();
     expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  describe('when the one who asks already has some of the rights', () => {
+    beforeEach(() => giveAccessTo('read'));
+
+    it('checks and locks the given rights, and leaves them out of what is chosen', async () => {
+      await renderApprove(['write']);
+
+      expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'write' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'sign' })).not.toBeChecked();
+      expect(lastSelection()).toEqual({ rightKeys: ['write'], isAdjusted: false });
+
+      await toggle('read');
+
+      expect(
+        screen.getByText(
+          'single_rights.action_popover.right_already_given_to {"user_name":"Kari Nordmann"}',
+        ),
+      ).toBeInTheDocument();
+      expect(lastSelection()).toEqual({ rightKeys: ['write'], isAdjusted: false });
+    });
+
+    it('does not count the given rights as asked for when the whole service is asked for', async () => {
+      await renderApprove(null);
+
+      expect(lastSelection()).toEqual({ rightKeys: ['write', 'sign'], isAdjusted: false });
+
+      await toggle('sign');
+
+      expect(lastSelection()).toEqual({ rightKeys: ['write'], isAdjusted: true });
+    });
+
+    it('has nothing to choose and nothing adjusted when every right asked for is given', async () => {
+      await renderApprove(['read']);
+
+      expect(lastSelection()).toEqual({ rightKeys: [], isAdjusted: false });
+    });
+
+    // What the one who asks has does not help an approver who can give nothing
+    it('still warns when the approver cannot give any of the rights', () => {
+      delegationCheck = rightsMeta.map((right) => ({ right, result: false, reasonCodes: [] }));
+      render(
+        <ResourceInfo
+          resource={resource}
+          toPartyName='Kari Nordmann'
+          availableActions={[DelegationAction.APPROVE]}
+          requestedRightKeys={['write']}
+          onApprovalSelectionChange={onSelectionChange}
+        />,
+      );
+
+      expect(screen.getByText('resource alert')).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
   });
 
   it('checks every right and lets none be changed when the approver cannot choose', async () => {

@@ -3,7 +3,7 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { createBaseQuery } from '@/rtk/app/baseQuery';
 import type { PartyEntity } from '@/dataObjects/dtos/Party';
 
-import { type ServiceResource } from './singleRights/singleRightsApi';
+import { type ServiceResource, singleRightsApi } from './singleRights/singleRightsApi';
 import type { AccessPackage } from './accessPackageApi';
 
 export type RequestStatus =
@@ -45,6 +45,9 @@ export const isEnrichedPackageRequest = (
 ): request is EnrichedPackageRequest => request.type === 'package';
 
 const baseUrl = `${import.meta.env.BASE_URL}accessmanagement/api/v1/request`;
+
+/** What a party has on services. An approved request gives rights, so it is read again */
+const invalidateGivenRights = () => singleRightsApi.util.invalidateTags(['resources', 'rights']);
 
 export const requestApi = createApi({
   reducerPath: 'requestApi',
@@ -235,6 +238,14 @@ export const requestApi = createApi({
         'enrichedReceivedResourceRequests',
         'enrichedReceivedPackageRequests',
       ],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // The one who sent the approval handles the error
+        }
+        dispatch(invalidateGivenRights());
+      },
     }),
     // Version 2 lets the approver choose the rights to give. Without right keys, what was asked for is given
     approveRequestV2: builder.mutation<
@@ -247,6 +258,14 @@ export const requestApi = createApi({
         body: rightKeys,
       }),
       invalidatesTags: ['receivedRequests', 'enrichedReceivedResourceRequests'],
+      async onQueryStarted(_, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // The one who sent the approval handles the error
+        }
+        dispatch(invalidateGivenRights());
+      },
     }),
 
     // count queries
