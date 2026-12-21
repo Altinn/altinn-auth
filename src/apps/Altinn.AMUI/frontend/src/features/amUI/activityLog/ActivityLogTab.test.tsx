@@ -453,19 +453,32 @@ describe('ActivityLogTab', () => {
     ).toBeInTheDocument();
   });
 
-  it('queries the access given, without a direction to choose, when the log is for another person', () => {
-    setActivityLog({ pages: [] });
-    renderTab('connections', { reporteeKind: 'person' });
+  it.each([
+    { area: 'connections', direction: 'from', counterpart: 'to' },
+    { area: 'request', direction: 'to', counterpart: 'from' },
+  ] as const)(
+    'queries the one direction an access manager may read of the $area log of another person',
+    ({ area, direction, counterpart }) => {
+      mockHookResult(activityLogApi.useGetActivityLogFilterFieldsQuery, { data: ['from', 'to'] });
+      setActivityLog({ pages: [] });
+      renderTab(area, { reporteeKind: 'person' });
 
-    expect(
-      screen.queryByRole('group', { name: 'activity_log_page.direction_legend' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
-    expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
-      expect.objectContaining({ direction: 'from' }),
-      { skip: false },
-    );
-  });
+      // With one direction there is nothing to choose between.
+      expect(
+        screen.queryByRole('group', { name: 'activity_log_page.direction_legend' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
+        expect.objectContaining({ direction, [counterpart]: [] }),
+        { skip: false },
+      );
+      // The party filter is for the other side of that direction.
+      expect(activityLogApi.useGetActivityLogFilterOptionsQuery).toHaveBeenLastCalledWith(
+        expect.objectContaining({ direction, fields: [counterpart] }),
+        { skip: false },
+      );
+    },
+  );
 
   it('shows an alert when the log cannot be loaded', () => {
     setActivityLog({ isError: true });

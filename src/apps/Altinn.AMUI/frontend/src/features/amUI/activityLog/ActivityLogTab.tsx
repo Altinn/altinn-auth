@@ -43,8 +43,23 @@ interface PickerSearch {
 }
 
 const BOTH_DIRECTIONS: ActivityLogDirection[] = ['from', 'to'];
-/** The API refuses the access received by a person to anyone but that person. */
-const GIVEN_ONLY: ActivityLogDirection[] = ['from'];
+const FROM_ONLY: ActivityLogDirection[] = ['from'];
+const TO_ONLY: ActivityLogDirection[] = ['to'];
+
+/**
+ * The directions the user may read, the first one being where the log starts. For another person
+ * the API gives an access manager one side only: the access the person gave, but the requests the
+ * person received.
+ */
+const getAvailableDirections = (
+  area: ActivityLogArea,
+  reporteeKind: ActivityLogReporteeKind,
+): ActivityLogDirection[] => {
+  if (reporteeKind !== 'person') {
+    return BOTH_DIRECTIONS;
+  }
+  return area === 'request' ? TO_ONLY : FROM_ONLY;
+};
 
 /**
  * Fetches one area of the activity log for the current reportee and renders it. Nothing is fetched
@@ -63,8 +78,16 @@ export const ActivityLogTab = ({
 }) => {
   // Read once per mounted view and passed explicitly, so the reportee is part of the cache key.
   const [party] = useState(() => getCookie('AltinnPartyUuid'));
-  const { direction, changeDirection, filterState, changeFilterState, after, before } =
-    useActivityLogQueryState();
+  const {
+    direction: chosenDirection,
+    changeDirection,
+    filterState,
+    changeFilterState,
+    after,
+    before,
+  } = useActivityLogQueryState();
+  const directions = getAvailableDirections(area, reporteeKind);
+  const direction = directions.includes(chosenDirection) ? chosenDirection : directions[0];
 
   // The area says which filters apply to it; until it has answered only the period can be chosen.
   const { data: fetchedFilterFields, isError: isFilterFieldsError } =
@@ -166,7 +189,7 @@ export const ActivityLogTab = ({
       area={area}
       direction={direction}
       onDirectionChange={changeDirection}
-      directions={reporteeKind === 'person' ? GIVEN_ONLY : BOTH_DIRECTIONS}
+      directions={directions}
       reporteeKind={reporteeKind}
       reporteeName={reporteeName}
       filterState={filterState}
