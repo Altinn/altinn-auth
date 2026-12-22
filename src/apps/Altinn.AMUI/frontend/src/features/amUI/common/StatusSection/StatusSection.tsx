@@ -201,13 +201,15 @@ export const StatusSection = ({
         }
         triggerText={t('status_section.trigger.pending_request')}
         content={
-          <Trans
-            i18nKey={'delegation_modal.request.pending_request_info'}
-            components={{ strong: <strong /> }}
-            values={{
-              partyName: formattedFromPartyName,
-            }}
-          />
+          <DsParagraph>
+            <Trans
+              i18nKey={'delegation_modal.request.pending_request_info'}
+              components={{ strong: <strong /> }}
+              values={{
+                partyName: formattedFromPartyName,
+              }}
+            />
+          </DsParagraph>
         }
       />,
     );
