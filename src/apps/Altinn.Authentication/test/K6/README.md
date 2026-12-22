@@ -19,12 +19,6 @@ File: `getSystemUser.js`
 2. Get system for a random system
 3. Get systemusers for system
 4. Get systemuser for a random systemuser 
-### Create client delegations
-File: `createClientDelegations.js`
-1. Create system
-2. Create systemuser on system
-3. Confirm systemuser
-4. Delegate systemuser
 ### Parties query
 File: `partiesQuery.js`
 1. Create randomized request body

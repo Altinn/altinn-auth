@@ -9,7 +9,6 @@ using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Contexts;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
-using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,127 +18,6 @@ namespace Altinn.AccessMgmt.Core.Services;
 public class AssignmentService(AppDbContext db) : IAssignmentService
 {
     private const string AssignmentUniqueIndex = "ix_assignment_fromid_toid_roleid";
-
-    /// <inheritdoc/>
-    public async Task<IEnumerable<SystemuserClientDto>> GetClients(Guid toId, string[] roles, string[] packages, CancellationToken cancellationToken = default)
-    {
-        // Fetch role metadata
-        var roleResult = QueryWrapper.WrapQueryResponse(await db.Roles.AsNoTracking().Where(t => roles.Contains(t.Code)).ToListAsync(cancellationToken));
-
-        if (roleResult == null || !roleResult.Any() || roleResult.Count() != roles.Length)
-        {
-            throw new ArgumentException($"Filter: {nameof(roles)}, provided contains one or more role identifiers which cannot be found.");
-        }
-
-        var filterRoleIds = roleResult.Select(r => r.Id).ToList();
-
-        // Fetch role-package metadata
-        var rolePackageResult = QueryWrapper.WrapQueryResponse(await db.RolePackages.AsNoTracking().Where(t => filterRoleIds.Contains(t.RoleId)).ToListAsync(cancellationToken));
-
-        // Fetch package metadata
-        var packageResult = QueryWrapper.WrapQueryResponse(await db.Packages.AsNoTracking().ToListAsync(cancellationToken));
-
-        if (!packages.All(p => packageResult.Select(pr => pr.Urn).Contains($"urn:altinn:accesspackage:{p}")))
-        {
-            throw new ArgumentException($"Filter: {nameof(packages)}, provided contains one or more package identifiers which cannot be found.");
-        }
-
-        // Fetch client assignments
-        var clientAssignmentResult =
-            await db.Assignments.AsNoTracking()
-                .Include(t => t.From)
-                .Where(t => t.ToId == toId && filterRoleIds.Contains(t.RoleId))
-            .ToListAsync(cancellationToken);
-
-        // Discard non-organization clients (for now). To be opened up for private individuals in the future.
-        var clients = clientAssignmentResult.Where(c => c.From.TypeId == EntityTypeConstants.Organization.Entity.Id);
-
-        // Fetch assignment packages
-        QueryResponse<AssignmentPackage>? assignmentPackageResult = null;
-        if (roles.Contains(RoleConstants.Rightholder.Entity.Code))
-        {
-            var rettighetshaverClients = clients.Where(c => c.RoleId == roleResult.First(r => r.Code == RoleConstants.Rightholder.Entity.Code).Id);
-            if (rettighetshaverClients.Any())
-            {
-                assignmentPackageResult = QueryWrapper.WrapQueryResponse(await db.AssignmentPackages.AsNoTracking().Where(t => rettighetshaverClients.Select(p => p.Id).Contains(t.AssignmentId)).ToListAsync(cancellationToken));
-            }
-        }
-
-        return await GetFilteredClientsFromAssignments(clients, assignmentPackageResult, roleResult, packageResult, rolePackageResult, packages, cancellationToken);
-    }
-
-    private async Task<List<SystemuserClientDto>> GetFilteredClientsFromAssignments(IEnumerable<Assignment> assignments, IEnumerable<AssignmentPackage>? assignmentPackages, QueryResponse<Role> roles, QueryResponse<Package> packages, QueryResponse<RolePackage> rolePackages, string[] filterPackages, CancellationToken cancellationToken)
-    {
-        Dictionary<Guid, SystemuserClientDto> clients = new();
-
-        // Fetch Entity metadata        
-        var entityVariants = await db.EntityVariants.AsNoTracking().ToListAsync(cancellationToken);
-
-        foreach (var assignment in assignments)
-        {
-            var roleName = roles.First(r => r.Id == assignment.RoleId).Code;
-            var assignmentPackageIds = assignmentPackages != null ? assignmentPackages.Where(ap => ap.AssignmentId == assignment.Id).Select(ap => ap.PackageId) : [];
-            var assignmentPackageNames = assignmentPackageIds.Any() ? assignmentPackageIds.Select(ap => packages.First(p => p.Id == ap).Urn.Split(":").Last()).ToArray() : [];
-            var rolePackageIds = rolePackages.Where(rp => rp.RoleId == assignment.RoleId && (!rp.EntityVariantId.HasValue || rp.EntityVariantId == assignment.From.VariantId)).Select(rp => rp.PackageId);
-            var rolePackageNames = rolePackageIds.Select(rp => packages.First(p => p.Id == rp).Urn.Split(":").Last()).ToArray();
-
-            // Skip client if connection provides neither assignment-packages or role-packages
-            if (assignmentPackageNames.Length == 0 && rolePackageNames.Length == 0)
-            {
-                continue;
-            }
-
-            // Add client to dictionary if not already present
-            if (!clients.TryGetValue(assignment.FromId, out SystemuserClientDto? client))
-            {
-                client = new SystemuserClientDto()
-                {
-                    Party = new SystemuserClientDto.ClientParty
-                    {
-                        Id = assignment.FromId,
-                        Name = assignment.From.Name,
-                        OrganizationNumber = assignment.From.RefId,
-                        UnitType = entityVariants.FirstOrDefault(ev => ev.Id == assignment.From.VariantId)?.Name
-                    }
-                };
-
-                clients.Add(assignment.FromId, client);
-            }
-
-            // Add packages client has been assigned
-            if (assignmentPackageNames.Length > 0)
-            {
-                client.Access.Add(new SystemuserClientDto.ClientRoleAccessPackages
-                {
-                    Role = roleName,
-                    Packages = assignmentPackageNames
-                });
-            }
-
-            // Add packages client has through role
-            if (rolePackageNames.Length > 0)
-            {
-                client.Access.Add(new SystemuserClientDto.ClientRoleAccessPackages
-                {
-                    Role = roleName,
-                    Packages = rolePackageNames
-                });
-            }
-        }
-
-        // Return only clients having all required filterpackages
-        List<SystemuserClientDto> result = new();
-        foreach (var client in clients.Keys)
-        {
-            var allClientPackages = clients[client].Access.SelectMany(rp => rp.Packages).Distinct();
-            if (filterPackages.All(allClientPackages.Contains))
-            {
-                result.Add(clients[client]);
-            }
-        }
-
-        return result;
-    }
 
     /// <inheritdoc/>
     public async Task<Assignment?> GetAssignment(Guid id, CancellationToken cancellationToken = default)
@@ -185,66 +63,6 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         }
 
         return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<ProblemInstance?> DeleteAssignment(Guid fromEntityId, Guid toEntityId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default)
-    {
-        ValidationProblemBuilder errors = default;
-        ValidationProblemInstance? errorResult = default;
-
-        var fromEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == fromEntityId, cancellationToken);
-        var toEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == toEntityId, cancellationToken);
-
-        if (toEntity is null || fromEntity is null)
-        {
-            return null;
-        }
-
-        var roleResult = await db.Roles.AsNoTracking().Where(t => t.Code == roleCode).ToListAsync(cancellationToken);
-        if (roleResult == null || !roleResult.Any() || roleResult.Count > 1)
-        {
-            Unreachable();
-        }
-
-        var role = roleResult.First();
-        if (!role.IsAssignable)
-        {
-            errors.Add(ValidationErrors.UnableToRevokeRoleAssignment, "$QUERY/roleCode", [new("role", role.Code)]);
-            if (errors.TryBuild(out errorResult))
-            {
-                return errorResult;
-            }
-        }
-
-        var existingAssignment = await GetAssignment(fromEntityId, toEntityId, role.Id, cancellationToken: cancellationToken);
-        if (existingAssignment == null)
-        {
-            return null;
-        }
-        else
-        {
-            if (!cascade)
-            {
-                errors = await CheckCascadingAssignmentRevoke(existingAssignment.Id, cancellationToken);
-            }
-        }
-
-        if (errors.TryBuild(out errorResult))
-        {
-            return errorResult;
-        }
-
-        var assignment = await db.Assignments.SingleAsync(t => t.Id == existingAssignment.Id, cancellationToken);
-        db.Assignments.Remove(assignment);
-        var result = await db.SaveChangesAsync(cancellationToken);
-
-        if (result == 0)
-        {
-            Unreachable();
-        }
-
-        return null;
     }
 
     /// <summary>
