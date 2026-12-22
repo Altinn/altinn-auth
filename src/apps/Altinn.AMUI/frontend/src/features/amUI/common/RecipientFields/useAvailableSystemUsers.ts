@@ -7,7 +7,7 @@ import { useGetAgentsQuery } from '@/rtk/features/clientApi';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
 import { useGetAgentSystemUsersQuery, useGetSystemUsersQuery } from '@/rtk/features/systemUserApi';
 
-import type { SystemUserType } from '../AddUserForm/recipient';
+import type { SystemUserAddAs } from '../AddUserForm/recipient';
 
 export interface AvailableSystemUser {
   /*** The system user's id, which is also its party uuid */
@@ -25,17 +25,20 @@ export interface AvailableSystemUsers {
 }
 
 /**
- * The reportee's system users of one type that are not yet what the flow adds them as.
+ * All of the reportee's system users, standard and agent, that are not yet what the flow adds
+ * them as.
  *
- * Agent system users are offered as right holders, so the ones that already are one are left out.
- * Standard system users are offered as agents, so the ones that already are one are left out.
+ * Adding right holders leaves out the system users that already are one; adding agents leaves out
+ * those that already are agents.
  */
-export const useAvailableSystemUsers = (systemUserType: SystemUserType): AvailableSystemUsers => {
+export const useAvailableSystemUsers = (addAs: SystemUserAddAs): AvailableSystemUsers => {
   const partyId = getCookie('AltinnPartyId');
   const partyUuid = getCookie('AltinnPartyUuid') || '';
-  const isAgentType = systemUserType === 'agent';
+  const isAddingRightHolders = addAs === 'rightHolder';
 
-  const agentSystemUsers = useGetAgentSystemUsersQuery(partyId, { skip: !isAgentType });
+  const agentSystemUsers = useGetAgentSystemUsersQuery(partyId);
+  const standardSystemUsers = useGetSystemUsersQuery(partyId);
+
   const rightHolders = useGetRightHoldersQuery(
     {
       partyUuid,
@@ -43,25 +46,22 @@ export const useAvailableSystemUsers = (systemUserType: SystemUserType): Availab
       toUuid: '',
       includeAgentConnections: false,
     },
-    { skip: !isAgentType || !partyUuid },
+    { skip: !isAddingRightHolders || !partyUuid },
   );
+  const agents = useGetAgentsQuery(undefined, { skip: isAddingRightHolders });
 
-  const standardSystemUsers = useGetSystemUsersQuery(partyId, { skip: isAgentType });
-  const agents = useGetAgentsQuery(undefined, { skip: isAgentType });
-
-  const systemUsersQuery = isAgentType ? agentSystemUsers : standardSystemUsers;
-  const existingQuery = isAgentType ? rightHolders : agents;
+  const existingIds = useMemo(() => {
+    const ids = isAddingRightHolders
+      ? rightHolders.data?.map((connection) => connection.party.id)
+      : agents.data?.map((agent) => agent.agent.id);
+    return ids ? new Set(ids) : undefined;
+  }, [isAddingRightHolders, rightHolders.data, agents.data]);
 
   const systemUsers = useMemo(() => {
-    if (!systemUsersQuery.data || !existingQuery.data) {
+    if (!agentSystemUsers.data || !standardSystemUsers.data || !existingIds) {
       return [];
     }
-    const existingIds = new Set(
-      isAgentType
-        ? (rightHolders.data ?? []).map((connection) => connection.party.id)
-        : (agents.data ?? []).map((agent) => agent.agent.id),
-    );
-    return systemUsersQuery.data
+    return [...agentSystemUsers.data, ...standardSystemUsers.data]
       .filter((systemUser) => !existingIds.has(systemUser.id))
       .map((systemUser) => ({
         id: systemUser.id,
@@ -69,12 +69,18 @@ export const useAvailableSystemUsers = (systemUserType: SystemUserType): Availab
         systemName: systemUser.system.name,
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [isAgentType, systemUsersQuery.data, existingQuery.data, rightHolders.data, agents.data]);
+  }, [agentSystemUsers.data, standardSystemUsers.data, existingIds]);
+
+  const queries = [
+    agentSystemUsers,
+    standardSystemUsers,
+    isAddingRightHolders ? rightHolders : agents,
+  ];
 
   return {
     systemUsers,
-    isLoading: systemUsersQuery.isLoading || existingQuery.isLoading,
-    isError: systemUsersQuery.isError || existingQuery.isError,
-    error: systemUsersQuery.error ?? existingQuery.error,
+    isLoading: queries.some((query) => query.isLoading),
+    isError: queries.some((query) => query.isError),
+    error: queries.find((query) => query.error)?.error,
   };
 };

@@ -7,10 +7,10 @@ import type { AddRightHolderArgs } from '@/rtk/features/connectionApi';
 export type RecipientKind = PartyType.Person | PartyType.Organization | PartyType.SystemUser;
 
 /**
- * Which system users a system user tab lists. A standard system user is a right holder from the
- * start, and an agent system user is an agent, so each flow offers the opposite kind.
+ * What a system user tab adds the system user as. Both standard and agent system users are listed,
+ * except those that already are one.
  */
-export type SystemUserType = 'standard' | 'agent';
+export type SystemUserAddAs = 'rightHolder' | 'agent';
 
 /**
  * A recipient the dialog can add, and what its submit button says while that tab is active.
@@ -37,8 +37,7 @@ export type RecipientOption =
       type: PartyType.SystemUser;
       /*** Already translated */
       submitLabel: string;
-      /*** The kind listed: 'agent' when adding right holders, 'standard' when adding agents */
-      systemUserType: SystemUserType;
+      addAs: SystemUserAddAs;
     };
 
 export type OrgRecipientOption = Extract<RecipientOption, { type: PartyType.Organization }>;

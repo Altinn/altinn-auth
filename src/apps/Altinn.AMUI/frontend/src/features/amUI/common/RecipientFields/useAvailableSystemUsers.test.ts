@@ -41,26 +41,37 @@ beforeEach(() => {
 });
 
 describe('useAvailableSystemUsers', () => {
-  it('offers the agent system users that are not right holders yet', () => {
+  it('offers every system user that is not a right holder yet when adding right holders', () => {
+    const { result } = renderHook(() => useAvailableSystemUsers('rightHolder'));
+
+    expect(result.current.systemUsers).toEqual([
+      { id: 'agent-2', name: 'Alfa', systemName: 'Alfa system' },
+      { id: 'std-2', name: 'Delta', systemName: 'Delta system' },
+    ]);
+  });
+
+  it('offers every system user that is not an agent yet when adding agents', () => {
     const { result } = renderHook(() => useAvailableSystemUsers('agent'));
 
     expect(result.current.systemUsers).toEqual([
       { id: 'agent-2', name: 'Alfa', systemName: 'Alfa system' },
+      { id: 'agent-1', name: 'Bravo', systemName: 'Bravo system' },
+      { id: 'std-1', name: 'Charlie', systemName: 'Charlie system' },
     ]);
   });
 
-  it('offers the standard system users that are not agents yet', () => {
-    const { result } = renderHook(() => useAvailableSystemUsers('standard'));
+  it('offers none until both kinds of system users are loaded', () => {
+    standardSystemUsers = { ...query(undefined), isLoading: true };
+    const { result } = renderHook(() => useAvailableSystemUsers('rightHolder'));
 
-    expect(result.current.systemUsers).toEqual([
-      { id: 'std-1', name: 'Charlie', systemName: 'Charlie system' },
-    ]);
+    expect(result.current.systemUsers).toEqual([]);
+    expect(result.current.isLoading).toBe(true);
   });
 
   // Listing every system user before the existing ones are known would offer some twice.
   it('offers none until it knows who is already added', () => {
     rightHolders = { ...query(undefined), isLoading: true };
-    const { result } = renderHook(() => useAvailableSystemUsers('agent'));
+    const { result } = renderHook(() => useAvailableSystemUsers('rightHolder'));
 
     expect(result.current.systemUsers).toEqual([]);
     expect(result.current.isLoading).toBe(true);

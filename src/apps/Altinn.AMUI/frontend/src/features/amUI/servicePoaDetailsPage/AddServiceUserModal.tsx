@@ -152,7 +152,7 @@ const AddServiceUserForm = ({
           ? [
               {
                 type: PartyType.SystemUser as const,
-                systemUserType: 'standard' as const,
+                addAs: 'rightHolder' as const,
                 submitLabel: t('common.give_poa'),
               },
             ]

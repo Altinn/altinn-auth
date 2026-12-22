@@ -38,7 +38,7 @@ const form = (isSubmitting = false) => (
     recipientKinds={[
       { type: PartyType.Person, submitLabel: 'add_person' },
       { type: PartyType.Organization, submitLabel: 'add_org' },
-      { type: PartyType.SystemUser, systemUserType: 'agent', submitLabel: 'add_system_user' },
+      { type: PartyType.SystemUser, addAs: 'rightHolder', submitLabel: 'add_system_user' },
     ]}
     onKindChange={onKindChange}
     isSubmitting={isSubmitting}
@@ -140,7 +140,7 @@ describe('AddUserForm', () => {
     renderForm();
     await userEvent.click(screen.getByRole('tab', { name: 'new_user_modal.system_user' }));
 
-    expect(useAvailableSystemUsers).toHaveBeenCalledWith('agent');
+    expect(useAvailableSystemUsers).toHaveBeenCalledWith('rightHolder');
   });
 
   it('hands the flow the system user picked', async () => {

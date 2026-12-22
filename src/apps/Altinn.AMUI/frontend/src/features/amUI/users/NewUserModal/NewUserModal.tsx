@@ -77,7 +77,7 @@ export const NewUserButton: React.FC<NewUserButtonProps> = ({ variant, onComplet
               ? [
                   {
                     type: PartyType.SystemUser as const,
-                    systemUserType: 'agent' as const,
+                    addAs: 'rightHolder' as const,
                     submitLabel: t('new_user_modal.add_system_user_button'),
                   },
                 ]

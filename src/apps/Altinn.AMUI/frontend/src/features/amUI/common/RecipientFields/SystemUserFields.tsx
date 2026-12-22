@@ -6,13 +6,13 @@ import {
   createErrorDetails,
   TechnicalErrorParagraphs,
 } from '../TechnicalErrorParagraphs/TechnicalErrorParagraphs';
-import type { SystemUserRecipient, SystemUserType } from '../AddUserForm/recipient';
+import type { SystemUserAddAs, SystemUserRecipient } from '../AddUserForm/recipient';
 
 import { useAvailableSystemUsers } from './useAvailableSystemUsers';
 
 export interface SystemUserFieldsProps {
-  /*** Which system users to list */
-  systemUserType: SystemUserType;
+  /*** What the system user is added as, which decides the ones left out */
+  addAs: SystemUserAddAs;
   /*** The system user picked, or null while none is */
   value: SystemUserRecipient | null;
   onChange: (systemUser: SystemUserRecipient) => void;
@@ -26,14 +26,9 @@ export interface SystemUserFieldsProps {
  *
  * The lookup lives here rather than in the form, so only a flow that offers the tab fetches them.
  */
-export const SystemUserFields = ({
-  systemUserType,
-  value,
-  onChange,
-  disabled,
-}: SystemUserFieldsProps) => {
+export const SystemUserFields = ({ addAs, value, onChange, disabled }: SystemUserFieldsProps) => {
   const { t } = useTranslation();
-  const available = useAvailableSystemUsers(systemUserType);
+  const available = useAvailableSystemUsers(addAs);
 
   if (available.isLoading) {
     return (

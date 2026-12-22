@@ -115,7 +115,7 @@ export const AddUserForm = ({
       )}
       {kind === PartyType.SystemUser && systemUserOption && (
         <SystemUserFields
-          systemUserType={systemUserOption.systemUserType}
+          addAs={systemUserOption.addAs}
           value={systemUser}
           onChange={setSystemUser}
           disabled={isSubmitting}
