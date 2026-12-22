@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider } from 'react-redux';
 import { RootProvider } from '@altinn/altinn-components';
 
 import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
+import { roleApi } from '@/rtk/features/roleApi';
 
 import {
   PartyRepresentationContext,
@@ -40,6 +43,12 @@ const storyContextValue: PartyRepresentationContextOutput = {
   isLoading: false,
   isError: false,
 };
+
+// StatusSection reads role metadata through useRoleMetadata, which needs roleApi in a Redux store
+const storyStore = configureStore({
+  reducer: { [roleApi.reducerPath]: roleApi.reducer },
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(roleApi.middleware),
+});
 
 const scenarioConfigs: Record<StatusSectionScenario, StatusSectionProps> = {
   hasAccess: {
@@ -81,6 +90,13 @@ const meta: Meta<StatusSectionStoryProps> = {
       options: Object.keys(scenarioConfigs) as StatusSectionScenario[],
     },
   },
+  decorators: [
+    (Story) => (
+      <Provider store={storyStore}>
+        <Story />
+      </Provider>
+    ),
+  ],
   render: ({ scenario }: StatusSectionStoryProps) => (
     <RootProvider>
       <div style={{ maxWidth: '38rem' }}>
