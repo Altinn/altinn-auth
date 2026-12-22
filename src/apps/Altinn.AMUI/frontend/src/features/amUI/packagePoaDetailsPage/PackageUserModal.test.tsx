@@ -14,6 +14,12 @@ const onRevoke = vi.fn();
 
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
 
+// StatusSection looks up role names through RTK Query, and these tests render without a store.
+vi.mock('../common/UserRoles/useRoleMetadata', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useRoleMetadata: () => ({ getRoleByCode: () => undefined }),
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>

@@ -1,19 +1,19 @@
 import {
-  CheckmarkCircleFillIcon,
+  Buildings3FillIcon,
   ExclamationmarkTriangleFillIcon,
-  HourglassIcon,
-  InformationSquareFillIcon,
-  XMarkOctagonFillIcon,
+  HourglassTopFilledIcon,
+  PadlockLockedFillIcon,
 } from '@navikt/aksel-icons';
-import { DsParagraph } from '@altinn/altinn-components';
-import { useContext } from 'react';
+import { Avatar, Button, DsParagraph, DsPopover } from '@altinn/altinn-components';
+import { useContext, useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, getAvatarType } from '@/resources/utils/reporteeUtils';
 
 import { PartyRepresentationContext } from '../PartyRepresentationContext/PartyRepresentationContext';
 import { InheritedStatusType, type InheritedStatusMessageType } from '../useInheritedStatus';
+import { useRoleMetadata } from '../UserRoles/useRoleMetadata';
 
 import classes from './StatusSection.module.css';
 
@@ -51,140 +51,157 @@ export const StatusSection = ({
 
   // Safe to use if no PartyRepresentationContext is provided
   const partyContext = useContext(PartyRepresentationContext);
+  const { getRoleByCode } = useRoleMetadata();
   const fromParty = partyContext?.fromParty;
   const toParty = partyContext?.toParty;
 
-  if (
-    !userHasAccess &&
-    (!inheritedStatus || !inheritedStatus.length) &&
-    !cannotDelegateHere &&
-    !showDelegationCheckWarning &&
-    !showUndelegatedWarning &&
-    !isPendingRequest &&
-    !cannotRequestRight
-  ) {
-    return null;
-  }
-
-  const formattedToPartyName = toPartyName ?? formatEntityDisplayName(toParty);
+  const formattedUserName = toPartyName ?? formatEntityDisplayName(toParty);
 
   const formattedFromPartyName = formatEntityDisplayName(fromParty);
 
-  const formattedUserName = formattedToPartyName;
   const shouldShowDelegationCheck = !cannotDelegateHere && showDelegationCheckWarning;
 
-  // remove duplicates from inheritedStatus. Items are duplicate if type AND via.id are the same
-  const uniqueInheritedStatus = Array.from(
-    new Map(
-      inheritedStatus?.map((item) => [
-        `${item.type}|${item.via?.id}`, // composite key
-        item,
-      ]),
-    ).values(),
-  );
-
-  return (
-    <div
-      className={classes.statusSection}
-      aria-live='polite'
-    >
-      {showUndelegatedWarning && (
-        <div className={classes.infoLine}>
+  const children: React.ReactNode[] = [];
+  if (showUndelegatedWarning) {
+    children.push(
+      <StatusElement
+        key='undelegated'
+        triggerIcon={
           <ExclamationmarkTriangleFillIcon
             className={classes.warningIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
+        }
+        triggerText={t('status_section.trigger.no_permissions')}
+        content={
+          <DsParagraph>
             <Trans
               i18nKey='status_section.no_permissions_fulltext'
               values={{ packageName: undelegatedPackageName }}
               components={{ b: <strong /> }}
             />
           </DsParagraph>
-        </div>
-      )}
-      {userHasAccess && (
-        <div className={classes.infoLine}>
-          <CheckmarkCircleFillIcon
-            className={classes.hasPackageInfoIcon}
-            aria-hidden='true'
+        }
+      />,
+    );
+  }
+  if (userHasAccess) {
+    children.push(
+      <StatusElement
+        key='has-access'
+        triggerIcon={
+          <Avatar
+            type={getAvatarType(toParty)}
+            name={formattedUserName}
+            size='md'
           />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey='status_section.has_package_message'
-              values={{
-                user_name: formattedUserName,
-              }}
-            />
+        }
+        triggerText={t('status_section.trigger.has_access')}
+        content={
+          <DsParagraph>
+            {t('status_section.has_package_message', { user_name: formattedUserName })}
           </DsParagraph>
-        </div>
-      )}
-      {uniqueInheritedStatus?.map((status) => {
-        const formattedViaName = formatEntityDisplayName(status.via);
-
-        const textKey =
-          toParty?.id === status.via?.id && toParty?.type === PartyType.Person
-            ? 'status_section.access_status.via_priv'
-            : STATUS_TRANSLATION_KEYS[status.type];
-
-        return (
-          <div
-            key={`${status.type}-${status.via?.id}`}
-            className={classes.infoLine}
-          >
-            <InformationSquareFillIcon
-              className={classes.inheritedInfoIcon}
-              aria-hidden='true'
-            />
-            <DsParagraph data-size='sm'>
-              <Trans
-                i18nKey={textKey}
-                values={{
-                  user_name: formattedUserName,
-                  via_name: formattedViaName,
-                }}
-              />
-            </DsParagraph>
-          </div>
-        );
-      })}
-      {cannotDelegateHere && (
-        <div className={classes.infoLine}>
-          <XMarkOctagonFillIcon
-            className={classes.dangerIcon}
-            aria-hidden='true'
-          />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey='status_section.cannot_delegate_here'
-              values={{
-                user_name: formattedUserName,
-              }}
-            />
-          </DsParagraph>
-        </div>
-      )}
-      {shouldShowDelegationCheck && (
-        <div className={classes.infoLine}>
-          <ExclamationmarkTriangleFillIcon
-            className={classes.delegationCheckInfoIcon}
-            aria-hidden='true'
-          />
-          <DsParagraph data-size='sm'>
-            <Trans
-              i18nKey={'status_section.delegation_check_not_delegable'}
-              components={{ b: <strong /> }}
-            />
-          </DsParagraph>
-        </div>
-      )}
-      {isPendingRequest && (
-        <div className={classes.infoLine}>
-          <HourglassIcon
+        }
+      />,
+    );
+  }
+  if ((inheritedStatus ?? []).length > 0) {
+    // remove duplicates from inheritedStatus. Items are duplicate if type AND via.id are the same
+    const uniqueInheritedStatus = Array.from(
+      new Map(
+        inheritedStatus?.map((item) => [
+          `${item.type}|${item.via?.id}|${item.viaRole?.code}`, // composite key
+          item,
+        ]),
+      ).values(),
+    );
+    children.push(
+      <StatusElement
+        key='inherited'
+        triggerIcon={
+          <Buildings3FillIcon
             className={classes.inheritedInfoIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
+        }
+        triggerText={t('status_section.trigger.inherited')}
+        content={
+          <div className={classes.rolePopover}>
+            {uniqueInheritedStatus.map((status) => {
+              const roleName = status.viaRole
+                ? status.viaRole.code === 'agent'
+                  ? t('status_section.client_access_role_name')
+                  : getRoleByCode(status.viaRole.code)?.name
+                : '';
+              const formattedViaName = formatEntityDisplayName(status.via);
+              const textKey =
+                toParty?.id === status.via?.id && toParty?.type === PartyType.Person
+                  ? 'status_section.access_status.via_priv'
+                  : status.type === InheritedStatusType.ViaRole && roleName
+                    ? 'status_section.access_status.via_named_role'
+                    : STATUS_TRANSLATION_KEYS[status.type];
+
+              return (
+                <DsParagraph key={`${status.type}-${status.via?.id}-${status.viaRole?.code}`}>
+                  <Trans
+                    i18nKey={textKey}
+                    values={{
+                      user_name: formattedUserName,
+                      via_name: formattedViaName,
+                      role_name: roleName,
+                    }}
+                  />
+                </DsParagraph>
+              );
+            })}
+          </div>
+        }
+      />,
+    );
+  }
+  if (cannotDelegateHere) {
+    children.push(
+      <StatusElement
+        key='cannot-delegate'
+        triggerIcon={
+          <PadlockLockedFillIcon
+            className={classes.lockIcon}
+            aria-hidden='true'
+          />
+        }
+        triggerText={t('status_section.trigger.cannot_delegate_here')}
+        content={<DsParagraph>{t('status_section.cannot_delegate_here')}</DsParagraph>}
+      />,
+    );
+  }
+  if (shouldShowDelegationCheck) {
+    children.push(
+      <StatusElement
+        key='delegation-check'
+        triggerIcon={
+          <ExclamationmarkTriangleFillIcon
+            className={classes.warningIcon}
+            aria-hidden='true'
+          />
+        }
+        triggerText={t('status_section.trigger.delegation_check_not_delegable')}
+        content={<DsParagraph>{t('status_section.delegation_check_not_delegable')}</DsParagraph>}
+      />,
+    );
+  }
+  if (isPendingRequest) {
+    children.push(
+      <StatusElement
+        key='pending-request'
+        triggerIcon={
+          <HourglassTopFilledIcon
+            className={classes.inheritedInfoIcon}
+            aria-hidden='true'
+          />
+        }
+        triggerText={t('status_section.trigger.pending_request')}
+        content={
+          <DsParagraph>
             <Trans
               i18nKey={'delegation_modal.request.pending_request_info'}
               components={{ strong: <strong /> }}
@@ -193,19 +210,63 @@ export const StatusSection = ({
               }}
             />
           </DsParagraph>
-        </div>
-      )}
-      {cannotRequestRight && (
-        <div className={classes.infoLine}>
-          <XMarkOctagonFillIcon
-            className={classes.dangerIcon}
+        }
+      />,
+    );
+  }
+  if (cannotRequestRight) {
+    children.push(
+      <StatusElement
+        key='cannot-request'
+        triggerIcon={
+          <PadlockLockedFillIcon
+            className={classes.lockIcon}
             aria-hidden='true'
           />
-          <DsParagraph data-size='sm'>
-            {t('delegation_modal.request.cannot_request_right')}
-          </DsParagraph>
-        </div>
-      )}
+        }
+        triggerText={t('status_section.trigger.cannot_request_here')}
+        content={<DsParagraph>{t('status_section.cannot_request_here')}</DsParagraph>}
+      />,
+    );
+  }
+
+  if (children.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      className={classes.statusSection}
+      aria-live='polite'
+    >
+      {children}
     </div>
+  );
+};
+
+interface StatusElementProps {
+  triggerIcon: React.ReactNode;
+  triggerText: string;
+  content: React.ReactNode;
+}
+const StatusElement = ({ triggerIcon, triggerText, content }: StatusElementProps) => {
+  const id = useId();
+  return (
+    <>
+      <Button
+        popovertarget={`popover-${id}`}
+        variant='subtle'
+        data-size='sm'
+      >
+        {triggerIcon}
+        <span>{triggerText}</span>
+      </Button>
+      <DsPopover
+        id={`popover-${id}`}
+        data-size='sm'
+      >
+        {content}
+      </DsPopover>
+    </>
   );
 };
