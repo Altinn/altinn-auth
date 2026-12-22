@@ -66,6 +66,18 @@ describe('getActivityLogColor', () => {
       'danger',
     );
   });
+
+  it('is red for a removed request whatever status it had', () => {
+    const removed: ActivityLogDto = {
+      ...baseEntry,
+      type: 'Request',
+      subtype: 'Package',
+      trigger: 'Deleted',
+    };
+
+    expect(getActivityLogColor({ ...removed, status: 'Approved' })).toBe('danger');
+    expect(getActivityLogColor({ ...removed, status: 'ApprovedWithAdjustments' })).toBe('danger');
+  });
 });
 
 describe('getActivityLogCounterpart', () => {

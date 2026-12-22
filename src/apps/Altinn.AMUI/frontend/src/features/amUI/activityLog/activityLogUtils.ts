@@ -44,13 +44,16 @@ export const formatActivityLogTimestamp = (
 
 /** Gets the color of an activity log entry based on its type, trigger, and status. */
 export const getActivityLogColor = (entry: ActivityLogDto): Color => {
+  // A removed entry keeps the status it had, so removal is settled before the status is read.
+  if (entry.trigger === 'Deleted') return 'danger';
+
   const isRequest = entry.type === 'Request';
 
   const isPositive = isRequest
     ? entry.status === 'Approved' || entry.status === 'ApprovedWithAdjustments'
     : entry.trigger === 'Created';
 
-  const isNegative = (isRequest && entry.status === 'Rejected') || entry.trigger === 'Deleted';
+  const isNegative = isRequest && entry.status === 'Rejected';
 
   if (isPositive) return 'company';
   if (isNegative) return 'danger';
