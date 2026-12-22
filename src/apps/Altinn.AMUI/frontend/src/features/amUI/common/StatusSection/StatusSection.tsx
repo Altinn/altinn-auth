@@ -4,8 +4,8 @@ import {
   HourglassTopFilledIcon,
   PadlockLockedFillIcon,
 } from '@navikt/aksel-icons';
-import { Avatar, DsParagraph, DsPopover } from '@altinn/altinn-components';
-import { useContext } from 'react';
+import { Avatar, Button, DsParagraph, DsPopover } from '@altinn/altinn-components';
+import { useContext, useId } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
@@ -250,16 +250,23 @@ interface StatusElementProps {
   content: React.ReactNode;
 }
 const StatusElement = ({ triggerIcon, triggerText, content }: StatusElementProps) => {
+  const id = useId();
   return (
-    <DsPopover.TriggerContext>
-      <DsPopover.Trigger
-        variant='tertiary'
+    <>
+      <Button
+        popovertarget={`popover-${id}`}
+        variant='subtle'
         data-size='sm'
       >
         {triggerIcon}
         <span>{triggerText}</span>
-      </DsPopover.Trigger>
-      <DsPopover>{content}</DsPopover>
-    </DsPopover.TriggerContext>
+      </Button>
+      <DsPopover
+        id={`popover-${id}`}
+        data-size='sm'
+      >
+        {content}
+      </DsPopover>
+    </>
   );
 };

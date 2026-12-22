@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   flex-direction: row;
-  gap: var(--ds-size-2);
+  gap: var(--ds-size-4);
 }
 
 .rolePopover {
