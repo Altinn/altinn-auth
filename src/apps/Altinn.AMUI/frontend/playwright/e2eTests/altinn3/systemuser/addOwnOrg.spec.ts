@@ -12,7 +12,7 @@ test.describe('Systembruker - Legg til egen organisasjon', () => {
   const accessPackageApiName = pickRandom(['jordbruk', 'motorvognavgift', 'pensjon']);
   const accessPackageUrn = `urn:altinn:accesspackage:${accessPackageApiName}`;
 
-  // All these clients must have delegated the accessPackages listed above to the "partyOrgNo" organization
+  // Clients of "partyOrgNo"; beforeEach delegates the chosen access package from each of them
   const clients = [
     { orgNo: '310629499', managerPid: '03878497650', orgName: 'Allslags Kompatibel Tiger AS' },
     { orgNo: '310349070', managerPid: '16926997746', orgName: 'Blomstrete Vrien Tiger AS' },
@@ -28,6 +28,17 @@ test.describe('Systembruker - Legg til egen organisasjon', () => {
     name = '';
     name = `Playwright-e2e-${accessPackageApiName}-${Date.now()}`;
     externalRef = TestdataApi.generateExternalRef();
+
+    await test.step(`Delegate ${accessPackageApiName} from each client`, async () => {
+      for (const client of clients) {
+        await api.connections.addPackageOrg(
+          client.managerPid,
+          client.orgNo,
+          systemUserOwner.partyOrgNo,
+          [accessPackageUrn],
+        );
+      }
+    });
 
     systemId = await test.step('Create system with access package', async () => {
       return await api.systemUsers.createSystemInSystemregisterWithAccessPackages(
