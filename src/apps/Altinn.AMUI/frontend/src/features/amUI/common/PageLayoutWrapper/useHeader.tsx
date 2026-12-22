@@ -125,6 +125,7 @@ export const useHeader = ({
       !reporteeList ||
       isLoadingReporteeList ||
       isLoadingReportee ||
+      isLoadingUserProfile ||
       isLoadingFavoriteAccounts ||
       hideAccountSelector,
     showDeletedUnits: showDeletedUnits,
