@@ -125,6 +125,12 @@ public static class AccessMgmtFeatureFlags
     public const string EnableSystemUserRequests = "AccessMgmt.Controller.RequestAssignment.SystemUserRequests";
 
     /// <summary>
+    /// Lets an organization send an access request to another organization in the enduser API
+    /// without an existing connection between them. Requests to or from a person still require one.
+    /// </summary>
+    public const string EnableOrganizationRequestWithoutConnection = "AccessMgmt.Controller.RequestAssignment.OrganizationWithoutConnection";
+
+    /// <summary>
     /// Enables the resource delegation endpoints in the serviceowner connections API.
     /// </summary>
     public const string EnableServiceOwnerResourceDelegation = "AccessMgmt.Controller.ServiceOwner.ResourceDelegation";

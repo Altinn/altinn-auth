@@ -618,6 +618,43 @@ public partial class ConnectionService(
         return await AddPackage(fromId, toId, packageId, "packageId", configureConnection, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<ProblemInstance?> ValidatePackageAssignment(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
+    {
+        var options = new ConnectionOptions(configureConnection);
+        var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
+        var problem = ValidateWriteOpInput(from, to, options);
+        if (problem is { })
+        {
+            return problem;
+        }
+
+        Debug.Assert(from is not null);
+        Debug.Assert(to is not null);
+
+        return await ValidatePackageAssignment(from, to, packageId, "packageId", configureConnection, cancellationToken);
+    }
+
+    /// <summary>
+    /// The checks <see cref="AddPackage(Guid, Guid, Guid, string, Action{ConnectionOptions}?, CancellationToken)"/> makes
+    /// before it writes, apart from the connection: the authenticated user may assign the package on behalf of
+    /// <paramref name="from"/>, and the package can be assigned from and to the entity types of the two parties.
+    /// </summary>
+    private async Task<ProblemInstance?> ValidatePackageAssignment(Entity from, Entity to, Guid packageId, string queryParamName, Action<ConnectionOptions>? configureConnection, CancellationToken cancellationToken)
+    {
+        var check = await CheckPackage(from.Id, packageIds: [packageId], configureConnection, cancellationToken);
+        if (check.IsProblem)
+        {
+            return check.Problem;
+        }
+
+        return ValidationComposer.Validate(
+            PackageValidation.AuthorizePackageAssignment(check.Value),
+            PackageValidation.PackageIsAssignableTo(check.Value.Select(p => p.Package.Urn), to.Type, queryParamName),
+            PackageValidation.PackageIsAssignableFrom(check.Value.Select(p => p.Package.Urn), from.Type, queryParamName)
+        );
+    }
+
     public async Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, string packageUrn, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
         if (PackageConstants.TryGetByUrn(packageUrn, out var package))
@@ -722,21 +759,10 @@ public partial class ConnectionService(
             return Problems.MissingConnection;
         }
 
-        var check = await CheckPackage(fromId, packageIds: [packageId], configureConnection, cancellationToken);
-        if (check.IsProblem)
+        var assignmentProblem = await ValidatePackageAssignment(from, to, packageId, queryParamName, configureConnection, cancellationToken);
+        if (assignmentProblem is { })
         {
-            return check.Problem;
-        }
-
-        problem = ValidationComposer.Validate(
-            PackageValidation.AuthorizePackageAssignment(check.Value),
-            PackageValidation.PackageIsAssignableTo(check.Value.Select(p => p.Package.Urn), to.Type, queryParamName),
-            PackageValidation.PackageIsAssignableFrom(check.Value.Select(p => p.Package.Urn), from.Type, queryParamName)
-        );
-
-        if (problem is { })
-        {
-            return problem;
+            return assignmentProblem;
         }
 
         // A concurrent request can create the same assignment or assignment package between the lookup and the save.

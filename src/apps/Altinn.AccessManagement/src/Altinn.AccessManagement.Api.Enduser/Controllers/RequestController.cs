@@ -104,6 +104,28 @@ public class RequestController(
     /// <summary>
     /// Create request on behalf of a party
     /// </summary>
+    [HttpPost("package")]
+    [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
+    [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<RequestDto>> CreatePackageRequest(
+        [FromQuery][Required] Guid party,
+        [FromQuery][Required] Guid to,
+        [FromQuery][Required] string package,
+        CancellationToken ct = default
+        )
+    {
+        return await CreatePackageRequestCore(party, RequestRecipient.FromTo(to), package, requireConnection: true, ct);
+    }
+
+    /// <summary>
+    /// Create request on behalf of a party
+    /// </summary>
     [HttpPost("resource")]
     [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentResource)]
     [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
@@ -123,7 +145,7 @@ public class RequestController(
         )
     {
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        var (resourceObj, problem) = await ValidateResourceRequest(party, to, resource, ct);
+        var (resourceObj, problem) = await ValidateResourceRequest(party, RequestRecipient.FromTo(to), resource, requireConnection: true, ct);
         if (problem is { })
         {
             return problem.ToActionResult();
