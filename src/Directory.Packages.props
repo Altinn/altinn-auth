@@ -141,6 +141,8 @@
     <PackageVersion Include="xunit.v3" Version="2.0.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="xunit" Version="2.9.3" />
+    <!-- Pinned for GHSA-r5w3-c3gf-w53h (YamlDotNet < 18.1.2). Transitive via Aspire.Hosting.AppHost and KubernetesClient. Remove when both depend on 18.1.2 or later. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <PackageVersion Include="Yarp.ReverseProxy" Version="2.3.0" />
     <PackageVersion Include="Yuniql.AspNetCore" Version=" 1.2.25" />
     <PackageVersion Include="Yuniql.Core" Version=" 1.3.15" />

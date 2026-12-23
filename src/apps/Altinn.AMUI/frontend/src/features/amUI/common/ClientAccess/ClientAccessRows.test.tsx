@@ -13,6 +13,12 @@ import { ClientAccessRows, type ClientAccessRow } from './ClientAccessRows';
 
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
 
+// StatusSection looks up role names through RTK Query, and these tests render without a store.
+vi.mock('../UserRoles/useRoleMetadata', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useRoleMetadata: () => ({ getRoleByCode: () => undefined }),
+}));
+
 // Labels are the translation keys, per the convention in the other component tests. Interpolation
 // values are appended so assertions can tell the variants apart.
 vi.mock('react-i18next', () => ({

@@ -109,14 +109,17 @@ export class LoginPage {
   async selectActor(targetReportee: string) {
     await expect(this.velgAktoerHeading).toBeVisible();
 
-    // Søkefeltet vises bare når brukeren har flere enn 5 aktører. Det rendres sammen
-    // med overskriften, så når overskriften er synlig kan vi lese det av som en bruker.
-    if (await this.accountSearchBox.isVisible()) {
+    // Hoved- og underenhet har samme navn; den første er hovedenheten
+    const option = this.accountOption(targetReportee).first();
+
+    // Søkefeltet vises bare når brukeren har flere enn 5 aktører, og det kan komme etter
+    // overskriften. Vent til enten aktøren eller søkefeltet er synlig før vi velger vei.
+    await expect(option.or(this.accountSearchBox).first()).toBeVisible();
+    if (!(await option.isVisible())) {
       await this.accountSearchBox.fill(targetReportee);
     }
 
-    // Hoved- og underenhet har samme navn; den første er hovedenheten
-    await this.accountOption(targetReportee).first().click();
+    await option.click();
     await expect(this.velgAktoerHeading).not.toBeVisible();
   }
 

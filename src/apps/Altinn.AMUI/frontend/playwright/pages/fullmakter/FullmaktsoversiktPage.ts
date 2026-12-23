@@ -36,6 +36,7 @@ export class FullmaktsoversiktPage {
   readonly tjenesterFane: Locator;
   readonly brukerSok: Locator;
   readonly tjenesteSok: Locator;
+  readonly visFlerePakkerKnapp: Locator;
   readonly visFaerrePakkerKnapp: Locator;
 
   constructor(page: Page, language: Language = Language.NB) {
@@ -67,6 +68,10 @@ export class FullmaktsoversiktPage {
     this.tjenesteSok = this.page.getByRole('searchbox', {
       name: this.texts.resource_list.resource_search_placeholder,
     });
+    // "N til": N depends on the packages the service is in, which differs between environments.
+    this.visFlerePakkerKnapp = this.page.getByRole('button', {
+      name: new RegExp(`^${this.texts.common.count_more.replace('{{count}}', '\\d+')}$`),
+    });
     this.visFaerrePakkerKnapp = this.page.getByRole('button', {
       name: this.texts.common.show_less,
       exact: true,
@@ -81,14 +86,6 @@ export class FullmaktsoversiktPage {
   /** A package the service belongs to, on a service page. */
   tjenestensPakkeLenke(pakkeNavn: string): Locator {
     return this.page.getByRole('link', { name: pakkeNavn, exact: true });
-  }
-
-  /** "N til" — expands the packages that do not fit on the line. */
-  visFlerePakkerKnapp(antall: number): Locator {
-    return this.page.getByRole('button', {
-      name: this.texts.common.count_more.replace('{{count}}', String(antall)),
-      exact: true,
-    });
   }
 
   /**
