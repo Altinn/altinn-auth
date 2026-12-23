@@ -13,6 +13,7 @@ using Altinn.Authorization.Api.Contracts.ResourceRegistry.Enums;
 using Altinn.Authorization.Host.Lease;
 using Altinn.Authorization.Integration.Platform.ResourceRegistry;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.FeatureManagement;
@@ -26,6 +27,8 @@ public partial class ResourceSyncService : IResourceSyncService
     private const string MaskinportenSchemaResourceType = "MaskinportenSchema";
     private const string MaskinportenScopeReferenceType = "MaskinportenScope";
     private readonly ILogger<ResourceSyncService> _logger;
+    private readonly HybridCache _cache;
+    private static readonly string[] SyncedTags = ["resource", "package"];
     private readonly IAltinnResourceRegistry _resourceRegistry;
     private readonly IServiceProvider _serviceProvider;
 
@@ -37,9 +40,11 @@ public partial class ResourceSyncService : IResourceSyncService
     public ResourceSyncService(
         IAltinnResourceRegistry resourceRegistry,
         IServiceProvider serviceProvider,
-        ILogger<ResourceSyncService> logger)
+        ILogger<ResourceSyncService> logger,
+        HybridCache cache)
     {
         _logger = logger;
+        _cache = cache;
         _resourceRegistry = resourceRegistry;
         _serviceProvider = serviceProvider;
     }
@@ -111,68 +116,86 @@ public partial class ResourceSyncService : IResourceSyncService
         // subject relations in phase 2 already exist, and phase 2 is skipped when it does not complete.
         var featureManager = scope.ServiceProvider.GetRequiredService<IFeatureManager>();
         var useChangeFeed = await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.HostedServicesResourceRegistrySyncChangeFeed, cancellationToken);
-        if (useChangeFeed && !await SyncResourceChanges(dbContext, lease, leaseData, activity, cancellationToken))
-        {
-            return;
-        }
 
-        // Phase 2 (Fetch policies): subject relations (role and access package) from the updated feed. With the change feed,
-        // resources are usually synced by phase 1 and only looked up here; without it, they are upserted.
-        await foreach (var page in await _resourceRegistry.StreamResources(leaseData.Since, leaseData.ResourceNextPageLink, cancellationToken))
+        // The caches are invalidated only when a save wrote rows. Counting the rows the feeds return is not enough: the
+        // updated feed is inclusive on its since value and returns the last row again on every run, and an upsert of a
+        // resource that has not changed writes nothing.
+        bool changed = false;
+        void OnSavedChanges(object? sender, SavedChangesEventArgs e) => changed |= e.EntitiesSavedCount > 0;
+        dbContext.SavedChanges += OnSavedChanges;
+        try
         {
-            try
+            if (useChangeFeed)
             {
-                if (page.IsProblem)
+                if (!await SyncResourceChanges(dbContext, lease, leaseData, activity, cancellationToken))
                 {
-                    Log.FailedToReadFromStream(_logger);
                     return;
                 }
-
-                foreach (var updatedResource in page.Content.Data)
-                {
-                    try
-                    {
-                        var resource = useChangeFeed
-                            ? await FindOrFetchResource(dbContext, updatedResource, cancellationToken)
-                            : await UpsertResource(dbContext, updatedResource, cancellationToken);
-                        if (resource is null)
-                        {
-                            continue;
-                        }
-
-                        if (updatedResource.Deleted)
-                        {
-                            await DeleteUpdatedSubject(dbContext, updatedResource, resource, cancellationToken);
-                        }
-                        else
-                        {
-                            await UpsertUpdatedSubject(dbContext, updatedResource, resource, cancellationToken);
-                        }
-
-                        leaseData.Since = updatedResource.UpdatedAt;
-                    }
-                    catch (Exception ex)
-                    {
-                        Log.FailedToWriteUpdateSubjectForResource(_logger, ex, updatedResource.SubjectUrn, updatedResource.ResourceUrn);
-                        throw;
-                    }
-                }
-
-                leaseData.ResourceNextPageLink = page.Content.Links.Next;
-                await lease.Update(leaseData, cancellationToken);
             }
-            catch (Exception ex)
+
+            // Phase 2 (Fetch policies): subject relations (role and access package) from the updated feed. With the change feed,
+            // resources are usually synced by phase 1 and only looked up here; without it, they are upserted.
+            await foreach (var page in await _resourceRegistry.StreamResources(leaseData.Since, leaseData.ResourceNextPageLink, cancellationToken))
             {
-                activity?.AddException(ex);
-                activity?.SetStatus(ActivityStatusCode.Error);
-                CoreTelemetry.HostedServicesFailures.Add(1, OtelTags);
-                CoreTelemetry.HostedServicesOk.Record(0, OtelTags);
-                return;
-            }
-        }
+                try
+                {
+                    if (page.IsProblem)
+                    {
+                        Log.FailedToReadFromStream(_logger);
+                        return;
+                    }
 
-        CoreTelemetry.HostedServicesSuccess.Add(1, OtelTags);
-        CoreTelemetry.HostedServicesOk.Record(1, OtelTags);
+                    foreach (var updatedResource in page.Content.Data)
+                    {
+                        try
+                        {
+                            var resource = useChangeFeed
+                                ? await FindOrFetchResource(dbContext, updatedResource, cancellationToken)
+                                : await UpsertResource(dbContext, updatedResource, cancellationToken);
+                            if (resource is null)
+                            {
+                                continue;
+                            }
+
+                            if (updatedResource.Deleted)
+                            {
+                                await DeleteUpdatedSubject(dbContext, updatedResource, resource, cancellationToken);
+                            }
+                            else
+                            {
+                                await UpsertUpdatedSubject(dbContext, updatedResource, resource, cancellationToken);
+                            }
+
+                            leaseData.Since = updatedResource.UpdatedAt;
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.FailedToWriteUpdateSubjectForResource(_logger, ex, updatedResource.SubjectUrn, updatedResource.ResourceUrn);
+                            throw;
+                        }
+                    }
+
+                    leaseData.ResourceNextPageLink = page.Content.Links.Next;
+                    await lease.Update(leaseData, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    activity?.AddException(ex);
+                    activity?.SetStatus(ActivityStatusCode.Error);
+                    CoreTelemetry.HostedServicesFailures.Add(1, OtelTags);
+                    CoreTelemetry.HostedServicesOk.Record(0, OtelTags);
+                    return;
+                }
+            }
+
+            CoreTelemetry.HostedServicesSuccess.Add(1, OtelTags);
+            CoreTelemetry.HostedServicesOk.Record(1, OtelTags);
+        }
+        finally
+        {
+            dbContext.SavedChanges -= OnSavedChanges;
+            await InvalidateCachesIfChanged(changed);
+        }
     }
 
     /// <summary>
@@ -187,7 +210,7 @@ public partial class ResourceSyncService : IResourceSyncService
     /// open question in https://github.com/Altinn/altinn-auth/issues/4256, and handling them here is tracked in
     /// https://github.com/Altinn/altinn-auth/issues/4621.
     /// </remarks>
-    /// <returns>true when the feed was drained; false when it stopped on an error and phase 2 should not run.</returns>
+    /// <returns>Whether the feed was drained; false when it stopped on an error and phase 2 should not run.</returns>
     private async Task<bool> SyncResourceChanges(AppDbContext dbContext, ILease lease, ResourceRegistryLease leaseData, Activity? activity, CancellationToken cancellationToken)
     {
         try
@@ -254,6 +277,29 @@ public partial class ResourceSyncService : IResourceSyncService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Drops what the services cached from the resource, package and role-resource tables once a run has written to
+    /// them. With the distributed tier on this clears Valkey too; the other pods' memory tier follows at its local expiry.
+    /// </summary>
+    private async Task InvalidateCachesIfChanged(bool changed)
+    {
+        if (!changed)
+        {
+            return;
+        }
+
+        try
+        {
+            await _cache.RemoveByTagAsync(SyncedTags);
+        }
+        catch (Exception ex)
+        {
+            // The rows are written and the lease has moved; a cache that cannot be reached must not fail the run.
+            // The entries then live until their own expiration.
+            Log.FailedToInvalidateCaches(_logger, ex);
+        }
     }
 
     private void RecordFailure(Activity? activity)
@@ -687,5 +733,8 @@ public partial class ResourceSyncService : IResourceSyncService
 
         [LoggerMessage(EventId = 12, Level = LogLevel.Warning, Message = "Unknown access list mode '{AccessListMode}' on resource '{ResourceId}' was stored as Disabled.")]
         internal static partial void UnknownAccessListMode(ILogger logger, string accessListMode, string resourceId);
+
+        [LoggerMessage(EventId = 13, Level = LogLevel.Warning, Message = "Failed to invalidate the resource and package caches after the resource sync; the entries live until they expire.")]
+        internal static partial void FailedToInvalidateCaches(ILogger logger, Exception ex);
     }
 }
