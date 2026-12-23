@@ -565,7 +565,7 @@ describe('ActivityLogTab for the connections area', () => {
       { skip: false },
     );
 
-    // The kinds combine, and the chip names the chosen kinds.
+    // The kinds combine, and the chip says how many are chosen.
     await userEvent.click(option('activity_log_page.access_kind.role'));
 
     expect(activityLogApi.useGetActivityLogInfiniteQuery).toHaveBeenLastCalledWith(
@@ -576,7 +576,7 @@ describe('ActivityLogTab for the connections area', () => {
     );
     expect(
       screen.getByRole('button', {
-        name: 'activity_log_page.filter_access_kind: activity_log_page.access_kind.package, activity_log_page.access_kind.role',
+        name: 'activity_log_page.filter_access_kind: activity_log_page.filter_count.access_kind',
       }),
     ).toBeInTheDocument();
   });

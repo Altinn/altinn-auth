@@ -165,16 +165,17 @@ export const ActivityLogTabPanel = ({
   const accessKindLabel = t('activity_log_page.filter_access_kind');
   const hasActiveFilter = Object.values(filterState).some((values) => (values ?? []).length > 0);
 
-  // The party filter is named for the side it applies to; the others for their field, which for
-  // resources is what the area calls them.
+  // What the area calls the field: its own name, except for resources.
+  const valueFilterTerm = (filter: ActivityLogValueFilterProps): string =>
+    filter.field === 'resource' ? getActivityLogResourceTerm(area) : filter.field;
+  // The party filter is named for the side it applies to; the others for their field.
   const valueFilterLabel = (filter: ActivityLogValueFilterProps): string => {
     if (filter.name === ACTIVITY_LOG_PARTY_FILTER) {
       return direction === 'from'
         ? t('activity_log_page.filter_party_to')
         : t('activity_log_page.filter_party_from');
     }
-    const field = filter.field === 'resource' ? getActivityLogResourceTerm(area) : filter.field;
-    return t(`activity_log_page.filter_field.${field}`);
+    return t(`activity_log_page.filter_field.${valueFilterTerm(filter)}`);
   };
   const valueFilterOptions = useMemo(
     () =>
@@ -227,7 +228,9 @@ export const ActivityLogTabPanel = ({
 
   const getFilterLabel = (name: string, values?: (string | number)[]) => {
     if (name === ACTIVITY_LOG_ACCESS_KIND_FILTER) {
-      return getActivityLogFilterLabel(accessKindLabel, values, accessKindOptions);
+      return getActivityLogFilterLabel(accessKindLabel, values, accessKindOptions, (count) =>
+        t('activity_log_page.filter_count.access_kind', { count }),
+      );
     }
     if (name === ACTIVITY_LOG_DATE_FILTER) {
       return getActivityLogDateFilterLabel({
@@ -240,7 +243,12 @@ export const ActivityLogTabPanel = ({
     }
     const filter = valueFilters.find((candidate) => candidate.name === name);
     return filter
-      ? getActivityLogFilterLabel(valueFilterLabel(filter), values, valueFilterOptions[name])
+      ? getActivityLogFilterLabel(
+          valueFilterLabel(filter),
+          values,
+          valueFilterOptions[name],
+          (count) => t(`activity_log_page.filter_count.${valueFilterTerm(filter)}`, { count }),
+        )
       : undefined;
   };
 
@@ -264,6 +272,7 @@ export const ActivityLogTabPanel = ({
 
   return (
     <div className={classes.panel}>
+      lollllll
       {directions.length > 1 && (
         <FieldsetBase
           legend={t('activity_log_page.direction_legend')}

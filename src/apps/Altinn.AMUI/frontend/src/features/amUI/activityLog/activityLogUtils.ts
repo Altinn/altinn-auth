@@ -142,16 +142,22 @@ export const getActivityLogFilterOptions = (
   return [...namesById].map(([id, names]) => ({ id, name: names.join(' / ') }));
 };
 
-/** The active-filter chip text: the prefix alone, or the prefix followed by the names of the selected options. */
+/**
+ * The active-filter chip text: the prefix alone, the prefix followed by the name of the one selected
+ * option, or how many are selected, since a list of names soon outgrows the chip.
+ */
 export const getActivityLogFilterLabel = (
   prefix: string,
   selectedIds: (string | number)[] | undefined,
   options: ActivityLogFilterValueDto[],
+  getCountLabel: (count: number) => string,
 ): string => {
-  const names = (selectedIds ?? [])
-    .map((id) => options.find((option) => option.id === String(id))?.name)
-    .filter(Boolean);
-  return names.length > 0 ? `${prefix}: ${names.join(', ')}` : prefix;
+  const selected = selectedIds ?? [];
+  if (selected.length > 1) {
+    return getCountLabel(selected.length);
+  }
+  const name = options.find((option) => option.id === String(selected[0]))?.name;
+  return name ? `${prefix}: ${name}` : prefix;
 };
 
 interface GetActivityLogDateFilterLabelParams {

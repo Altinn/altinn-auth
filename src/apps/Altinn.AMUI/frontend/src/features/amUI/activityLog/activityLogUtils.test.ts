@@ -365,19 +365,33 @@ describe('getActivityLogFilterLabel', () => {
     { id: 'fysio', name: 'Fysio Partner AS' },
   ];
 
+  const countLabel = (count: number) => `${count} parter`;
+
   it('is the prefix alone when nothing is selected', () => {
-    expect(getActivityLogFilterLabel('Til', undefined, options)).toBe('Til');
-    expect(getActivityLogFilterLabel('Til', [], options)).toBe('Til');
+    expect(getActivityLogFilterLabel('Til', undefined, options, countLabel)).toBe('Til');
+    expect(getActivityLogFilterLabel('Til', [], options, countLabel)).toBe('Til');
   });
 
-  it('lists the names of the selected options after the prefix', () => {
-    expect(getActivityLogFilterLabel('Til', ['fysio', 'lise'], options)).toBe(
-      'Til: Fysio Partner AS, Lise Larsen AS',
+  it('names the selected option after the prefix when there is one', () => {
+    expect(getActivityLogFilterLabel('Til', ['lise'], options, countLabel)).toBe(
+      'Til: Lise Larsen AS',
     );
   });
 
-  it('skips ids that are no longer among the options', () => {
-    expect(getActivityLogFilterLabel('Til', ['gone', 'lise'], options)).toBe('Til: Lise Larsen AS');
+  it('counts the selected options when there are several', () => {
+    expect(getActivityLogFilterLabel('Til', ['fysio', 'lise'], options, countLabel)).toBe(
+      '2 parter',
+    );
+  });
+
+  it('counts selected ids that are no longer among the options too', () => {
+    expect(getActivityLogFilterLabel('Til', ['gone', 'lise'], options, countLabel)).toBe(
+      '2 parter',
+    );
+  });
+
+  it('is the prefix alone when the one selected id is not among the options', () => {
+    expect(getActivityLogFilterLabel('Til', ['gone'], options, countLabel)).toBe('Til');
   });
 });
 

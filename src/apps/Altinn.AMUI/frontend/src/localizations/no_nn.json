@@ -615,6 +615,17 @@
       "role": "Rolle",
       "package": "Tilgangspakke"
     },
+    "filter_count": {
+      "access_kind": "{{count}} typar fullmakt",
+      "by": "Utført av {{count}} aktørar",
+      "resource": "{{count}} enkelttenester",
+      "scope": "{{count}} scopes",
+      "source": "{{count}} kjelder",
+      "activitytype": "{{count}} hendingar",
+      "via": "Via {{count}} aktørar",
+      "role": "{{count}} roller",
+      "package": "{{count}} tilgangspakkar"
+    },
     "filter_date": "Periode",
     "filter_date_pick": "Vel datoar",
     "filter_date_from": "frå {{date}}",
