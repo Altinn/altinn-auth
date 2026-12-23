@@ -45,11 +45,10 @@ const ACTORS = {
 
 const PAKKE = { urn: 'urn:altinn:accesspackage:posttjenester', navn: 'Posttjenester' };
 
-// In the same seven organisation packages in AT22, AT23 and TT02.
+// In more than three organisation packages in AT22, AT23 and TT02, so some are hidden behind «N til».
 const TJENESTE = {
   id: 'app_ttd_ttd-bruno-tilgangspakke-app',
   navn: 'ttd-bruno-tilgangspakke-app',
-  antallPakker: 7,
   pakke: 'Renovasjon',
 };
 
@@ -209,9 +208,11 @@ test.describe('Fullmaktsoversikt', () => {
       });
 
       await test.step('Tre pakker vises, resten ligger bak «N til»', async () => {
-        const visFlere = fullmaktsoversiktPage.visFlerePakkerKnapp(TJENESTE.antallPakker - 3);
-        await expect(visFlere).toHaveAttribute('aria-expanded', 'false');
-        await visFlere.click();
+        await expect(fullmaktsoversiktPage.visFlerePakkerKnapp).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
+        await fullmaktsoversiktPage.visFlerePakkerKnapp.click();
       });
 
       await test.step('Alle pakkene vises', async () => {
