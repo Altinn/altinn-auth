@@ -55,13 +55,13 @@ vi.mock('./ServiceUserModal', () => ({
 // is what this section does when it reports a user it has added.
 let addUserProps: {
   resource?: { identifier: string };
-  onUserAdded?: (user: { name: string; type: 'person' | 'org' }) => void;
+  onUserAdded?: (user: { name: string; type: PartyType }) => void;
 };
 
 vi.mock('./AddServiceUserModal', () => ({
   AddServiceUserButton: (props: {
     resource?: { identifier: string };
-    onUserAdded?: (user: { name: string; type: 'person' | 'org' }) => void;
+    onUserAdded?: (user: { name: string; type: PartyType }) => void;
   }) => {
     addUserProps = props;
     return <button type='button'>{`add user for ${props.resource?.identifier}`}</button>;
@@ -369,7 +369,7 @@ describe('ServiceUsersSection', () => {
       );
     };
 
-    addUserProps.onUserAdded?.({ name: 'Medaljong', type: 'person' });
+    addUserProps.onUserAdded?.({ name: 'Medaljong', type: PartyType.Person });
 
     // Still waiting for the delegations query, so the row the message is about does not exist yet.
     expect(openSnackbar).not.toHaveBeenCalled();

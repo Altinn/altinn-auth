@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
+
 import { AddPackageUserButton } from './AddPackageUserModal';
 
 const addRightHolder = vi.fn();
@@ -97,7 +99,7 @@ describe('AddPackageUserModal', () => {
       party: 'acting',
     });
     expect(dialog()?.open).toBe(false);
-    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: 'person' });
+    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: PartyType.Person });
   });
 
   it('adds an organisation by the party uuid its lookup returns', async () => {
@@ -119,7 +121,10 @@ describe('AddPackageUserModal', () => {
 
     expect(addRightHolder).toHaveBeenCalledWith({ partyUuidToBeAdded: 'org-uuid' });
     expect(delegatePackage).toHaveBeenCalledWith(expect.objectContaining({ to: 'new-user-uuid' }));
-    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Sprudlende Ape AS', type: 'org' });
+    expect(onUserAdded).toHaveBeenCalledWith({
+      name: 'Sprudlende Ape AS',
+      type: PartyType.Organization,
+    });
   });
 
   it('does not delegate when adding the right holder fails', async () => {
@@ -202,6 +207,6 @@ describe('AddPackageUserModal', () => {
 
     expect(addRightHolder).toHaveBeenCalled();
     expect(delegatePackage).toHaveBeenCalledWith(expect.objectContaining({ to: 'new-user-uuid' }));
-    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: 'person' });
+    expect(onUserAdded).toHaveBeenCalledWith({ name: 'Medaljong', type: PartyType.Person });
   });
 });

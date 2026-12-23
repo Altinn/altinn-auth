@@ -19,6 +19,28 @@ interface NewUserButtonProps {
   onComplete?: (user: PartyEntity) => void;
 }
 
+const toPartyEntity = (recipient: Recipient, toUuid: string): PartyEntity => {
+  switch (recipient.kind) {
+    case PartyType.Person:
+      return { id: toUuid, name: recipient.lastName, type: PartyType.Person, isDeleted: false };
+    case PartyType.Organization:
+      return {
+        id: recipient.organization.id,
+        name: recipient.organization.name,
+        type: PartyType.Organization,
+        isDeleted: false,
+        organizationIdentifier: recipient.organization.organizationIdentifier,
+      };
+    case PartyType.SystemUser:
+      return {
+        id: recipient.systemUser.id,
+        name: recipient.systemUser.name,
+        type: PartyType.SystemUser,
+        isDeleted: false,
+      };
+  }
+};
+
 export const NewUserButton: React.FC<NewUserButtonProps> = ({ variant, onComplete }) => {
   const { t } = useTranslation();
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
@@ -34,17 +56,7 @@ export const NewUserButton: React.FC<NewUserButtonProps> = ({ variant, onComplet
       return;
     }
     close();
-    onComplete?.(
-      recipient.kind === 'person'
-        ? { id: toUuid, name: recipient.lastName, type: PartyType.Person, isDeleted: false }
-        : {
-            id: recipient.organization.id,
-            name: recipient.organization.name,
-            type: PartyType.Organization,
-            isDeleted: false,
-            organizationIdentifier: recipient.organization.organizationIdentifier,
-          },
-    );
+    onComplete?.(toPartyEntity(recipient, toUuid));
   };
 
   return (
@@ -58,8 +70,18 @@ export const NewUserButton: React.FC<NewUserButtonProps> = ({ variant, onComplet
           heading={t('new_user_modal.modal_title')}
           headingId={headingId}
           recipientKinds={[
-            { type: 'person', submitLabel: t('new_user_modal.add_person_button') },
-            { type: 'org', submitLabel: t('new_user_modal.add_org_button') },
+            { type: PartyType.Person, submitLabel: t('new_user_modal.add_person_button') },
+            { type: PartyType.Organization, submitLabel: t('new_user_modal.add_org_button') },
+            // Agent system users are not right holders to begin with; standard ones always are.
+            ...(window.featureFlags?.showSystemUsersAsRightHolders
+              ? [
+                  {
+                    type: PartyType.SystemUser as const,
+                    addAs: 'rightHolder' as const,
+                    submitLabel: t('new_user_modal.add_system_user_button'),
+                  },
+                ]
+              : []),
           ]}
           onKindChange={() => setSubmitError(null)}
           isSubmitting={isSubmitting}

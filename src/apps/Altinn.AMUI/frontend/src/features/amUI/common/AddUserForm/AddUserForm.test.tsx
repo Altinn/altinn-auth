@@ -2,12 +2,16 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
+
 import { AddUserForm } from './AddUserForm';
 
 const onSubmit = vi.fn();
 const onKindChange = vi.fn();
 
 let organization: unknown;
+let availableSystemUsers: unknown;
+const useAvailableSystemUsers = vi.fn();
 
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
 
@@ -20,13 +24,21 @@ vi.mock('@/rtk/features/lookupApi', () => ({
   useGetOrganizationQuery: () => organization,
 }));
 
+vi.mock('../RecipientFields/useAvailableSystemUsers', () => ({
+  useAvailableSystemUsers: (...args: unknown[]) => {
+    useAvailableSystemUsers(...args);
+    return availableSystemUsers;
+  },
+}));
+
 const form = (isSubmitting = false) => (
   <AddUserForm
     heading='add_user_heading'
     headingId='add-user-heading'
     recipientKinds={[
-      { type: 'person', submitLabel: 'add_person' },
-      { type: 'org', submitLabel: 'add_org' },
+      { type: PartyType.Person, submitLabel: 'add_person' },
+      { type: PartyType.Organization, submitLabel: 'add_org' },
+      { type: PartyType.SystemUser, addAs: 'rightHolder', submitLabel: 'add_system_user' },
     ]}
     onKindChange={onKindChange}
     isSubmitting={isSubmitting}
@@ -46,6 +58,15 @@ const submitPerson = () => userEvent.click(screen.getByRole('button', { name: 'a
 beforeEach(() => {
   vi.clearAllMocks();
   organization = { data: undefined, isFetching: false, isError: false };
+  availableSystemUsers = {
+    systemUsers: [
+      { id: 'su-1', name: 'Regnskap integrasjon', systemName: 'Regnskapssystem' },
+      { id: 'su-2', name: 'Lønn integrasjon', systemName: 'Lønnssystem' },
+    ],
+    isLoading: false,
+    isError: false,
+    error: undefined,
+  };
 });
 
 describe('AddUserForm', () => {
@@ -65,7 +86,7 @@ describe('AddUserForm', () => {
     await submitPerson();
 
     expect(onSubmit).toHaveBeenCalledWith({
-      kind: 'person',
+      kind: PartyType.Person,
       personIdentifier: '20838198385',
       lastName: 'Medaljong',
     });
@@ -89,7 +110,7 @@ describe('AddUserForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'add_org' }));
 
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
-      kind: 'org',
+      kind: PartyType.Organization,
       organization: { id: 'org-uuid' },
     });
   });
@@ -99,7 +120,7 @@ describe('AddUserForm', () => {
     renderForm();
     await userEvent.click(screen.getByRole('tab', { name: 'new_user_modal.organization' }));
 
-    expect(onKindChange).toHaveBeenCalledWith('org');
+    expect(onKindChange).toHaveBeenCalledWith(PartyType.Organization);
   });
 
   // The flow decides when it is working; the form only has to respect that.
@@ -112,5 +133,37 @@ describe('AddUserForm', () => {
     expect(screen.getByLabelText('common.last_name')).toBeDisabled();
     await submitPerson();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // The flow says which system users the tab lists; the form passes that on to the lookup.
+  it('looks up the system users of the type the flow asks for', async () => {
+    renderForm();
+    await userEvent.click(screen.getByRole('tab', { name: 'new_user_modal.system_user' }));
+
+    expect(useAvailableSystemUsers).toHaveBeenCalledWith('rightHolder');
+  });
+
+  it('hands the flow the system user picked', async () => {
+    renderForm();
+    await userEvent.click(screen.getByRole('tab', { name: 'new_user_modal.system_user' }));
+    const submitButton = screen.getByRole('button', { name: 'add_system_user' });
+    expect(submitButton).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('radio', { name: /Lønn integrasjon/ }));
+    await userEvent.click(submitButton);
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      kind: PartyType.SystemUser,
+      systemUser: { id: 'su-2', name: 'Lønn integrasjon' },
+    });
+  });
+
+  it('says so when there is no system user left to add', async () => {
+    availableSystemUsers = { systemUsers: [], isLoading: false, isError: false, error: undefined };
+    renderForm();
+    await userEvent.click(screen.getByRole('tab', { name: 'new_user_modal.system_user' }));
+
+    expect(screen.getByText('new_user_modal.no_system_users')).toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 });
