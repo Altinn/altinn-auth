@@ -13,6 +13,7 @@ using System.Text.Json;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[IntegrationTest]
 public abstract class WebApplicationTests
     : IClassFixture<DbFixture>
     , IClassFixture<WebApplicationFixture>
@@ -65,7 +66,7 @@ public abstract class WebApplicationTests
     {
     }
 
-    async Task IAsyncLifetime.DisposeAsync()
+    async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await DisposeAsync();
         if (_scope is { } scope) await scope.DisposeAsync();
@@ -77,7 +78,7 @@ public abstract class WebApplicationTests
 
     }
 
-    async Task IAsyncLifetime.InitializeAsync()
+    async ValueTask IAsyncLifetime.InitializeAsync()
     {
         _db = await _dbFixture.CreateDbAsync();
         _webApp = _webApplicationFixture.CreateServer(

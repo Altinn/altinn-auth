@@ -1,7 +1,3 @@
 ﻿<Project>
   <Import Project="../../Directory.Build.targets" />
-  <ItemGroup Condition="'$(IsTestLibrary)' == 'true' And '$(XUnitVersion)' == 'v2'">
-    <PackageReference Remove="xunit.assert;xunit.extensibility.core" />
-    <PackageReference Include="xunit" />
-  </ItemGroup>
 </Project>

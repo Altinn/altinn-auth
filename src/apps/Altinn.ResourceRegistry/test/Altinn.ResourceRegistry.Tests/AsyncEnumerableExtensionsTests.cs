@@ -5,8 +5,11 @@ using Altinn.ResourceRegistry.TestUtils;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[UnitTest]
 public class AsyncEnumerableExtensionsTests
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     [Fact]
     public void Merge_Throws_IfNullSource()
     {
@@ -31,7 +34,7 @@ public class AsyncEnumerableExtensionsTests
         var result = await enumerable
             .Merge(new AsyncList<string> { "d", "e", "f" })
             .Merge([new AsyncList<string> { "g", "h", "i" }, new AsyncList<string> { "j", "k", "l" }])
-            .ToListAsync();
+            .ToListAsync(cancellationToken: CancellationToken);
 
         Assert.Equal(12, result.Count);
     }
@@ -45,7 +48,7 @@ public class AsyncEnumerableExtensionsTests
         var cancelableSequence = new CancellableEnumerable<int>(cts.Token);
         var merged = infiniteSequence.Merge(cancelableSequence);
 
-        await using var enumerator = merged.GetAsyncEnumerator();
+        await using var enumerator = merged.GetAsyncEnumerator(CancellationToken);
         Assert.True(await enumerator.MoveNextAsync());
         Assert.Equal(0, enumerator.Current);
         Assert.True(await enumerator.MoveNextAsync());
@@ -71,7 +74,7 @@ public class AsyncEnumerableExtensionsTests
     public async Task Merge_Empty()
     {
         var seq = AsyncEnumerableExtensions.Merge<string>([]);
-        var result = await seq.ToListAsync();
+        var result = await seq.ToListAsync(cancellationToken: CancellationToken);
         Assert.Empty(result);
     }
 
@@ -79,7 +82,7 @@ public class AsyncEnumerableExtensionsTests
     public async Task Merge_Single()
     {
         var seq = AsyncEnumerableExtensions.Merge([AsyncEnumerable.Range(0, 10)]);
-        var result = await seq.ToListAsync();
+        var result = await seq.ToListAsync(cancellationToken: CancellationToken);
         Assert.Equal(10, result.Count);
     }
 

@@ -18,12 +18,12 @@ public class WebApplicationFixture
 {
     private readonly WebApplicationFactory _factory = new();
 
-    Task IAsyncLifetime.InitializeAsync()
+    ValueTask IAsyncLifetime.InitializeAsync()
     {
-        return Task.CompletedTask;
+        return ValueTask.CompletedTask;
     }
 
-    async Task IAsyncLifetime.DisposeAsync()
+    async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await _factory.DisposeAsync();
     }
