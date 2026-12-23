@@ -1,12 +1,12 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Altinn.ApiClients.Maskinporten.Interfaces;
 using Altinn.ApiClients.Maskinporten.Models;
 using Altinn.Platform.Authorization.Clients;
 using Altinn.Platform.Authorization.Configuration;
+using Altinn.Platform.Authorization.Extensions;
 using Altinn.Platform.Authorization.Helpers;
 using Altinn.Platform.Authorization.Models;
 using Altinn.Platform.Authorization.Models.Oed;
@@ -48,7 +48,6 @@ namespace Altinn.Platform.Authorization.Services.Implementation
             try
             {
                 TokenResponse tokenResponse = await _maskinportenService.GetToken(_maskinportenClientSettings.EncodedJwk, _maskinportenClientSettings.Environment, _maskinportenClientSettings.ClientId, _maskinportenClientSettings.Scope, string.Empty);
-                _oedAuthz.Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", tokenResponse.AccessToken);
 
                 OedRoleAssignments oedRoleAssignmentResponse = new() { RoleAssignments = new List<OedRoleAssignment>() };
                 OedRoleAssignmentRequest oedRoleAssignmentRequest = new OedRoleAssignmentRequest
@@ -59,7 +58,7 @@ namespace Altinn.Platform.Authorization.Services.Implementation
 
                 StringContent requestBody = new StringContent(JsonSerializer.Serialize(oedRoleAssignmentRequest), Encoding.UTF8, "application/json");
 
-                HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.OedAuthz, () => _oedAuthz.Client.PostAsync("api/v1/pip", requestBody));
+                HttpResponseMessage response = await DependencyCall.SendAsync(DependencyCall.OedAuthz, () => _oedAuthz.Client.PostAsync("api/v1/pip", requestBody, tokenResponse.AccessToken));
                 string responseContent = await response.Content.ReadAsStringAsync();
                 if (response.StatusCode == HttpStatusCode.OK)
                 {
