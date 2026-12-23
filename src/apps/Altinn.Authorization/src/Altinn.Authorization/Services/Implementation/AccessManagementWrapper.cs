@@ -10,6 +10,8 @@ using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Helpers;
 using Altinn.Platform.Authorization.Models.AccessManagement;
 using Altinn.Platform.Authorization.Services.Interface;
+using Altinn.Platform.Authorization.Services.Interfaces;
+using Altinn.Platform.Register.Models;
 using AltinnCore.Authentication.Utils;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
@@ -35,18 +37,20 @@ public class AccessManagementWrapper : IAccessManagementWrapper
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly HybridCache _cache;
     private readonly HybridCacheEntryOptions _writeOptions;
+    private readonly IRegisterService _registerService;
     private readonly JsonSerializerOptions _serializerOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccessManagementWrapper"/> class.
     /// </summary>
-    public AccessManagementWrapper(IOptions<GeneralSettings> generalSettings, AccessManagementClient client, IHttpContextAccessor httpContextAccessor, HybridCache cache)
+    public AccessManagementWrapper(IOptions<GeneralSettings> generalSettings, AccessManagementClient client, IHttpContextAccessor httpContextAccessor, HybridCache cache, IRegisterService registerService)
     {
         _client = client;
         _generalSettings = generalSettings.Value;
         _httpContextAccessor = httpContextAccessor;
         _cache = cache;
         _writeOptions = new HybridCacheEntryOptions { Expiration = TimeSpan.FromMinutes(_generalSettings.RoleCacheTimeout) };
+        _registerService = registerService;
     }
 
     /// <summary>
@@ -116,49 +120,52 @@ public class AccessManagementWrapper : IAccessManagementWrapper
     /// <inheritdoc/>
     public async Task<IEnumerable<AuthorizedPartyDto>> GetAuthorizedParties(CancellationToken cancellationToken = default)
     {
-        HttpRequestMessage request = new HttpRequestMessage(
-            HttpMethod.Get,
-            new Uri(
-                new Uri(_client.Settings.Value.ApiAccessManagementEndpoint),
-                "authorizedparties?includeRoles=false&includeAccessPackages=false&includeResources=false&includeInstances=false&includePartiesViaKeyRoles=true&includeSubParties=true&includeInactiveParties=true")
-            );
-        request.Headers.Add("Authorization", "Bearer " + JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _generalSettings.RuntimeCookieName));
-
-        var response = await _client.Client.SendAsync(request, cancellationToken);
-
-        if (response.IsSuccessStatusCode)
-        {
-            return await response.Content.ReadFromJsonAsync<IEnumerable<AuthorizedPartyDto>>(_serializerOptions, cancellationToken);
-        }
-
-        var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        throw new HttpRequestException(content == string.Empty ? $"AuthorizedParties received status code {response.StatusCode}" : content);
+        return await GetEnduserAuthorizedParties(partyFilter: null, cancellationToken);
     }
 
     /// <inheritdoc/>
     public async Task<AuthorizedPartyDto> GetAuthorizedParty(int partyId, CancellationToken cancellationToken = default)
     {
+        // The enduser endpoint has no route for a single party, only a filter on party uuid.
+        Party party = await _registerService.GetParty(partyId, cancellationToken);
+        if (party?.PartyUuid is not Guid partyUuid)
+        {
+            return null;
+        }
+
+        // A filter on a subunit also returns its main unit, as the parent of the subunit.
+        // As the internal authorizedparty endpoint did, a main unit only counts when the user has some access to it.
+        List<AuthorizedPartyDto> authorizedParties = await GetEnduserAuthorizedParties(partyUuid, cancellationToken);
+        return authorizedParties.Find(p => p.PartyId == partyId && !p.OnlyHierarchyElementWithNoAccess)
+            ?? authorizedParties.SelectMany(p => p.Subunits).FirstOrDefault(subunit => subunit.PartyId == partyId);
+    }
+
+    private async Task<List<AuthorizedPartyDto>> GetEnduserAuthorizedParties(Guid? partyFilter, CancellationToken cancellationToken)
+    {
+        string query = "includeRoles=false&includeAccessPackages=false&includeResources=false&includeInstances=false&includePartiesViaKeyRoles=true&includeSubParties=true&includeInactiveParties=true";
+        if (partyFilter.HasValue)
+        {
+            query += $"&partyFilter={partyFilter.Value}";
+        }
+
         HttpRequestMessage request = new HttpRequestMessage(
             HttpMethod.Get,
-            new Uri(
-                new Uri(_client.Settings.Value.ApiAccessManagementEndpoint),
-                $"authorizedparty/{partyId}?includeRoles=false&includeAccessPackages=false&includeResources=false&includeInstances=false&includePartiesViaKeyRoles=true&includeSubParties=true&includeInactiveParties=true")
-            );
+            new Uri(new Uri(_client.Settings.Value.ApiAccessManagementEndpoint), $"enduser/authorizedparties?{query}"));
         request.Headers.Add("Authorization", "Bearer " + JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext, _generalSettings.RuntimeCookieName));
 
         var response = await _client.Client.SendAsync(request, cancellationToken);
 
         if (response.IsSuccessStatusCode)
         {
-            return await response.Content.ReadFromJsonAsync<AuthorizedPartyDto>(_serializerOptions, cancellationToken);
-        }
-        else if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-        {
-            return null;
+            // The enduser endpoint returns all authorized parties in a single page, so links.next is not followed.
+            var page = await response.Content.ReadFromJsonAsync<PaginatedResultDto<AuthorizedPartyDto>>(_serializerOptions, cancellationToken);
+            return page?.Items ?? throw new HttpRequestException("AuthorizedParties received a response without a result");
         }
 
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
-        throw new HttpRequestException(content == string.Empty ? $"AuthorizedParty received status code {response.StatusCode}" : content);
+
+        // The status code is kept so the caller can answer 403 when the token lacks the end user scope.
+        throw new HttpRequestException(content == string.Empty ? $"AuthorizedParties received status code {response.StatusCode}" : content, null, response.StatusCode);
     }
 
     /// <inheritdoc/>
