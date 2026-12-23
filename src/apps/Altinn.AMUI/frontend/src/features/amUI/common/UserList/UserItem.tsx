@@ -9,8 +9,7 @@ import { PartyType } from '@/dataObjects/dtos/Party';
 import {
   formatEntityDisplayName,
   getAvatarType,
-  getFormattedDateOfBirthLabel,
-  formatOrgNr,
+  getPartySubtitle,
   isSubUnitByType,
 } from '@/resources/utils/reporteeUtils';
 
@@ -63,7 +62,10 @@ export const UserItem = ({
   useRestoreFocusTarget(user.id);
   const childrenToDisplay =
     user.children?.filter(
-      (child) => child.type === PartyType.Person || child.type === PartyType.Organization,
+      (child) =>
+        child.type === PartyType.Person ||
+        child.type === PartyType.Organization ||
+        (window.featureFlags?.showSystemUsersAsRightHolders && child.type === PartyType.SystemUser),
     ) || [];
   const hasInheritingUsers = childrenToDisplay.length > 0;
   const [isExpanded, setExpanded] = useState(false);
@@ -104,19 +106,10 @@ export const UserItem = ({
     user.roles?.some((role) => ROLE_CODES_TO_IGNORE.includes(role.code ?? ''));
 
   const hasSubUnitRole = isSubOrMainUnit && roleDirection === 'fromUser';
-
   const description = (user: UserSearchNode) => {
-    let descriptionString = subUnit ? '↳ ' : '';
-    if (user.type === PartyType.Person) {
-      descriptionString += getFormattedDateOfBirthLabel(user.dateOfBirth);
-    } else if (user.type === PartyType.Organization) {
-      descriptionString +=
-        t('common.org_nr') +
-        ' ' +
-        formatOrgNr(user.organizationIdentifier) +
-        (isSubOrMainUnit || subUnit
-          ? `, ${t(hasSubUnitRole || subUnit ? 'common.subunit_lowercase' : 'common.mainunit_lowercase')}`
-          : '');
+    let descriptionString = (subUnit ? '↳ ' : '') + (getPartySubtitle(user) ?? '');
+    if (user.type === PartyType.Organization && (isSubOrMainUnit || subUnit)) {
+      descriptionString += `, ${t(hasSubUnitRole || subUnit ? 'common.subunit_lowercase' : 'common.mainunit_lowercase')}`;
     }
     if (viaRoleNames.length > 0 && viaEntity) {
       descriptionString += ` | ${viaRoleNames.join(', ')} for ${formatEntityDisplayName(viaEntity)}`;

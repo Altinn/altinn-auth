@@ -19,7 +19,6 @@ using Altinn.Platform.Authorization.Services.Implementation;
 using Altinn.Platform.Authorization.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Hybrid;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -31,7 +30,7 @@ namespace Altinn.Authorization.Tests.Unit;
 /// "the service has nothing for this request". These tests run each lookup against a stubbed HTTP response.
 /// </summary>
 [UnitTest]
-public sealed class DependencyLookupTest : IDisposable
+public sealed class DependencyLookupTest
 {
     private const string Endpoint = "http://localhost/";
 
@@ -58,8 +57,7 @@ public sealed class DependencyLookupTest : IDisposable
         OedRoles, AmDelegationChanges, AmRolesAndPackages, StorageAuthInfo,
     ];
 
-    private readonly MemoryCache _memoryCache = new(new MemoryCacheOptions());
-    private readonly HybridCache _hybridCache = TestSetupUtil.CreateHybridCache();
+    private readonly HybridCache _cache = TestSetupUtil.CreateHybridCache();
 
     /// <summary>
     /// Every lookup, combined with every way the service behind it can fail.
@@ -79,8 +77,6 @@ public sealed class DependencyLookupTest : IDisposable
     }
 
     public static TheoryData<string> AllLookups() => [.. Lookups];
-
-    public void Dispose() => _memoryCache.Dispose();
 
     [Theory]
     [MemberData(nameof(FailedLookups))]
@@ -227,7 +223,7 @@ public sealed class DependencyLookupTest : IDisposable
     });
 
     private ResourceRegistryWrapper CreateResourceRegistry(StubHandler handler) =>
-        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _hybridCache, GeneralOptions());
+        new(new ResourceRegistryClient(new HttpClient(handler), PlatformOptions()), Mock.Of<IAccessTokenGenerator>(), _cache, GeneralOptions());
 
     private static ProfileWrapper CreateProfile(StubHandler handler) =>
         new(new ProfileClient(new HttpClient(handler), PlatformOptions()), NullLogger<ProfileWrapper>.Instance);
@@ -240,7 +236,7 @@ public sealed class DependencyLookupTest : IDisposable
             GeneralOptions(),
             PlatformOptions(),
             NullLogger<IRegisterService>.Instance,
-            _memoryCache);
+            _cache);
 
     private static OedRoleAssignmentWrapper CreateOed(StubHandler handler)
     {
@@ -259,7 +255,7 @@ public sealed class DependencyLookupTest : IDisposable
             GeneralOptions(),
             new AccessManagementClient(new HttpClient(handler), PlatformOptions()),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext() },
-            _memoryCache,
+            _cache,
             Mock.Of<IRegisterService>());
 
     /// <summary>

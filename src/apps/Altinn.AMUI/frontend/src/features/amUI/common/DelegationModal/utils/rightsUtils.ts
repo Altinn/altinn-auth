@@ -41,15 +41,19 @@ export type ApprovalSelection = {
 /**
  * Compares the checked rights with the rights that were asked for. A request without right keys
  * (empty, null or left out) asks for the whole service, which is every right the approver can give.
+ * Rights the one who asks already has are left out of both: they are neither given nor adjusted.
  */
 export const getApprovalSelection = (
   rights: ChipRight[],
   requestedRightKeys?: string[] | null,
 ): ApprovalSelection => {
-  const rightKeys = rights.filter((r) => r.checked).map((r) => r.rightKey);
-  const requested = requestedRightKeys?.length
-    ? requestedRightKeys
-    : rights.filter((r) => r.delegable).map((r) => r.rightKey);
+  const alreadyGiven = rights.filter((r) => r.delegated).map((r) => r.rightKey);
+  const rightKeys = rights.filter((r) => r.checked && !r.delegated).map((r) => r.rightKey);
+  const requested = (
+    requestedRightKeys?.length
+      ? requestedRightKeys
+      : rights.filter((r) => r.delegable).map((r) => r.rightKey)
+  ).filter((key) => !alreadyGiven.includes(key));
   const isAdjusted =
     rightKeys.length !== requested.length || rightKeys.some((key) => !requested.includes(key));
   return { rightKeys, isAdjusted };

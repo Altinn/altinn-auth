@@ -72,11 +72,13 @@ export const useSingleRightsDelegationRightsData = ({
     { skip: !resource.identifier || isRequest || !!handledRights },
   );
 
+  // A handled request shows the rights that were given or asked for, not what the receiver has. So
+  // it does not wait for those, which are read again when a request is approved
   const isLoading =
     isResourceAccessLoading ||
     isRightsMetaLoading ||
     isDelegationCheckLoading ||
-    (hasResourceAccess && isResourceRightsLoading);
+    (hasResourceAccess && isResourceRightsLoading && !handledRights);
 
   const isRightsMetaEmpty =
     !isRightsMetaLoading &&
@@ -132,6 +134,9 @@ export const useSingleRightsDelegationRightsData = ({
       (!pendingRequest.requestedRightKeys?.length ||
         pendingRequest.requestedRightKeys.includes(rightKey));
 
+    // In a request, whether it is being made or approved, rights already given cannot be taken away
+    const locksGivenRights = isRequest || !!pendingRequest;
+
     if (hasAccess && resourceRights) {
       const isDelegated = (right: DelegationCheckedRight) =>
         resourceRights.directRights.some((r) => r.right.key === right.right.key) ||
@@ -139,8 +144,10 @@ export const useSingleRightsDelegationRightsData = ({
       setRights(
         mapRightsToChipRights(rightsMeta, checkedActions, {
           isDelegated,
-          isChecked: (right) => isDelegated(right) || isRequested(right.right.key),
-          isLocked: (right) => isRequest && isDelegated(right),
+          // A requested right is checked only when it can be given, as when nothing is given yet
+          isChecked: (right) =>
+            isDelegated(right) || (right.result === true && isRequested(right.right.key)),
+          isLocked: (right) => locksGivenRights && isDelegated(right),
           isInherited: (rightKey) =>
             resourceRights.indirectRights.some((r) => r.right.key === rightKey),
           getInheritedReason: (rightKey) => {

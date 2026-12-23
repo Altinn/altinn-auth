@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Altinn.AMUI.Controllers;
+using Altinn.AMUI.Core.Configuration;
 using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Mocks.Utils;
 using Altinn.AMUI.Tests.Utils;
@@ -15,6 +16,7 @@ namespace Altinn.AMUI.Tests.Controllers
     [Collection("RequestControllerTest")]
     public class RequestControllerTest : IClassFixture<CustomWebApplicationFactory<RequestController>>
     {
+        private readonly CustomWebApplicationFactory<RequestController> _factory;
         private readonly HttpClient _client;
         private readonly string _expectedDataPath = "Data/ExpectedResults";
 
@@ -24,6 +26,7 @@ namespace Altinn.AMUI.Tests.Controllers
         /// <param name="factory">CustomWebApplicationFactory</param>
         public RequestControllerTest(CustomWebApplicationFactory<RequestController> factory)
         {
+            _factory = factory;
             _client = SetupUtils.GetTestClient(factory);
             string token = PrincipalUtil.GetAccessToken("sbl.authorization");
             _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -1497,9 +1500,10 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
             List<Guid> returnedIds = actualResponse.Select(r => r.Id).ToList();
-            Assert.Equal(2, returnedIds.Count);
+            Assert.Equal(3, returnedIds.Count);
             Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000001"), returnedIds); // pending - kept regardless of age
-            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000002"), returnedIds); // handled within the last year - kept
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000002"), returnedIds); // handled now - kept
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000005"), returnedIds); // handled two months ago - kept
             Assert.DoesNotContain(Guid.Parse("5a11ab1e-0000-0000-0000-000000000003"), returnedIds); // approved > 1 year ago - removed
             Assert.DoesNotContain(Guid.Parse("5a11ab1e-0000-0000-0000-000000000004"), returnedIds); // rejected > 1 year ago - removed
         }
@@ -1521,11 +1525,40 @@ namespace Altinn.AMUI.Tests.Controllers
             // Assert
             Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
             List<Guid> returnedIds = actualResponse.Select(r => r.Id).ToList();
-            Assert.Equal(2, returnedIds.Count);
+            Assert.Equal(3, returnedIds.Count);
             Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000001"), returnedIds); // pending - kept regardless of age
-            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000002"), returnedIds); // handled within the last year - kept
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000002"), returnedIds); // handled now - kept
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000005"), returnedIds); // handled two months ago - kept
             Assert.DoesNotContain(Guid.Parse("5a11ab1e-0000-0000-0000-000000000003"), returnedIds); // approved > 1 year ago - removed
             Assert.DoesNotContain(Guid.Parse("5a11ab1e-0000-0000-0000-000000000004"), returnedIds); // rejected > 1 year ago - removed
+        }
+
+        /// <summary>
+        ///     Test case: Requests are fetched when the activity log is enabled
+        ///     Expected: Pending requests are kept, while handled requests older than four weeks are removed
+        /// </summary>
+        [Theory]
+        [InlineData("sent")]
+        [InlineData("sent/resource")]
+        [InlineData("received")]
+        [InlineData("received/resource")]
+        public async Task GetRequests_ActivityLogEnabled_FiltersOutHandledRequestsOlderThanFourWeeks(string endpoint)
+        {
+            // Arrange - 55555555 triggers a mix of pending, recently handled and old handled requests
+            string party = "55555555-5555-5555-5555-555555555555";
+            HttpClient client = SetupUtils.GetTestClient(_factory, new Dictionary<string, bool> { [FeatureFlags.EnableActivityLog] = true });
+            client.DefaultRequestHeaders.Authorization = _client.DefaultRequestHeaders.Authorization;
+
+            // Act
+            HttpResponseMessage httpResponse = await client.GetAsync($"accessmanagement/api/v1/request/{endpoint}?party={party}");
+            IEnumerable<RequestFE> actualResponse = await httpResponse.Content.ReadFromJsonAsync<IEnumerable<RequestFE>>();
+
+            // Assert
+            Assert.Equal(HttpStatusCode.OK, httpResponse.StatusCode);
+            List<Guid> returnedIds = actualResponse.Select(r => r.Id).ToList();
+            Assert.Equal(2, returnedIds.Count);
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000001"), returnedIds); // pending - kept regardless of age
+            Assert.Contains(Guid.Parse("5a11ab1e-0000-0000-0000-000000000002"), returnedIds); // handled now - kept
         }
 
         /// <summary>

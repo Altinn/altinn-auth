@@ -245,7 +245,8 @@
       "right_inherited_via_er": "{{user_name}} har denne handlinga gjennom si einingsregistrerte rolle i {{via_name}}. Den kan ikkje endrast her.",
       "right_not_editable": "Handlingar kan ikkje endrast her",
       "right_not_delegable": "Du manglar denne handlinga sjølv og kan derfor ikkje slette den frå andre.",
-      "right_already_given": "Denne handlinga er allereie gitt og kan ikkje fjernast her."
+      "right_already_given": "Denne handlinga er allereie gitt og kan ikkje fjernast her.",
+      "right_already_given_to": "{{user_name}} har allereie denne handlinga. Du kan ikkje fjerne ho her."
     }
   },
   "access_packages": {
@@ -380,6 +381,7 @@
   },
   "user_rights_page": {
     "page_title": "Fullmakter gitt til valgt brukar - Altinn",
+    "locked_system_user_info": "Leverandøren styrer fullmaktene til denne brukaren. Dei kan ikkje endrast her.",
     "access_packages_title": "Tilgangspakkar",
     "single_rights_title": "Enkelttenester",
     "instances_title": "Delt frå innboks",
@@ -552,17 +554,29 @@
     "heading_for": "Er du sikker på at du vil slette <b>{{name}}</b> for <b>{{to_name}}</b>?"
   },
   "status_section": {
-    "has_package_message": "{{user_name}} har denne fullmakta.",
+    "has_package_message": "{{user_name}} har fullmakt",
     "access_status": {
-      "via_role": "{{user_name}} har tilgang til denne tilgangspakken gjennom rolla dei har i {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_connection": "{{user_name}} har tilgang til denne tilgangspakken gjennom {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_keyrole": "{{user_name}} har denne tilgangspakken gjennom rolla dei har i {{via_name}}. Denne tilgangspakken kan difor ikkje slettast.",
-      "via_priv": "{{user_name}} har denne fullmakta gjennom rolla si som privatperson. Den kan difor ikkje slettast.",
-      "via_er": "{{user_name}} har tilgang til denne gjennom den einingsregistrerte rolla si i {{via_name}}. Den kan difor ikkje slettast."
+      "via_named_role": "{{user_name}} har fullmakt gjennom rolla {{role_name}} i {{via_name}}. Den kan difor ikkje slettast.",
+      "via_role": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",
+      "via_connection": "{{user_name}} har fullmakt gjennom {{via_name}}. Denne kan difor ikkje slettast.",
+      "via_keyrole": "{{user_name}} har fullmakt gjennom rolla dei har i {{via_name}}. Den kan difor ikkje slettast.",
+      "via_priv": "{{user_name}} har fullmakt gjennom rolla si som privatperson. Den kan difor ikkje slettast.",
+      "via_er": "{{user_name}} har fullmakt gjennom den einingsregistrerte rolla si i {{via_name}}. Den kan ikkje slettast."
     },
-    "cannot_delegate_here": "Denne fullmakta kan ikkje bli gitt eller fjerna her.",
-    "delegation_check_not_delegable": "Du kan ikkje gi denne fullmakta.",
-    "no_permissions_fulltext": "Verksemda kan ha innhald som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldingar og tenester skal bli synlege."
+    "cannot_delegate_here": "Denne fullmakta er berre til vising og kan ikkje redigerast her",
+    "delegation_check_not_delegable": "Du kan ikkje gi denne fullmakta vidare, sidan du ikkje har ho sjølv",
+    "cannot_request_here": "Denne fullmakta er berre til vising og kan ikkje bli bede om her",
+    "client_access_role_name": "klienttilgang",
+    "no_permissions_fulltext": "Verksemda kan ha innhald som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldingar og tenester skal bli synlege.",
+    "trigger": {
+      "no_permissions": "Verksemda kan ha innhald som ingen ser.",
+      "has_access": "Har fullmakt",
+      "inherited": "Gjennom rolle",
+      "cannot_delegate_here": "Kan ikkje bli gitt eller fjerna her",
+      "delegation_check_not_delegable": "Du manglar fullmakt",
+      "pending_request": "Ventar på behandling",
+      "cannot_request_here": "Kan ikkje bli bede om her"
+    }
   },
   "new_user_modal": {
     "not_found_error_person": "Fann ingen brukar med dette fødselsnummeret/brukarnamnet og namnet. Sjekk at informasjonen er korrekt.",
@@ -640,7 +654,8 @@
     "trigger": {
       "created": "Oppretta",
       "updated": "Endra",
-      "deleted": "Fjerna"
+      "deleted": "Fjerna",
+      "rightschanged": "Rettar endra"
     },
     "events": {
       "assignment": {
@@ -670,6 +685,63 @@
           "from": "<0>{{counterpart}}</0> vart fråteken {{object}} via {{via}}.",
           "to": "{{reportee}} vart fråteken {{object}} frå <0>{{counterpart}}</0> via {{via}}.",
           "by": "Det var {{by}} som fjerna delegeringa."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "Ein førespurnad om {{object}} til <0>{{counterpart}}</0> vart oppretta.",
+          "to": "Ein førespurnad om {{object}} frå <0>{{counterpart}}</0> vart oppretta.",
+          "by": "Det var {{by}} som oppretta førespurnaden.",
+          "draft": {
+            "from": "Eit utkast til førespurnad om {{object}} til <0>{{counterpart}}</0> vart oppretta.",
+            "to": "Eit utkast til førespurnad om {{object}} frå <0>{{counterpart}}</0> vart oppretta.",
+            "by": "Det var {{by}} som oppretta utkastet."
+          },
+          "pending": {
+            "from": "Førespurnad om {{object}} vart send til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sende førespurnad om {{object}}.",
+            "by": "Det var {{by}} som sende førespurnaden."
+          }
+        },
+        "updated": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart oppdatert.",
+          "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart oppdatert.",
+          "by": "Det var {{by}} som gjorde endringa.",
+          "pending": {
+            "from": "Førespurnad om {{object}} vart send til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sende førespurnad om {{object}}.",
+            "by": "Det var {{by}} som sende førespurnaden."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> godkjende førespurnaden om {{object}}.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart godkjend.",
+            "by": "Det var {{by}} som godkjende førespurnaden."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> godkjende førespurnaden om {{object}} med justeringar.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart godkjend med justeringar.",
+            "by": "Det var {{by}} som godkjende førespurnaden."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> avslo førespurnaden om {{object}}.",
+            "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart avslått.",
+            "by": "Det var {{by}} som avslo førespurnaden."
+          },
+          "withdrawn": {
+            "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart trekt.",
+            "to": "<0>{{counterpart}}</0> trekte førespurnaden om {{object}}.",
+            "by": "Det var {{by}} som trekte førespurnaden."
+          }
+        },
+        "rightschanged": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart endra.",
+          "to": "<0>{{counterpart}}</0> endra førespurnaden om {{object}}.",
+          "by": "Det var {{by}} som endra førespurnaden."
+        },
+        "deleted": {
+          "from": "Førespurnaden om {{object}} til <0>{{counterpart}}</0> vart fjerna.",
+          "to": "Førespurnaden om {{object}} frå <0>{{counterpart}}</0> vart fjerna.",
+          "by": "Det var {{by}} som fjerna førespurnaden."
         }
       },
       "fallback": {
@@ -841,7 +913,6 @@
     "new_agent_tag": "NY",
     "direct_connections_heading": "Brukarar med klienttilgang",
     "indirect_connections_heading": "Andre brukarar",
-    "organization_identifier": "Org.nr. {{orgnr}}",
     "no_clients": "Organisasjonen har ingen klientar",
     "clients_filter_label": "Klientforhold",
     "clients_filter_register": "Frå Einingsregisteret",
@@ -1062,10 +1133,12 @@
     "approve_error_poa": "Kunne ikkje gi fullmakt",
     "reject_error": "Kunne ikkje avvise samtykke",
     "reject_error_poa": "Kunne ikkje avvise fullmakt",
-    "already_approved": "Dette samtykket er allereie gitt",
-    "already_approved_poa": "Denne fullmakta er allereie gitt",
-    "already_rejected": "Dette samtykket er allereie avvist",
-    "already_rejected_poa": "Denne fullmakta er allereie avvist",
+    "already_approved": "Dette samtykket er allereie gitt. Dersom du ønskjer å trekkje tilbake dette samtykket, kan du gjere det på sida for <switchLink>Samtykke- og fullmaktsavtaler</switchLink>.",
+    "already_approved_poa": "Denne fullmakta er allereie gitt. Dersom du ønskjer å trekkje tilbake denne fullmakta, kan du gjere det på sida for <switchLink>Samtykke- og fullmaktsavtaler</switchLink>.",
+    "already_rejected": "Dette samtykket er allereie avvist.",
+    "already_rejected_poa": "Denne fullmakta er allereie avvist.",
+    "already_revoked": "Dette samtykket er allereie trekt.",
+    "already_revoked_poa": "Denne fullmakta er allereie trekt.",
     "receipt_header_consent": "Samtykket er registrert!",
     "receipt_header_poa": "Fullmakta er registrert!",
     "receipt_body_consent": "Du kan når som helst trekke tilbake samtykket i oversikta under Samtykke- og fullmaktsavtaler.",
@@ -1360,6 +1433,8 @@
     "handled_requests_title": "Behandla førespurnader",
     "pending_requests_title": "Ubehandla førespurnader",
     "handled_requests_description": "Her kan du sjå førespurnader som blei behandla for opptil eit år sidan.",
+    "handled_requests_description_activity_log": "Her kan du sjå førespurnader som blei behandla for opptil fire veker sidan. For fullstendig oversikt, <a>sjå aktivitetslogg</a>.",
+    "view_activity_log": "Sjå aktivitetslogg",
     "search_placeholder": "Søk i førespurnader",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikkje godkjenne",

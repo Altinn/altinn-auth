@@ -12,7 +12,7 @@ import { MinusCircleIcon, PlusCircleIcon } from '@navikt/aksel-icons';
 import { useTranslation } from 'react-i18next';
 
 import { AmPagination } from '@/components/Paginering';
-import { formatOrgNr, isSubUnitByType, matchesOrgNr } from '@/resources/utils/reporteeUtils';
+import { getOrgNrLabel, isSubUnitByType, matchesOrgNr } from '@/resources/utils/reporteeUtils';
 import { useDebouncedValue } from '@/resources/hooks';
 import { useIsMobileOrSmaller } from '@/resources/utils/screensizeUtils';
 import { SearchHitsStatus } from '@/features/amUI/common/SearchHitsStatus/SearchHitsStatus';
@@ -139,7 +139,7 @@ export const CustomerList = ({
               isParent: !isSubUnitByType(customer.unitType),
             }}
             title={{ children: customer.name, as: 'div' }}
-            description={`${t('common.org_nr')} ${formatOrgNr(customer.orgNo)}`}
+            description={getOrgNrLabel(customer.orgNo)}
             interactive={false}
             ariaLabel={customer.name}
             size='sm'

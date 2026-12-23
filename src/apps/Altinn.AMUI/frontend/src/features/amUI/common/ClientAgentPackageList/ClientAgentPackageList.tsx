@@ -2,10 +2,11 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  getFormattedDateOfBirthLabel,
+  getPartySubtitle,
   isSubUnitByType,
   formatEntityDisplayName,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useAccessPackageLookup } from '@/resources/hooks/useAccessPackageLookup';
 import type {
@@ -166,6 +167,7 @@ export const ClientAgentPackageList = ({
       id: agentId,
       name: recipient.name,
       type: userType,
+      isRightsLocked: isRightsLocked(agent.agent),
       subUnit: isSubUnitByType(agent.agent.unitType),
       deleted: agent.agent.isDeleted ?? undefined,
       collapsible: true,
@@ -174,14 +176,7 @@ export const ClientAgentPackageList = ({
       as: 'button',
       entries: buildEntries(recipient, idPrefix),
       actions: renderAgentActions?.(agent, idPrefix, restoreFocusFallbackId),
-      description:
-        userType === 'company'
-          ? t('client_administration_page.organization_identifier', {
-              orgnr: agent.agent.organizationIdentifier,
-            })
-          : userType === 'person'
-            ? getFormattedDateOfBirthLabel(agent.agent.dateOfBirth)
-            : undefined,
+      description: getPartySubtitle(agent.agent),
       badge: isNewUser(agent.agentAddedAt)
         ? {
             label: t('client_administration_page.new_agent_tag'),

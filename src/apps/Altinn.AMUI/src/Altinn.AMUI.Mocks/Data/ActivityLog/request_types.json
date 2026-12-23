@@ -72,6 +72,15 @@
     "description": "Mottakeren godkjente forespørselen, og tilgangen ble opprettet."
   },
   {
+    "id": "fa78024b-beb7-4730-9040-ea6d69f9c16f",
+    "type": "Request",
+    "subtype": "Package",
+    "trigger": "Updated",
+    "status": "ApprovedWithAdjustments",
+    "name": "Forespørsel om tilgangspakke godkjent med justeringer",
+    "description": "Mottakeren godkjente forespørselen, men tilgangen som ble gitt samsvarer ikke med det som ble forespurt."
+  },
+  {
     "id": "815978d1-42a0-4b2d-94ec-9de231d17a1e",
     "type": "Request",
     "subtype": "Package",
@@ -153,6 +162,15 @@
     "description": "Mottakeren godkjente forespørselen, og tilgangen ble opprettet."
   },
   {
+    "id": "ec902a84-63a4-4e86-9a73-1bc27dedd4e0",
+    "type": "Request",
+    "subtype": "Resource",
+    "trigger": "Updated",
+    "status": "ApprovedWithAdjustments",
+    "name": "Forespørsel om enkelttjeneste godkjent med justeringer",
+    "description": "Mottakeren godkjente forespørselen, men tilgangen som ble gitt samsvarer ikke med det som ble forespurt."
+  },
+  {
     "id": "f590cb1b-84eb-4e10-971f-96e2a8c51c27",
     "type": "Request",
     "subtype": "Resource",
@@ -169,6 +187,15 @@
     "status": "Withdrawn",
     "name": "Forespørsel om enkelttjeneste trukket",
     "description": "Avsenderen trakk forespørselen tilbake."
+  },
+  {
+    "id": "01a20d5f-04c7-743e-9739-31e34c3f8fe4",
+    "type": "Request",
+    "subtype": "Resource",
+    "trigger": "RightsChanged",
+    "status": null,
+    "name": "Forespørsel om enkelttjeneste endret",
+    "description": "Avsenderen endret hvilke rettigheter forespørselen gjelder."
   },
   {
     "id": "a3052a8c-8f2b-44c5-ae0e-3983e6ff212e",

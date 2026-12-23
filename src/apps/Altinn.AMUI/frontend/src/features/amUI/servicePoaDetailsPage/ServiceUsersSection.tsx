@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError, type ActionError } from '@/resources/hooks/useActionError';
-import { formatEntityDisplayName } from '@/resources/utils/reporteeUtils';
+import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
 import {
   useDelegateRightsMutation,
@@ -318,7 +318,11 @@ export const ServiceUsersSection = ({ resource, isLoading }: ServiceUsersSection
             resource={resource}
             user={selectedUser}
             partyUuid={fromParty?.id ?? ''}
-            availableActions={[DelegationAction.DELEGATE, DelegationAction.REVOKE]}
+            availableActions={
+              isRightsLocked(selectedUser)
+                ? []
+                : [DelegationAction.DELEGATE, DelegationAction.REVOKE]
+            }
             actionError={selectedUserError}
             onClose={() => {
               // Restore focus synchronously to the row that opened the dialog before clearing state.

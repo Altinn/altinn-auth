@@ -2,11 +2,11 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
-  getFormattedDateOfBirthLabel,
+  getPartySubtitle,
   formatEntityDisplayName,
-  formatOrgNr,
   isSubUnitByType,
   getAvatarType,
+  isRightsLocked,
 } from '@/resources/utils/reporteeUtils';
 import { useAccessPackageLookup } from '@/resources/hooks/useAccessPackageLookup';
 import type { Client } from '@/rtk/features/clientApi';
@@ -142,6 +142,7 @@ export const ClientAccessList = ({
       name: formatEntityDisplayName(client.client),
       organizationIdentifier: client.client.organizationIdentifier ?? undefined,
       type: userType,
+      isRightsLocked: isRightsLocked(client.client),
       subUnit: isSubUnitByType(client.client.unitType),
       deleted: client.client.isDeleted ?? undefined,
       collapsible: true,
@@ -150,14 +151,7 @@ export const ClientAccessList = ({
       titleAs: 'div',
       entries: buildEntries(client),
       actions: renderClientActions?.(client, restoreFocusFallbackId),
-      description:
-        userType === 'company'
-          ? t('client_administration_page.organization_identifier', {
-              orgnr: formatOrgNr(client.client.organizationIdentifier),
-            })
-          : userType === 'person'
-            ? getFormattedDateOfBirthLabel(client.client.dateOfBirth)
-            : undefined,
+      description: getPartySubtitle(client.client),
     };
   });
 

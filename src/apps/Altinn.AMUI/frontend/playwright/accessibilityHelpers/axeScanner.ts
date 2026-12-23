@@ -21,13 +21,39 @@ async function waitForAnimations(page: Page) {
   });
 }
 
-function runAxe(page: Page) {
+/**
+ * Known findings that are not fixed in this repo. Each entry hides one rule for matching elements only;
+ * other rules still check the element. Remove the entry once the issue is fixed.
+ */
+const KNOWN_ISSUES: { rule: string; html: RegExp }[] = [
+  {
+    // Account switcher in the global header (altinn-components GlobalAccountButton):
+    // aria-label "Bytt aktør: <navn>, Født: …" does not contain the visible text.
+    rule: 'label-content-name-mismatch',
+    html: /class="[^"]*_accountButton_/,
+  },
+];
+
+function withoutKnownIssues(results: AxeResults): AxeResults {
+  const violations = results.violations
+    .map((violation) => ({
+      ...violation,
+      nodes: violation.nodes.filter(
+        (node) =>
+          !KNOWN_ISSUES.some(({ rule, html }) => rule === violation.id && html.test(node.html)),
+      ),
+    }))
+    .filter((violation) => violation.nodes.length > 0);
+  return { ...results, violations };
+}
+
+async function runAxe(page: Page) {
   const builder = new AxeBuilder({ page })
     .options({ resultTypes: ['violations', 'incomplete'] })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
   // #2509: avoid copying huge intermediate results between pages when there are no iframes.
   if (page.frames().length === 1) builder.setLegacyMode();
-  return builder.analyze();
+  return withoutKnownIssues(await builder.analyze());
 }
 
 /** Draws a temporary red outline + label over each violation's element, for the marked screenshot. */

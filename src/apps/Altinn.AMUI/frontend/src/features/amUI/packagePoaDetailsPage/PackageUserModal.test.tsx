@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
 
-import { DelegationAction } from '../common/DelegationModal/EditModal';
 import type { UserActionTarget } from '../common/UserSearch/types';
 
 import { PackageUserModal, type PackageUserModalHandle } from './PackageUserModal';
@@ -14,6 +13,12 @@ const onDelegate = vi.fn();
 const onRevoke = vi.fn();
 
 vi.mock('lottie-react', () => ({ Lottie: () => null }));
+
+// StatusSection looks up role names through RTK Query, and these tests render without a store.
+vi.mock('../common/UserRoles/useRoleMetadata', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useRoleMetadata: () => ({ getRoleByCode: () => undefined }),
+}));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -57,7 +62,6 @@ const renderModal = (permissions: unknown[] = []) => {
     <PackageUserModal
       ref={ref}
       accessPackage={{ ...accessPackage, permissions } as never}
-      availableActions={[DelegationAction.DELEGATE, DelegationAction.REVOKE]}
       isActionLoading={false}
       onDelegate={onDelegate}
       onRevoke={onRevoke}

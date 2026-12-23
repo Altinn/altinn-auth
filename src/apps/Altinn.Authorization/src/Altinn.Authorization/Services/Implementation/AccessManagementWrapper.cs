@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Altinn.Authorization.Api.Contracts.Authorization;
 using Altinn.Authorization.Enums;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Authorization.Clients;
 using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Helpers;
@@ -12,7 +13,7 @@ using Altinn.Platform.Authorization.Services.Interface;
 using Altinn.Platform.Authorization.Services.Interfaces;
 using Altinn.Platform.Register.Models;
 using AltinnCore.Authentication.Utils;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
 namespace Altinn.Platform.Authorization.Services.Implementation;
@@ -23,24 +24,40 @@ namespace Altinn.Platform.Authorization.Services.Implementation;
 [ExcludeFromCodeCoverage]
 public class AccessManagementWrapper : IAccessManagementWrapper
 {
+    private static readonly string[] RolesTags = ["roles"];
+    private static readonly string[] DelegationTags = ["delegations"];
+
+    // The cache is read and written in two steps instead of through the factory of GetOrCreateAsync: the factory
+    // cannot decline to cache its result, and a non-OK or empty response must not be cached.
+    private static readonly HybridCacheEntryOptions ReadOptions = new() { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+    private static readonly HybridCacheEntryOptions DelegationCacheOptions = new() { Expiration = TimeSpan.FromMinutes(5) };
+
     private readonly GeneralSettings _generalSettings;
     private readonly AccessManagementClient _client;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    private readonly IMemoryCache _memoryCache;
+    private readonly HybridCache _cache;
+    private readonly HybridCacheEntryOptions _writeOptions;
     private readonly IRegisterService _registerService;
     private readonly JsonSerializerOptions _serializerOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AccessManagementWrapper"/> class.
     /// </summary>
-    public AccessManagementWrapper(IOptions<GeneralSettings> generalSettings, AccessManagementClient client, IHttpContextAccessor httpContextAccessor, IMemoryCache memoryCache, IRegisterService registerService)
+    public AccessManagementWrapper(IOptions<GeneralSettings> generalSettings, AccessManagementClient client, IHttpContextAccessor httpContextAccessor, HybridCache cache, IRegisterService registerService)
     {
         _client = client;
         _generalSettings = generalSettings.Value;
         _httpContextAccessor = httpContextAccessor;
-        _memoryCache = memoryCache;
+        _cache = cache;
+        _writeOptions = new HybridCacheEntryOptions { Expiration = TimeSpan.FromMinutes(_generalSettings.RoleCacheTimeout) };
         _registerService = registerService;
     }
+
+    /// <summary>
+    /// Gets the cache key under which <see cref="GetRolesAndAccessPackages"/> holds the answer for the given parties.
+    /// </summary>
+    public static string GetRolesAndAccessPackagesCacheKey(Guid to, Guid from, AccessRestriction accessRestriction, string viaPartyOrganizationNumber)
+        => $"roles:f:{from}|t:{to}|ac:{accessRestriction}|vp:{viaPartyOrganizationNumber}";
 
     /// <inheritdoc/>
     public async Task<IEnumerable<DelegationChangeDto>> GetAllDelegationChanges(DelegationChangeInputDto input, CancellationToken cancellationToken = default)
@@ -73,7 +90,31 @@ public class AccessManagementWrapper : IAccessManagementWrapper
         };
 
         actions.ToList().ForEach(action => action(input));
-        return await GetAllDelegationChanges(input, cancellationToken);
+
+        string cacheKey = GetDelegationChangesCacheKey(input);
+        IEnumerable<DelegationChangeDto> result = await _cache.GetOrCreateAsync<IEnumerable<DelegationChangeDto>>(cacheKey, static _ => default, ReadOptions, cancellationToken: cancellationToken);
+        if (result == null)
+        {
+            result = await GetAllDelegationChanges(input, cancellationToken);
+            await _cache.SetAsync(cacheKey, result, DelegationCacheOptions, DelegationTags, cancellationToken);
+        }
+
+        return result;
+    }
+
+    private static string GetDelegationChangesCacheKey(DelegationChangeInputDto input)
+    {
+        string[] parts =
+        [
+            $"s:{input.Subject.Id}:{input.Subject.Value}",
+            $"p:{input.Party.Value}",
+            $"a:{input.Resource.FirstOrDefault(r => r.Id == AltinnXacmlConstants.MatchAttributeIdentifiers.OrgAttribute)?.Value}/{input.Resource.FirstOrDefault(r => r.Id == AltinnXacmlConstants.MatchAttributeIdentifiers.AppAttribute)?.Value}",
+            $"r:{input.Resource.FirstOrDefault(r => r.Id == AltinnXacmlConstants.MatchAttributeIdentifiers.ResourceRegistryAttribute)?.Value}",
+            $"ac:{input.AccessRestriction}",
+            $"vp:{input.ViaPartyOrganizationNumber}",
+        ];
+
+        return "delegations:" + string.Join("-", parts.Where(c => c != null && (c != string.Empty || !c.EndsWith(':'))));
     }
 
     /// <inheritdoc/>
@@ -130,9 +171,10 @@ public class AccessManagementWrapper : IAccessManagementWrapper
     /// <inheritdoc/>
     public async Task<PipResponseDto> GetRolesAndAccessPackages(Guid to, Guid from, AccessRestriction accessRestriction = AccessRestriction.None, string viaPartyOrganizationNumber = null, CancellationToken cancellationToken = default)
     {
-        var cacheKey = $"RolesAndAccPkgs|f:{from}|t:{to}|ac:{accessRestriction}|vp:{viaPartyOrganizationNumber}";
+        string cacheKey = GetRolesAndAccessPackagesCacheKey(to, from, accessRestriction, viaPartyOrganizationNumber);
 
-        if (!_memoryCache.TryGetValue(cacheKey, out PipResponseDto result))
+        PipResponseDto result = await _cache.GetOrCreateAsync<PipResponseDto>(cacheKey, static _ => default, ReadOptions, cancellationToken: cancellationToken);
+        if (result == null)
         {
             var response = await DependencyCall.SendAsync(
                 DependencyCall.AccessManagement,
@@ -147,11 +189,7 @@ public class AccessManagementWrapper : IAccessManagementWrapper
 
                 if (result != null)
                 {
-                    var cacheEntryOptions = new MemoryCacheEntryOptions()
-                    .SetPriority(CacheItemPriority.High)
-                    .SetAbsoluteExpiration(new TimeSpan(0, 0, _generalSettings.RoleCacheTimeout, 0));
-
-                    _memoryCache.Set(cacheKey, result, cacheEntryOptions);
+                    await _cache.SetAsync(cacheKey, result, _writeOptions, RolesTags, cancellationToken);
                     return result;
                 }
             }

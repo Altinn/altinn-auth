@@ -42,19 +42,25 @@ export const formatActivityLogTimestamp = (
   });
 };
 
-/** Blue for access given, red for access taken away, neutral for the rest. */
+/** Gets the color of an activity log entry based on its type, trigger, and status. */
 export const getActivityLogColor = (entry: ActivityLogDto): Color => {
-  switch (entry.trigger) {
-    case 'Created':
-      return 'company';
-    case 'Deleted':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
+  const isRequest = entry.type === 'Request';
+
+  const isPositive = isRequest
+    ? entry.status === 'Approved' || entry.status === 'ApprovedWithAdjustments'
+    : entry.trigger === 'Created';
+
+  const isNegative = (isRequest && entry.status === 'Rejected') || entry.trigger === 'Deleted';
+
+  if (isPositive) return 'company';
+  if (isNegative) return 'danger';
+  return 'neutral';
 };
 
-/** The other party in the entry: the receiver when the reportee gave access, the giver when it received. */
+/**
+ * The other party in the entry: the receiver when the reportee gave access, the giver when it
+ * received. For a request, the party that was asked when the reportee sent it, else the sender.
+ */
 export const getActivityLogCounterpart = (
   entry: ActivityLogDto,
   direction: ActivityLogDirection,
@@ -66,8 +72,7 @@ export const getActivityLogCounterpart = (
 
 /**
  * The kind of access an entry, or a catalog entry, concerns: the child record category, or the
- * role for the main record of an assignment. The main record of a delegation links a client to an
- * agent through a facilitator and is not an access of its own, so it has no kind.
+ * role for the main record of an assignment.
  */
 export const getActivityLogAccessKind = ({
   type,
@@ -196,6 +201,13 @@ export const getActivityLogDateFilterLabel = ({
 export const getActivityLogEventKey = (entry: ActivityLogDto): string =>
   `${EVENTS_KEY}.${entry.type.toLowerCase()}.${entry.trigger.toLowerCase()}`;
 
+/**
+ * The translation key for the entry's event at the status a request got in the format of:
+ * `events.<type>.<trigger>.<status>`.
+ */
+export const getActivityLogStatusEventKey = (entry: ActivityLogDto): string | undefined =>
+  entry.status ? `${getActivityLogEventKey(entry)}.${entry.status.toLowerCase()}` : undefined;
+
 interface ActivityLogSentence {
   /** Key of the sentence describing what happened. */
   key: string;
@@ -233,10 +245,13 @@ export const getActivityLogSentence = ({
   exists,
 }: GetActivityLogSentenceParams): ActivityLogSentence => {
   const candidateKey = getActivityLogEventKey(entry);
-  const eventKey = exists(`${candidateKey}.${direction}`) ? candidateKey : `${EVENTS_KEY}.fallback`;
+  // The most specific sentence there is: for the status, else for the trigger, else the fallback.
+  const eventKey =
+    [getActivityLogStatusEventKey(entry), candidateKey].find(
+      (key) => key !== undefined && exists(`${key}.${direction}`),
+    ) ?? `${EVENTS_KEY}.fallback`;
   const byKey = `${eventKey}.by`;
-  // The delegation sentences name the facilitator. Without one, the assignment sentence says the
-  // same thing without the via clause.
+  // The delegation sentences name the facilitator.
   const withoutViaKey = `${EVENTS_KEY}.assignment.${entry.trigger.toLowerCase()}`;
   const sentenceKey =
     entry.type === 'Delegation' &&

@@ -43,3 +43,7 @@
   align-items: flex-start;
   gap: var(--ds-size-8);
 }
+
+.consentAlert {
+  margin-bottom: var(--ds-size-4);
+}

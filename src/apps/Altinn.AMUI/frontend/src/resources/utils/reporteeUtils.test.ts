@@ -1,15 +1,22 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PartyType } from '@/dataObjects/dtos/Party';
 
 import {
   formatEntityDisplayName,
   getAvatarType,
+  getOrgNrLabel,
   getPartyColor,
+  getPartySubtitle,
   isOrganization,
   isSubUnit,
   isSystemUser,
 } from './reporteeUtils';
+
+vi.mock('i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  t: (key: string) => key,
+}));
 
 describe('formatEntityDisplayName', () => {
   it('formats a party by its type', () => {
@@ -78,5 +85,37 @@ describe('party type checks', () => {
     expect(isSubUnit({ type: PartyType.Organization, unitType: 'AS' })).toBe(false);
     expect(isSubUnit({ type: PartyType.Person, unitType: 'BEDR' })).toBe(false);
     expect(isSubUnit(undefined)).toBe(false);
+  });
+});
+
+describe('getOrgNrLabel', () => {
+  it('labels a formatted organization number', () => {
+    expect(getOrgNrLabel('123456789')).toBe('common.org_nr 123 456 789');
+  });
+});
+
+describe('getPartySubtitle', () => {
+  it('is the date of birth for a person', () => {
+    expect(getPartySubtitle({ type: PartyType.Person, dateOfBirth: '1990-01-31' })).toMatch(
+      /^common\.date_of_birth /,
+    );
+  });
+
+  it('is empty for a person without a date of birth', () => {
+    expect(getPartySubtitle({ type: PartyType.Person })).toBe('');
+  });
+
+  it('is the organization number for an organization', () => {
+    expect(
+      getPartySubtitle({ type: PartyType.Organization, organizationIdentifier: '123456789' }),
+    ).toBe('common.org_nr 123 456 789');
+  });
+
+  it('is the system user label for a system user', () => {
+    expect(getPartySubtitle({ type: PartyType.SystemUser })).toBe('common.systemuser_lowercase');
+  });
+
+  it('is undefined for an organization without an organization number', () => {
+    expect(getPartySubtitle({ type: PartyType.Organization })).toBeUndefined();
   });
 });

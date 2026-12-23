@@ -19,6 +19,11 @@ namespace Altinn.AMUI.Core.Configuration
         public const string ShowIdPortenAuthorizations = "AccessManagementUI.ShowIdPortenAuthorizations";
 
         /// <summary>
+        /// Whether or not to enable the activity log
+        /// </summary>
+        public const string EnableActivityLog = "AccessManagementUI.EnableActivityLog";
+
+        /// <summary>
         /// Whether or not to show the planned maintenance service announcement on the settings page
         /// </summary>
         public const string ShowSettingsPageServiceAnnouncement = "AccessManagementUI.ShowSettingsPageServiceAnnouncement";
@@ -42,5 +47,10 @@ namespace Altinn.AMUI.Core.Configuration
         /// Whether or not to let users choose which rights to request for a resource
         /// </summary>
         public const string EnableRequestRightKeys = "AccessManagementUI.EnableRequestRightKeys";
+
+        /// <summary>
+        /// Whether or not to show system users as users in Users, Poa overview and client administration lists.
+        /// </summary>
+        public const string ShowSystemUsersAsRightHolders = "AccessManagementUI.ShowSystemUsersAsRightHolders";
     }
 }

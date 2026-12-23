@@ -1,5 +1,8 @@
 ﻿using System.Net;
 using System.Text;
+using Altinn.Authorization.Api.Contracts.Authorization;
+using Altinn.Authorization.Tests.Util;
+using Altinn.Authorization.Xacml.Constants;
 using Altinn.Platform.Authorization.Clients;
 using Altinn.Platform.Authorization.Configuration;
 using Altinn.Platform.Authorization.Models.AccessManagement;
@@ -7,18 +10,19 @@ using Altinn.Platform.Authorization.Services.Implementation;
 using Altinn.Platform.Authorization.Services.Interfaces;
 using Altinn.Platform.Register.Models;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 using Moq;
 
 namespace Altinn.Authorization.Tests.Unit;
 
 /// <summary>
-/// The parties API reads authorized parties from the end user endpoint in Access Management, which answers with
-/// a paginated result and has no route for a single party. These tests run the wrapper against a stubbed response.
+/// Runs the wrapper against a stubbed Access Management response. The parties API reads authorized parties from the
+/// end user endpoint, which answers with a paginated result and has no route for a single party, and delegation
+/// changes are cached per input.
 /// </summary>
 [UnitTest]
-public sealed class AccessManagementWrapperTest : IDisposable
+public sealed class AccessManagementWrapperTest
 {
     private const string Endpoint = "http://localhost/accessmanagement/api/v1/";
     private const string Token = "end-user-token";
@@ -28,10 +32,8 @@ public sealed class AccessManagementWrapperTest : IDisposable
     private static readonly Guid MainUnitUuid = Guid.Parse("0195f2a8-0000-7000-8000-000000000001");
     private static readonly Guid SubunitUuid = Guid.Parse("0195f2a8-0000-7000-8000-000000000002");
 
-    private readonly MemoryCache _memoryCache = new(new MemoryCacheOptions());
+    private readonly HybridCache _cache = TestSetupUtil.CreateHybridCache();
     private readonly Mock<IRegisterService> _register = new();
-
-    public void Dispose() => _memoryCache.Dispose();
 
     [Fact]
     public async Task GetAuthorizedParties_CallsEnduserEndpoint_WithFlagsAndTheUsersToken()
@@ -174,6 +176,38 @@ public sealed class AccessManagementWrapperTest : IDisposable
         Assert.Equal(HttpStatusCode.Forbidden, exception.StatusCode);
     }
 
+    /// <summary>
+    /// Test case: The delegation changes for one app are asked for twice, then for another app.
+    /// Expected: The second read is served from the cache; the other app has its own entry and makes its own call.
+    /// </summary>
+    [Fact]
+    public async Task GetAllDelegationChanges_SameInputTwice_CallsAccessManagementOncePerInput()
+    {
+        // Arrange
+        RecordingHandler handler = new(HttpStatusCode.OK, "[]");
+        AccessManagementWrapper wrapper = CreateWrapper(handler);
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        await wrapper.GetAllDelegationChanges(cancellationToken, ForApp("app1"));
+        await wrapper.GetAllDelegationChanges(cancellationToken, ForApp("app1"));
+        await wrapper.GetAllDelegationChanges(cancellationToken, ForApp("app2"));
+
+        // Assert
+        handler.Requests.Should().HaveCount(2);
+    }
+
+    private static Action<DelegationChangeInputDto> ForApp(string app) => input =>
+    {
+        input.Subject = new(AltinnXacmlConstants.MatchAttributeIdentifiers.UserAttribute, "20001337");
+        input.Party = new(AltinnXacmlConstants.MatchAttributeIdentifiers.PartyAttribute, "50001337");
+        input.Resource =
+        [
+            new(AltinnXacmlConstants.MatchAttributeIdentifiers.OrgAttribute, "ttd"),
+            new(AltinnXacmlConstants.MatchAttributeIdentifiers.AppAttribute, app),
+        ];
+    };
+
     private void SetUpRegister(int partyId, Guid partyUuid) =>
         _register
             .Setup(r => r.GetParty(partyId, It.IsAny<CancellationToken>()))
@@ -188,7 +222,7 @@ public sealed class AccessManagementWrapperTest : IDisposable
             Options.Create(new GeneralSettings { RuntimeCookieName = "AltinnStudioRuntime" }),
             new AccessManagementClient(new HttpClient(handler), Options.Create(new PlatformSettings { ApiAccessManagementEndpoint = Endpoint })),
             new HttpContextAccessor { HttpContext = httpContext },
-            _memoryCache,
+            _cache,
             _register.Object);
     }
 

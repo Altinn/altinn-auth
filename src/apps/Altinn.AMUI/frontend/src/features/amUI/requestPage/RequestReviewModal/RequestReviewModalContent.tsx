@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject } from 'react';
+import { type ReactNode, type RefObject, useMemo } from 'react';
 import { Link } from 'react-router';
 import {
   AccessPackageListItem,
@@ -18,6 +18,7 @@ import {
 } from '@navikt/aksel-icons';
 
 import { amUIPath } from '@/routes/paths';
+import { type PartyEntity, PartyType } from '@/dataObjects/dtos/Party';
 import type { AccessPackage } from '@/rtk/features/accessPackageApi';
 
 import { isApprovedStatus, processedStatusLabelKey, type Request } from '../types';
@@ -75,6 +76,23 @@ export const RequestReviewModalContent = ({
   } = useRequestReview(request, () => modalRef.current?.close());
 
   const isDetailView = !!selectedResource || !!selectedPackage;
+
+  // Memoized: the service view reads the rights again when the party it is given changes
+  const requesterUuid = request?.partyUuid;
+  const requesterName = request?.displayPartyName;
+  const requesterType = request?.displayPartyType;
+  const requester = useMemo<PartyEntity | undefined>(
+    () =>
+      requesterUuid
+        ? {
+            id: requesterUuid,
+            name: requesterName ?? '',
+            type: requesterType === 'person' ? PartyType.Person : PartyType.Organization,
+            isDeleted: false,
+          }
+        : undefined,
+    [requesterUuid, requesterName, requesterType],
+  );
 
   const handleBack = () => {
     const focusTargetId = selectedResource?.identifier ?? selectedPackage?.id;
@@ -140,6 +158,7 @@ export const RequestReviewModalContent = ({
           handledRights={processed?.handledRights}
           canAdjustRights={canAdjustRights}
           requestedRightKeys={selectedRequestedRightKeys}
+          requester={requester}
           actionLoading={actionLoading}
           onApprove={(rightKeys) =>
             handleApprove({ resourceId: selectedResource.identifier, rightKeys })

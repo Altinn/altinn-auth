@@ -77,7 +77,10 @@ export const UserRightsPage = () => {
                 backUrl={backUrl}
                 contentActions={<DeleteUserModal direction='to' />}
               >
-                <UserPageHeader direction='to' />
+                <UserPageHeader
+                  direction='to'
+                  displayLockedSystemuserAlert={true}
+                />
                 <RightsTabs
                   packagesPanel={<AccessPackageSection />}
                   singleRightsPanel={<SingleRightsSection />}

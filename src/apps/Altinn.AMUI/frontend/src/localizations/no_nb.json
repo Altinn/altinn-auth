@@ -246,7 +246,8 @@
       "right_inherited_via_er": "{{user_name}} har denne handlingen gjennom sin enhetsregistrerte rolle i {{via_name}}. Den kan ikke endres her.",
       "right_not_editable": "Handlinger kan ikke endres her.",
       "right_not_delegable": "Du mangler denne handlingen selv og kan derfor ikke slette den fra andre.",
-      "right_already_given": "Denne handlingen er allerede gitt og kan ikke fjernes her."
+      "right_already_given": "Denne handlingen er allerede gitt og kan ikke fjernes her.",
+      "right_already_given_to": "{{user_name}} har allerede denne handlingen. Du kan ikke fjerne den her."
     }
   },
   "access_packages": {
@@ -382,6 +383,7 @@
   },
   "user_rights_page": {
     "page_title": "Fullmakter gitt til valgt bruker - Altinn",
+    "locked_system_user_info": "Leverandøren styrer fullmaktene til denne brukeren. De kan ikke endres her.",
     "access_packages_title": "Tilgangspakker",
     "single_rights_title": "Enkelttjenester",
     "instances_title": "Delt fra innboks",
@@ -554,17 +556,29 @@
     "heading_for": "Er du sikker på at du vil slette <b>{{name}}</b> for <b>{{to_name}}</b>?"
   },
   "status_section": {
-    "has_package_message": "{{user_name}} har denne fullmakten.",
+    "has_package_message": "{{user_name}} har fullmakt",
     "access_status": {
+      "via_named_role": "{{user_name}} har fullmakt gjennom rollen {{role_name}} i {{via_name}}. Den kan derfor ikke slettes.",
       "via_role": "{{user_name}} har fullmakt gjennom rollen de har i {{via_name}}. Den kan derfor ikke slettes.",
       "via_connection": "{{user_name}} har fullmakt gjennom {{via_name}}. Denne kan derfor ikke slettes.",
       "via_keyrole": "{{user_name}} har fullmakt gjennom rollen de har i {{via_name}}. Den kan derfor ikke slettes.",
       "via_priv": "{{user_name}} har fullmakt gjennom sin rolle som privatperson. Den kan derfor ikke slettes.",
-      "via_er": "{{user_name}} har tilgang til denne gjennom sin enhetsregistrerte rolle i {{via_name}}. Den kan ikke slettes."
+      "via_er": "{{user_name}} har fullmakt gjennom sin enhetsregistrerte rolle i {{via_name}}. Den kan ikke slettes."
     },
-    "cannot_delegate_here": "Denne fullmakten kan ikke gis/fjernes her.",
-    "delegation_check_not_delegable": "Du kan ikke gi denne fullmakten.",
-    "no_permissions_fulltext": "Virksomheten kan ha innhold som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldinger og tjenester skal bli synlige."
+    "cannot_delegate_here": "Denne fullmakten er kun til visning og kan ikke redigeres her",
+    "delegation_check_not_delegable": "Du kan ikke gi denne fullmakten videre, siden du ikke har den selv",
+    "cannot_request_here": "Denne fullmakten er kun til visning og kan ikke bes om her",
+    "client_access_role_name": "klienttilgang",
+    "no_permissions_fulltext": "Virksomheten kan ha innhold som ingen ser. Du må gi tilgang til {{packageName}} for at slike meldinger og tjenester skal bli synlige.",
+    "trigger": {
+      "no_permissions": "Virksomheten kan ha innhold som ingen ser.",
+      "has_access": "Har fullmakt",
+      "inherited": "Gjennom rolle",
+      "cannot_delegate_here": "Kan ikke gis/fjernes her",
+      "delegation_check_not_delegable": "Du mangler fullmakt",
+      "pending_request": "Venter på behandling",
+      "cannot_request_here": "Kan ikke bes om her"
+    }
   },
   "new_user_modal": {
     "not_found_error_person": "Fant ingen bruker med dette fødselsnummeret/brukernavnet og navnet. Vennligst sjekk at informasjonen er korrekt.",
@@ -642,7 +656,8 @@
     "trigger": {
       "created": "Opprettet",
       "updated": "Endret",
-      "deleted": "Fjernet"
+      "deleted": "Fjernet",
+      "rightschanged": "Rettigheter endret"
     },
     "events": {
       "assignment": {
@@ -672,6 +687,63 @@
           "from": "<0>{{counterpart}}</0> ble fratatt {{object}} via {{via}}.",
           "to": "{{reportee}} ble fratatt {{object}} fra <0>{{counterpart}}</0> via {{via}}.",
           "by": "Det var {{by}} som fjernet delegeringen."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "En forespørsel om {{object}} til <0>{{counterpart}}</0> ble opprettet.",
+          "to": "En forespørsel om {{object}} fra <0>{{counterpart}}</0> ble opprettet.",
+          "by": "Det var {{by}} som opprettet forespørselen.",
+          "draft": {
+            "from": "Et utkast til forespørsel om {{object}} til <0>{{counterpart}}</0> ble opprettet.",
+            "to": "Et utkast til forespørsel om {{object}} fra <0>{{counterpart}}</0> ble opprettet.",
+            "by": "Det var {{by}} som opprettet utkastet."
+          },
+          "pending": {
+            "from": "Forespørsel om {{object}} ble sendt til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sendte forespørsel om {{object}}.",
+            "by": "Det var {{by}} som sendte forespørselen."
+          }
+        },
+        "updated": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble oppdatert.",
+          "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble oppdatert.",
+          "by": "Det var {{by}} som gjorde endringen.",
+          "pending": {
+            "from": "Forespørsel om {{object}} ble sendt til <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sendte forespørsel om {{object}}.",
+            "by": "Det var {{by}} som sendte forespørselen."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> godkjente forespørselen om {{object}}.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble godkjent.",
+            "by": "Det var {{by}} som godkjente forespørselen."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> godkjente forespørselen om {{object}} med justeringer.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble godkjent med justeringer.",
+            "by": "Det var {{by}} som godkjente forespørselen."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> avslo forespørselen om {{object}}.",
+            "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble avslått.",
+            "by": "Det var {{by}} som avslo forespørselen."
+          },
+          "withdrawn": {
+            "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble trukket.",
+            "to": "<0>{{counterpart}}</0> trakk forespørselen om {{object}}.",
+            "by": "Det var {{by}} som trakk forespørselen."
+          }
+        },
+        "rightschanged": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble endret.",
+          "to": "<0>{{counterpart}}</0> endret forespørselen om {{object}}.",
+          "by": "Det var {{by}} som endret forespørselen."
+        },
+        "deleted": {
+          "from": "Forespørselen om {{object}} til <0>{{counterpart}}</0> ble fjernet.",
+          "to": "Forespørselen om {{object}} fra <0>{{counterpart}}</0> ble fjernet.",
+          "by": "Det var {{by}} som fjernet forespørselen."
         }
       },
       "fallback": {
@@ -843,7 +915,6 @@
     "new_agent_tag": "NY",
     "direct_connections_heading": "Brukere med klienttilgang",
     "indirect_connections_heading": "Andre brukere",
-    "organization_identifier": "Org.nr. {{orgnr}}",
     "no_clients": "Organisasjonen har ingen klienter",
     "clients_filter_label": "Klientforhold",
     "clients_filter_register": "Fra Enhetsregisteret",
@@ -1064,10 +1135,12 @@
     "approve_error_poa": "Kunne ikke gi fullmakt",
     "reject_error": "Kunne ikke avvise samtykke",
     "reject_error_poa": "Kunne ikke avvise fullmakt",
-    "already_approved": "Dette samtykket er allerede gitt",
-    "already_approved_poa": "Denne fullmakten er allerede gitt",
-    "already_rejected": "Dette samtykket er allerede avvist",
-    "already_rejected_poa": "Denne fullmakten er allerede avvist",
+    "already_approved": "Dette samtykket er allerede gitt. Dersom du ønsker å trekke dette samtykket, kan du gjøre det på siden for <switchLink>Samtykke- og fullmaktsavtaler</switchLink>.",
+    "already_approved_poa": "Denne fullmakten er allerede gitt. Dersom du ønsker å trekke denne fullmakten, kan du gjøre det på siden for <switchLink>Samtykke- og fullmaktsavtaler</switchLink>.",
+    "already_rejected": "Dette samtykket er allerede avvist.",
+    "already_rejected_poa": "Denne fullmakten er allerede avvist.",
+    "already_revoked": "Dette samtykket er allerede trukket.",
+    "already_revoked_poa": "Denne fullmakten er allerede trukket.",
     "receipt_header_consent": "Samtykket er registrert!",
     "receipt_header_poa": "Fullmakten er registrert!",
     "receipt_body_consent": "Du kan når som helst trekke tilbake samtykket i oversikten under Samtykke- og fullmaktsavtaler.",
@@ -1362,6 +1435,8 @@
     "handled_requests_title": "Behandlede forespørsler",
     "pending_requests_title": "Ubehandlede forespørsler",
     "handled_requests_description": "Her vises forespørsler som ble behandlet for opptil et år siden.",
+    "handled_requests_description_activity_log": "Her vises forespørsler som ble behandlet for opptil fire uker siden. For fullstendig oversikt, <a>se aktivitetslogg</a>.",
+    "view_activity_log": "Se aktivitetslogg",
     "search_placeholder": "Søk i forespørsler",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikke godkjenne",

@@ -251,7 +251,8 @@
       "right_inherited_via_er": "{{user_name}} has this action through the role they hold in {{via_name}}. It cannot be changed here.",
       "right_not_editable": "Action cannot be changed here.",
       "right_not_delegable": "You lack this action yourself and therefore cannot remove it from others.",
-      "right_already_given": "This action has already been given and cannot be removed here."
+      "right_already_given": "This action has already been given and cannot be removed here.",
+      "right_already_given_to": "{{user_name}} already has this action. You cannot remove it here."
     }
   },
   "access_packages": {
@@ -389,6 +390,7 @@
   },
   "user_rights_page": {
     "page_title": "Powers of attorney granted to chosen user - Altinn",
+    "locked_system_user_info": "The vendor manages the powers of attorney for this user. They cannot be changed here.",
     "access_packages_title": "Access packages",
     "single_rights_title": "Single services",
     "instances_title": "Shared from inbox",
@@ -561,17 +563,29 @@
     "heading_for": "Are you sure you want to delete <b>{{name}}</b> for <b>{{to_name}}</b>?"
   },
   "status_section": {
-    "has_package_message": "{{user_name}} has this power of attorney.",
+    "has_package_message": "{{user_name}} has power of attorney",
     "access_status": {
-      "via_role": "{{user_name}} has access to this access package through the role they hold in {{via_name}}. This access package cannot be deleted.",
-      "via_connection": "{{user_name}} has access to this access package through {{via_name}}. This access package cannot be deleted.",
-      "via_keyrole": "{{user_name}} has this access package through their role in {{via_name}}. This access package cannot be deleted.",
-      "via_priv": "{{user_name}} has this power of attorney through their role as a private individual. It cannot be deleted.",
-      "via_er": "{{user_name}} has access to this through their role in {{via_name}}. It cannot be deleted."
+      "via_named_role": "{{user_name}} has power of attorney through the role {{role_name}} in {{via_name}}. It therefore cannot be deleted.",
+      "via_role": "{{user_name}} has power of attorney through the role they hold in {{via_name}}. It therefore cannot be deleted.",
+      "via_connection": "{{user_name}} has power of attorney through {{via_name}}. It therefore cannot be deleted.",
+      "via_keyrole": "{{user_name}} has power of attorney through the role they hold in {{via_name}}. It therefore cannot be deleted.",
+      "via_priv": "{{user_name}} has power of attorney through their role as a private individual. It therefore cannot be deleted.",
+      "via_er": "{{user_name}} has power of attorney through their registered role in {{via_name}}. It cannot be deleted."
     },
-    "cannot_delegate_here": "This power of attorney cannot be granted here.",
-    "delegation_check_not_delegable": "You cannot grant this power of attorney.",
-    "no_permissions_fulltext": "Your organization might have content that no one sees. You must grant access to {{packageName}} for such messages and services to be visible."
+    "cannot_delegate_here": "This power of attorney is view-only and cannot be edited here",
+    "delegation_check_not_delegable": "You cannot pass this power of attorney on, since you do not have it yourself",
+    "cannot_request_here": "This power of attorney is view-only and cannot be requested here",
+    "client_access_role_name": "client access",
+    "no_permissions_fulltext": "Your organization might have content that no one sees. You must grant access to {{packageName}} for such messages and services to be visible.",
+    "trigger": {
+      "no_permissions": "Your organization might have content that no one sees.",
+      "has_access": "Has power of attorney",
+      "inherited": "Through role",
+      "cannot_delegate_here": "Cannot be granted/removed here",
+      "delegation_check_not_delegable": "You lack power of attorney",
+      "pending_request": "Awaiting processing",
+      "cannot_request_here": "Cannot be requested here"
+    }
   },
   "new_user_modal": {
     "not_found_error_person": "Did not find a user with the given name and national identity number or username. Please check that you entered the correct information.",
@@ -649,7 +663,8 @@
     "trigger": {
       "created": "Created",
       "updated": "Updated",
-      "deleted": "Deleted"
+      "deleted": "Deleted",
+      "rightschanged": "Rights changed"
     },
     "events": {
       "assignment": {
@@ -679,6 +694,63 @@
           "from": "<0>{{counterpart}}</0> lost {{object}} via {{via}}.",
           "to": "{{reportee}} lost {{object}} from <0>{{counterpart}}</0> via {{via}}.",
           "by": "It was {{by}} who removed the delegation."
+        }
+      },
+      "request": {
+        "created": {
+          "from": "A request for {{object}} to <0>{{counterpart}}</0> was created.",
+          "to": "A request for {{object}} from <0>{{counterpart}}</0> was created.",
+          "by": "It was {{by}} who created the request.",
+          "draft": {
+            "from": "A draft request for {{object}} to <0>{{counterpart}}</0> was created.",
+            "to": "A draft request for {{object}} from <0>{{counterpart}}</0> was created.",
+            "by": "It was {{by}} who created the draft."
+          },
+          "pending": {
+            "from": "A request for {{object}} was sent to <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sent a request for {{object}}.",
+            "by": "It was {{by}} who sent the request."
+          }
+        },
+        "updated": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was updated.",
+          "to": "The request for {{object}} from <0>{{counterpart}}</0> was updated.",
+          "by": "It was {{by}} who made the change.",
+          "pending": {
+            "from": "A request for {{object}} was sent to <0>{{counterpart}}</0>.",
+            "to": "<0>{{counterpart}}</0> sent a request for {{object}}.",
+            "by": "It was {{by}} who sent the request."
+          },
+          "approved": {
+            "from": "<0>{{counterpart}}</0> approved the request for {{object}}.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was approved.",
+            "by": "It was {{by}} who approved the request."
+          },
+          "approvedwithadjustments": {
+            "from": "<0>{{counterpart}}</0> approved the request for {{object}} with adjustments.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was approved with adjustments.",
+            "by": "It was {{by}} who approved the request."
+          },
+          "rejected": {
+            "from": "<0>{{counterpart}}</0> rejected the request for {{object}}.",
+            "to": "The request for {{object}} from <0>{{counterpart}}</0> was rejected.",
+            "by": "It was {{by}} who rejected the request."
+          },
+          "withdrawn": {
+            "from": "The request for {{object}} to <0>{{counterpart}}</0> was withdrawn.",
+            "to": "<0>{{counterpart}}</0> withdrew the request for {{object}}.",
+            "by": "It was {{by}} who withdrew the request."
+          }
+        },
+        "rightschanged": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was changed.",
+          "to": "<0>{{counterpart}}</0> changed the request for {{object}}.",
+          "by": "It was {{by}} who changed the request."
+        },
+        "deleted": {
+          "from": "The request for {{object}} to <0>{{counterpart}}</0> was removed.",
+          "to": "The request for {{object}} from <0>{{counterpart}}</0> was removed.",
+          "by": "It was {{by}} who removed the request."
         }
       },
       "fallback": {
@@ -850,7 +922,6 @@
     "new_agent_tag": "NEW",
     "direct_connections_heading": "Users with client access",
     "indirect_connections_heading": "Other users",
-    "organization_identifier": "Org.nr. {{orgnr}}",
     "no_clients": "The organization has no registered clients",
     "clients_filter_label": "Client relationships",
     "clients_filter_register": "From the Central Coordinating Register",
@@ -1072,10 +1143,12 @@
     "approve_error_poa": "Could not grant power of attorney",
     "reject_error": "Could not reject consent",
     "reject_error_poa": "Could not reject power of attorney",
-    "already_approved": "This consent is already given",
-    "already_approved_poa": "This power of attorney is already given",
-    "already_rejected": "This consent is already rejected",
-    "already_rejected_poa": "This power of attorney is already rejected",
+    "already_approved": "This consent is already given. If you want to withdraw this consent, you can do so on the <switchLink>Consent and power of attorney agreements</switchLink> page.",
+    "already_approved_poa": "This power of attorney is already given. If you want to withdraw this power of attorney, you can do so on the <switchLink>Consent and power of attorney agreements</switchLink> page.",
+    "already_rejected": "This consent is already rejected.",
+    "already_rejected_poa": "This power of attorney is already rejected.",
+    "already_revoked": "This consent is already revoked.",
+    "already_revoked_poa": "This power of attorney is already revoked.",
     "receipt_header_consent": "The consent has been registered!",
     "receipt_header_poa": "The power of attorney has been registered!",
     "receipt_body_consent": "You can withdraw this consent at any time in the overview below Consent and power of attorney agreements.",
@@ -1370,6 +1443,8 @@
     "handled_requests_title": "Handled requests",
     "pending_requests_title": "Unhandled requests",
     "handled_requests_description": "Here you can see requests that were processed up to a year ago.",
+    "handled_requests_description_activity_log": "Here you can see requests that were processed up to four weeks ago. For a complete overview, <a>see the activity log</a>.",
+    "view_activity_log": "View activity log",
     "search_placeholder": "Search requests",
     "no_search_results": "No results for \"{{searchTerm}}\".",
     "review_warning": "You cannot approve",

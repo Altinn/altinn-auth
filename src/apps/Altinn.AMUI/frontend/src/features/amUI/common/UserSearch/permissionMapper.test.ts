@@ -258,4 +258,29 @@ describe('mapPermissionsToUserSearchNodes', () => {
     expect(selfChild?.roles).toEqual([]);
     expect(inheritedChild?.isInherited).toBe(true);
   });
+
+  it.each([
+    ['StandardSystem', false],
+    ['AgentSystem', false],
+    ['SystemUserLocked', true],
+  ])('marks a direct %s system user permission as inherited: %s', (unitType, expectedInherited) => {
+    const systemUser: PartyEntity = {
+      ...person('456', 'Systembruker'),
+      type: PartyType.SystemUser,
+      unitType,
+    };
+    const permissions = [
+      {
+        from: org('123', '123'),
+        to: systemUser,
+        via: null,
+        role: role('r1', 'rettighetshaver'),
+        viaRole: null,
+      },
+    ];
+
+    const res = run(permissions);
+
+    expect(res[0].isInherited).toBe(expectedInherited);
+  });
 });

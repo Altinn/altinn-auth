@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, DsParagraph, List } from '@altinn/altinn-components';
+import { Link } from 'react-router';
+import { Button, DsLink, DsParagraph, List } from '@altinn/altinn-components';
+import { FileTextIcon } from '@navikt/aksel-icons';
+
+import { amUIPath } from '@/routes/paths';
 
 import { DebouncedSearchField } from '../common/DebouncedSearchField/DebouncedSearchField';
 import { SearchHitsStatus } from '../common/SearchHitsStatus/SearchHitsStatus';
@@ -11,7 +15,7 @@ import { useFilteredRequests } from './useFilteredRequests';
 import type { Request } from './types';
 import classes from './RequestPage.module.css';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 7;
 
 interface RequestListProps {
   pendingRequests: Request[] | undefined;
@@ -53,14 +57,30 @@ export const RequestList = ({
 
   return (
     <>
-      {hasSearchableRequests && (
-        <div className={classes.searchField}>
-          <DebouncedSearchField
-            placeholder={t('request_page.search_placeholder')}
-            setDebouncedSearchString={setSearchString}
-          />
-        </div>
-      )}
+      <div className={classes.searchRow}>
+        {hasSearchableRequests && (
+          <div>
+            <DebouncedSearchField
+              placeholder={t('request_page.search_placeholder')}
+              setDebouncedSearchString={setSearchString}
+            />
+          </div>
+        )}
+        {window.featureFlags?.enableActivityLog && (
+          <DsLink
+            asChild
+            className={classes.activityLogLink}
+          >
+            <Link to={`/${amUIPath.ActivityLog}#request`}>
+              <FileTextIcon
+                aria-hidden='true'
+                fontSize={24}
+              />
+              <span>{t('request_page.view_activity_log')}</span>
+            </Link>
+          </DsLink>
+        )}
+      </div>
       <SearchHitsStatus
         hits={searchHits}
         searchString={searchString}

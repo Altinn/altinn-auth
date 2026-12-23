@@ -280,9 +280,9 @@ describe('useFilteredUsers', () => {
         isDeleted: false,
         children: [
           {
-            id: 'system-user',
-            name: 'Match system user',
-            type: PartyType.SystemUser,
+            id: 'self-identified-user',
+            name: 'Match self-identified user',
+            type: PartyType.SelfIdentified,
             isDeleted: false,
             children: null,
           },

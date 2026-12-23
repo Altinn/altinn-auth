@@ -1,4 +1,5 @@
 using Altinn.AMUI.Core.ClientInterfaces;
+using Altinn.AMUI.Core.Configuration;
 using Altinn.AMUI.Core.Constants;
 using Altinn.AMUI.Core.Enums;
 using Altinn.AMUI.Core.Exceptions;
@@ -12,6 +13,7 @@ using Altinn.AMUI.Core.Models.Request.Frontend;
 using Altinn.AMUI.Core.Models.ResourceRegistry.Frontend;
 using Altinn.AMUI.Core.Services.Interfaces;
 using Altinn.Authorization.ProblemDetails;
+using Microsoft.FeatureManagement;
 
 namespace Altinn.AMUI.Core.Services
 {
@@ -21,6 +23,7 @@ namespace Altinn.AMUI.Core.Services
         private readonly IRequestClient _requestClient;
         private readonly IAccessPackageClient _accessPackageClient;
         private readonly ResourceHelper _resourceHelper;
+        private readonly IFeatureManager _featureManager;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="RequestService"/> class.
@@ -28,11 +31,13 @@ namespace Altinn.AMUI.Core.Services
         /// <param name="requestClient">The request client.</param>
         /// <param name="accessPackageClient">The access package client.</param>
         /// <param name="resourceHelper">The resource helper.</param>
-        public RequestService(IRequestClient requestClient, IAccessPackageClient accessPackageClient, ResourceHelper resourceHelper)
+        /// <param name="featureManager">The feature manager.</param>
+        public RequestService(IRequestClient requestClient, IAccessPackageClient accessPackageClient, ResourceHelper resourceHelper, IFeatureManager featureManager)
         {
             _requestClient = requestClient;
             _accessPackageClient = accessPackageClient;
             _resourceHelper = resourceHelper;
+            _featureManager = featureManager;
         }
 
         /// <inheritdoc />
@@ -40,8 +45,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetSentRequests(party, to, status, type, cancellationToken);
 
-            // filter approved and handled requests which are older than one year
-            return RemoveHandledItemsOlderThanOneYear(response).Select(MapToRequestFE);
+            // filter old handled requests
+            return (await RemoveOldHandledItems(response)).Select(MapToRequestFE);
         }
 
         /// <inheritdoc />
@@ -49,8 +54,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetSentRequests(party, to, status, "resource", cancellationToken);
 
-            // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+            // filter old handled requests, so the modal matches the list
+            return await MapToEnrichedResourceRequestList(await RemoveOldHandledItems(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -58,8 +63,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetReceivedRequests(party, from, status, type, cancellationToken);
 
-            // filter approved and handled requests which are older than one year
-            return RemoveHandledItemsOlderThanOneYear(response).Select(MapToRequestFE);
+            // filter old handled requests
+            return (await RemoveOldHandledItems(response)).Select(MapToRequestFE);
         }
 
         /// <inheritdoc />
@@ -67,8 +72,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetReceivedRequests(party, from, status, "resource", cancellationToken);
 
-            // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+            // filter old handled requests, so the modal matches the list
+            return await MapToEnrichedResourceRequestList(await RemoveOldHandledItems(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -76,8 +81,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetSentRequests(party, to, status, "package", cancellationToken);
 
-            // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+            // filter old handled requests, so the modal matches the list
+            return await MapToEnrichedPackageRequestList(await RemoveOldHandledItems(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -85,8 +90,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetReceivedRequests(party, from, status, "package", cancellationToken);
 
-            // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedPackageRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+            // filter old handled requests, so the modal matches the list
+            return await MapToEnrichedPackageRequestList(await RemoveOldHandledItems(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -119,7 +124,7 @@ namespace Altinn.AMUI.Core.Services
         public async Task<IEnumerable<RequestFE>> GetSentResourceRequestsV2(Guid party, Guid? to, List<RequestStatus> status, CancellationToken cancellationToken)
         {
             PaginatedResult<Request> response = await _requestClient.GetSentResourceRequestsV2(party, to, status, cancellationToken);
-            return RemoveHandledItemsOlderThanOneYear(response).Select(MapToRequestFE);
+            return (await RemoveOldHandledItems(response)).Select(MapToRequestFE);
         }
 
         /// <inheritdoc />
@@ -127,8 +132,8 @@ namespace Altinn.AMUI.Core.Services
         {
             PaginatedResult<Request> response = await _requestClient.GetReceivedResourceRequestsV2(party, from, status, cancellationToken);
 
-            // filter handled requests which are older than one year, so the modal matches the list
-            return await MapToEnrichedResourceRequestList(RemoveHandledItemsOlderThanOneYear(response), languageCode, cancellationToken);
+            // filter old handled requests, so the modal matches the list
+            return await MapToEnrichedResourceRequestList(await RemoveOldHandledItems(response), languageCode, cancellationToken);
         }
 
         /// <inheritdoc />
@@ -334,14 +339,19 @@ namespace Altinn.AMUI.Core.Services
             }).ToList();
         }
 
-        private static IEnumerable<Request> RemoveHandledItemsOlderThanOneYear(PaginatedResult<Request> requests)
+        private async Task<IEnumerable<Request>> RemoveOldHandledItems(PaginatedResult<Request> requests)
         {
+            // Older handled requests are found in the activity log when it is enabled
+            DateTimeOffset oldestHandled = await _featureManager.IsEnabledAsync(FeatureFlags.EnableActivityLog)
+                ? DateTimeOffset.UtcNow.AddDays(-28)
+                : DateTimeOffset.UtcNow.AddYears(-1);
+
             return requests.Items.Where(item =>
             {
                 bool isHandled = item.Status == RequestStatus.Approved
                     || item.Status == RequestStatus.ApprovedWithAdjustments
                     || item.Status == RequestStatus.Rejected;
-                return !isHandled || item.LastUpdated > DateTimeOffset.UtcNow.AddYears(-1);
+                return !isHandled || item.LastUpdated > oldestHandled;
             });
         }
     }
