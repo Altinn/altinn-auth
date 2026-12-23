@@ -12,14 +12,14 @@ using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AccessManagement.Api.Internal.Tests.Controllers;
 
-public class InternalConnectionsControllerTest
+public class SelfIdentifiedUsersControllerTest
 {
     public const string Route = "accessmanagement/api/v1/internal/connections";
 
     #region POST accessmanagement/api/v1/internal/connections/selfidentifiedusers
 
     /// <summary>
-    /// <see cref="InternalConnectionsController.PostSelfIdentifiedUsers(Guid, Guid, CancellationToken)"/>
+    /// <see cref="SelfIdentifiedUsersController.PostSelfIdentifiedUsers(Guid, Guid, string, CancellationToken)"/>
     /// </summary>
     [IntegrationTest]
     public class PostSelfIdentifiedUsers : IClassFixture<ApiFixture>
