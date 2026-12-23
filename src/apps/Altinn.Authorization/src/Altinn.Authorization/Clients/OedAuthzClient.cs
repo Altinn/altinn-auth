@@ -27,18 +27,5 @@ namespace Altinn.Platform.Authorization.Clients
             Client.DefaultRequestHeaders.Clear();
             Client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         }
-
-        /// <summary>
-        /// post request that gets OED roleassignments
-        /// </summary>
-        /// <param name="requestBody">the request body</param>
-        /// <param name="token">the bearer token</param>
-        /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
-        public async Task<HttpResponseMessage> GetOedRoleAssignments(StringContent requestBody, AuthenticationHeaderValue token)
-        {
-            Client.DefaultRequestHeaders.Authorization = token;
-            string endpoint = Client.BaseAddress + "v1/pip";
-            return await Client.PostAsync(endpoint, requestBody);
-        }
     }
 }
