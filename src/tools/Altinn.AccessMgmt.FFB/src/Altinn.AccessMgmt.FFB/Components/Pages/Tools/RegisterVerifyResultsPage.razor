@@ -1,0 +1,242 @@
+@page "/tools/register-verify-results"
+@using Altinn.AccessMgmt.PersistenceEF.Models
+@inherits EnvironmentPageBase
+@inject RegisterVerifyResultsService ResultsService
+@inject IDialogService DialogService
+
+<PageTitle>Verifiseringsresultater</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Verifiseringsresultater</MudText>
+<MudText Typo="Typo.body1" Class="mb-6 mud-text-secondary">
+    Status per organisasjon fra <MudLink Href="/jobs/register-verify">Registerverifisering (jobb)</MudLink>
+    og <MudLink Href="/tools/register-verify">Registerverifisering</MudLink>, og funnene av mistenkelig
+    oppførsel. Her kan en organisasjon eller et funn markeres som manuelt verifisert, med navn og kommentar.
+</MudText>
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@Error</MudAlert>
+}
+
+@if (_summary is { } sum)
+{
+    <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2" Class="mb-4">
+        <MudChip T="string" Size="Size.Small">Sjekket: @sum.Total</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Avvik Register: @sum.RegisterOff</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Warning">Avvik Enhetsregisteret: @sum.BrregOff</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Success">Manuelt verifisert: @sum.ManuallyVerified</MudChip>
+        <MudChip T="string" Size="Size.Small">Funn: @sum.Findings (@sum.UnverifiedFindings ikke sett på)</MudChip>
+    </MudStack>
+}
+
+<MudPaper Elevation="1" Class="pa-4 mb-4">
+    <MudGrid>
+        <MudItem xs="12" md="3">
+            <MudTextField @bind-Value="_orgNo" Label="Organisasjonsnummer" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" />
+        </MudItem>
+        <MudItem xs="12" md="2">
+            <MudNumericField T="int" @bind-Value="_limit" Label="Maks rader" Variant="Variant.Outlined" Margin="Margin.Dense" Min="10" Max="5000" />
+        </MudItem>
+        <MudItem xs="12" md="2" Class="d-flex align-center">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow" Disabled="@Loading" OnClick="Load">
+                Hent
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (Loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+
+<MudTabs Elevation="1" Rounded="true" TabPanelsClass="pa-4">
+    <MudTabPanel Text="@($"Status ({_status.Count})")">
+        <MudSelect T="RegisterVerifyStatusFilter" @bind-Value="_statusFilter" Label="Vis" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mb-3" Style="max-width: 320px">
+            <MudSelectItem Value="RegisterVerifyStatusFilter.AnyOff">Med avvik</MudSelectItem>
+            <MudSelectItem Value="RegisterVerifyStatusFilter.RegisterOff">Avvik mot Register</MudSelectItem>
+            <MudSelectItem Value="RegisterVerifyStatusFilter.BrregOff">Avvik mot Enhetsregisteret</MudSelectItem>
+            <MudSelectItem Value="RegisterVerifyStatusFilter.NotManuallyVerified">Ikke manuelt verifisert</MudSelectItem>
+            <MudSelectItem Value="RegisterVerifyStatusFilter.ManuallyVerified">Manuelt verifisert</MudSelectItem>
+            <MudSelectItem Value="RegisterVerifyStatusFilter.All">Alle</MudSelectItem>
+        </MudSelect>
+
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead>
+                <tr><th>Org.nr.</th><th>Sjekket</th><th>Register</th><th>Enhetsregisteret</th><th>Manuelt</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in _status)
+                {
+                    <tr>
+                        <td><MudLink Href="@($"/tools/register-verify?entity={s.EntityId}")">@s.OrgNo</MudLink></td>
+                        <td>@Time(s.CheckedAt)</td>
+                        <td>@Verdict(s.RegisterOk)<MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@s.RegisterDetails</MudText></td>
+                        <td>@Verdict(s.BrregOk)<MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@s.BrregDetails</MudText></td>
+                        <td>
+                            @if (s.ManuallyVerified)
+                            {
+                                <span>✓ @s.ManuallyVerifiedBy, @Time(s.ManuallyVerifiedAt)</span>
+                                <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@s.ManualComment</MudText>
+                            }
+                            else
+                            {
+                                <span>–</span>
+                            }
+                        </td>
+                        <td>
+                            @if (s.ManuallyVerified)
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => ClearManual(s))">Fjern</MudButton>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => VerifyOrg(s))">Verifiser</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+
+    <MudTabPanel Text="@($"Funn ({_findings.Count})")">
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Center" Class="mb-3">
+            <MudSelect T="string" @bind-Value="_findingType" Label="Type" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 280px" Clearable="true">
+                <MudSelectItem Value="@RegisterVerifyRules.MultipleSingleRoles">@RegisterVerifyRules.MultipleSingleRoles</MudSelectItem>
+                <MudSelectItem Value="@RegisterVerifyRules.RoleBlips24">@RegisterVerifyRules.RoleBlips24</MudSelectItem>
+            </MudSelect>
+            <MudCheckBox @bind-Value="_onlyUnverified" Label="Bare de som ikke er sett på" Color="Color.Primary" />
+        </MudStack>
+
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead>
+                <tr><th>Org.nr.</th><th>Type</th><th>Beskrivelse</th><th>Registrert</th><th>Verifisert</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in _findings)
+                {
+                    <tr>
+                        <td><MudLink Href="@($"/tools/register-verify?entity={f.EntityId}")">@f.OrgNo</MudLink></td>
+                        <td><code>@f.Type</code></td>
+                        <td>@f.Details</td>
+                        <td>@Time(f.RegisteredAt)</td>
+                        <td>
+                            @if (f.VerifiedAt is not null)
+                            {
+                                <span>✓ @f.VerifiedBy, @Time(f.VerifiedAt)</span>
+                                <MudText Typo="Typo.caption" Class="d-block mud-text-secondary">@f.VerifiedComment</MudText>
+                            }
+                            else
+                            {
+                                <span>–</span>
+                            }
+                        </td>
+                        <td>
+                            @if (f.VerifiedAt is not null)
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => ClearFinding(f))">Fjern</MudButton>
+                            }
+                            else
+                            {
+                                <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => VerifyFinding(f))">Verifiser</MudButton>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private string? _orgNo;
+    private int _limit = 200;
+    private RegisterVerifyStatusFilter _statusFilter = RegisterVerifyStatusFilter.AnyOff;
+    private string? _findingType;
+    private bool _onlyUnverified = true;
+    private string? _lastBy;
+
+    private RegisterVerifySummary? _summary;
+    private List<RegisterVerifyStatus> _status = [];
+    private List<RegisterVerifyFinding> _findings = [];
+
+    protected override Task OnEnvironmentChangedAsync()
+    {
+        _summary = null;
+        _status = [];
+        _findings = [];
+        Error = null;
+        return Task.CompletedTask;
+    }
+
+    private Task Load() => RunAsync(Reload);
+
+    private async Task Reload(CancellationToken ct)
+    {
+        var env = EnvState.Current;
+        _summary = await ResultsService.GetSummaryAsync(env, ct);
+        _status = await ResultsService.ListStatusAsync(env, _orgNo, _statusFilter, _limit, ct);
+        _findings = await ResultsService.ListFindingsAsync(env, _orgNo, _findingType, _onlyUnverified, _limit, ct);
+    }
+
+    private async Task VerifyOrg(RegisterVerifyStatus s)
+    {
+        var answer = await VerifyDialog.ShowAsync(DialogService, $"Verifiser {s.OrgNo}", "Markerer organisasjonen som manuelt verifisert.", _lastBy, s.ManualComment);
+        if (answer is null)
+        {
+            return;
+        }
+
+        _lastBy = answer.By;
+        await RunAsync(async ct =>
+        {
+            await ResultsService.SetManualVerificationAsync(EnvState.Current, s.EntityId, true, answer.By, answer.Comment, ct);
+            await Reload(ct);
+        });
+    }
+
+    private async Task ClearManual(RegisterVerifyStatus s)
+    {
+        await RunAsync(async ct =>
+        {
+            await ResultsService.SetManualVerificationAsync(EnvState.Current, s.EntityId, false, null, null, ct);
+            await Reload(ct);
+        });
+    }
+
+    private async Task VerifyFinding(RegisterVerifyFinding f)
+    {
+        var answer = await VerifyDialog.ShowAsync(DialogService, $"Verifiser funn for {f.OrgNo}", f.Details, _lastBy, f.VerifiedComment);
+        if (answer is null)
+        {
+            return;
+        }
+
+        _lastBy = answer.By;
+        await RunAsync(async ct =>
+        {
+            await ResultsService.SetFindingVerifiedAsync(EnvState.Current, f.Id, answer.By, answer.Comment, ct);
+            await Reload(ct);
+        });
+    }
+
+    private async Task ClearFinding(RegisterVerifyFinding f)
+    {
+        await RunAsync(async ct =>
+        {
+            await ResultsService.SetFindingVerifiedAsync(EnvState.Current, f.Id, null, null, ct);
+            await Reload(ct);
+        });
+    }
+
+    private static string Verdict(bool? ok) => ok switch
+    {
+        true => "OK",
+        false => "Avvik",
+        null => "–",
+    };
+
+    private static string Time(DateTimeOffset? at) =>
+        at?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "–";
+}
