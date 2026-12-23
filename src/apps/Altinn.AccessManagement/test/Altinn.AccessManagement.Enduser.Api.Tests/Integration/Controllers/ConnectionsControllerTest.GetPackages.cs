@@ -12,11 +12,11 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the GetPackages
 /// (GET /connections/accesspackages) endpoint which returns access packages between two parties.
 /// Reuses the default seed where Dumbo→Thea has a SalarySpecialCategory package assignment.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

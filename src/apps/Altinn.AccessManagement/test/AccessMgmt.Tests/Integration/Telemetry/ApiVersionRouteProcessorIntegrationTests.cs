@@ -125,13 +125,13 @@ public class ApiVersionRouteProcessorIntegrationTests(ApiVersionRouteProcessorIn
 
             public Task<Activity> ActivityFor(string path) => _byPath[path].Task;
 
-            public override void OnEnd(Activity activity)
+            public override void OnEnd(Activity data)
             {
-                if (activity.Kind == ActivityKind.Server
-                    && activity.GetTagItem("url.path") is string path
+                if (data.Kind == ActivityKind.Server
+                    && data.GetTagItem("url.path") is string path
                     && _byPath.TryGetValue(path, out var captured))
                 {
-                    captured.TrySetResult(activity);
+                    captured.TrySetResult(data);
                 }
             }
         }

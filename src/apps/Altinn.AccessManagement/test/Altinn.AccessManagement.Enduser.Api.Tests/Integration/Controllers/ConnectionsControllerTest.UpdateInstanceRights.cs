@@ -21,11 +21,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the UpdateInstanceRights
 /// (PUT resources/instances/rights) endpoint. Jinx (as a private person) delegates instance rights
 /// to Thea, then updates them. Tests cover the full lifecycle: add, verify, update, verify updated state.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

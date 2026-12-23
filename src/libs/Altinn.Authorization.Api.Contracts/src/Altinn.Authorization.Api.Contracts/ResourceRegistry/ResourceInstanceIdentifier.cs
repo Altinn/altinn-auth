@@ -47,8 +47,8 @@ public sealed record ResourceInstanceIdentifier
     /// <inheritdoc/>
     public static ResourceInstanceIdentifier Parse(string s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid resource instance identifier");
+            ? result
+            : throw new FormatException("Invalid resource instance identifier");
 
     /// <inheritdoc cref="ISpanParsable{TSelf}.Parse(ReadOnlySpan{char}, IFormatProvider?)"/>
     public static ResourceInstanceIdentifier Parse(ReadOnlySpan<char> s)
@@ -57,8 +57,8 @@ public sealed record ResourceInstanceIdentifier
     /// <inheritdoc/>
     public static ResourceInstanceIdentifier Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException("Invalid resource instance identifier");
+            ? result
+            : throw new FormatException("Invalid resource instance identifier");
 
     /// <inheritdoc/>
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out ResourceInstanceIdentifier result)

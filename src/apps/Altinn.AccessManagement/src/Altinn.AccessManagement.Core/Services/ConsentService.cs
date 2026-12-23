@@ -878,9 +878,9 @@ namespace Altinn.AccessManagement.Core.Services
             return System.Text.RegularExpressions.Regex.IsMatch(uriResult.Scheme, @"^[a-z][a-z0-9+\-.]*$");
         }
 
-        public async Task<Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid coveredByParty, bool useInternalIdenties, CancellationToken cancellationToken)
+        public async Task<Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid consentParty, bool useInternalIdenties, CancellationToken cancellationToken)
         {
-            Result<List<ConsentRequestDetails>> requests = await _consentRepository.GetRequestsForParty(coveredByParty, cancellationToken);
+            Result<List<ConsentRequestDetails>> requests = await _consentRepository.GetRequestsForParty(consentParty, cancellationToken);
 
             if (requests.Value != null)
             {

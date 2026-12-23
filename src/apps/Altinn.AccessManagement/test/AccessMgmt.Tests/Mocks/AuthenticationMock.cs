@@ -27,11 +27,11 @@ namespace Altinn.AccessManagement.Tests.Mocks
         }
 
         /// <inheritdoc/>
-        public async Task<List<DefaultRight>> GetDefaultRightsForRegisteredSystem(string productId, CancellationToken cancellationToken = default)
+        public async Task<List<DefaultRight>> GetDefaultRightsForRegisteredSystem(string systemId, CancellationToken cancellationToken = default)
         {
             List<DefaultRight> defaultRights = new();
 
-            string systemUserPath = GetDefaultRightsForRegisteredSystemPath(productId);
+            string systemUserPath = GetDefaultRightsForRegisteredSystemPath(systemId);
             if (File.Exists(systemUserPath))
             {
                 string content = File.ReadAllText(systemUserPath);

@@ -40,8 +40,8 @@ public abstract class StringIdentifier<TSelf>
     /// <inheritdoc/>
     public static TSelf Parse(string s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException($"Invalid {typeof(TSelf).Name}");
+            ? result
+            : throw new FormatException($"Invalid {typeof(TSelf).Name}");
 
     /// <inheritdoc cref="ISpanParsable{TSelf}.Parse(ReadOnlySpan{char}, IFormatProvider?)"/>
     public static TSelf Parse(ReadOnlySpan<char> s)
@@ -50,8 +50,8 @@ public abstract class StringIdentifier<TSelf>
     /// <inheritdoc/>
     public static TSelf Parse(ReadOnlySpan<char> s, IFormatProvider? provider)
         => TryParse(s, provider, out var result)
-        ? result
-        : throw new FormatException($"Invalid {typeof(TSelf).Name}");
+            ? result
+            : throw new FormatException($"Invalid {typeof(TSelf).Name}");
 
     /// <inheritdoc/>
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? provider, [MaybeNullWhen(false)] out TSelf result)

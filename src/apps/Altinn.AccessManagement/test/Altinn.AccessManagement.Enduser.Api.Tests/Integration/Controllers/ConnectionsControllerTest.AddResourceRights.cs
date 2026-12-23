@@ -22,11 +22,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the AddResourceRights (POST resources/rights) endpoint
 /// which delegates resource rights from one party to another. The tests cover successful delegation by Malin (MD of Dumbo)
 /// to existing rightholders, scope enforcement, and error scenarios.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

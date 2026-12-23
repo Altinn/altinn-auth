@@ -348,7 +348,11 @@ internal abstract record AccessListEvent(EventId EventId, Guid AccessListId, Dat
     /// </summary>
     public EventId EventId
     {
-        get => _eventId;
+        get
+        {
+            return _eventId;
+        }
+
         internal set
         {
 #if DEBUG

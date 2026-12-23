@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Regression coverage for the ADOS subunit resource delegation bug (issue 4029): a person that holds an
 /// Altinn 2 (A2) role on an ADOS mainunit must be able to delegate a resource which is protected by that A2
 /// role, from the ADOS subunit to a third party.
@@ -29,7 +29,7 @@ namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 /// The <c>app_dihe_omsetningsoppgave-for-alkohol</c> policy permits the <c>A0239</c>
 /// (Accountant with signing rights / A2) rolecode, matching the seeded A2 assignment.
 /// </para>
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     [IntegrationTest]

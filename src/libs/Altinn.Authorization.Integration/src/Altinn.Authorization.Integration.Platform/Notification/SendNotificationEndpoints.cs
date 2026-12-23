@@ -4,9 +4,9 @@ using Altinn.Authorization.Integration.Platform.Notification.Models;
 
 namespace Altinn.Authorization.Integration.Platform.Notification;
 
-/// <summary>
+/// <content>
 /// Client for sending notifications through the Altinn Notifications API.
-/// </summary>
+/// </content>
 public partial class AltinnNotificationClient
 {
     private static JsonSerializerOptions SerializerOptions { get; set; } = new JsonSerializerOptions

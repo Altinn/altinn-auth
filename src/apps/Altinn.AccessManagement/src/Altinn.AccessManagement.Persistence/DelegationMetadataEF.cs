@@ -39,16 +39,16 @@ public class DelegationMetadataEF(IAuditAccessor AuditAccessor, AppDbContext DbC
         return new DelegationChange()
         {
             DelegationChangeId = assignmentResource.Resource.Type.Name == "AltinnApp" || assignmentResource.Resource.Type.Name == "MigratedApp"
-            ? assignmentResource.DelegationChangeId
-            : 0,
+                ? assignmentResource.DelegationChangeId
+                : 0,
             ResourceRegistryDelegationChangeId = assignmentResource.Resource.Type.Name != "AltinnApp" && assignmentResource.Resource.Type.Name != "MigratedApp"
-            ? assignmentResource.DelegationChangeId
-            : 0,
+                ? assignmentResource.DelegationChangeId
+                : 0,
             Created = assignmentResource.Audit_ValidFrom.UtcDateTime,
 
             ResourceId = assignmentResource.Resource.Type.Name == "AltinnApp" || assignmentResource.Resource.Type.Name == "MigratedApp"
-            ? ConvertFromAppResourceId(assignmentResource.Resource.RefId)
-            : assignmentResource.Resource.RefId,
+                ? ConvertFromAppResourceId(assignmentResource.Resource.RefId)
+                : assignmentResource.Resource.RefId,
 
             ResourceType = assignmentResource.Resource.Type.Name,
             BlobStoragePolicyPath = assignmentResource.PolicyPath,
@@ -77,11 +77,11 @@ public class DelegationMetadataEF(IAuditAccessor AuditAccessor, AppDbContext DbC
         return new DelegationChange()
         {
             DelegationChangeId = assignmentResource.Resource.Type.Name == "AltinnApp" || assignmentResource.Resource.Type.Name == "MigratedApp"
-            ? assignmentResource.DelegationChangeId
-            : 0,
+                ? assignmentResource.DelegationChangeId
+                : 0,
             ResourceRegistryDelegationChangeId = assignmentResource.Resource.Type.Name != "AltinnApp" && assignmentResource.Resource.Type.Name != "MigratedApp"
-            ? assignmentResource.DelegationChangeId
-            : 0,
+                ? assignmentResource.DelegationChangeId
+                : 0,
             Created = assignmentResource.Audit_ValidFrom.UtcDateTime,
 
             ResourceId = assignmentResource.Resource.RefId,
@@ -346,15 +346,14 @@ public class DelegationMetadataEF(IAuditAccessor AuditAccessor, AppDbContext DbC
             removeAssignmentIfLastMaskinportenSchema = true;
         }
 
-        var from = delegationChange.FromUuid.HasValue ?
-            await DbContext.Entities.AsNoTracking().SingleAsync(t => t.Id == delegationChange.FromUuid.Value, cancellationToken) :
-            await DbContext.Entities.AsNoTracking().SingleAsync(t => t.PartyId == delegationChange.OfferedByPartyId, cancellationToken);
-        var to = delegationChange.ToUuid.HasValue ?
-            await DbContext.Entities.AsNoTracking().SingleAsync(t => t.Id == delegationChange.ToUuid.Value, cancellationToken) :
-            (delegationChange.CoveredByUserId.HasValue ?
-                await DbContext.Entities.AsNoTracking().SingleAsync(t => t.UserId == delegationChange.CoveredByUserId, cancellationToken) :
-                await DbContext.Entities.AsNoTracking().SingleAsync(t => t.PartyId == delegationChange.CoveredByPartyId, cancellationToken)
-            );
+        var from = delegationChange.FromUuid.HasValue
+            ? await DbContext.Entities.AsNoTracking().SingleAsync(t => t.Id == delegationChange.FromUuid.Value, cancellationToken)
+            : await DbContext.Entities.AsNoTracking().SingleAsync(t => t.PartyId == delegationChange.OfferedByPartyId, cancellationToken);
+        var to = delegationChange.ToUuid.HasValue
+            ? await DbContext.Entities.AsNoTracking().SingleAsync(t => t.Id == delegationChange.ToUuid.Value, cancellationToken)
+            : delegationChange.CoveredByUserId.HasValue
+                ? await DbContext.Entities.AsNoTracking().SingleAsync(t => t.UserId == delegationChange.CoveredByUserId, cancellationToken)
+                : await DbContext.Entities.AsNoTracking().SingleAsync(t => t.PartyId == delegationChange.CoveredByPartyId, cancellationToken);
 
         var assignment = await DbContext.Assignments.FirstOrDefaultAsync(t => t.FromId == from.Id && t.ToId == to.Id && t.RoleId == role.Id, cancellationToken);
         AssignmentResource assignmentResource = null;

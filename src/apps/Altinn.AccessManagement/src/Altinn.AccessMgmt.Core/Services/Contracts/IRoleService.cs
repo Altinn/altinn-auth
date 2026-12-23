@@ -43,10 +43,10 @@ public interface IRoleService
     /// </summary>
     /// <param name="id">Role identity</param>
     /// <param name="variantId">Variant to check packages for</param>
-    /// <param name="includePackageResoures">Include packages and resources in them</param>
+    /// <param name="includePackageResources">Include packages and resources in them</param>
     /// <param name="cancellationToken">CancellationToken</param>
     /// <returns></returns>
-    Task<IEnumerable<ResourceDto>> GetRoleResources(Guid id, Guid? variantId = null, bool includePackageResoures = false, CancellationToken cancellationToken = default);
+    Task<IEnumerable<ResourceDto>> GetRoleResources(Guid id, Guid? variantId = null, bool includePackageResources = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Get role packages

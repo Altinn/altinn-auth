@@ -27,10 +27,10 @@ namespace Altinn.AccessManagement.Core.Services.Interfaces
         /// <summary>
         /// Returns a policy based the resourceRegistryId
         /// </summary>
-        /// <param name="resourceRegistry">The Resource Registry Id</param>
+        /// <param name="resourceRegistryId">The Resource Registry Id</param>
         /// <param name="cancellationToken">The <see cref="CancellationToken"/></param>
         /// <returns>XacmlPolicy</returns>
-        Task<XacmlPolicy> GetPolicyAsync(string resourceRegistry, CancellationToken cancellationToken = default);
+        Task<XacmlPolicy> GetPolicyAsync(string resourceRegistryId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Returns a specific version of a policy if it exits on the provided path

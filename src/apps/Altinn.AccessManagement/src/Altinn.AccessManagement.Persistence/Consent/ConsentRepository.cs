@@ -492,7 +492,7 @@ namespace Altinn.AccessManagement.Persistence.Consent
             await tx.CommitAsync(cancellationToken);
         }
 
-        public async Task<Authorization.ProblemDetails.Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid fromParty, CancellationToken cancellationToken)
+        public async Task<Authorization.ProblemDetails.Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid consentParty, CancellationToken cancellationToken)
         {
             string consentQuery = /*strpsql*/@$"
             SELECT *
@@ -503,7 +503,7 @@ namespace Altinn.AccessManagement.Persistence.Consent
             var results = new List<ConsentRequestDetails>();
 
             await using var pgcom = _db.CreateCommand(consentQuery);
-            pgcom.Parameters.AddWithValue("id", fromParty);
+            pgcom.Parameters.AddWithValue("id", consentParty);
 
             await using NpgsqlDataReader reader = await pgcom.ExecuteReaderAsync(cancellationToken);
 
@@ -616,7 +616,7 @@ namespace Altinn.AccessManagement.Persistence.Consent
             return consentContext;
         }
 
-        public async Task<Result<List<ConsentStatusChange>>> GetConsentEventsForParty(Guid partyUuid, ConsentEventsQuery consentEventsQuery, int pageSize, CancellationToken cancellationToken)
+        public async Task<Result<List<ConsentStatusChange>>> GetConsentEventsForParty(Guid partyUuid, ConsentEventsQuery query, int pageSize, CancellationToken cancellationToken)
         {
             var uuid7SafetyBound = Guid.CreateVersion7(_timeProvider.GetUtcNow() - _consentRequestSafetyLag);
             var consentStatusChanges = new List<ConsentStatusChange>();
@@ -644,12 +644,12 @@ namespace Altinn.AccessManagement.Persistence.Consent
                                         LIMIT @pageSize";
             await using var pgcom = _db.CreateCommand(consentChangesQuery);
             pgcom.Parameters.AddWithValue("@partyUuid", NpgsqlTypes.NpgsqlDbType.Uuid, partyUuid);
-            pgcom.Parameters.AddWithValue("@continueFrom", NpgsqlTypes.NpgsqlDbType.Uuid, consentEventsQuery.ContinueFrom.HasValue ? (object)consentEventsQuery.ContinueFrom.Value : DBNull.Value);
-            pgcom.Parameters.AddWithValue("@eventTypes", NpgsqlDbType.Array | NpgsqlDbType.Text, consentEventsQuery.EventTypes is not null ? (object)consentEventsQuery.EventTypes : DBNull.Value);
-            pgcom.Parameters.AddWithValue("@createdAfter", NpgsqlDbType.TimestampTz, consentEventsQuery.CreatedAfter.HasValue ? (object)consentEventsQuery.CreatedAfter.Value : DBNull.Value);
-            pgcom.Parameters.AddWithValue("@createdBefore", NpgsqlDbType.TimestampTz, consentEventsQuery.CreatedBefore.HasValue ? (object)consentEventsQuery.CreatedBefore.Value : DBNull.Value);
+            pgcom.Parameters.AddWithValue("@continueFrom", NpgsqlTypes.NpgsqlDbType.Uuid, query.ContinueFrom.HasValue ? (object)query.ContinueFrom.Value : DBNull.Value);
+            pgcom.Parameters.AddWithValue("@eventTypes", NpgsqlDbType.Array | NpgsqlDbType.Text, query.EventTypes is not null ? (object)query.EventTypes : DBNull.Value);
+            pgcom.Parameters.AddWithValue("@createdAfter", NpgsqlDbType.TimestampTz, query.CreatedAfter.HasValue ? (object)query.CreatedAfter.Value : DBNull.Value);
+            pgcom.Parameters.AddWithValue("@createdBefore", NpgsqlDbType.TimestampTz, query.CreatedBefore.HasValue ? (object)query.CreatedBefore.Value : DBNull.Value);
             pgcom.Parameters.AddWithValue("@uuid7SafetyBound", NpgsqlTypes.NpgsqlDbType.Uuid, uuid7SafetyBound);
-            pgcom.Parameters.AddWithValue("@consentRequestId", NpgsqlTypes.NpgsqlDbType.Uuid, consentEventsQuery.ConsentRequestId == null ? DBNull.Value : consentEventsQuery.ConsentRequestId);
+            pgcom.Parameters.AddWithValue("@consentRequestId", NpgsqlTypes.NpgsqlDbType.Uuid, query.ConsentRequestId == null ? DBNull.Value : query.ConsentRequestId);
             pgcom.Parameters.AddWithValue("@pageSize", NpgsqlTypes.NpgsqlDbType.Integer, pageSize);
 
             await using var reader = await pgcom.ExecuteReaderAsync(cancellationToken);
@@ -752,7 +752,8 @@ namespace Altinn.AccessManagement.Persistence.Consent
                 {
                     Type = await reader.GetFieldValueAsync<string>("type", cancellationToken: cancellationToken),
                     Value = await reader.GetFieldValueAsync<string>("value", cancellationToken: cancellationToken),
-                    Version = await reader.IsDBNullAsync(reader.GetOrdinal("version"), cancellationToken) ? null
+                    Version = await reader.IsDBNullAsync(reader.GetOrdinal("version"), cancellationToken)
+                        ? null
                         : await reader.GetFieldValueAsync<string>("version", cancellationToken: cancellationToken)
                 };
 

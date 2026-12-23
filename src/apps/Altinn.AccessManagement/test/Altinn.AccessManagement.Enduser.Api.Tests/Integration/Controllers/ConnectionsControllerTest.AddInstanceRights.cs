@@ -22,11 +22,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the AddInstanceRights
 /// (POST resources/instances/rights) endpoint which delegates instance-level rights from one party to another.
 /// Malin (MD of Dumbo Adventures) delegates instance rights on behalf of Dumbo to Kaos Magic Design and Arts.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

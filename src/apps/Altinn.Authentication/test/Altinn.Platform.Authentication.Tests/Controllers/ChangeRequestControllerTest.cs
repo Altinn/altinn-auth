@@ -1807,7 +1807,7 @@ public class ChangeRequestControllerTest(
                     Id = "urn:altinn:resource",
                     Value = "ske-krav-og-betalinger-2"
                 }
-             ]
+            ]
         };
 
         // Arrange

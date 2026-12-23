@@ -57,10 +57,10 @@ public interface IRequestSystemUser
     /// <summary>
     /// Get the Request response DTO for display in the FrontEnd
     /// </summary>
-    /// <param name="party">The partyId for the end user</param>
+    /// <param name="partyId">The partyId for the end user</param>
     /// <param name="requestId">The Guid Id for the Request</param>
     /// <returns>The Request model</returns>
-    Task<Result<RequestSystemResponse>> GetRequestByPartyAndRequestId(int party, Guid requestId);
+    Task<Result<RequestSystemResponse>> GetRequestByPartyAndRequestId(int partyId, Guid requestId);
 
     /// <summary>
     /// Approves the request and creates a system user
@@ -163,10 +163,10 @@ public interface IRequestSystemUser
     /// Get the AgentRequest response DTO for display in the FrontEnd
     /// Endpoint has PEP validation of the PartyId for the end user - the Faciliator
     /// </summary>
-    /// <param name="party">The partyId for the end user</param>
+    /// <param name="partyId">The partyId for the end user</param>
     /// <param name="requestId">The Guid Id for the Request</param>
     /// <returns>The AgentRequest model</returns>
-    Task<Result<AgentRequestSystemResponse>> GetAgentRequestByPartyAndRequestId(int party, Guid requestId);
+    Task<Result<AgentRequestSystemResponse>> GetAgentRequestByPartyAndRequestId(int partyId, Guid requestId);
 
     /// <summary>
     /// Verifies that the logged in user has the required rights to the request, and returns the Reportee Party

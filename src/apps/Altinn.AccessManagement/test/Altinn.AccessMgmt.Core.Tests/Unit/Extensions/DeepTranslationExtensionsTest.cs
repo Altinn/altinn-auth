@@ -45,7 +45,7 @@ public class DeepTranslationExtensionsTest
             return ValueTask.FromResult(sources);
         }
 
-        public Task UpsertTranslationAsync(TranslationEntry e, Guid c, Guid s, CancellationToken ct = default) => Task.CompletedTask;
+        public Task UpsertTranslationAsync(TranslationEntry translationEntry, Guid changedBy, Guid changedBySystem, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
         public int Of<T>() => Counts.TryGetValue(typeof(T), out var n) ? n : 0;
     }

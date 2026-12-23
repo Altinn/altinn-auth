@@ -557,27 +557,27 @@ public class HttpContextAuditContextProvider(IHttpContextAccessor accessor) : IA
 
 public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor httpContextAccessor) : BaseProcessor<Activity>
 {
-    public override void OnEnd(Activity activity)
+    public override void OnEnd(Activity data)
     {
         // Suppress Npgsql activities with short duration if it's not the first time we see this trace
-        if (IsNpgsqlActivity(activity))
+        if (IsNpgsqlActivity(data))
         {
-            if (activity.Duration < minimumTotalDuration && activity.GetBaggageItem("firsthash") == null)
+            if (data.Duration < minimumTotalDuration && data.GetBaggageItem("firsthash") == null)
             {
                 // Suppress export
-                activity.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;
+                data.ActivityTraceFlags &= ~ActivityTraceFlags.Recorded;
             }
 
             // Clear baggage to avoid propagating out of process
-            activity.SetBaggage("firsthash", null);
+            data.SetBaggage("firsthash", null);
 
-            if (activity.Duration < minimumTotalDuration)
+            if (data.Duration < minimumTotalDuration)
             {
                 // Remove logged parameters
-                activity.SetTag("db.command.parameters", null);
+                data.SetTag("db.command.parameters", null);
             }
 
-            Activity? parent = activity.Parent;
+            Activity? parent = data.Parent;
             while (parent != null && !(parent.Kind == ActivityKind.Server && parent.Parent == null))
             {
                 parent = parent.Parent;
@@ -587,18 +587,18 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
             if (parent != null)
             {
                 Guid id = Guid.CreateVersion7();
-                parent.SetBaggage($"hash{id}", $"{activity.GetTagItem("db.hash")}:{activity.Duration.TotalMilliseconds:F0}");
+                parent.SetBaggage($"hash{id}", $"{data.GetTagItem("db.hash")}:{data.Duration.TotalMilliseconds:F0}");
             }
         }
 
         // Process root request activity: aggregate DB time and add as tag, along with individual DB command hashes and durations
-        if (activity.Kind == ActivityKind.Server && activity.Parent == null)
+        if (data.Kind == ActivityKind.Server && data.Parent == null)
         {
             StringBuilder sb = new();
             long totalDbDuration = 0;
             int dbActivityCount = 0;
             List<string> baggageKeys = [];
-            activity.Baggage.Where(b => b.Key.StartsWith("hash", StringComparison.OrdinalIgnoreCase)).OrderBy(b => b.Key).ToList().ForEach(b =>
+            data.Baggage.Where(b => b.Key.StartsWith("hash", StringComparison.OrdinalIgnoreCase)).OrderBy(b => b.Key).ToList().ForEach(b =>
             {
                 baggageKeys.Add(b.Key);
                 sb.Append($";{b.Value}");
@@ -613,17 +613,17 @@ public class NpgsqlProcessor(TimeSpan minimumTotalDuration, IHttpContextAccessor
             // Clear baggage to avoid propagating out of process
             foreach (var key in baggageKeys)
             {
-                activity.SetBaggage(key, null);
+                data.SetBaggage(key, null);
             }
 
             if (dbActivityCount > 0)
             {
-                activity.SetTag("db.stats", $"Count: {dbActivityCount}, tot dur: {totalDbDuration:N0}ms, avg dur: {totalDbDuration / dbActivityCount:N0}ms, hashes:duration: {sb.Remove(0, 1)}");
+                data.SetTag("db.stats", $"Count: {dbActivityCount}, tot dur: {totalDbDuration:N0}ms, avg dur: {totalDbDuration / dbActivityCount:N0}ms, hashes:duration: {sb.Remove(0, 1)}");
             }
 
             if (httpContextAccessor.HttpContext is { } httpContext)
             {
-                LogClaims(httpContext, activity);
+                LogClaims(httpContext, data);
             }
         }
 

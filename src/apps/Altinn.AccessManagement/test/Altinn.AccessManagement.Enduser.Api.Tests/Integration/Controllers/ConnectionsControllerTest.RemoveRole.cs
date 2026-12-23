@@ -13,12 +13,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the RemoveRole
 /// (DELETE /connections/roles) endpoint. This endpoint is currently not implemented —
 /// it always returns 404 NotFound. These tests document the current behavior and will
 /// detect when the endpoint is activated.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>
