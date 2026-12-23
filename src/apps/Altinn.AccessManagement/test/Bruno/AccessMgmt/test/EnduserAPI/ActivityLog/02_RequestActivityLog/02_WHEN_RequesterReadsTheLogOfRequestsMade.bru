@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/activitylog?party={{party}}&direction=from&itemId={{al_requestId}}
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/request/activitylog?party={{party}}&direction=from&itemId={{al_requestId}}&enrich=true
   body: none
   auth: inherit
 }
@@ -14,6 +14,7 @@ params:query {
   party: {{party}}
   direction: from
   itemId: {{al_requestId}}
+  enrich: true
 }
 
 docs {

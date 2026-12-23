@@ -217,12 +217,12 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(NEW.toid);
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename, itemid
+        fromid, fromname, fromtype, toid, toname, totype, roleid, itemid
         ) VALUES (
         1, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         NEW.fromid, v_from.o_name, v_from.o_type, NEW.toid, v_to.o_name, v_to.o_type,
-        NEW.roleid, dbo.activitylog_role_name(NEW.roleid), NEW.id
+        NEW.roleid, NEW.id
         );
         RETURN NULL;
         END;
@@ -243,12 +243,12 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(OLD.toid);
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename, itemid
+        fromid, fromname, fromtype, toid, toname, totype, roleid, itemid
         ) VALUES (
         1, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         OLD.fromid, v_from.o_name, v_from.o_type, OLD.toid, v_to.o_name, v_to.o_type,
-        OLD.roleid, dbo.activitylog_role_name(OLD.roleid), OLD.id
+        OLD.roleid, OLD.id
         );
         RETURN NULL;
         END;
@@ -269,14 +269,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        packageid, packagename, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        packageid, itemid, parentid
         ) VALUES (
         1, 1, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        NEW.packageid, dbo.activitylog_package_name(NEW.packageid), NEW.id, NEW.assignmentid
+        v_a.o_roleid,
+        NEW.packageid, NEW.id, NEW.assignmentid
         );
         RETURN NULL;
         END;
@@ -299,14 +299,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        packageid, packagename, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        packageid, itemid, parentid
         ) VALUES (
         1, 1, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        OLD.packageid, dbo.activitylog_package_name(OLD.packageid), OLD.id, OLD.assignmentid
+        v_a.o_roleid,
+        OLD.packageid, OLD.id, OLD.assignmentid
         );
         RETURN NULL;
         END;
@@ -327,14 +327,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, itemid, parentid
         ) VALUES (
         1, 2, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.id, NEW.assignmentid
+        v_a.o_roleid,
+        NEW.resourceid, NEW.id, NEW.assignmentid
         );
         RETURN NULL;
         END;
@@ -357,14 +357,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, itemid, parentid
         ) VALUES (
         1, 2, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        OLD.resourceid, dbo.activitylog_resource_name(OLD.resourceid), OLD.id, OLD.assignmentid
+        v_a.o_roleid,
+        OLD.resourceid, OLD.id, OLD.assignmentid
         );
         RETURN NULL;
         END;
@@ -385,14 +385,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, instanceid, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, instanceid, itemid, parentid
         ) VALUES (
         1, 3, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.instanceid, NEW.id, NEW.assignmentid
+        v_a.o_roleid,
+        NEW.resourceid, NEW.instanceid, NEW.id, NEW.assignmentid
         );
         RETURN NULL;
         END;
@@ -420,14 +420,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, instanceid, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, instanceid, itemid, parentid, details
         ) VALUES (
         1, 3, 2, now(),
         v_by, dbo.activitylog_entity_name(v_by), v_bysystem, v_operation,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.instanceid, NEW.id, NEW.assignmentid,
+        v_a.o_roleid,
+        NEW.resourceid, NEW.instanceid, NEW.id, NEW.assignmentid,
         jsonb_build_object('previousAssignmentId', OLD.assignmentid)
         );
         RETURN NULL;
@@ -451,14 +451,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_a.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, instanceid, itemid, parentid
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, instanceid, itemid, parentid
         ) VALUES (
         1, 3, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_a.o_fromid, v_from.o_name, v_from.o_type, v_a.o_toid, v_to.o_name, v_to.o_type,
-        v_a.o_roleid, dbo.activitylog_role_name(v_a.o_roleid),
-        OLD.resourceid, dbo.activitylog_resource_name(OLD.resourceid), OLD.instanceid, OLD.id, OLD.assignmentid
+        v_a.o_roleid,
+        OLD.resourceid, OLD.instanceid, OLD.id, OLD.assignmentid
         );
         RETURN NULL;
         END;
@@ -484,14 +484,14 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, itemid
+        roleid, viaroleid, itemid
         ) VALUES (
         2, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         NEW.facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid), NEW.id
+        v_fa.o_roleid,
+        v_ta.o_roleid, NEW.id
         );
         RETURN NULL;
         END;
@@ -519,14 +519,14 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, itemid
+        roleid, viaroleid, itemid
         ) VALUES (
         2, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         OLD.facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid), OLD.id
+        v_fa.o_roleid,
+        v_ta.o_roleid, OLD.id
         );
         RETURN NULL;
         END;
@@ -554,15 +554,15 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, packageid, packagename, itemid, parentid, details
+        roleid, viaroleid, packageid, itemid, parentid, details
         ) VALUES (
         2, 1, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         v_d.o_facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid),
-        NEW.packageid, dbo.activitylog_package_name(NEW.packageid), NEW.id, NEW.delegationid,
+        v_fa.o_roleid,
+        v_ta.o_roleid,
+        NEW.packageid, NEW.id, NEW.delegationid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('rolePackageId', NEW.rolepackageid, 'assignmentPackageId', NEW.assignmentpackageid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -593,15 +593,15 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, packageid, packagename, itemid, parentid, details
+        roleid, viaroleid, packageid, itemid, parentid, details
         ) VALUES (
         2, 1, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         v_d.o_facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid),
-        OLD.packageid, dbo.activitylog_package_name(OLD.packageid), OLD.id, OLD.delegationid,
+        v_fa.o_roleid,
+        v_ta.o_roleid,
+        OLD.packageid, OLD.id, OLD.delegationid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('rolePackageId', OLD.rolepackageid, 'assignmentPackageId', OLD.assignmentpackageid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -630,15 +630,15 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, resourceid, resourcename, itemid, parentid, details
+        roleid, viaroleid, resourceid, itemid, parentid, details
         ) VALUES (
         2, 2, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         v_d.o_facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.id, NEW.delegationid,
+        v_fa.o_roleid,
+        v_ta.o_roleid,
+        NEW.resourceid, NEW.id, NEW.delegationid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('assignmentResourceId', NEW.assignmentresourceid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -669,15 +669,15 @@ public static class ActivityLogTriggerScripts
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", "when", byid, byname, sourceid, operationid,
         fromid, fromname, fromtype, toid, toname, totype, viaid, vianame, viatype,
-        roleid, rolename, viaroleid, viarolename, resourceid, resourcename, itemid, parentid, details
+        roleid, viaroleid, resourceid, itemid, parentid, details
         ) VALUES (
         2, 2, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_fa.o_fromid, v_from.o_name, v_from.o_type, v_ta.o_toid, v_to.o_name, v_to.o_type,
         v_d.o_facilitatorid, v_via.o_name, v_via.o_type,
-        v_fa.o_roleid, dbo.activitylog_role_name(v_fa.o_roleid),
-        v_ta.o_roleid, dbo.activitylog_role_name(v_ta.o_roleid),
-        OLD.resourceid, dbo.activitylog_resource_name(OLD.resourceid), OLD.id, OLD.delegationid,
+        v_fa.o_roleid,
+        v_ta.o_roleid,
+        OLD.resourceid, OLD.id, OLD.delegationid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('assignmentResourceId', OLD.assignmentresourceid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -697,12 +697,12 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(NEW.toid);
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename, itemid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid, itemid, details
         ) VALUES (
         3, 1, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         NEW.fromid, v_from.o_name, v_from.o_type, NEW.toid, v_to.o_name, v_to.o_type,
-        NEW.roleid, dbo.activitylog_role_name(NEW.roleid), NEW.id,
+        NEW.roleid, NEW.id,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('requestedById', NEW.byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -724,12 +724,12 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(OLD.toid);
         INSERT INTO dbo.activitylog (
         "type", "trigger", "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename, itemid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid, itemid, details
         ) VALUES (
         3, 3, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         OLD.fromid, v_from.o_name, v_from.o_type, OLD.toid, v_to.o_name, v_to.o_type,
-        OLD.roleid, dbo.activitylog_role_name(OLD.roleid), OLD.id,
+        OLD.roleid, OLD.id,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('requestedById', OLD.byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -751,14 +751,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        packageid, packagename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        packageid, itemid, parentid, details
         ) VALUES (
         3, 1, 1, NEW.status, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        NEW.packageid, dbo.activitylog_package_name(NEW.packageid), NEW.id, NEW.assignmentid,
+        v_ra.o_roleid,
+        NEW.packageid, NEW.id, NEW.assignmentid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('requestedById', v_ra.o_byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -787,14 +787,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        packageid, packagename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        packageid, itemid, parentid, details
         ) VALUES (
         3, 1, 2, NEW.status, now(),
         v_by, dbo.activitylog_entity_name(v_by), v_bysystem, v_operation,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        NEW.packageid, dbo.activitylog_package_name(NEW.packageid), NEW.id, NEW.assignmentid,
+        v_ra.o_roleid,
+        NEW.packageid, NEW.id, NEW.assignmentid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('previousStatus', OLD.status, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -818,14 +818,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        packageid, packagename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        packageid, itemid, parentid, details
         ) VALUES (
         3, 1, 3, OLD.status, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        OLD.packageid, dbo.activitylog_package_name(OLD.packageid), OLD.id, OLD.assignmentid,
+        v_ra.o_roleid,
+        OLD.packageid, OLD.id, OLD.assignmentid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('requestedById', v_ra.o_byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -847,14 +847,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, itemid, parentid, details
         ) VALUES (
         3, 2, 1, NEW.status, NEW.audit_validfrom,
         NEW.audit_changedby, dbo.activitylog_entity_name(NEW.audit_changedby), NEW.audit_changedbysystem, NEW.audit_changeoperation,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.id, NEW.assignmentid,
+        v_ra.o_roleid,
+        NEW.resourceid, NEW.id, NEW.assignmentid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('action', NEW.action, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
         );
         RETURN NULL;
@@ -891,14 +891,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, itemid, parentid, details
         ) VALUES (
         3, 2, CASE WHEN v_status_changed THEN 2 ELSE 4 END, NEW.status, now(),
         v_by, dbo.activitylog_entity_name(v_by), v_bysystem, v_operation,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        NEW.resourceid, dbo.activitylog_resource_name(NEW.resourceid), NEW.id, NEW.assignmentid,
+        v_ra.o_roleid,
+        NEW.resourceid, NEW.id, NEW.assignmentid,
         CASE WHEN v_status_changed
         THEN NULLIF(jsonb_strip_nulls(jsonb_build_object('previousStatus', OLD.status, 'action', NEW.action, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
         ELSE jsonb_build_object('previousRequestedRightKeys', to_jsonb(OLD)->'requestedrightkeys', 'requestedRightKeys', to_jsonb(NEW)->'requestedrightkeys')
@@ -926,14 +926,14 @@ public static class ActivityLogTriggerScripts
         SELECT * INTO v_to FROM dbo.activitylog_entity_info(v_ra.o_toid);
         INSERT INTO dbo.activitylog (
         "type", subtype, "trigger", status, "when", byid, byname, sourceid, operationid,
-        fromid, fromname, fromtype, toid, toname, totype, roleid, rolename,
-        resourceid, resourcename, itemid, parentid, details
+        fromid, fromname, fromtype, toid, toname, totype, roleid,
+        resourceid, itemid, parentid, details
         ) VALUES (
         3, 2, 3, OLD.status, now(),
         ctx.changed_by, dbo.activitylog_entity_name(ctx.changed_by), ctx.changed_by_system, ctx.change_operation_id,
         v_ra.o_fromid, v_from.o_name, v_from.o_type, v_ra.o_toid, v_to.o_name, v_to.o_type,
-        v_ra.o_roleid, dbo.activitylog_role_name(v_ra.o_roleid),
-        OLD.resourceid, dbo.activitylog_resource_name(OLD.resourceid), OLD.id, OLD.assignmentid,
+        v_ra.o_roleid,
+        OLD.resourceid, OLD.id, OLD.assignmentid,
         NULLIF(jsonb_strip_nulls(jsonb_build_object('action', OLD.action, 'requestedById', v_ra.o_byid)), '{}'::jsonb)
         );
         RETURN NULL;

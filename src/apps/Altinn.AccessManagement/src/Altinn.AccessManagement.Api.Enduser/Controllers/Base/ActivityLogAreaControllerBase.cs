@@ -34,6 +34,9 @@ public abstract class ActivityLogAreaControllerBase(IActivityLogService activity
     /// <summary>
     /// Get the area's activity log entries for the party, newest first. direction is
     /// required: from (access given by the party) or to (access received by the party).
+    /// With enrich=true, role, package and resource names are filled with their current names in
+    /// the Accept-Language language, and text describes each entry as one sentence in that
+    /// language; otherwise those are null and only the ids are served.
     /// </summary>
     // Name = "" pins the empty binding prefix on both bound models: the authorization handlers
     // read the raw party/direction keys, so binding must never prefer query.*-prefixed duplicates.
@@ -44,6 +47,7 @@ public abstract class ActivityLogAreaControllerBase(IActivityLogService activity
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> GetActivityLog(
         [FromQuery(Name = "")] ActivityLogQueryParameters query,
+        [FromQuery(Name = "enrich")] bool enrich = false,
         CancellationToken cancellationToken = default)
     {
         if (!TryPrepare(query, out var filter, out var direction, out var size, out var page, out var error))
@@ -51,11 +55,12 @@ public abstract class ActivityLogAreaControllerBase(IActivityLogService activity
             return error;
         }
 
+        var languageCode = this.GetLanguageCode();
         var result = area.Slice switch
         {
-            ActivityLogSlice.Maskinporten => await activityLogService.GetMaskinportenSchemaActivityLog(query.Party, direction, filter, size, page, cancellationToken),
-            ActivityLogSlice.Request => await activityLogService.GetRequestActivityLog(query.Party, direction, filter, size, page, cancellationToken),
-            _ => await activityLogService.GetConnectionsActivityLog(query.Party, direction, filter, size, page, cancellationToken),
+            ActivityLogSlice.Maskinporten => await activityLogService.GetMaskinportenSchemaActivityLog(query.Party, direction, filter, size, page, enrich, languageCode, cancellationToken),
+            ActivityLogSlice.Request => await activityLogService.GetRequestActivityLog(query.Party, direction, filter, size, page, enrich, languageCode, cancellationToken),
+            _ => await activityLogService.GetConnectionsActivityLog(query.Party, direction, filter, size, page, enrich, languageCode, cancellationToken),
         };
 
         return Ok(PaginatedResult.Create(result.Items, result.HasMore ? NextLink(size, page + 1) : null));
