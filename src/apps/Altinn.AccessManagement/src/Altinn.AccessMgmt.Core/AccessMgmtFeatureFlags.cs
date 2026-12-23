@@ -187,6 +187,14 @@ public static class AccessMgmtFeatureFlags
     public const string EnableEnduserMaskinportenActivityLogApi = "AccessManagement.Enduser.MaskinportenActivityLogApi";
 
     /// <summary>
+    /// Applies the <c>includeSubParties</c> and <c>includeInactiveParties</c> filters in AuthorizedParties.
+    /// When disabled, both filters are treated as <c>true</c> and every subunit and deleted party is returned,
+    /// which is the behaviour from before the filters were implemented. Gates the Enduser default (<c>auto</c>),
+    /// where the user's profile settings start to decide the result.
+    /// </summary>
+    public const string AuthorizedPartiesSubAndInactivePartiesFilters = "AccessManagement.AuthorizedParties.SubAndInactivePartiesFilters";
+
+    /// <summary>
     /// Includes who last changed each access and when (<c>auditInfo</c> on permissions) in the
     /// enduser connections endpoints for access packages, resources and instances. Reading the audit columns turns
     /// index-only scans into index scans with heap lookups, so turning the flag off removes that extra load at runtime;
