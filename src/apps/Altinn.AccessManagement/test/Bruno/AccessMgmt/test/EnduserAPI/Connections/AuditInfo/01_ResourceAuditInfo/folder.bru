@@ -1,0 +1,26 @@
+meta {
+  name: 01_ResourceAuditInfo
+  seq: 1
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: A resource given directly carries who gave it and when
+
+    Given the delegator has no connection to the receiver
+    And the delegator makes the receiver a rightholder
+    And the delegator checks which rights on the resource can be delegated
+    When the delegator gives read on the resource
+    Then the delegator sees auditInfo naming the delegator, from just now
+    And the receiver sees the same auditInfo
+    When the delegator adds write
+    Then lastModified moves forward
+    And the resource and the connection are cleaned up
+
+  auditInfo (#3983) is filled in only while the feature flag
+  AccessManagement.Enduser.ConnectionsChangeInfo is on. Personas come from
+  testdata/enduser-connections-users-rights/<env>.js.
+}

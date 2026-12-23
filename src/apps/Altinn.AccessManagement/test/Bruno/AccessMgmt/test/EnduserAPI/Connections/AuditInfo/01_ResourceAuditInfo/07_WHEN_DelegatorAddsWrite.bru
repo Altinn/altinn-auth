@@ -1,0 +1,44 @@
+meta {
+  name: 07_WHEN_DelegatorAddsWrite
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/rights?party={{party}}&to={{to}}&resource={{resource}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+}
+
+body:json {
+  {
+    "directRightKeys": ["{{ai_readKey}}", "{{ai_writeKey}}"]
+  }
+}
+
+docs {
+  WHEN the delegator widens the rights to read and write.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.resource.refId);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("the rights update returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

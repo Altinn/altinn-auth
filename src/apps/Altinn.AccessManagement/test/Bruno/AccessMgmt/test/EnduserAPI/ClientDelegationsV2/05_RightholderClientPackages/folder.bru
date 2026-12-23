@@ -12,6 +12,7 @@ docs {
     And the facilitator has a registered agent
     When the rightholder package is delegated to the agent for the client
     Then the agent package list shows the rightholder client
+    And the agent's own package list shows the package as a client delegation without auditInfo
     When removing the client from the agent without cascade the request fails
     When the client is removed from the agent with cascade
     Then the agent package list is empty
