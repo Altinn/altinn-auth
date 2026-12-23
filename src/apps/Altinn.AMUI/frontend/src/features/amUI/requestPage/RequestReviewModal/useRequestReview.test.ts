@@ -474,6 +474,77 @@ describe('useRequestReview', () => {
       });
     });
 
+    it('lets an approver with some of the rights approve, but only by opening the request', async () => {
+      mockLazyCheck.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue([{ result: true }, { result: false }]),
+      });
+      const { result } = renderWithV2Data([makeResourceReq('req-r1', 'resource-1')]);
+      await act(async () => {});
+
+      expect(result.current.cannotApprove({ resourceId: 'resource-1' })).toBe(false);
+      expect(result.current.mustBeApprovedAlone({ resourceId: 'resource-1' })).toBe(true);
+      expect(result.current.hasApprovableRequests).toBe(false);
+
+      await act(async () => {
+        await result.current.handleApproveAll();
+      });
+
+      expect(mockApproveV2Fn).not.toHaveBeenCalled();
+    });
+
+    it('stops an approver who has none of the rights', async () => {
+      mockLazyCheck.mockReturnValue({
+        unwrap: vi.fn().mockResolvedValue([{ result: false }, { result: false }]),
+      });
+      const { result } = renderWithV2Data([makeResourceReq('req-r1', 'resource-1')]);
+      await act(async () => {});
+
+      expect(result.current.cannotApprove({ resourceId: 'resource-1' })).toBe(true);
+      expect(result.current.mustBeApprovedAlone({ resourceId: 'resource-1' })).toBe(false);
+    });
+
+    it.each([
+      ['AM.VLD-00036', 'request_page.approve_failed_already_handled'],
+      ['AM.VLD-00054', 'request_page.approve_failed_invalid_rights'],
+      ['AM.VLD-00056', 'request_page.approve_failed_rights_not_yours'],
+    ])(
+      'explains the validation error %s instead of showing technical details',
+      async (code, message) => {
+        mockApproveV2Fn.mockReturnValue({
+          unwrap: vi
+            .fn()
+            .mockRejectedValue({ status: 400, data: { validationErrors: [{ code }] } }),
+        });
+        const { result } = renderWithV2Data([makeResourceReq('req-r1', 'resource-1')]);
+        await act(async () => {});
+
+        await act(async () => {
+          await result.current.handleApprove({ resourceId: 'resource-1', rightKeys: ['read'] });
+        });
+
+        expect(result.current.actionError).toEqual({
+          heading: 'request_page.approve_failed',
+          message,
+        });
+      },
+    );
+
+    it('shows technical details for an error it cannot explain', async () => {
+      mockApproveV2Fn.mockReturnValue({ unwrap: vi.fn().mockRejectedValue(HTTP_ERROR) });
+      const { result } = renderWithV2Data([makeResourceReq('req-r1', 'resource-1')]);
+      await act(async () => {});
+
+      await act(async () => {
+        await result.current.handleApprove({ resourceId: 'resource-1' });
+      });
+
+      expect(result.current.actionError).toMatchObject({
+        heading: 'request_page.approve_failed',
+        details: HTTP_ERROR_DETAILS,
+      });
+      expect(result.current.actionError?.message).toBeUndefined();
+    });
+
     it('still approves a package through version 1', async () => {
       window.featureFlags.enableRequestRightKeys = true;
       const { result } = renderWithData([], [makePackageReq('req-p1', 'package-1')]);

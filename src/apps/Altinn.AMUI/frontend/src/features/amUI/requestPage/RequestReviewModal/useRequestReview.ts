@@ -28,6 +28,14 @@ import { useAccessPackageDelegationCheck } from '../../common/DelegationCheck/Ac
 import { createErrorDetails } from '../../common/TechnicalErrorParagraphs/TechnicalErrorParagraphs';
 import type { HandledRights } from '../../common/DelegationModal/utils/rightsUtils';
 
+/** Validation errors from approving that the approver can do something about, and the text for each */
+const APPROVE_VALIDATION_MESSAGES: Record<string, string | undefined> = {
+  'AM.VLD-00036': 'request_page.approve_failed_already_handled',
+  'AM.VLD-00054': 'request_page.approve_failed_invalid_rights',
+  'AM.VLD-00055': 'request_page.approve_failed_invalid_rights',
+  'AM.VLD-00056': 'request_page.approve_failed_rights_not_yours',
+};
+
 type SnapshotRequests = {
   resourceRequests: EnrichedResourceRequest[];
   packageRequests: EnrichedPackageRequest[];
@@ -153,6 +161,13 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     // re-run this effect on every result it writes. The guard above skips ids already checked.
   }, [snapshotRequests]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Whether the approver lacks one or more of the rights of the service. False when not known */
+  const lacksRights = useCallback(
+    (resourceId: string) =>
+      delegationChecks[resourceId]?.some((check) => check.result === false) ?? false,
+    [delegationChecks],
+  );
+
   const cannotApprove = useCallback(
     ({ resourceId, packageId }: { resourceId?: string; packageId?: string }) => {
       if (packageId) {
@@ -160,12 +175,27 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
         if (packageCheck === undefined) return false; // allow if no data
         return !packageCheck.result;
       } else if (resourceId) {
-        const checks = delegationChecks[resourceId];
-        return checks?.some((check) => check.result === false) ?? false;
+        // An approver who can choose rights can give the ones they have, so only one who has none
+        // of them is stopped
+        if (canAdjustRights) {
+          const checks = delegationChecks[resourceId];
+          return !!checks?.length && checks.every((check) => check.result === false);
+        }
+        return lacksRights(resourceId);
       }
       return false;
     },
-    [delegationChecks, canDelegatePackage],
+    [delegationChecks, canDelegatePackage, canAdjustRights, lacksRights],
+  );
+
+  /**
+   * Whether a request must be opened to be approved: the approver can give some of the rights of
+   * the service, but not all. «Godkjenn alle» leaves these, since it sends no choice of rights
+   */
+  const mustBeApprovedAlone = useCallback(
+    ({ resourceId }: { resourceId?: string }) =>
+      !!resourceId && lacksRights(resourceId) && !cannotApprove({ resourceId }),
+    [lacksRights, cannotApprove],
   );
 
   const handleClose = () => {
@@ -183,10 +213,19 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
 
   const showActionError = (heading: string, error: unknown) => {
     const { httpStatus, timestamp, details } = getActionError(error);
-    setActionError({
-      heading,
-      details: { status: httpStatus, time: timestamp, traceId: details?.traceId },
-    });
+    // A validation error the approver can do something about is explained, and replaces the
+    // technical details
+    const messageKey = details?.validationErrors
+      ?.map(({ code }) => APPROVE_VALIDATION_MESSAGES[code])
+      .find((key) => key);
+    setActionError(
+      messageKey
+        ? { heading, message: t(messageKey) }
+        : {
+            heading,
+            details: { status: httpStatus, time: timestamp, traceId: details?.traceId },
+          },
+    );
   };
 
   const findRequestId = (
@@ -352,9 +391,7 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     executeBulkAction('approve_all', [
       ...snapshotRequests.resourceRequests
         .filter(
-          (r) =>
-            !processedRequests[r.resource.identifier] &&
-            !cannotApprove({ resourceId: r.resource.identifier }),
+          (r) => !processedRequests[r.resource.identifier] && !lacksRights(r.resource.identifier),
         )
         .map((r) => ({ id: r.id, key: r.resource.identifier })),
       ...snapshotRequests.packageRequests
@@ -411,7 +448,7 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     .filter((id) => !processedRequests[id]);
   const hasPendingRequests = pendingResourceIds.length > 0 || pendingPackageIds.length > 0;
   const hasApprovableRequests =
-    pendingResourceIds.some((id) => !cannotApprove({ resourceId: id })) ||
+    pendingResourceIds.some((id) => !lacksRights(id)) ||
     pendingPackageIds.some((id) => !cannotApprove({ packageId: id }));
 
   const requestsError = createErrorDetails(resourceRequestsError || packageRequestsError);
@@ -445,6 +482,7 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
     actionLoading,
     bulkActionLoading,
     cannotApprove,
+    mustBeApprovedAlone,
     canAdjustRights,
     selectedRequestedRightKeys: findResourceRequest(selectedResource?.identifier)
       ?.requestedRightKeys,
