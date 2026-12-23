@@ -636,6 +636,17 @@
       "role": "Role",
       "package": "Access package"
     },
+    "filter_count": {
+      "access_kind": "{{count}} types of power of attorney",
+      "by": "Performed by {{count}} parties",
+      "resource": "{{count}} single services",
+      "scope": "{{count}} scopes",
+      "source": "{{count}} sources",
+      "activitytype": "{{count}} event types",
+      "via": "Via {{count}} parties",
+      "role": "{{count}} roles",
+      "package": "{{count}} access packages"
+    },
     "filter_date": "Period",
     "filter_date_pick": "Choose dates",
     "filter_date_from": "from {{date}}",
