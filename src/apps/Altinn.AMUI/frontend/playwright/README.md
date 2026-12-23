@@ -82,7 +82,7 @@ Test data - what do we need?
 #### Running tests locally simulating Github action runs using Act (Mac OS)
 
 - Install Collima, and start image.
-- Run Act using: 'act -j playwright-e2e-tests --container-architecture linux/amd64 --pull=false --verbose'
+- Run Act from the repository root using: 'act workflow_dispatch -W .github/workflows/amui-playwright.yml --input environment=at23 --container-architecture linux/amd64 --pull=false --verbose'
 
 ## Maskinporten Integration
 

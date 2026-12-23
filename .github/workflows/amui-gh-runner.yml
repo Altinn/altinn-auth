@@ -1,0 +1,59 @@
+name: "AMUI: Build GitHub runner image"
+
+# Builds the image of altinn-auth's self-hosted runners, which run "AMUI: Playwright":
+# altinn-platform's runner image with the Playwright browsers installed (Dockerfile.runner).
+# The runners use the latest tag, set in altinn-platform's
+# infrastructure/gh-runners/altinn-auth.tf. The weekly build keeps the browsers in step with
+# the Playwright version in frontend/playwright. Moved from altinn-access-management-frontend
+# (gh-runner.yml), which pushed ghcr.io/altinn/altinn-access-management-frontend/gh-runner.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * 0" # Sundays
+  push:
+    branches: [main]
+    paths:
+      - src/apps/Altinn.AMUI/frontend/Dockerfile.runner
+      - .github/workflows/amui-gh-runner.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Login to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        env:
+          IMAGE: ghcr.io/altinn/altinn-auth/amui-gh-runner
+          RUN_NUMBER: ${{ github.run_number }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          version="$(date +'%Y.%m.%d')-$RUN_NUMBER"
+          docker buildx build \
+            --platform linux/amd64 \
+            --file src/apps/Altinn.AMUI/frontend/Dockerfile.runner \
+            --label "org.opencontainers.image.source=$SOURCE" \
+            --tag "$IMAGE:$version" \
+            --tag "$IMAGE:latest" \
+            --push \
+            src/apps/Altinn.AMUI/frontend

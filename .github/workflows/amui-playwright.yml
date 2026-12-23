@@ -1,0 +1,162 @@
+name: "AMUI: Playwright"
+run-name: "AMUI: Playwright ${{ inputs.project }} on ${{ inputs.environment }}"
+
+# AMUI's end-to-end tests (src/apps/Altinn.AMUI/frontend/playwright) against a deployed
+# environment. amui-playwright-after-ci.yml runs them after CI has deployed AMUI to at23,
+# release-container-app.yml after an AMUI release reaches tt02, and
+# amui-playwright-scheduled.yml on weekday mornings. Moved from
+# altinn-access-management-frontend (template-playwright.yml).
+#
+# The job runs on altinn-auth's self-hosted runners, so ID-porten does not block the test
+# logins (Altinn/altinn-access-management-frontend#2466). Their image has the Playwright
+# browsers, see amui-gh-runner.yml. Never call this workflow from a pull_request workflow:
+# altinn-auth is public, and pull requests must not run on self-hosted runners.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        type: choice
+        required: true
+        options: [at22, at23, tt02]
+      project:
+        description: Playwright project
+        type: string
+        required: true
+        default: e2e-tests
+  workflow_call:
+    inputs:
+      environment:
+        description: at22, at23 or tt02
+        type: string
+        required: true
+      project:
+        description: Playwright project
+        type: string
+        default: e2e-tests
+      ref:
+        description: The commit or tag to take the tests from. Empty means the commit of the calling run.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-tests:
+    name: Playwright ${{ inputs.project }} on ${{ inputs.environment }}
+    runs-on: self-hosted
+    timeout-minutes: 60
+    # amui-playwright holds the test secrets and the Azure identity that uploads the report. It
+    # has no required reviewers, unlike apps/tt02, so the scheduled tt02 run needs no approval.
+    # A test run is not a deployment, so deployment: false keeps GitHub from writing a record.
+    # A caller must set secrets: inherit, or the secrets are empty here without any error.
+    environment:
+      name: amui-playwright
+      deployment: false
+    # The environments share the ID-porten test environment, which rate-limits logins, so runs
+    # wait for each other instead of overlapping.
+    concurrency:
+      group: amui-playwright
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLAYWRIGHT_DIR: src/apps/Altinn.AMUI/frontend/playwright
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      # The test scripts and the report folders use the environment in upper case (env:AT22).
+      # REPORT_URL is where the next steps upload the report. The UU reporter links to it.
+      - name: Set test environment
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          case "$ENVIRONMENT" in
+            at22 | at23 | tt02) ;;
+            *)
+              echo "::error::Unknown test environment '$ENVIRONMENT'. Use at22, at23 or tt02."
+              exit 1
+              ;;
+          esac
+          test_env="${ENVIRONMENT^^}"
+          {
+            echo "TEST_ENV=$test_env"
+            echo "REPORT_URL=https://playwrightreporting.z1.web.core.windows.net/$RUN_ID-$test_env/$test_env/"
+          } >> "$GITHUB_ENV"
+
+      # The runner image has Node and the browsers. yarn 4 comes from yarnPath in .yarnrc.yml.
+      - name: Install dependencies
+        working-directory: src/apps/Altinn.AMUI/frontend
+        run: yarn --immutable
+
+      - name: Run tests
+        id: test
+        working-directory: ${{ env.PLAYWRIGHT_DIR }}
+        env:
+          USERNAME_TEST_API: ${{ secrets.USERNAME_TEST_API }}
+          PASSWORD_TEST_API: ${{ secrets.PASSWORD_TEST_API }}
+          MASKINPORTEN_CLIENT_ID: ${{ secrets.MASKINPORTEN_CLIENT_ID }}
+          MASKINPORTEN_JWK: ${{ secrets.MASKINPORTEN_JWK }}
+          MASKINPORTEN_BEHALF_OF_CLIENT_ID: ${{ secrets.MASKINPORTEN_BEHALF_OF_CLIENT_ID }}
+          MASKINPORTEN_BEHALF_OF_JWK: ${{ secrets.MASKINPORTEN_BEHALF_OF_JWK }}
+          AT22_REGISTER_SUBSCRIPTION_KEY: ${{ secrets.AT22_REGISTER_SUBSCRIPTION_KEY }}
+          AT23_REGISTER_SUBSCRIPTION_KEY: ${{ secrets.AT23_REGISTER_SUBSCRIPTION_KEY }}
+          TT02_REGISTER_SUBSCRIPTION_KEY: ${{ secrets.TT02_REGISTER_SUBSCRIPTION_KEY }}
+          PROJECT: ${{ inputs.project }}
+          PLAYWRIGHT_HTML_OPEN: never
+        run: yarn run "env:${TEST_ENV}" --project "${PROJECT}" --workers=4
+
+      - name: Upload Playwright report
+        if: always() && steps.test.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ env.TEST_ENV }}
+          path: ${{ env.PLAYWRIGHT_DIR }}/playwright-report/${{ env.TEST_ENV }}
+          retention-days: 30
+
+      - name: Azure login
+        if: always() && steps.test.outcome != 'skipped'
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Upload HTML report to Azure
+        if: always() && steps.test.outcome != 'skipped'
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          report_id="$RUN_ID-$TEST_ENV"
+          az storage blob upload-batch \
+            --account-name playwrightreporting \
+            --destination "\$web" \
+            --destination-path "$report_id/$TEST_ENV" \
+            --source "$PLAYWRIGHT_DIR/playwright-report/$TEST_ENV" \
+            --overwrite \
+            --auth-mode login \
+            --no-progress \
+            --only-show-errors \
+            --output none
+
+      # The only place the report links are printed: an annotation at the top of the run page.
+      - name: Show report URL
+        if: always() && steps.test.outcome != 'skipped'
+        run: |
+          notice="Playwright-rapport: $REPORT_URL"
+          # The UU reporter only writes uu/ when the run had axe scans.
+          if [ -f "$PLAYWRIGHT_DIR/playwright-report/$TEST_ENV/uu/index.html" ]; then
+            notice="$notice%0APlaywright Universell Utforming-rapport: ${REPORT_URL}uu/index.html"
+          fi
+          echo "::notice title=Rapporter ${TEST_ENV}::$notice"

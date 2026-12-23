@@ -140,6 +140,14 @@ Both call `deploy-container-app.yml`, which updates the Container App with
 `az containerapp update` and waits up to 7.5 minutes for the new revision to
 report `Healthy`.
 
+AMUI's Playwright tests run after two of these deploys, with
+`amui-playwright.yml`. When CI is done, `amui-playwright-after-ci.yml` tests
+`at23` if CI's deployment record for the commit in `amui/at23` is `success`. It
+is a workflow of its own, so the tests don't make CI longer or fail it.
+`release-container-app.yml` tests `tt02` while the `prod` deploy waits for
+approval. The tests run on altinn-auth's self-hosted runners, in the GitHub
+environment `amui-playwright`. No other app runs tests after a deploy.
+
 The deploy job runs in the GitHub environment `apps/<environment>` and reads the
 app's variables there. Their names start with the app's short slug in upper case,
 with `-` replaced by `_`, for example `AMUI_`:

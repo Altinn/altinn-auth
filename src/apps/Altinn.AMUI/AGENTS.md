@@ -28,7 +28,8 @@ Running the BFF and the frontend locally needs a hosts entry and some setup, see
 ## Critical workflow rules
 
 - Run every `yarn` command from `frontend/`. It is its own yarn project; the repository root has no `package.json`.
-- This vertical runs on Azure Container Apps, not Flux: `containerApp` in `conf.json` names its image and container, and it has no `manifests/`. The container app jobs and workflows deploy it, not the Flux ones, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps). No workflow runs the Playwright tests yet.
+- This vertical runs on Azure Container Apps, not Flux: `containerApp` in `conf.json` names its image and container, and it has no `manifests/`. The container app jobs and workflows deploy it, not the Flux ones, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps).
+- The Playwright tests run on self-hosted runners after the deploys to AT23 and TT02 and on weekday mornings, through `.github/workflows/amui-playwright.yml`, see [README.md](README.md#playwright-tests-in-the-pipelines). Never run that workflow from a `pull_request` trigger: the repository is public, and pull requests must not reach the self-hosted runners.
 
 ## Where things live
 
