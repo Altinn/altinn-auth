@@ -1452,7 +1452,8 @@
     "cannot_approve_package": "Du mangler denne tilgangspakken selv og kan derfor ikke godkjenne forespørselen.",
     "approve_all": "Godkjenn alle",
     "reject_all": "Avvis alle",
-    "approve_all_success": "Alle forespørsler godkjent",
+    "approve_all_success_one": "{{count}} forespørsel godkjent",
+    "approve_all_success_other": "{{count}} forespørsler godkjent",
     "approve_all_partial_failed": "Noen godkjenninger feilet",
     "reject_all_success": "Alle forespørsler avvist",
     "reject_all_partial_failed": "Noen avvisninger feilet"

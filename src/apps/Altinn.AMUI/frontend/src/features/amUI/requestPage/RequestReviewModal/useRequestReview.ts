@@ -338,10 +338,13 @@ export const useRequestReview = (request: Request | null, onClose: () => void) =
       if (failed) {
         showActionError(t(`request_page.${type}_partial_failed`), failed.reason);
       } else {
-        openSnackbar({
-          message: t(`request_page.${type}_success`),
-          color: 'success',
-        });
+        // Approve all skips requests the user cannot approve, so the message gives the number
+        // approved rather than claiming all were. Reject all handles every pending request.
+        const message =
+          type === 'approve_all'
+            ? t('request_page.approve_all_success', { count: results.length })
+            : t('request_page.reject_all_success');
+        openSnackbar({ message, color: 'success' });
       }
     } finally {
       setBulkActionLoading(null);
