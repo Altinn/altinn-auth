@@ -81,13 +81,6 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
                 consentRequestInternal.HandledBy = consentPartyUrn;
             }
 
-            // altinn:consentrequests.org is only for the enterprise's own resources, whoever the recipient is.
-            // Ownership is checked against the consumer, never the supplier.
-            if (hasOrgScope && !await OwnsAllResources(consentRequestInternal, consentPartyUrn, cancellationToken))
-            {
-                return Forbid();
-            }
-
             // Authorize that the enterprise is auhtorized to request consent for the resources in the consent request
             foreach (ConsentRight right in consentRequestInternal.ConsentRights)
             {
@@ -95,6 +88,14 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
                 {
                     return Forbid();
                 }
+            }
+
+            // altinn:consentrequests.org is only for the enterprise's own resources, whoever the recipient is.
+            // Ownership is checked against the consumer, never the supplier. It runs after the PDP check, which
+            // already refuses a resource that does not exist; the Resource Registry client throws on its 404.
+            if (hasOrgScope && !await OwnsAllResources(consentRequestInternal, consentPartyUrn, cancellationToken))
+            {
+                return Forbid();
             }
 
             Result<ConsentRequestDetailsWrapper> consentRequestStatus = await _consentService.CreateRequest(consentRequestInternal, consentPartyUrn, cancellationToken);
