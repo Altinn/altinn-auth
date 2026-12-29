@@ -129,8 +129,14 @@
     "too_many_subunits_warning": "This organization has too many subunits to include them in the download. We are working on a solution for this, but for now, you must download each subunit separately if you want their information."
   },
   "alert_top_banner": {
-    "heading": "Today we are testing the deactivation of the Altinn roles",
-    "content": "You may lose access to messages, forms or services. If you are missing access, you need to request new powers of attorney. <a>Read how to request power of attorney for access packages or single services</a>"
+    "person": {
+      "heading": "Missing something in your inbox?",
+      "content": "If you use Altinn on behalf of someone else, you need to check that you still have authorisation. <a>Read more about what you need to do</a>"
+    },
+    "organization": {
+      "heading": "Altinn roles have now been phased out",
+      "content": "The old Altinn roles no longer give access to messages, forms or services. Any roles you have received or given must be replaced with new authorisations. <a>Read about authorisation for access packages or single services</a>"
+    }
   },
   "info_banner": {
     "info": "The Altinn roles are being phased out now.",

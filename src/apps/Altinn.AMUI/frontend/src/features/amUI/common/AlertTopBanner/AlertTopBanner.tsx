@@ -3,38 +3,56 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Alert, type LanguageCode, Typography } from '@altinn/altinn-components';
 
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
+import { useGetReporteeQuery } from '@/rtk/features/userInfoApi';
+import { isPerson } from '@/resources/utils/reporteeUtils';
 
 import classes from './AlertTopBanner.module.css';
 
-// The Altinn roles are deactivated as a test for one day: the 8th of December 2026, Norwegian time
-// (CET, UTC+1). The alert is shown from midnight to midnight that day, and only when the
-// showAlertTopBanner feature flag is on, so it can be turned off if the test is postponed.
-export const ALERT_START = new Date('2026-12-08T00:00:00+01:00');
-export const ALERT_END = new Date('2026-12-09T00:00:00+01:00');
+// The Altinn roles are turned off for good on the 6th of January 2027, Norwegian time (CET, UTC+1).
+// The alert is shown for two weeks from that midnight, and only when the showAlertTopBanner feature
+// flag is on, so it can be turned off if the phase-out is postponed.
+export const ALERT_START = new Date('2027-01-06T00:00:00+01:00');
+export const ALERT_END = new Date('2027-01-20T00:00:00+01:00');
 
 export const isWithinAlertPeriod = (now: Date = new Date()): boolean =>
   now >= ALERT_START && now < ALERT_END;
 
-const getHelpLink = (languageCode: LanguageCode): string => {
-  switch (languageCode) {
-    case 'en':
-      return 'https://info.altinn.no/en/help/access-and-power-of-attorney/';
-    case 'nn':
-      return 'https://info.altinn.no/nn/hjelp/tilgang-og-fullmakt/';
-    default:
-      return 'https://info.altinn.no/hjelp/tilgang-og-fullmakt/';
-  }
+type AlertAudience = 'person' | 'organization';
+
+const INFO_URL = 'https://info.altinn.no';
+
+const helpLinks: Record<AlertAudience, Record<'nb' | 'nn' | 'en', string>> = {
+  person: {
+    nb: `${INFO_URL}/nyheter/har-du-gitt-noen-tilgang-til-aa-hjelpe-deg-i-altinn-eller-faatt-tilgang-til-aa-hjelpe-andre/`,
+    nn: `${INFO_URL}/nn/nyheiter/har-du-gitt-nokon-tilgang-til-aa-hjelpe-deg-i-altinn-eller-faatt-tilgang-til-aa-hjelpe-andre/`,
+    en: `${INFO_URL}/en/news/have-you-given-someone-access-to-help-you-in-altinn-or-been-given-access-to-help-others/`,
+  },
+  organization: {
+    nb: `${INFO_URL}/nyheter/altinn-rollene-fases-ut-innen-nyttaar-soerg-for-at-relevante-fullmakter-blir-med-videre/`,
+    nn: `${INFO_URL}/nn/nyheiter/altinn-rollene-blir-fasa-ut-innan-nyttaar-soerg-for-at-relevante-fullmakter-blir-med-vidare/`,
+    en: `${INFO_URL}/en/news/altinn-roles-are-being-phased-out-by-the-new-year-make-sure-relevant-authorisations-are-carried-over/`,
+  },
 };
 
-// Feature-flag and date gated warning shown at the top of every page on the day the Altinn roles are
-// deactivated for testing.
+const getHelpLink = (audience: AlertAudience, languageCode: LanguageCode): string => {
+  const links = helpLinks[audience];
+  return languageCode === 'en' || languageCode === 'nn' ? links[languageCode] : links.nb;
+};
+
+// Feature-flag and date gated warning shown at the top of every page after the Altinn roles are
+// phased out. Persons and businesses get different messages, chosen by the party the user acts for.
 export const AlertTopBanner = () => {
   const { t } = useTranslation();
   const languageCode = useLanguageCode();
+  const isActive = window.featureFlags?.showAlertTopBanner === true && isWithinAlertPeriod();
+  const { data: reportee } = useGetReporteeQuery(undefined, { skip: !isActive });
 
-  if (window.featureFlags?.showAlertTopBanner !== true || !isWithinAlertPeriod()) {
+  // Wait for the reportee, so the message for the wrong audience never flashes by.
+  if (!isActive || !reportee) {
     return null;
   }
+
+  const audience: AlertAudience = isPerson(reportee) ? 'person' : 'organization';
 
   return (
     <div
@@ -43,16 +61,16 @@ export const AlertTopBanner = () => {
     >
       <Alert
         variant='warning'
-        heading={t('alert_top_banner.heading')}
+        heading={t(`alert_top_banner.${audience}.heading`)}
       >
         <Typography>
           <Trans
-            i18nKey='alert_top_banner.content'
+            i18nKey={`alert_top_banner.${audience}.content`}
             components={{
               a: (
                 // eslint-disable-next-line jsx-a11y/anchor-has-content
                 <a
-                  href={getHelpLink(languageCode)}
+                  href={getHelpLink(audience, languageCode)}
                   target='_blank'
                   rel='noopener noreferrer'
                 />
