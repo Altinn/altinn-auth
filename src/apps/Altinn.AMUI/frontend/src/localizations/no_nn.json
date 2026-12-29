@@ -1450,7 +1450,8 @@
     "cannot_approve_package": "Du manglar denne tilgangspakken sjølv og kan derfor ikkje godkjenne førespurnaden.",
     "approve_all": "Godkjenn alle",
     "reject_all": "Avvis alle",
-    "approve_all_success": "Alle førespurnader godkjende",
+    "approve_all_success_one": "{{count}} førespurnad godkjend",
+    "approve_all_success_other": "{{count}} førespurnader godkjende",
     "approve_all_partial_failed": "Nokre godkjenningar feila",
     "reject_all_success": "Alle førespurnader avviste",
     "reject_all_partial_failed": "Nokre avvisingar feila"

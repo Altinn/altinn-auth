@@ -86,6 +86,7 @@ describe('useRequestReview', () => {
   const mockRejectFn = vi.fn();
   const mockLazyCheck = vi.fn();
   const mockOnClose = vi.fn();
+  const mockT = vi.fn((k: string) => k);
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -105,7 +106,7 @@ describe('useRequestReview', () => {
     vi.mocked(altinnComponents.useSnackbar).mockReturnValue({
       openSnackbar: mockOpenSnackbar,
     } as any);
-    vi.mocked(i18nModule.useTranslation).mockReturnValue({ t: (k: string) => k } as any);
+    vi.mocked(i18nModule.useTranslation).mockReturnValue({ t: mockT } as any);
     vi.mocked(partyRepModule.usePartyRepresentation).mockReturnValue({
       actingParty: { id: PARTY_UUID },
     } as any);
@@ -595,6 +596,23 @@ describe('useRequestReview', () => {
       expect(mockOpenSnackbar).toHaveBeenCalledWith(
         expect.objectContaining({ color: 'success', message: 'request_page.approve_all_success' }),
       );
+      expect(mockT).toHaveBeenCalledWith('request_page.approve_all_success', { count: 1 });
+    });
+
+    it('counts only the approved requests in the success message, not the skipped ones', async () => {
+      mockCanDelegatePackage.mockImplementation((id: string) =>
+        id === 'cannot-approve' ? { result: false, reasons: [] } : { result: true, reasons: [] },
+      );
+      const { result } = renderWithData(
+        [makeResourceReq('req-r1', 'resource-1')],
+        [makePackageReq('req-p1', 'package-1'), makePackageReq('req-p2', 'cannot-approve')],
+      );
+      await act(async () => {});
+      await act(async () => {
+        await result.current.handleApproveAll();
+      });
+      expect(mockT).toHaveBeenCalledWith('request_page.approve_all_success', { count: 2 });
+      expect(mockOpenSnackbar).toHaveBeenCalledTimes(1);
     });
 
     it('exposes a technical error when some approvals fail', async () => {

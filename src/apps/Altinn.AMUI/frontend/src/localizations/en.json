@@ -1460,7 +1460,8 @@
     "cannot_approve_package": "You lack this access package yourself and therefore cannot approve the request.",
     "approve_all": "Approve all",
     "reject_all": "Reject all",
-    "approve_all_success": "All requests approved",
+    "approve_all_success_one": "{{count}} request approved",
+    "approve_all_success_other": "{{count}} requests approved",
     "approve_all_partial_failed": "Some approvals failed",
     "reject_all_success": "All requests rejected",
     "reject_all_partial_failed": "Some rejections failed"
