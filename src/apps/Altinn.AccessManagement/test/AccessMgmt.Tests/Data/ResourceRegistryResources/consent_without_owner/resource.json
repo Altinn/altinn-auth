@@ -1,0 +1,41 @@
+{
+  "identifier": "consent_without_owner",
+  "title": {
+    "en": "Consent resource without owner",
+    "nb": "Consent resource without owner",
+    "nn": "Consent resource without owner"
+  },
+  "description": {
+    "en": "Consent resource used by the consent ownership tests",
+    "nb": "Samtykkeressurs for testene av eierskap",
+    "nn": "Samtykkeressurs for testane av eigarskap"
+  },
+  "rightDescription": {
+    "en": "You'll give access to this nice generic accesslist resource",
+    "nb": "Du gir tilgang til denne fine generiske tilgangslisteressursen",
+    "nn": "Du gir tilgong til dinne steikje fine generiske tilgongslisteressursen"
+  },
+  "homepage": "https://www.altinn.no",
+  "status": "Active",
+  "contactPoints": [],
+  "isPartOf": "",
+  "resourceReferences": [],
+  "delegable": true,
+  "visible": true,
+  "keywords": [],
+  "accessListMode": "Enabled",
+  "selfIdentifiedUserEnabled": false,
+  "enterpriseUserEnabled": false,
+  "resourceType": "Consent",
+  "consentMetadata": {
+    "inntektsaar": {}
+  },
+  "authorizationReference": [
+    {
+      "id": "urn:altinn:resource",
+      "value": "consent_without_owner"
+    }
+  ],
+  "consentTemplate": "sblanesoknad",
+  "versionId": 4
+}

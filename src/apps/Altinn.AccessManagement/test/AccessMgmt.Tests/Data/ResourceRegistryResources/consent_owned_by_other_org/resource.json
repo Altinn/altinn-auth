@@ -1,0 +1,50 @@
+{
+  "identifier": "consent_owned_by_other_org",
+  "title": {
+    "en": "Consent resource owned by another organization",
+    "nb": "Consent resource owned by another organization",
+    "nn": "Consent resource owned by another organization"
+  },
+  "description": {
+    "en": "Consent resource used by the consent ownership tests",
+    "nb": "Samtykkeressurs for testene av eierskap",
+    "nn": "Samtykkeressurs for testane av eigarskap"
+  },
+  "rightDescription": {
+    "en": "You'll give access to this nice generic accesslist resource",
+    "nb": "Du gir tilgang til denne fine generiske tilgangslisteressursen",
+    "nn": "Du gir tilgong til dinne steikje fine generiske tilgongslisteressursen"
+  },
+  "homepage": "https://www.altinn.no",
+  "status": "Active",
+  "contactPoints": [],
+  "isPartOf": "",
+  "resourceReferences": [],
+  "delegable": true,
+  "visible": true,
+  "hasCompetentAuthority": {
+    "organization": "810418192",
+    "orgcode": "tst",
+    "name": {
+      "en": "Other test organization",
+      "nb": "Annen testvirksomhet",
+      "nn": "Anna testverksemd"
+    }
+  },
+  "keywords": [],
+  "accessListMode": "Enabled",
+  "selfIdentifiedUserEnabled": false,
+  "enterpriseUserEnabled": false,
+  "resourceType": "Consent",
+  "consentMetadata": {
+    "inntektsaar": {}
+  },
+  "authorizationReference": [
+    {
+      "id": "urn:altinn:resource",
+      "value": "consent_owned_by_other_org"
+    }
+  ],
+  "consentTemplate": "sblanesoknad",
+  "versionId": 4
+}

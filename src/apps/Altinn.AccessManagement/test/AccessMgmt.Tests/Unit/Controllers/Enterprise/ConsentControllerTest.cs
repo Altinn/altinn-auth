@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Altinn.AccessManagement.Api.Enterprise.Controllers;
+using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Configuration;
 using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Models;
@@ -33,7 +34,7 @@ public class ConsentControllerTest
         var settings = new Mock<IOptionsMonitor<ConsentSettings>>();
         settings.Setup(s => s.CurrentValue).Returns(new ConsentSettings { EventsPageSize = pageSize });
 
-        return new ConsentController(consent, new Mock<IPDP>().Object, settings.Object)
+        return new ConsentController(consent, new Mock<IPDP>().Object, settings.Object, new Mock<IResourceRegistryClient>().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = user } },
         };
