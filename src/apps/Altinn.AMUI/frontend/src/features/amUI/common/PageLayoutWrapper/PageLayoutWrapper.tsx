@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetReporteeQuery } from '@/rtk/features/userInfoApi';
 import { getPartyColor } from '@/resources/utils/reporteeUtils';
 
-import { AlertTopBanner } from '../AlertTopBanner';
+import { AlertTopBanner, isAlertTopBannerActive } from '../AlertTopBanner';
 
 import { useGlobalMenu } from './useGlobalMenu';
 import { useFooter } from './useFooter';
@@ -52,14 +52,19 @@ export const PageLayoutWrapper = ({
           theme='subtle'
           header={header}
           accountSelectionAsMain={accountSelectionAsMain}
-          banner={{
-            title: t('info_banner.info'),
-            link: {
-              label: t('info_banner.link'),
-              href: getBannerLink(languageCode),
-            },
-            color: 'warning',
-          }}
+          // The info banner is taken down while the alert about the roles being phased out is shown.
+          banner={
+            isAlertTopBannerActive()
+              ? undefined
+              : {
+                  title: t('info_banner.info'),
+                  link: {
+                    label: t('info_banner.link'),
+                    href: getBannerLink(languageCode),
+                  },
+                  color: 'warning',
+                }
+          }
           skipLink={{
             href: '#main-content',
             color: 'inherit',
