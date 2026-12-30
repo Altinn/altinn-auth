@@ -1,5 +1,5 @@
 meta {
-  name: 13_AND_ReceiverStillHoldsOnlyRead
+  name: 13_THEN_ReceiverHoldsNoDirectRights
   type: http
   seq: 13
 }
@@ -18,7 +18,7 @@ params:query {
 }
 
 docs {
-  AND the receiver still holds only read on the resource after the rejected updates.
+  THEN the receiver holds no direct rights on the resource.
 }
 
 script:pre-request {
@@ -33,14 +33,11 @@ script:pre-request {
 }
 
 tests {
-  test("AND the rights request returns 200", function() {
+  test("THEN the rights request returns 200", function() {
     expect(res.status).to.equal(200);
   });
 
-  test("AND read is the only direct right left", function() {
-    const direct = res.getBody().directRights;
-    expect(direct).to.have.lengthOf(1);
-    expect(direct[0].right.action.value).to.equal("read");
-    expect(direct[0].right.key).to.equal(bru.getVar("aur_readKey"));
+  test("THEN there are no direct rights left", function() {
+    expect(res.getBody().directRights).to.have.lengthOf(0);
   });
 }

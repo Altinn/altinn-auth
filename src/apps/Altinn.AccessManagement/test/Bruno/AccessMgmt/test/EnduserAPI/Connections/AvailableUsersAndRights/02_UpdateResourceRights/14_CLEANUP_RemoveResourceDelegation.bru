@@ -18,7 +18,8 @@ params:query {
 }
 
 docs {
-  CLEANUP: the delegator removes the resource delegation to the receiver.
+  CLEANUP: the delegator removes the resource delegation to the receiver. Step 12 has already
+  removed it when it succeeds; the endpoint answers 204 in both cases.
 }
 
 script:pre-request {

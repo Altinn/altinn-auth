@@ -334,17 +334,17 @@ public interface IConnectionService
     Task<Result<bool>> AddResource(Entity from, Entity to, Resource resourceObj, RightKeyListDto rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds a delegation to a resource between two entities with the specified action keys. If not all actions is posible nothing is performed and a Problem is returned
+    /// Replaces the rights delegated on a resource between two entities with the specified right keys. If not all rights can be delegated, nothing is changed and a Problem is returned
     /// </summary>
     /// <param name="from">The source entity from which the delegation originates.</param>
     /// <param name="to">The target entity to which the delegation is granted.</param>
     /// <param name="resourceObj">The resource to associate between the source and target entities.</param>
-    /// <param name="rightKeys">A list of rule keys that define the permissions or actions allowed for the resource.</param>
+    /// <param name="rightKeys">The right keys to replace the delegated rights with. An empty list removes the resource delegation, as RemoveResource does. Null is rejected with a Problem.</param>
     /// <param name="by">The entity performing the operation. Used for auditing and authorization purposes.</param>
     /// <param name="configureConnection">An optional delegate to configure connection options for the operation. If null, default connection settings are used.</param>
     /// <param name="cancellationToken">A cancellation token that can be used to cancel the asynchronous operation.</param>
     /// <returns>A task that represents the asynchronous operation. The task result contains a Result object indicating whether
-    /// the resource was successfully added.</returns>
+    /// the rights were successfully replaced.</returns>
     Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
