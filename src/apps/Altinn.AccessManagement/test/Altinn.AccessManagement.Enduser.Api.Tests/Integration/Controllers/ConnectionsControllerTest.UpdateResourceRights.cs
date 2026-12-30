@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using System.Xml;
 using Altinn.AccessManagement.Api.Enduser.Controllers;
@@ -214,11 +215,13 @@ public partial class ConnectionsControllerTest
         }
 
         /// <summary>
-        /// Malin (MD of Dumbo Adventures) updates resource rights with an empty rights list, effectively removing all delegations.
-        /// Expects 200 OK.
+        /// Malin (MD of Dumbo Adventures) updates resource rights without any right keys, as an empty list or with the list left out.
+        /// Expects 400 BadRequest with the missing right key error, and that the delegated rights are left as they were.
         /// </summary>
-        [Fact]
-        public async Task UpdateResourceRights_WithEmptyRightKeys_Returns200Ok()
+        [Theory]
+        [InlineData("""{ "directRightKeys": [] }""")]
+        [InlineData("{}")]
+        public async Task UpdateResourceRights_WithoutRightKeys_Returns400MissingRightKeyAndKeepsRights(string body)
         {
             List<string> rightKeys = await GetDelegatableRightKeys("app_mat_mattilsynet-baker-konditorvare");
             Assert.NotEmpty(rightKeys);
@@ -226,16 +229,29 @@ public partial class ConnectionsControllerTest
             // First add initial delegation
             await AddInitialResourceRights("app_mat_mattilsynet-baker-konditorvare", [rightKeys.First()]);
 
-            // Update with empty list (remove all rights)
-            var updateBody = new RightKeyListDto { DirectRightKeys = [] };
-            HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+            var policyFactory = Fixture.Server.Services.GetRequiredService<IPolicyFactory>() as PolicyFactoryMock;
+            Assert.NotNull(policyFactory);
+            byte[] policyBefore = Assert.Single(
+                policyFactory.WrittenPolicies,
+                p => p.Key.Contains("mattilsynet-baker-konditorvare")).Value;
 
-            HttpResponseMessage response = await client.PutAsJsonAsync(
+            HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+            using var content = new StringContent(body, Encoding.UTF8, "application/json");
+
+            HttpResponseMessage response = await client.PutAsync(
                 $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&to={TestData.MilleHundefrisor.Id}&resource=app_mat_mattilsynet-baker-konditorvare",
-                updateBody,
+                content,
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+            using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("AM-00033", problem.RootElement.GetProperty("code").GetString());
+
+            byte[] policyAfter = Assert.Single(
+                policyFactory.WrittenPolicies,
+                p => p.Key.Contains("mattilsynet-baker-konditorvare")).Value;
+            Assert.Equal(policyBefore, policyAfter);
         }
 
         /// <summary>

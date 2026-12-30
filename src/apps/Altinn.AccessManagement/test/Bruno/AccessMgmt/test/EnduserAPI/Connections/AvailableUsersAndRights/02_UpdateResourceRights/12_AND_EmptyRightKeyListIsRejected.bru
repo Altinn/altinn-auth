@@ -1,0 +1,52 @@
+meta {
+  name: 12_AND_EmptyRightKeyListIsRejected
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/rights?party={{party}}&to={{to}}&resource={{resource}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+}
+
+body:json {
+  {
+    "directRightKeys": []
+  }
+}
+
+docs {
+  AND an empty list of right keys is rejected with 400 AM-00033. The next step checks that
+  the delegated rights are left as they were.
+}
+
+script:pre-request {
+  const { loginAs, testdata, scopes } = require("./test/EnduserAPI/Connections/AvailableUsersAndRights/helpers.js");
+  const td = testdata();
+
+  bru.setVar("party", td.delegator.partyUuid);
+  bru.setVar("to", td.receiver.partyUuid);
+  bru.setVar("resource", td.resource.refId);
+
+  await loginAs(td.delegator, scopes.enduserSystemToOthersWrite);
+}
+
+tests {
+  test("AND the update is rejected with 400", function() {
+    expect(res.status).to.equal(400);
+  });
+
+  test("AND the problem body says no right key was provided", function() {
+    const body = res.getBody();
+    expect(body.status).to.equal(400);
+    expect(body.code).to.equal("AM-00033");
+    expect(body.title).to.equal("No right key provided");
+  });
+}
