@@ -290,6 +290,34 @@ public partial class ConnectionsControllerTest
             await AssertBakeryDelegationExists(expected: true);
         }
 
+        /// <summary>
+        /// Malin (MD of Dumbo Adventures) sends an empty list of right keys for a receiver that does not exist.
+        /// Expects 400 BadRequest with the same validation error as DELETE resources gives.
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRights_WithEmptyRightKeysToUnknownParty_Returns400LikeRemoveResource()
+        {
+            Guid unknownParty = Guid.Parse("0196b120-0000-7000-8000-0000000000ff");
+            HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+
+            HttpResponseMessage updateResponse = await client.PutAsJsonAsync(
+                $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&to={unknownParty}&resource=app_mat_mattilsynet-baker-konditorvare",
+                new RightKeyListDto { DirectRightKeys = [] },
+                TestContext.Current.CancellationToken);
+            HttpResponseMessage removeResponse = await client.DeleteAsync(
+                $"{Route}/resources?party={TestData.DumboAdventures.Id}&from={TestData.DumboAdventures.Id}&to={unknownParty}&resource=app_mat_mattilsynet-baker-konditorvare",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, updateResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, removeResponse.StatusCode);
+
+            using JsonDocument updateProblem = JsonDocument.Parse(await updateResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            using JsonDocument removeProblem = JsonDocument.Parse(await removeResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(
+                removeProblem.RootElement.GetProperty("validationErrors").GetRawText(),
+                updateProblem.RootElement.GetProperty("validationErrors").GetRawText());
+        }
+
         private Task AssertBakeryDelegationExists(bool expected) => Fixture.QueryDb(async db =>
         {
             bool exists = await db.AssignmentResources.AnyAsync(

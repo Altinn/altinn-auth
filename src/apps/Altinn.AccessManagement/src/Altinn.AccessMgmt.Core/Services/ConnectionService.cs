@@ -471,7 +471,8 @@ public partial class ConnectionService(
         var keys = rightKeys.ToList();
         if (keys.Count == 0)
         {
-            var problem = await RemoveResource(from.Id, to.Id, resourceObj.Id, configureConnection, cancellationToken);
+            var problem = ValidateWriteOpInput(from, to, new ConnectionOptions(configureConnection))
+                ?? await RemoveResource(from.Id, to.Id, resourceObj.Id, configureConnection, cancellationToken);
             return problem is { } ? problem : true;
         }
 
