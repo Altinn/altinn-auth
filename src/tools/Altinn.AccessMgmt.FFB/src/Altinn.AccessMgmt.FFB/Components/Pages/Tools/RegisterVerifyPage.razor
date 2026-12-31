@@ -1,0 +1,213 @@
+@page "/tools/register-verify"
+@inherits EnvironmentPageBase
+@inject RegisterVerifyService VerifyService
+@inject ISnackbar Snackbar
+
+<PageTitle>Registerverifisering</PageTitle>
+
+<MudText Typo="Typo.h4" GutterBottom="true">Registerverifisering</MudText>
+<MudText Typo="Typo.body1" Class="mb-6 mud-text-secondary">
+    Sammenligner historikken til en organisasjons rolletildelinger i Access Management med
+    hendelsene i Register (<code>register.external_role_assignment_event</code>), per innehaver og
+    rolle. Bare rekkefølgen sammenlignes, siden tidsstemplene er ulike i de to systemene. Siden ser
+    også etter mistenkelig oppførsel: flere innehavere av en enerolle
+    (@string.Join(", ", RegisterVerifyRules.SingleHolderRoles)) samtidig, og tildelinger som
+    fjernes innen @RegisterVerifyRules.BlipWindow.TotalHours timer. Med «Sjekk også mot
+    Enhetsregisteret» sammenlignes dagens tildelinger med
+    <code>data.brreg.no/enhetsregisteret/api/enheter/{orgnr}/roller</code>; personer matches på navn og
+    fødselsdato, siden det åpne API-et ikke har fødselsnummer. Resultatet lagres bare når du
+    trykker «Lagre resultat». Jobben for alle organisasjoner ligger under
+    <MudLink Href="/jobs/register-verify">Registerverifisering (jobb)</MudLink>.
+</MudText>
+
+<MudPaper Elevation="1" Class="pa-4 mb-6">
+    <MudGrid>
+        <MudItem xs="12" md="6">
+            <EntityLookupField Label="Organisasjon" @bind-Value="_entityId" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudCheckBox @bind-Value="_includeBrreg" Label="Sjekk også mot Enhetsregisteret" Color="Color.Primary" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.PlayArrow"
+                       Disabled="@(_entityId is null || Loading)"
+                       OnClick="RunCheck">
+                Sjekk
+            </MudButton>
+            <MudButton Variant="Variant.Outlined"
+                       Class="ml-2"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@(_result is null || Loading)"
+                       OnClick="Save">
+                Lagre resultat
+            </MudButton>
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (Loading)
+{
+    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mb-4" />
+}
+
+@if (Error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-4">@Error</MudAlert>
+}
+
+@if (_result is { } r)
+{
+    <MudPaper Elevation="1" Class="pa-4 mb-6">
+        <MudText Typo="Typo.h6" Class="mb-2">
+            <MudLink Href="@($"/entity/{r.Org.Id}")">@(r.Org.Name ?? r.Org.Id.ToString())</MudLink>
+            (@r.Org.OrgNo)
+        </MudText>
+        @if (r.Register.Ok)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2">
+                Historikken stemmer med Register for alle @r.Register.Timelines.Count rolleforhold.
+            </MudAlert>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">Historikken avviker fra Register.</MudAlert>
+        }
+        @if (r.Register.Details is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@r.Register.Details</MudText>
+        }
+    </MudPaper>
+
+    @if (r.Brreg is { } b)
+    {
+        <MudPaper Elevation="1" Class="pa-4 mb-6">
+            <MudText Typo="Typo.h6" Class="mb-2">Enhetsregisteret</MudText>
+            @if (b.Ok is null)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@b.Details</MudAlert>
+            }
+            else
+            {
+                <MudAlert Severity="@(b.Ok == true ? Severity.Success : Severity.Warning)" Dense="true" Class="mb-2">
+                    @(b.Ok == true ? "Dagens tildelinger stemmer med Enhetsregisteret." : "Dagens tildelinger avviker fra Enhetsregisteret.")
+                </MudAlert>
+                @if (b.Details is not null)
+                {
+                    <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">@b.Details</MudText>
+                }
+                <MudSimpleTable Dense="true" Hover="true">
+                    <thead><tr><th>Rolle</th><th>Innehaver</th><th>Enhetsregisteret</th><th>Access Management</th><th>Merknad</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in b.Rows)
+                        {
+                            <tr>
+                                <td>@row.RoleCode</td>
+                                <td>@row.Holder</td>
+                                <td>@(row.InBrreg ? "✓" : "–")</td>
+                                <td>@(row.InAccessMgmt ? "✓" : "–")</td>
+                                <td>@row.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        </MudPaper>
+    }
+
+    <MudPaper Elevation="1" Class="pa-4 mb-6">
+        <MudText Typo="Typo.h6" Class="mb-2">Mistenkelig oppførsel (@r.Register.Findings.Count)</MudText>
+        @if (r.Register.Findings.Count == 0)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Ingen funn.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead><tr><th>Type</th><th>Beskrivelse</th></tr></thead>
+                <tbody>
+                    @foreach (var f in r.Register.Findings)
+                    {
+                        <tr><td><code>@f.Type</code></td><td>@f.Details</td></tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+    </MudPaper>
+
+    <MudPaper Elevation="1" Class="pa-4 mb-6">
+        <MudText Typo="Typo.h6" Class="mb-2">Rolleforhold (@r.Register.Timelines.Count)</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2 mud-text-secondary">
+            + er lagt til, − er fjernet. Register er sortert på hendelses-id, Access Management på tid.
+        </MudText>
+        <MudSimpleTable Dense="true" Hover="true">
+            <thead>
+                <tr><th>Rolle</th><th>Innehaver</th><th>Register</th><th>Access Management</th><th>Avvik</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var t in r.Register.Timelines)
+                {
+                    <tr>
+                        <td>@t.RoleCode</td>
+                        <td><MudLink Href="@($"/entity/{t.ToId}")">@RegisterVerifyCheck.EntityLabel(r.Entities, t.ToId)</MudLink></td>
+                        <td>@Steps(t.Register)</td>
+                        <td>@Steps(t.AccessMgmt)</td>
+                        <td>
+                            @if (t.Problem is null)
+                            {
+                                <MudIcon Icon="@Icons.Material.Filled.Check" Color="Color.Success" Size="Size.Small" />
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Color="Color.Warning">@t.Problem</MudText>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "entity")]
+    public Guid? EntityQuery { get; set; }
+
+    private Guid? _entityId;
+    private bool _includeBrreg = true;
+    private OrgVerifyResult? _result;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _entityId = EntityQuery;
+        if (_entityId is not null)
+        {
+            await RunCheck();
+        }
+    }
+
+    protected override Task OnEnvironmentChangedAsync()
+    {
+        _result = null;
+        Error = null;
+        return Task.CompletedTask;
+    }
+
+    private Task RunCheck() => RunAsync(async ct =>
+    {
+        _result = null;
+        _result = await VerifyService.CheckAsync(EnvState.Current, _entityId!.Value, _includeBrreg, ct);
+    });
+
+    private Task Save() => RunAsync(async ct =>
+    {
+        var newFindings = await VerifyService.SaveAsync(EnvState.Current, _result!, ct);
+        Snackbar.Add($"Resultatet er lagret ({newFindings} nye funn).", Severity.Success);
+    });
+
+    private static string Steps(IReadOnlyList<TimelineStep> steps) =>
+        steps.Count == 0
+            ? "–"
+            : string.Join("  ", steps.Select(s => $"{(s.Added ? "+" : "−")} {s.At?.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "?"}"));
+}

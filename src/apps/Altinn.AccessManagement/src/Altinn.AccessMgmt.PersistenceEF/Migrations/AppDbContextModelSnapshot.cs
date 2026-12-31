@@ -19,7 +19,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Altinn:AuditVersion", 3)
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -3542,6 +3542,133 @@ namespace Altinn.AccessMgmt.PersistenceEF.Migrations
                     b.ToTable("providertype", "dbo");
 
                     b.HasAnnotation("Altinn:AuditVersion", 3);
+                });
+
+            modelBuilder.Entity("Altinn.AccessMgmt.PersistenceEF.Models.RegisterVerifyFinding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("details");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("entityid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("key");
+
+                    b.Property<string>("OrgNo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("orgno");
+
+                    b.Property<DateTimeOffset>("RegisteredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registeredat");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verifiedat");
+
+                    b.Property<string>("VerifiedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("verifiedby");
+
+                    b.Property<string>("VerifiedComment")
+                        .HasColumnType("text")
+                        .HasColumnName("verifiedcomment");
+
+                    b.HasKey("Id")
+                        .HasName("pk_registerverifyfinding");
+
+                    b.HasIndex("OrgNo")
+                        .HasDatabaseName("ix_registerverifyfinding_orgno");
+
+                    b.HasIndex("EntityId", "Type", "Key")
+                        .IsUnique()
+                        .HasDatabaseName("ix_registerverifyfinding_entityid_type_key");
+
+                    b.ToTable("registerverifyfinding", "dbo");
+                });
+
+            modelBuilder.Entity("Altinn.AccessMgmt.PersistenceEF.Models.RegisterVerifyStatus", b =>
+                {
+                    b.Property<Guid>("EntityId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("entityid");
+
+                    b.Property<DateTimeOffset?>("BrregCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("brregcheckedat");
+
+                    b.Property<string>("BrregDetails")
+                        .HasColumnType("text")
+                        .HasColumnName("brregdetails");
+
+                    b.Property<bool?>("BrregOk")
+                        .HasColumnType("boolean")
+                        .HasColumnName("brregok");
+
+                    b.Property<DateTimeOffset>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checkedat");
+
+                    b.Property<string>("ManualComment")
+                        .HasColumnType("text")
+                        .HasColumnName("manualcomment");
+
+                    b.Property<bool>("ManuallyVerified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("manuallyverified");
+
+                    b.Property<DateTimeOffset?>("ManuallyVerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("manuallyverifiedat");
+
+                    b.Property<string>("ManuallyVerifiedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("manuallyverifiedby");
+
+                    b.Property<string>("OrgNo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("orgno");
+
+                    b.Property<DateTimeOffset?>("RegisterCheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registercheckedat");
+
+                    b.Property<string>("RegisterDetails")
+                        .HasColumnType("text")
+                        .HasColumnName("registerdetails");
+
+                    b.Property<bool?>("RegisterOk")
+                        .HasColumnType("boolean")
+                        .HasColumnName("registerok");
+
+                    b.HasKey("EntityId")
+                        .HasName("pk_registerverifystatus");
+
+                    b.HasIndex("OrgNo")
+                        .HasDatabaseName("ix_registerverifystatus_orgno");
+
+                    b.ToTable("registerverifystatus", "dbo");
                 });
 
             modelBuilder.Entity("Altinn.AccessMgmt.PersistenceEF.Models.RequestAssignment", b =>

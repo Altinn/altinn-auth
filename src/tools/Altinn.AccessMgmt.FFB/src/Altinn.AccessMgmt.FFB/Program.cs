@@ -31,6 +31,7 @@ builder.Services.AddSingleton<IJobRunStore, JobRunStore>();
 
 builder.Services.Configure<NotificationsConfig>(builder.Configuration.GetSection("Notifications"));
 builder.Services.AddHttpClient("telegram");
+builder.Services.AddHttpClient(BrregClient.HttpClientName, BrregClient.Configure);
 builder.Services.AddSingleton<INotificationService, TelegramNotificationService>();
 
 builder.Services.AddSingleton<IJobRunner, JobRunner>();

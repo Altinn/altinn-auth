@@ -71,7 +71,13 @@ else
                 <SummaryRow Label="PartyId">@(_data.Entity.PartyId?.ToString() ?? "–")</SummaryRow>
                 <SummaryRow Label="UserId">@(_data.Entity.UserId?.ToString() ?? "–")</SummaryRow>
                 <SummaryRow Label="Username">@(_data.Entity.Username ?? "–")</SummaryRow>
-                <SummaryRow Label="OrganizationIdentifier">@(_data.Entity.OrganizationIdentifier ?? "–")</SummaryRow>
+                <SummaryRow Label="OrganizationIdentifier">
+                    @(_data.Entity.OrganizationIdentifier ?? "–")
+                    @if (!string.IsNullOrWhiteSpace(_data.Entity.OrganizationIdentifier))
+                    {
+                        <MudLink Class="ml-2" Href="@($"/tools/register-verify?entity={_data.Entity.Id}")">Verifiser mot Register</MudLink>
+                    }
+                </SummaryRow>
                 <SummaryRow Label="PersonIdentifier">@MaskFnr(_data.Entity.PersonIdentifier)</SummaryRow>
                 <SummaryRow Label="EmailIdentifier">@(_data.Entity.EmailIdentifier ?? "–")</SummaryRow>
                 <SummaryRow Label="DateOfBirth">@(_data.Entity.DateOfBirth?.ToString("yyyy-MM-dd") ?? "–")</SummaryRow>

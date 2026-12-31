@@ -94,6 +94,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<ActivityType> ActivityTypes => Set<ActivityType>();
 
+    public DbSet<RegisterVerifyStatus> RegisterVerifyStatus => Set<RegisterVerifyStatus>();
+
+    public DbSet<RegisterVerifyFinding> RegisterVerifyFindings => Set<RegisterVerifyFinding>();
+
     #endregion
 
     #region Audit
@@ -253,6 +257,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.ApplyConfiguration<ActivityLog>(new ActivityLogConfiguration());
         modelBuilder.ApplyConfiguration<ActivityLogBackfillProgress>(new ActivityLogBackfillProgressConfiguration());
         modelBuilder.ApplyConfiguration<ActivityType>(new ActivityTypeConfiguration());
+        modelBuilder.ApplyConfiguration<RegisterVerifyStatus>(new RegisterVerifyStatusConfiguration());
+        modelBuilder.ApplyConfiguration<RegisterVerifyFinding>(new RegisterVerifyFindingConfiguration());
     }
 
     #region Extensions
