@@ -4,7 +4,7 @@ import { Alert, type LanguageCode, Typography } from '@altinn/altinn-components'
 
 import { useLanguageCode } from '@/resources/hooks/useLanguageCode';
 import { useGetReporteeQuery } from '@/rtk/features/userInfoApi';
-import { isPerson } from '@/resources/utils/reporteeUtils';
+import { isOrganization } from '@/resources/utils/reporteeUtils';
 
 import classes from './AlertTopBanner.module.css';
 
@@ -52,7 +52,8 @@ export const AlertTopBanner = () => {
     return null;
   }
 
-  const audience: AlertAudience = isPerson(reportee) ? 'person' : 'organization';
+  // Everything that is not an organization, such as a self-identified user, is a private person.
+  const audience: AlertAudience = isOrganization(reportee) ? 'organization' : 'person';
 
   return (
     <div
