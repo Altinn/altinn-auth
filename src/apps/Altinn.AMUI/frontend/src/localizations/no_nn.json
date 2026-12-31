@@ -469,7 +469,9 @@
       "approve_select_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Handlingane det er bede om er markerte. Klikk på ei handling for å velje henne eller velje henne bort.",
       "given_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei gitt.",
       "requested_action_description": "Her ser du dei tekniske handlingane som tenesta tilbyr. Dei markerte handlingane blei det bede om.",
-      "cannot_give_header": "Du kan ikkje gi tilgang til:"
+      "cannot_give_header": "Du kan ikkje gi tilgang til:",
+      "cannot_give_requested_header": "Det er bedt om, men du kan ikkje gi tilgang til:",
+      "cannot_give_other_header": "Andre handlingar du ikkje kan gi tilgang til:"
     },
     "instance_actions": {
       "access_to_all": "Fullmakt til heile meldinga eller skjemaet",
@@ -525,6 +527,9 @@
       "time_of_error": "Tidspunkt feilen oppstod: {{time}}",
       "error_status": "Status: {{status}}",
       "access_list_service": "Kven som får bruke denne tenesta blir bestemt av {{resourceOwner}}, og {{reportee}} har ikkje fått den moglegheita. Vi tilrår å ta kontakt med {{resourceOwner}}.",
+      "approve_partly_heading": "Du kan ikkje godkjenne heile førespurnaden",
+      "approve_partly_adjusted": "Det finst handlingar du ikkje kan godkjenne fullmakt til. Du kan framleis behandle førespurnaden, men godkjenninga må skje med justeringar. Alternativt må du be nokon andre behandle han.",
+      "approve_partly_whole_service": "Det finst handlingar du ikkje kan godkjenne fullmakt til. Du kan framleis behandle førespurnaden, og gir då fullmakt til dei handlingane du kan gi. Alternativt må du be nokon andre behandle han.",
       "missing_approve_rights": "Du manglar fullmakt til heile eller deler av denne tenesta og kan derfor ikkje godkjenne førespurnader frå andre. Dersom du kun ønsker å gi delar av tenesta, kan du gjere dette ved å gi fullmakt på vanleg måte.",
       "missing_rights": "Du kan ikkje gi denne fullmakta til andre fordi du manglar tilgang til den sjølv."
     },
@@ -1438,11 +1443,15 @@
     "search_placeholder": "Søk i førespurnader",
     "no_search_results": "Ingen treff på søket \"{{searchTerm}}\".",
     "review_warning": "Du kan ikkje godkjenne",
+    "review_partial_warning": "Du kan ikkje godkjenne alt",
     "review_user_link": "Sjå fullmaktene {{name}} har no",
     "review_close_info": "Visst du ikkje vel godkjenn eller avvis på ein førespurnad, vil han bli liggande att som ein aktiv førespurnad.",
     "request_approved": "Førespurnad godkjend",
     "request_rejected": "Førespurnad avvist",
     "approve_failed": "Godkjenning feila",
+    "approve_failed_already_handled": "Førespurnaden kan ikkje lenger godkjennast. Han er allereie behandla eller trekt tilbake.",
+    "approve_failed_invalid_rights": "Ei eller fleire av handlingane kan ikkje lenger givast på denne tenesta. Vel dei bort og prøv igjen.",
+    "approve_failed_rights_not_yours": "Du kan ikkje gi ei eller fleire av handlingane. Vel dei bort og prøv igjen.",
     "reject_failed": "Avvising feila",
     "error_partial_loading_requests": "Kunne ikkje laste alle førespurnader",
     "package_list_title": "Tilgangspakkar",

@@ -346,8 +346,16 @@ describe('ResourceInfo for a request to approve', () => {
   const onSelectionChange = vi.fn<(selection: ApprovalSelection) => void>();
   const lastSelection = () => onSelectionChange.mock.lastCall?.[0];
 
-  const renderApprove = async (requestedRightKeys?: string[] | null, canAdjust = true) => {
-    delegationCheck = rightsMeta.map((right) => ({ right, result: true, reasonCodes: [] }));
+  const renderApprove = async (
+    requestedRightKeys?: string[] | null,
+    canAdjust = true,
+    cannotGive: string[] = [],
+  ) => {
+    delegationCheck = rightsMeta.map((right) => ({
+      right,
+      result: !cannotGive.includes(right.key),
+      reasonCodes: cannotGive.includes(right.key) ? ['MissingRoleAccess'] : [],
+    }));
     render(
       <ResourceInfo
         resource={resource}
@@ -424,6 +432,89 @@ describe('ResourceInfo for a request to approve', () => {
 
     expect(screen.getByText('resource alert')).toBeInTheDocument();
     expect(onSelectionChange).not.toHaveBeenCalled();
+  });
+
+  describe('when the approver cannot give every right', () => {
+    const warning = 'delegation_modal.service_error.approve_partly_heading';
+
+    it('warns, and lets the rest be given as an adjustment, when a right that is asked for cannot be given', async () => {
+      await renderApprove(['read', 'sign'], true, ['sign']);
+
+      expect(screen.getAllByText(warning).length).toBeGreaterThan(0);
+      expect(
+        screen.getByText('delegation_modal.service_error.approve_partly_adjusted'),
+      ).toBeInTheDocument();
+      // The rights are shown with the warning, not replaced by the alert for missing rights
+      expect(screen.queryByText('resource alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: 'read' })).toBeChecked();
+      expect(screen.queryByRole('checkbox', { name: 'sign' })).not.toBeInTheDocument();
+      expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: true });
+    });
+
+    it('names the rights that are asked for apart from the others that cannot be given', async () => {
+      await renderApprove(['read', 'sign'], true, ['sign', 'write']);
+
+      const listUnder = (header: string) => screen.getByText(header).nextElementSibling;
+      expect(listUnder('delegation_modal.actions.cannot_give_requested_header')).toHaveTextContent(
+        /^sign$/,
+      );
+      expect(listUnder('delegation_modal.actions.cannot_give_other_header')).toHaveTextContent(
+        /^write$/,
+      );
+      expect(
+        screen.queryByText('delegation_modal.actions.cannot_give_header'),
+      ).not.toBeInTheDocument();
+    });
+
+    // Access Management counts every right the approver can give as the whole service
+    it('warns without calling it an adjustment when the whole service is asked for', async () => {
+      await renderApprove(null, true, ['sign']);
+
+      expect(screen.getAllByText(warning).length).toBeGreaterThan(0);
+      expect(
+        screen.getByText('delegation_modal.service_error.approve_partly_whole_service'),
+      ).toBeInTheDocument();
+      // Every right is asked for, so the ones that cannot be given are all named as asked for
+      expect(
+        screen.getByText('delegation_modal.actions.cannot_give_requested_header')
+          .nextElementSibling,
+      ).toHaveTextContent(/^sign$/);
+      expect(
+        screen.queryByText('delegation_modal.actions.cannot_give_header'),
+      ).not.toBeInTheDocument();
+      expect(lastSelection()).toEqual({ rightKeys: ['read', 'write'], isAdjusted: false });
+    });
+
+    it('does not warn when the right that cannot be given is not asked for', async () => {
+      await renderApprove(['read'], true, ['sign']);
+
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+      expect(screen.getByText('delegation_modal.actions.cannot_give_header')).toBeInTheDocument();
+      expect(
+        screen.queryByText('delegation_modal.actions.cannot_give_requested_header'),
+      ).not.toBeInTheDocument();
+      expect(lastSelection()).toEqual({ rightKeys: ['read'], isAdjusted: false });
+    });
+
+    it('shows only the warning when the approver cannot choose', () => {
+      delegationCheck = rightsMeta.map((right) => ({
+        right,
+        result: right.key !== 'sign',
+        reasonCodes: ['MissingRoleAccess'],
+      }));
+      render(
+        <ResourceInfo
+          resource={resource}
+          toPartyName='Kari Nordmann'
+          availableActions={[DelegationAction.APPROVE]}
+          requestedRightKeys={['read', 'sign']}
+        />,
+      );
+
+      expect(screen.queryByText(warning)).not.toBeInTheDocument();
+      expect(screen.getByText('resource alert')).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    });
   });
 
   describe('when the one who asks already has some of the rights', () => {
