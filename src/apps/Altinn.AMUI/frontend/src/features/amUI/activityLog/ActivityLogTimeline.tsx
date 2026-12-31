@@ -83,6 +83,7 @@ export const ActivityLogTimeline = ({
               key={entry.id}
               unread
               color={color}
+              variant='base'
               datetime={entry.when}
               byline={formatActivityLogTimestamp(entry.when, t, locale)}
             >
