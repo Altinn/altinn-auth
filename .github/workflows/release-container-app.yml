@@ -1,8 +1,9 @@
 name: Release container app
 
 # Deploys a release of a container app: builds its image from the released commit, then deploys
-# it to tt02 and then prod. deploy-release-app.yml calls this workflow for a released app whose
-# conf.json has a containerApp section, see .github/actions/deploy-apps/README.md.
+# it to tt02 and then prod. For AMUI it also runs the Playwright tests on tt02.
+# deploy-release-app.yml calls this workflow for a released app whose conf.json has a
+# containerApp section, see .github/actions/deploy-apps/README.md.
 on:
   workflow_call:
     inputs:
@@ -96,3 +97,19 @@ jobs:
       environment: prod
       tag: v${{ inputs.version }}
       ref: ${{ inputs.tag }}
+
+  # AMUI's Playwright tests run on tt02 while the prod deploy waits for approval. They don't
+  # hold back prod, but a reviewer can wait for them before approving. Other container apps
+  # have no such tests.
+  amui-playwright:
+    name: Playwright on tt02
+    needs: tt02
+    if: fromJSON(inputs.app).app == 'amui'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/amui-playwright.yml
+    secrets: inherit
+    with:
+      environment: tt02
+      ref: ${{ inputs.sha }}

@@ -1,0 +1,35 @@
+name: "AMUI: Scheduled Playwright"
+
+# Runs AMUI's Playwright tests on AT22, AT23 and TT02 on weekday mornings, each at its own time.
+# They share the ID-porten test environment, which rate-limits logins, so the runs should not
+# overlap. Times are UTC: 06:30, 07:00 and 07:30 Norwegian time in winter, an hour later in
+# summer, after the maintenance window around 04:00. To run one environment by hand, run
+# "AMUI: Playwright". Moved from altinn-access-management-frontend
+# (scheduled-playwright-tests-*.yml).
+on:
+  schedule:
+    - cron: "30 5 * * 1-5" # at22
+    - cron: "0 6 * * 1-5" # at23
+    - cron: "30 6 * * 1-5" # tt02
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-tests:
+    name: e2e-tests
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/amui-playwright.yml
+    secrets: inherit
+    with:
+      # Each cron above runs one environment. A cron that is not listed here gives no
+      # environment, and the called workflow fails.
+      environment: >-
+        ${{
+        (github.event.schedule == '30 5 * * 1-5' && 'at22') ||
+        (github.event.schedule == '0 6 * * 1-5' && 'at23') ||
+        (github.event.schedule == '30 6 * * 1-5' && 'tt02') ||
+        ''
+        }}

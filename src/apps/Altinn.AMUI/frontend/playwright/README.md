@@ -79,11 +79,6 @@ Test data - what do we need?
 - Logging - need a separate application insights instance.
 - Product owners - Ragnhild and Espen. Must decide what we can do here and how we prioritize.
 
-#### Running tests locally simulating Github action runs using Act (Mac OS)
-
-- Install Collima, and start image.
-- Run Act using: 'act -j playwright-e2e-tests --container-architecture linux/amd64 --pull=false --verbose'
-
 ## Maskinporten Integration
 
 The project includes support for Maskinporten authentication for thorough integration testing of consent flows. This allows testing with real OAuth 2.0 / OIDC flows instead of the test token generator.

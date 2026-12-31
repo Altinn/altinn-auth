@@ -2,6 +2,7 @@
 
 - [![CI](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/ci.yml) (the BFF, the image and the deploy to AT22, AT23 and YT01)
 - [![AMUI: Frontend](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/amui-frontend.yml)
+- [![AMUI: Scheduled Playwright](https://github.com/Altinn/altinn-auth/actions/workflows/amui-playwright-scheduled.yml/badge.svg)](https://github.com/Altinn/altinn-auth/actions/workflows/amui-playwright-scheduled.yml)
 
 # Frontend for access management
 
@@ -289,16 +290,28 @@ To create a distributable bundle, run `yarn build`. Environment variables set at
 
 ## Deploy to the test environments
 
-When a pull request or a push to `main` changes this folder, [CI](../../../.github/workflows/ci.yml) builds and tests the BFF and builds the image `ghcr.io/altinn/altinn-auth/amui:<commit>`. After a push to `main`, CI also deploys that image to the Container Apps in AT22, AT23 and YT01, when every vertical it built has passed its tests. The Playwright tests are not run from this repository yet.
+When a pull request or a push to `main` changes this folder, [CI](../../../.github/workflows/ci.yml) builds and tests the BFF and builds the image `ghcr.io/altinn/altinn-auth/amui:<commit>`. After a push to `main`, CI also deploys that image to the Container Apps in AT22, AT23 and YT01, when every vertical it built has passed its tests. After that, the [Playwright tests](#playwright-tests-in-the-pipelines) run on AT23.
 
 The deploy reads `containerApp` in `conf.json` and the `AMUI_` variables of the GitHub environments `apps/<env>`, see [Container apps](../../../.github/actions/deploy-apps/README.md#container-apps).
 
 ## Release
 
 1. Run [Release App](../../../.github/workflows/release-app.yml) with `Altinn.AMUI`. It drafts a release tagged `app/AMUI-v<date>`, with a changelog made from the commit titles.
-2. Review the draft and publish it. [Deploy app release](../../../.github/workflows/deploy-release-app.yml) then builds the image from the release tag and deploys it to TT02 and then PROD. It handles one app release at a time, so it may first wait for another app's release. Each deploy waits until a reviewer approves its environment (`apps/tt02`, `apps/prod`).
+2. Review the draft and publish it. [Deploy app release](../../../.github/workflows/deploy-release-app.yml) then builds the image from the release tag and deploys it to TT02 and then PROD. It handles one app release at a time, so it may first wait for another app's release. Each deploy waits until a reviewer approves its environment (`apps/tt02`, `apps/prod`). The [Playwright tests](#playwright-tests-in-the-pipelines) run on TT02 while the PROD deploy waits, so you can wait for them before you approve PROD.
 
 To roll back, run Deploy app release on `main` with the tag of an earlier release. Like a release, it deploys to TT02 and then PROD.
+
+## Playwright tests in the pipelines
+
+The end-to-end tests in `frontend/playwright` run against a deployed environment with [AMUI: Playwright](../../../.github/workflows/amui-playwright.yml):
+
+- On AT23, after CI has deployed a push to `main`, with [AMUI: Playwright after CI](../../../.github/workflows/amui-playwright-after-ci.yml). It is a workflow of its own, so a failed test doesn't fail CI.
+- On TT02, after a release has been deployed there. This is a job in the release run.
+- On AT22, AT23 and TT02 on weekday mornings, with [AMUI: Scheduled Playwright](../../../.github/workflows/amui-playwright-scheduled.yml).
+
+To test one environment by hand, run AMUI: Playwright on `main`. Runs wait for each other, because the environments share the ID-porten test environment, which rate-limits logins. Each run puts links to its HTML report and, when there is one, its UU report at the top of the run page. The report is also an artifact of the run.
+
+The tests run on altinn-auth's self-hosted runners, so ID-porten does not block the logins. The runner image has the Playwright browsers. [AMUI: Build GitHub runner image](../../../.github/workflows/amui-gh-runner.yml) builds it every Sunday. The GitHub environment `amui-playwright` holds the test secrets and the Azure identity that uploads the reports to the storage account `playwrightreporting`. It allows `main` and the release tags `app/AMUI-v*`.
 
 # Project organisation and code conventions 🧩
 

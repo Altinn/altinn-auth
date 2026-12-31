@@ -1,0 +1,62 @@
+name: "AMUI: Playwright after CI"
+run-name: "AMUI: Playwright after CI for ${{ github.event.workflow_run.head_sha }}"
+
+# Runs AMUI's Playwright tests on at23 after CI has deployed AMUI there. CI deploys AMUI after
+# a push to main that built it, and records the deploy in the deployment environment
+# amui/at23. This is a workflow of its own, so the tests don't make CI on main longer, and a
+# failed test doesn't fail CI. Moved from altinn-access-management-frontend (the Playwright job
+# in deploy-at.yml).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  find-deploy:
+    name: Find AMUI deploy to at23
+    # workflow_run also fires for CI runs of pull requests, and a fork can name its branch main.
+    # Only a push to main in this repository deploys.
+    if: github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      deployments: read
+    outputs:
+      deployed: ${{ steps.find.outputs.deployed }}
+    steps:
+      # deploy-container-app.yml sets the record to success when the new revision is healthy.
+      # CI did not deploy AMUI when it did not build it, so the commit then has no record.
+      - name: Find deploy
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          id="$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=amui%2Fat23&sha=$SHA&per_page=1" --jq '.[0].id // empty')"
+          state=""
+          if [[ -n "$id" ]]; then
+            state="$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'max_by(.id) | .state // empty')"
+          fi
+          echo "AMUI deploy to at23 for $SHA: ${state:-none}"
+          if [[ "$state" == success ]]; then
+            echo "deployed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deployed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  e2e-tests:
+    name: e2e-tests
+    needs: find-deploy
+    if: needs.find-deploy.outputs.deployed == 'true'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/amui-playwright.yml
+    secrets: inherit
+    with:
+      environment: at23
+      ref: ${{ github.event.workflow_run.head_sha }}
