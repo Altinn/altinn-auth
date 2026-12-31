@@ -3,14 +3,15 @@ using Altinn.AccessMgmt.Core.Utils.Models;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessMgmt.Core.Tests.Unit.Services;
 
 /// <summary>
 /// Pins the ordering of <see cref="PackageService"/> search results (#4987): an empty search
 /// sorts on translated area name and then package name, while a search term keeps score order.
-/// The search data is served from a pre-filled memory cache, so no database is needed.
+/// The search data is served from a pre-filled cache, so no database is needed.
 /// </summary>
 [UnitTest]
 public class PackageServiceSortingTest
@@ -105,13 +106,16 @@ public class PackageServiceSortingTest
 
     private static PackageService CreateService()
     {
-        var cache = new MemoryCache(new MemoryCacheOptions());
-        cache.Set("packageSvcAreas", new List<Area> { Okonomi, Bygg });
-        cache.Set("packageSvcPackages", Packages);
-        cache.Set("packageSvcPackageResources", new List<PackageResource>());
+        HybridCache cache = new ServiceCollection().AddHybridCache().Services.BuildServiceProvider().GetRequiredService<HybridCache>();
+        Fill(cache, "package:areas", new List<Area> { Okonomi, Bygg });
+        Fill(cache, "package:all", Packages);
+        Fill(cache, "package:resources", new List<PackageResource>());
 
         return new PackageService(appDbContext: null, new NameTranslationService(), cache);
     }
+
+    private static void Fill<T>(HybridCache cache, string key, List<T> items) =>
+        cache.SetAsync(key, new PackageService.CachedList<T>(items)).AsTask().GetAwaiter().GetResult();
 
     /// <summary>
     /// Translates package and area names to English for "eng" and leaves everything else as is.

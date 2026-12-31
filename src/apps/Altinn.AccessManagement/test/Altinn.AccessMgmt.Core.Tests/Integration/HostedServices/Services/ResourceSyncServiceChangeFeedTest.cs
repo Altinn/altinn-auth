@@ -7,6 +7,7 @@ using Altinn.Authorization.Api.Contracts.ResourceRegistry.Enums;
 using Altinn.Authorization.Integration.Platform;
 using Altinn.Authorization.Integration.Platform.ResourceRegistry;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using static Altinn.AccessMgmt.Core.Tests.Integration.HostedServices.Services.ResourceSyncServiceTest;
@@ -66,6 +67,65 @@ public class ResourceSyncServiceChangeFeedTest : IClassFixture<ApiFixture>
 
         await AssertResourceName(refId, "Renamed " + refId);
         Assert.Equal(NextLink2, lease.Data.ResourceChangesNextPageLink);
+    }
+
+    [Fact]
+    public async Task SyncResources_WroteAResource_DropsEntriesTaggedResourceAndPackage()
+    {
+        var refId = "rsst-change-cache-" + Guid.NewGuid().ToString("N");
+        Registry.StreamPagesFactory = (_, _) => [];
+        Registry.ChangePagesFactory = _ => [ChangesPage(NextLink1, refId)];
+        Registry.ResourceFactory = id => id == refId ? Success(NewResourceModel(refId)) : Problem<ResourceModel>();
+        var cache = Fixture.Services.GetRequiredService<HybridCache>();
+        var ct = TestContext.Current.CancellationToken;
+        await cache.SetAsync("probe:resource", "stale", tags: ["resource"], cancellationToken: ct);
+        await cache.SetAsync("probe:package", "stale", tags: ["package"], cancellationToken: ct);
+        await cache.SetAsync("probe:other", "kept", tags: ["party"], cancellationToken: ct);
+
+        await ResolveService().SyncResources(new FakeLease(), ct);
+
+        var lookupOnly = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+        Assert.Null(await cache.GetOrCreateAsync<string>("probe:resource", _ => default, lookupOnly, cancellationToken: ct));
+        Assert.Null(await cache.GetOrCreateAsync<string>("probe:package", _ => default, lookupOnly, cancellationToken: ct));
+        Assert.Equal("kept", await cache.GetOrCreateAsync<string>("probe:other", _ => default, lookupOnly, cancellationToken: ct));
+    }
+
+    [Fact]
+    public async Task SyncResources_UpdatedFeedReturnsLastRowAgain_KeepsTaggedEntries()
+    {
+        var refId = "rsst-change-repeat-" + Guid.NewGuid().ToString("N");
+        var row = new ResourceUpdatedModel { SubjectUrn = "urn:altinn:rolecode:priv", ResourceUrn = "urn:altinn:resource:" + refId, UpdatedAt = DateTime.UtcNow };
+        Registry.StreamPagesFactory = (_, _) => [UpdatedPage(row)];
+        Registry.ChangePagesFactory = _ => [];
+        Registry.ResourceFactory = id => id == refId ? Success(NewResourceModel(refId)) : Problem<ResourceModel>();
+        var cache = Fixture.Services.GetRequiredService<HybridCache>();
+        var ct = TestContext.Current.CancellationToken;
+        var lease = new FakeLease();
+        await ResolveService().SyncResources(lease, ct);
+        await Task.Delay(50, ct);
+
+        // The updated feed is inclusive on since, so the next run receives the same row and writes nothing.
+        await cache.SetAsync("probe:resource:repeat", "kept", tags: ["resource"], cancellationToken: ct);
+
+        await ResolveService().SyncResources(lease, ct);
+
+        var lookupOnly = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+        Assert.Equal("kept", await cache.GetOrCreateAsync<string>("probe:resource:repeat", _ => default, lookupOnly, cancellationToken: ct));
+    }
+
+    [Fact]
+    public async Task SyncResources_NothingWritten_KeepsTaggedEntries()
+    {
+        Registry.StreamPagesFactory = (_, _) => [];
+        Registry.ChangePagesFactory = _ => [];
+        var cache = Fixture.Services.GetRequiredService<HybridCache>();
+        var ct = TestContext.Current.CancellationToken;
+        await cache.SetAsync("probe:resource:untouched", "kept", tags: ["resource"], cancellationToken: ct);
+
+        await ResolveService().SyncResources(new FakeLease(), ct);
+
+        var lookupOnly = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+        Assert.Equal("kept", await cache.GetOrCreateAsync<string>("probe:resource:untouched", _ => default, lookupOnly, cancellationToken: ct));
     }
 
     [Fact]

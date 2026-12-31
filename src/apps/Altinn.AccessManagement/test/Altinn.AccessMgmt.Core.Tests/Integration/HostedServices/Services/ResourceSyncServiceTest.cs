@@ -11,6 +11,7 @@ using Altinn.Authorization.Host.Lease;
 using Altinn.Authorization.Integration.Platform;
 using Altinn.Authorization.Integration.Platform.ResourceRegistry;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -428,6 +429,41 @@ public class ResourceSyncServiceTest : IClassFixture<ApiFixture>
             Assert.Equal(ResourceAccessListMode.Enabled, resource.AccessListMode);
             Assert.Equal(["test:scope.a"], resource.Scopes.Select(s => s.Scope));
         });
+    }
+
+    [Fact]
+    public async Task SyncResources_UpdatedFeedReturnsUnchangedRowAgain_KeepsTaggedEntries()
+    {
+        var refId = "rsst-updated-repeat-" + Guid.NewGuid().ToString("N");
+        Registry.ResourceFactory = id => Success(MaskinportenResourceModel(id, delegable: true, "Enabled", "test:scope.a"));
+        Registry.StreamPagesFactory = (_, _) => [Success(new PageStream<ResourceUpdatedModel>
+        {
+            Stats = new PageStream<ResourceUpdatedModel>.StatsStream(),
+            Links = new PageStream<ResourceUpdatedModel>.LinksStream { Next = null },
+            Data =
+            [
+                new ResourceUpdatedModel
+                {
+                    SubjectUrn = "urn:altinn:rolecode:priv",
+                    ResourceUrn = "urn:altinn:resource:" + refId,
+                    UpdatedAt = DateTime.UtcNow,
+                },
+            ],
+        })];
+        var cache = Fixture.Services.GetRequiredService<HybridCache>();
+        var ct = TestContext.Current.CancellationToken;
+        var lookupOnly = new HybridCacheEntryOptions { Flags = HybridCacheEntryFlags.DisableUnderlyingData };
+        var lease = new FakeLease();
+
+        // The first run imports the resource and its link, so the caches are invalidated.
+        await cache.SetAsync("probe:resource:first", "stale", tags: ["resource"], cancellationToken: ct);
+        await ResolveService().SyncResources(lease, ct);
+        Assert.Null(await cache.GetOrCreateAsync<string>("probe:resource:first", _ => default, lookupOnly, cancellationToken: ct));
+
+        // The updated feed is inclusive on since, so the next run upserts the same resource and link again and writes nothing.
+        await cache.SetAsync("probe:resource:repeat", "kept", tags: ["resource"], cancellationToken: ct);
+        await ResolveService().SyncResources(lease, ct);
+        Assert.Equal("kept", await cache.GetOrCreateAsync<string>("probe:resource:repeat", _ => default, lookupOnly, cancellationToken: ct));
     }
 
     private IResourceSyncService ResolveService()
