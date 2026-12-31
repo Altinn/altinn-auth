@@ -124,6 +124,31 @@ public class ActivityLogControllerTest : IClassFixture<ApiFixture>
         Assert.Contains(result.Items, e => e.FromId == Nordis);
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("nb", "Rettighetshaver")]
+    [InlineData("en", "Rightholder")]
+    [InlineData("nn", "Rettshavar")]
+    public async Task Connections_Enrich_FillsRoleNameInAcceptLanguage(string acceptLanguage, string expectedRoleName)
+    {
+        var client = CreateClient(Verdiq, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_FROMOTHERS_READ);
+        if (acceptLanguage is not null)
+        {
+            client.DefaultRequestHeaders.Add("Accept-Language", acceptLanguage);
+        }
+
+        // Null language means no enrich: the role id is served without a name.
+        var enrich = acceptLanguage is not null ? "&enrich=true" : string.Empty;
+        var response = await client.GetAsync($"{ConnectionsRoute}?party={Verdiq}&direction=to&from={Nordis}{enrich}", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        var entry = Assert.Single(result.Items, e => e.RoleId == RoleConstants.Rightholder.Id);
+        Assert.Equal(expectedRoleName, entry.RoleName);
+    }
+
     [Fact]
     public async Task Connections_DirectionTo_WithToOthersScope_Returns403()
     {
@@ -332,6 +357,71 @@ public class ActivityLogControllerTest : IClassFixture<ApiFixture>
         Assert.NotNull(result);
         Assert.Contains(result.Items, e => e.Type == ActivityLogType.Request && e.FromId == Verdiq);
         Assert.All(result.Items, e => Assert.Equal(ActivityLogType.Request, e.Type));
+    }
+
+    /// <summary>
+    /// The entry text names every party in the third person, so the same event reads the
+    /// same whichever side of the relation asks for it.
+    /// </summary>
+    [Fact]
+    public async Task Request_Text_IsTheSameFromEitherDirection()
+    {
+        var sender = CreateClient(Verdiq, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+        var recipient = CreateClient(Paula, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var fromBody = await sender.GetStringAsync($"{RequestRoute}?party={Verdiq}&direction=from&enrich=true", TestContext.Current.CancellationToken);
+        var toBody = await recipient.GetStringAsync($"{RequestRoute}?party={Paula}&direction=to&enrich=true", TestContext.Current.CancellationToken);
+
+        var fromSide = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(fromBody, JsonOpts);
+        var toSide = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(toBody, JsonOpts);
+        Assert.NotNull(fromSide);
+        Assert.NotNull(toSide);
+
+        var shared = fromSide.Items.Join(toSide.Items, e => e.Id, e => e.Id, (from, to) => (from, to)).ToList();
+        Assert.NotEmpty(shared);
+        Assert.All(shared, pair =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(pair.from.Text));
+            Assert.Equal(pair.from.Text, pair.to.Text);
+        });
+    }
+
+    [Fact]
+    public async Task Request_Text_FollowsAcceptLanguage()
+    {
+        var client = CreateClient(Verdiq, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+        client.DefaultRequestHeaders.Add("Accept-Language", "en");
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Verdiq}&direction=from&enrich=true", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Items);
+        Assert.All(result.Items, e => Assert.Contains("request", e.Text));
+    }
+
+    [Fact]
+    public async Task Request_WithoutEnrich_HasNoTextOrObjectNames()
+    {
+        var client = CreateClient(Verdiq, AuthzConstants.SCOPE_ENDUSER_REQUESTS_READ);
+
+        var response = await client.GetAsync($"{RequestRoute}?party={Verdiq}&direction=from", TestContext.Current.CancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"Expected OK but got {response.StatusCode}. Body: {body}");
+
+        var result = JsonSerializer.Deserialize<PaginatedResult<ActivityLogDto>>(body, JsonOpts);
+        Assert.NotNull(result);
+        Assert.NotEmpty(result.Items);
+        Assert.All(result.Items, e =>
+        {
+            Assert.Null(e.Text);
+            Assert.Null(e.PackageName);
+            Assert.Null(e.ResourceName);
+        });
     }
 
     /// <summary>

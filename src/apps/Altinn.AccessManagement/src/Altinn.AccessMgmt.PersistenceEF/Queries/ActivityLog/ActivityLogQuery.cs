@@ -11,7 +11,7 @@ namespace Altinn.AccessMgmt.PersistenceEF.Queries;
 /// Queries <c>dbo.activitylog</c> with multi-value filtering and page-based pagination
 /// ordered by <c>("when", id)</c> descending.
 /// </summary>
-public sealed class ActivityLogQuery(AppDbContext db)
+public sealed class ActivityLogQuery(AppDbContext db, ActivityLogNameResolver names)
 {
     /// <summary>
     /// Returns one page of activity log entries matching the filter, newest first.
@@ -77,8 +77,10 @@ public sealed class ActivityLogQuery(AppDbContext db)
 
     /// <summary>
     /// Returns one page of values occurring in the log for the given filter field, within the
-    /// same filter semantics as <see cref="GetAsync"/>. Values are distinct (id, name) pairs;
-    /// the same id can recur with different name snapshots. The term matches names only.
+    /// same filter semantics as <see cref="GetAsync"/>. Party fields (from, to, via, by) are
+    /// distinct (id, name snapshot) pairs, so the same id can recur with different snapshots.
+    /// Role, package and resource values are distinct ids with their current name, and the
+    /// term matches that name in any language. The term matches names only.
     /// </summary>
     /// <param name="field">The field to return occurring values for.</param>
     /// <param name="filter">The filter; at least one narrowing parameter must be set.</param>
@@ -86,8 +88,8 @@ public sealed class ActivityLogQuery(AppDbContext db)
     /// <param name="orderBy">Value ordering; name is stable across pages, when is newest first.</param>
     /// <param name="pageSize">Maximum number of values to return.</param>
     /// <param name="pageNumber">Zero-based page number.</param>
-    /// <param name="languageCode">Three-letter language code for catalog-backed value names
-    /// ("eng", "nno"); applied before term matching and ordering. Null means bokmål.</param>
+    /// <param name="languageCode">Three-letter language code ("eng", "nno") for the names of
+    /// activity types, roles, packages and resources; applied before ordering. Null means bokmål.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     public async Task<ActivityLogFilterValueQueryPage> GetFilterValuesAsync(
         ActivityLogFilterField field,
@@ -112,9 +114,9 @@ public sealed class ActivityLogQuery(AppDbContext db)
             ActivityLogFilterField.To => await PageSnapshotValuesAsync(source.Where(t => t.ToId != null).Select(t => new ValueRow { Id = t.ToId.Value, Name = t.ToName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
             ActivityLogFilterField.Via => await PageSnapshotValuesAsync(source.Where(t => t.ViaId != null).Select(t => new ValueRow { Id = t.ViaId.Value, Name = t.ViaName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
             ActivityLogFilterField.By => await PageSnapshotValuesAsync(source.Where(t => t.ById != null).Select(t => new ValueRow { Id = t.ById.Value, Name = t.ByName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
-            ActivityLogFilterField.Role => await PageSnapshotValuesAsync(source.Where(t => t.RoleId != null).Select(t => new ValueRow { Id = t.RoleId.Value, Name = t.RoleName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
-            ActivityLogFilterField.Package => await PageSnapshotValuesAsync(source.Where(t => t.PackageId != null).Select(t => new ValueRow { Id = t.PackageId.Value, Name = t.PackageName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
-            ActivityLogFilterField.Resource => await PageSnapshotValuesAsync(source.Where(t => t.ResourceId != null).Select(t => new ValueRow { Id = t.ResourceId.Value, Name = t.ResourceName, When = t.When }), term, orderBy, pageSize, pageNumber, cancellationToken),
+            ActivityLogFilterField.Role => await PageResolvedValuesAsync(source.Where(t => t.RoleId != null).Select(t => new IdRow { Id = t.RoleId.Value, When = t.When }), names.GetRoleNamesAsync, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken),
+            ActivityLogFilterField.Package => await PageResolvedValuesAsync(source.Where(t => t.PackageId != null).Select(t => new IdRow { Id = t.PackageId.Value, When = t.When }), names.GetPackageNamesAsync, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken),
+            ActivityLogFilterField.Resource => await PageResolvedValuesAsync(source.Where(t => t.ResourceId != null).Select(t => new IdRow { Id = t.ResourceId.Value, When = t.When }), names.GetResourceNamesAsync, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken),
             ActivityLogFilterField.Source => await PageSourceValuesAsync(source, term, orderBy, pageSize, pageNumber, cancellationToken),
             ActivityLogFilterField.ActivityType => await PageActivityTypeValuesAsync(source, term, orderBy, pageSize, pageNumber, languageCode, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unknown filter field."),
@@ -155,6 +157,40 @@ public sealed class ActivityLogQuery(AppDbContext db)
         }
 
         return new ActivityLogFilterValueQueryPage(page.Select(r => new ActivityLogFilterValue(r.Id, r.Name)).ToList(), hasMore);
+    }
+
+    private static async Task<ActivityLogFilterValueQueryPage> PageResolvedValuesAsync(
+        IQueryable<IdRow> rows,
+        Func<IEnumerable<Guid>, CancellationToken, Task<IReadOnlyDictionary<Guid, ActivityLogNames>>> resolveNames,
+        string term,
+        ActivityLogFilterValueOrder orderBy,
+        int pageSize,
+        int pageNumber,
+        string languageCode,
+        CancellationToken cancellationToken)
+    {
+        var occurring = await rows
+            .GroupBy(r => r.Id)
+            .Select(g => new { Id = g.Key, When = g.Max(r => r.When) })
+            .ToListAsync(cancellationToken);
+
+        var resolved = await resolveNames(occurring.Select(o => o.Id), cancellationToken);
+
+        // The term matches the current name in every language, so a search finds the value
+        // whatever language the caller reads it in; the name shown is the caller's language.
+        // Ids without a current name (deleted rows) are listed without one and never match a term.
+        var values = occurring.Select(o => (
+            o.Id,
+            Names: resolved.GetValueOrDefault(o.Id),
+            o.When));
+
+        if (!string.IsNullOrWhiteSpace(term))
+        {
+            var trimmed = term.Trim();
+            values = values.Where(v => v.Names is not null && v.Names.Matches(trimmed));
+        }
+
+        return PageInMemory(values.Select(v => (v.Id, v.Names?.For(languageCode), v.When)), term: null, orderBy, pageSize, pageNumber);
     }
 
     private static async Task<ActivityLogFilterValueQueryPage> PageSourceValuesAsync(
@@ -243,6 +279,13 @@ public sealed class ActivityLogQuery(AppDbContext db)
 
     // Member-init shape on purpose: EF only inlines member access over anonymous types and
     // member-init projections; a positional record constructor is untranslatable in GroupBy.
+    private sealed record IdRow
+    {
+        public Guid Id { get; init; }
+
+        public DateTimeOffset When { get; init; }
+    }
+
     private sealed record ValueRow
     {
         public Guid Id { get; init; }

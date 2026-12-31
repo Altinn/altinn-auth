@@ -5,8 +5,10 @@ using Altinn.Authorization.ModelUtils;
 namespace Altinn.Authorization.Api.Contracts.AccessManagement.ActivityLog;
 
 /// <summary>
-/// One entry in the activity log over assignments, delegations and requests. Names are
-/// snapshots taken when the event happened.
+/// One entry in the activity log over assignments, delegations and requests. Party names
+/// (by, from, to, via) are snapshots taken when the event happened. Role, package and resource
+/// names and the text are only filled when the caller asks for enrichment (<c>enrich=true</c>),
+/// then with current names in the requested language; otherwise only the ids are served.
 /// </summary>
 public class ActivityLogDto
 {
@@ -117,7 +119,7 @@ public class ActivityLogDto
     public Guid? RoleId { get; set; }
 
     /// <summary>
-    /// Name of the role.
+    /// Current name of the role in the requested language; null unless enriched.
     /// </summary>
     public string RoleName { get; set; }
 
@@ -127,7 +129,7 @@ public class ActivityLogDto
     public Guid? ViaRoleId { get; set; }
 
     /// <summary>
-    /// Name of the agent role.
+    /// Current name of the agent role in the requested language; null unless enriched.
     /// </summary>
     public string ViaRoleName { get; set; }
 
@@ -137,7 +139,7 @@ public class ActivityLogDto
     public Guid? PackageId { get; set; }
 
     /// <summary>
-    /// Name of the access package.
+    /// Current name of the access package in the requested language; null unless enriched.
     /// </summary>
     public string PackageName { get; set; }
 
@@ -147,7 +149,7 @@ public class ActivityLogDto
     public Guid? ResourceId { get; set; }
 
     /// <summary>
-    /// Name of the resource.
+    /// Current name of the resource in the requested language; null unless enriched.
     /// </summary>
     public string ResourceName { get; set; }
 
@@ -177,4 +179,12 @@ public class ActivityLogDto
     /// from the types endpoint.
     /// </summary>
     public Guid? ActivityTypeId { get; set; }
+
+    /// <summary>
+    /// The event as one sentence in the requested language, built from a template for the
+    /// catalog entry and the names on this entry. It names every party in the third person, so it
+    /// reads the same whichever side of the relation the reader is on. It is plain text: render it
+    /// as text, never as HTML. Null unless enriched, and when the event has no catalog entry.
+    /// </summary>
+    public string Text { get; set; }
 }

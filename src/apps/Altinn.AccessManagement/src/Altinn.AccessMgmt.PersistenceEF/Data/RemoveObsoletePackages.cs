@@ -1,4 +1,5 @@
 ﻿using Altinn.AccessMgmt.PersistenceEF.Contexts;
+using Altinn.AccessMgmt.PersistenceEF.Queries;
 using Microsoft.EntityFrameworkCore;
 
 namespace Altinn.AccessMgmt.PersistenceEF.Data;
@@ -9,16 +10,22 @@ namespace Altinn.AccessMgmt.PersistenceEF.Data;
 public static partial class StaticDataIngest
 {
     /// <summary>
-    /// Packages that have been removed from <see cref="Constants.PackageConstants"/>. The ingest only adds and
-    /// updates static data, so a removed package stays in the database until it is deleted here.
+    /// Packages that have been removed from <see cref="Constants.PackageConstants"/>, with their last names in
+    /// bokmål, nynorsk and English. The ingest only adds and updates static data, so a removed package stays in
+    /// the database until it is deleted here. The activity log stores package ids only and keeps entries for
+    /// these packages, so their names stay in code: add the names when adding a package here.
     /// </summary>
-    public static readonly Guid[] ObsoletePackageIds =
-    [
-        
+    public static readonly IReadOnlyDictionary<Guid, ActivityLogNames> ObsoletePackages = new Dictionary<Guid, ActivityLogNames>
+    {
         // Konkursbo administrator (urn:altinn:accesspackage:konkursbo-tilgangsstyrer), now modelled as the role
         // RoleConstants.BankruptcyEstateAdministrator.
-        Guid.Parse("0195efb8-7c80-7e9c-95c1-48937e23960a"),
-    ];
+        [Guid.Parse("0195efb8-7c80-7e9c-95c1-48937e23960a")] = new("Konkursbo administrator", "Konkursbu administrator", "Bankruptcy estate administrator"),
+    };
+
+    /// <summary>
+    /// The ids of <see cref="ObsoletePackages"/>.
+    /// </summary>
+    public static readonly Guid[] ObsoletePackageIds = [.. ObsoletePackages.Keys];
 
     /// <summary>
     /// Deletes the obsolete packages and every row that references them. Runs on every ingest and does

@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/accessmanagement/api/v2/enduser/maskinporten/activitylog?party={{party}}&direction=from&to={{to}}&trigger=Deleted&pageSize=50
+  url: {{baseUrl}}/accessmanagement/api/v2/enduser/maskinporten/activitylog?party={{party}}&direction=from&to={{to}}&trigger=Deleted&pageSize=50&enrich=true
   body: none
   auth: inherit
 }
@@ -16,6 +16,7 @@ params:query {
   to: {{to}}
   trigger: Deleted
   pageSize: 50
+  enrich: true
 }
 
 docs {

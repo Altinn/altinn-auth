@@ -9,8 +9,9 @@ namespace Altinn.AccessMgmt.PersistenceEF.Models;
 /// <remarks>
 /// Rows are written exclusively by database triggers on the assignment, delegation and
 /// request tables (see <c>ActivityLogTriggerScripts</c>); the application only reads them.
-/// Party, role, package and resource names are denormalized snapshots taken when the event
-/// happened, so entries stay renderable after the referenced rows are hard-deleted.
+/// Party names are denormalized snapshots taken when the event happened, so entries stay
+/// renderable after the parties are hard-deleted. Roles, packages and resources are stored as ids
+/// only: their names are looked up when the log is read, current and in the reader's language.
 /// The table is range-partitioned on <see cref="When"/>.
 /// </remarks>
 public class ActivityLog
@@ -117,19 +118,9 @@ public class ActivityLog
     public Guid? RoleId { get; set; }
 
     /// <summary>
-    /// Name snapshot of the role.
-    /// </summary>
-    public string? RoleName { get; set; }
-
-    /// <summary>
     /// The agent role on the to-side of a delegation, otherwise <see langword="null"/>.
     /// </summary>
     public Guid? ViaRoleId { get; set; }
-
-    /// <summary>
-    /// Name snapshot of the agent role.
-    /// </summary>
-    public string? ViaRoleName { get; set; }
 
     /// <summary>
     /// The access package the entry concerns, when the subtype is Package.
@@ -137,19 +128,9 @@ public class ActivityLog
     public Guid? PackageId { get; set; }
 
     /// <summary>
-    /// Name snapshot of the access package.
-    /// </summary>
-    public string? PackageName { get; set; }
-
-    /// <summary>
     /// The resource the entry concerns, when the subtype is Resource or Instance.
     /// </summary>
     public Guid? ResourceId { get; set; }
-
-    /// <summary>
-    /// Name snapshot of the resource.
-    /// </summary>
-    public string? ResourceName { get; set; }
 
     /// <summary>
     /// The instance URN the entry concerns, when the subtype is Instance.
