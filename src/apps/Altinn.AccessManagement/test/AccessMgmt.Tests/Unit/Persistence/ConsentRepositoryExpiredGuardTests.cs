@@ -36,12 +36,15 @@ public class ConsentRepositoryExpiredGuardTests
             ConsentRights = [],
             RedirectUrl = string.Empty,
             ConsentRequestStatus = status,
-            ConsentRequestEvents = [.. eventTypes.Select(type => new ConsentRequestEvent
-            {
-                EventType = type,
-                Created = DateTimeOffset.UtcNow,
-                PerformedBy = party,
-            })],
+            ConsentRequestEvents =
+            [
+                .. eventTypes.Select(type => new ConsentRequestEvent
+                {
+                    EventType = type,
+                    Created = DateTimeOffset.UtcNow,
+                    PerformedBy = party,
+                }),
+            ],
         };
     }
 

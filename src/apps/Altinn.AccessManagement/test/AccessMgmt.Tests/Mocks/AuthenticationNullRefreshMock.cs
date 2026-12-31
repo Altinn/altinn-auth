@@ -19,6 +19,6 @@ namespace Altinn.AccessManagement.Tests.Mocks
         public async Task<SystemUser> GetSystemUser(int partyId, string systemUserId, CancellationToken cancellationToken = default) => await Task.FromResult((SystemUser)null);
 
         /// <inheritdoc/>
-        public async Task<List<DefaultRight>> GetDefaultRightsForRegisteredSystem(string productId, CancellationToken cancellationToken = default) => await Task.FromResult((List<DefaultRight>)null);
+        public async Task<List<DefaultRight>> GetDefaultRightsForRegisteredSystem(string systemId, CancellationToken cancellationToken = default) => await Task.FromResult((List<DefaultRight>)null);
     }
 }

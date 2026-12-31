@@ -42,7 +42,8 @@ namespace Altinn.Platform.Authentication.Services
     /// <summary>
     /// Service that implements the OIDC <c>/authorize</c> front-channel flow for Altinn Authentication as an OP.
     /// </summary>
-    public partial class OidcServerService(ILogger<OidcServerService> logger,
+    public partial class OidcServerService(
+        ILogger<OidcServerService> logger,
         IOidcServerClientRepository oidcServerClientRepository,
         ILoginTransactionRepository loginTransactionRepository,
         IUpstreamLoginTransactionRepository upstreamLoginTransactionRepository,

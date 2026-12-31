@@ -80,13 +80,13 @@ public class PackageService : IPackageService
 
     private static IEnumerable<SearchField> ScorePhrase(PackageDto package, string phrase) =>
         PackageRules
-            .Select(rule => (rule, value: rule.Field(package)))
-            .Where(t => t.rule.Match(t.value, phrase))
+            .Select(rule => (Rule: rule, Value: rule.Field(package)))
+            .Where(t => t.Rule.Match(t.Value, phrase))
             .Select(t => new SearchField
             {
-                Field = t.rule.FieldName + ".phrase",
-                Value = t.value,
-                Score = t.rule.Points * 2,
+                Field = t.Rule.FieldName + ".phrase",
+                Value = t.Value,
+                Score = t.Rule.Points * 2,
             });
 
     private static IEnumerable<SearchField> ScoreTokens(PackageDto package, string[] tokens) =>

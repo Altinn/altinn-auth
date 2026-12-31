@@ -11,12 +11,12 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the DelegationCheckRoles
 /// (GET /connections/roles/delegationcheck) endpoint which checks what roles the authenticated
 /// user can delegate on behalf of a party. The endpoint is hidden from APIM
 /// ([ApiExplorerSettings(IgnoreApi = true)]) but is implemented and functional.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

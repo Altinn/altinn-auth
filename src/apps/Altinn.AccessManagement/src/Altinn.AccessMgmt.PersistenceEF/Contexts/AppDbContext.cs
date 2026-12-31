@@ -257,11 +257,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     #region Extensions
 
-    public override Task<int> SaveChangesAsync(CancellationToken ct = default) =>
-        SaveChangesAsync(AuditAccessor.AuditValues ?? throw MissingAudit(), ct);
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        SaveChangesAsync(AuditAccessor.AuditValues ?? throw MissingAudit(), cancellationToken);
 
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default) =>
-        SaveChangesAsync(AuditAccessor.AuditValues ?? throw MissingAudit(), acceptAllChangesOnSuccess, ct);
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default) =>
+        SaveChangesAsync(AuditAccessor.AuditValues ?? throw MissingAudit(), acceptAllChangesOnSuccess, cancellationToken);
 
     public async Task<int> SaveChangesAsync(AuditValues audit, CancellationToken ct = default) =>
         await SaveChangesAsync(audit, acceptAllChangesOnSuccess: true, ct);

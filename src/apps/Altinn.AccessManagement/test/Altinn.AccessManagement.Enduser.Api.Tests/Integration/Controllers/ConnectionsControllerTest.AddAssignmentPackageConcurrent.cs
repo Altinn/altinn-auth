@@ -11,9 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Tests concurrent access package assignments through the connections controller.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

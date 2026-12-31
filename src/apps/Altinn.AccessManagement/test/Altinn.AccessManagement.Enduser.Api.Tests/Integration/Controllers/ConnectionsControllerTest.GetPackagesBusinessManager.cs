@@ -13,13 +13,13 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on the entity-variant scoping of the
 /// forretningsfoerer (<see cref="RoleConstants.BusinessManager"/>) role packages: inside a securities
 /// fund (<see cref="EntityVariantConstants.VPFO"/>) a forretningsfoerer gets the same access packages
 /// as the fund's daglig leder (<see cref="RoleConstants.ManagingDirector"/>), while inside a limited
 /// company (<see cref="EntityVariantConstants.AS"/>) the very same role gets none of them.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

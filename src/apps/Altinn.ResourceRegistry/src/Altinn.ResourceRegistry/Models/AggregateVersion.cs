@@ -16,6 +16,6 @@ public record AggregateVersion(
     : IConvertibleFrom<AggregateVersion, ulong>
 {
     /// <inheritdoc/>
-    public static AggregateVersion From(ulong version)
-        => new(version);
+    public static AggregateVersion From(ulong value)
+        => new(value);
 }

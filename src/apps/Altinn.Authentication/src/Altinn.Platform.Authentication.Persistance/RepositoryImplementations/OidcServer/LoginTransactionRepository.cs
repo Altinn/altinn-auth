@@ -262,8 +262,9 @@ namespace Altinn.Platform.Authentication.Persistance.RepositoryImplementations.O
             new(name, NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = (object?)value ?? DBNull.Value };
 
         private static string[] ToStringArray(IReadOnlyCollection<string> values) =>
-            values is string[] arr ? arr
-            : values.Select(s => s?.Trim())
+            values is string[] arr
+                ? arr
+                : values.Select(s => s?.Trim())
                     .Where(s => !string.IsNullOrWhiteSpace(s))
                     .Select(s => s!) // safe after filter
                     .ToArray();

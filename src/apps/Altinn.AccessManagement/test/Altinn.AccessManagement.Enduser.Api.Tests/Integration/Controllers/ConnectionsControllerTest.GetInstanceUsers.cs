@@ -14,11 +14,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the GetInstanceUsers
 /// (GET resources/instances/users) endpoint which returns all users who have access to a specific instance.
 /// Reuses the default seed data where Kaos has delegated instance rights to Josephine.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

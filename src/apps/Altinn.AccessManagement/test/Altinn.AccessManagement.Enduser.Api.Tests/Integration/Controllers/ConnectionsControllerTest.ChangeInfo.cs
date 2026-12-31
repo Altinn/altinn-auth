@@ -15,11 +15,11 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on who last changed an access and when
 /// (<see cref="PermissionDto.AuditInfo"/>) on the
 /// access package, resource and instance endpoints.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

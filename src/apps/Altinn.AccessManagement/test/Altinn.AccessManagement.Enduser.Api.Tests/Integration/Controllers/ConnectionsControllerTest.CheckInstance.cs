@@ -13,12 +13,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the CheckInstance
 /// (GET resources/instances/delegationcheck) endpoint which checks what instance rights
 /// an authenticated user can delegate on behalf of a party. The tests verify that Malin (MD of Dumbo)
 /// gets a full set of delegatable right keys, and that scope enforcement works correctly.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

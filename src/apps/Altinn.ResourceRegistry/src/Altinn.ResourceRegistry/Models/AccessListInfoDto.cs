@@ -37,16 +37,16 @@ public record AccessListInfoDto(
     , IConvertibleFrom<AccessListInfoDto, AccessListInfo>
 {
     /// <inheritdoc/>
-    public static AccessListInfoDto From(AccessListInfo info)
+    public static AccessListInfoDto From(AccessListInfo value)
         => new(
-            $"urn:altinn:access-list:{info.ResourceOwner}:{info.Identifier}",
-            info.Identifier,
-            info.Name,
-            info.Description,
-            info.CreatedAt,
-            info.UpdatedAt,
-            info.ResourceConnections?.Select(AccessListResourceConnectionDto.From),
-            new(info.Version));
+            $"urn:altinn:access-list:{value.ResourceOwner}:{value.Identifier}",
+            value.Identifier,
+            value.Name,
+            value.Description,
+            value.CreatedAt,
+            value.UpdatedAt,
+            value.ResourceConnections?.Select(AccessListResourceConnectionDto.From),
+            new(value.Version));
 
     /// <inheritdoc/>
     void ITaggedEntity<AggregateVersion>.GetHeaderValues(out AggregateVersion version, out HttpDateTimeHeaderValue modifiedAt)

@@ -19,9 +19,9 @@ namespace Altinn.AccessManagement.Api.Internal.Controllers.Internal;
 [Route("accessmanagement/api/v1/internal/systemuserclientdelegation")]
 [ApiExplorerSettings(IgnoreApi = false)]
 public class SystemUserClientDelegationController(
-        IAssignmentService assignmentService
-        , IConnectionService connectionService
-        , IDelegationService delegationService
+        IAssignmentService assignmentService,
+        IConnectionService connectionService,
+        IDelegationService delegationService
     ) : ControllerBase
 {
     private readonly string[] validClientRoles = [

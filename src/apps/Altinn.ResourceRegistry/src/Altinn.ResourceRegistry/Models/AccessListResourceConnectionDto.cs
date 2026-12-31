@@ -32,12 +32,12 @@ public record AccessListResourceConnectionDto(
         = ActionFilters is null or { Count: 0 } ? null : ActionFilters;
 
     /// <inheritdoc/>
-    public static AccessListResourceConnectionDto From(AccessListResourceConnection connection)
+    public static AccessListResourceConnectionDto From(AccessListResourceConnection value)
         => new(
-            connection.ResourceIdentifier,
-            connection.Actions,
-            connection.Created,
-            connection.Modified);
+            value.ResourceIdentifier,
+            value.Actions,
+            value.Created,
+            value.Modified);
 
     private sealed class SchemaFilter : ISchemaFilter
     {

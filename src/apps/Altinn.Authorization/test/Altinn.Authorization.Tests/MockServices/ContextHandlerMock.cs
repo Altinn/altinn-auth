@@ -36,12 +36,12 @@ namespace Altinn.Authorization.Tests.MockServices
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public Task<XacmlContextRequest> Enrich(XacmlContextRequest request, bool isExternalRequest, SortedDictionary<string, AuthInfo> appInstanceInfo, CancellationToken cancellationToken = default)
+        public Task<XacmlContextRequest> Enrich(XacmlContextRequest decisionRequest, bool isExternalRequest, SortedDictionary<string, AuthInfo> appInstanceInfo, CancellationToken cancellationToken = default)
         {
             string testID = GetTestId(_httpContextAccessor.HttpContext);
             if (!string.IsNullOrEmpty(testID) && testID.ToLower().Contains("altinnapps"))
             {
-                EnrichResourceAttributes(request, appInstanceInfo);
+                EnrichResourceAttributes(decisionRequest, appInstanceInfo);
             }
             else
             {
@@ -54,7 +54,7 @@ namespace Altinn.Authorization.Tests.MockServices
                 }
             }
 
-            return Task.FromResult(request);
+            return Task.FromResult(decisionRequest);
         }
 
         private void EnrichResourceAttributes(XacmlContextRequest request, SortedDictionary<string, AuthInfo> appInstanceInfo)

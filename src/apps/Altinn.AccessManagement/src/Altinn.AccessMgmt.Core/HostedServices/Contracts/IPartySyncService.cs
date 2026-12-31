@@ -10,5 +10,5 @@ public interface IPartySyncService
     /// <summary>
     /// Sync parties
     /// </summary>
-    Task SyncParty(ILease ls, bool isInit = false, CancellationToken cancellationToken = default);
+    Task SyncParty(ILease lease, bool isInit = false, CancellationToken cancellationToken = default);
 }

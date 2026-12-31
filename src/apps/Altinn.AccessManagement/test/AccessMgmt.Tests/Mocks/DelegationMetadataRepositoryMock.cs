@@ -461,14 +461,14 @@ public class DelegationMetadataRepositoryMock : IDelegationMetadataRepository
     }
 
     /// <inheritdoc/>
-    public Task<List<DelegationChange>> GetResourceRegistryDelegationChanges(List<string> resourceIds, int offeredByPartyid, int coveredByPartyId, ResourceType resourceType, CancellationToken cancellationToken = default)
+    public Task<List<DelegationChange>> GetResourceRegistryDelegationChanges(List<string> resourceIds, int offeredByPartyId, int coveredByPartyId, ResourceType resourceType, CancellationToken cancellationToken = default)
     {
         List<DelegationChange> result = new List<DelegationChange>();
-        if (offeredByPartyid == 50004222 && coveredByPartyId == 50004219 && (resourceIds != null && resourceIds.Count > 0))
+        if (offeredByPartyId == 50004222 && coveredByPartyId == 50004219 && (resourceIds != null && resourceIds.Count > 0))
         {
             DateTime created = Convert.ToDateTime("2022-09-27T13:02:23.786072Z");
-            result.Add(TestDataUtil.GetResourceRegistryDelegationChange("nav_aa_distribution", resourceType, offeredByPartyid, created, null, coveredByPartyId, 20000008, DelegationChangeType.Grant));
-            result.Add(TestDataUtil.GetResourceRegistryDelegationChange("appid-123", resourceType, offeredByPartyid, created, null, coveredByPartyId, 20000008, DelegationChangeType.Grant));
+            result.Add(TestDataUtil.GetResourceRegistryDelegationChange("nav_aa_distribution", resourceType, offeredByPartyId, created, null, coveredByPartyId, 20000008, DelegationChangeType.Grant));
+            result.Add(TestDataUtil.GetResourceRegistryDelegationChange("appid-123", resourceType, offeredByPartyId, created, null, coveredByPartyId, 20000008, DelegationChangeType.Grant));
         }
 
         return Task.FromResult(result);

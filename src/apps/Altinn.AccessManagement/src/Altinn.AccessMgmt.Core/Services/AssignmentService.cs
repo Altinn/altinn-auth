@@ -188,13 +188,13 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<ProblemInstance?> DeleteAssignment(Guid fromEntityId, Guid toEntityId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default)
+    public async Task<ProblemInstance?> DeleteAssignment(Guid fromId, Guid toId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default)
     {
         ValidationProblemBuilder errors = default;
         ValidationProblemInstance? errorResult = default;
 
-        var fromEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == fromEntityId, cancellationToken);
-        var toEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == toEntityId, cancellationToken);
+        var fromEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == fromId, cancellationToken);
+        var toEntity = await db.Entities.FirstOrDefaultAsync(t => t.Id == toId, cancellationToken);
 
         if (toEntity is null || fromEntity is null)
         {
@@ -217,7 +217,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
             }
         }
 
-        var existingAssignment = await GetAssignment(fromEntityId, toEntityId, role.Id, cancellationToken: cancellationToken);
+        var existingAssignment = await GetAssignment(fromId, toId, role.Id, cancellationToken: cancellationToken);
         if (existingAssignment == null)
         {
             return null;
@@ -361,9 +361,9 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
     }
 
     /// <inheritdoc/>
-    public async Task<Assignment> GetOrCreateAssignment(Guid fromEntityId, Guid toEntityId, Guid roleId, AuditValues? audit = null, CancellationToken cancellationToken = default)
+    public async Task<Assignment> GetOrCreateAssignment(Guid fromId, Guid toId, Guid roleId, AuditValues? audit = null, CancellationToken cancellationToken = default)
     {
-        var assignment = await GetAssignment(fromEntityId, toEntityId, roleId, cancellationToken: cancellationToken);
+        var assignment = await GetAssignment(fromId, toId, roleId, cancellationToken: cancellationToken);
         if (assignment != null)
         {
             return assignment;
@@ -377,8 +377,8 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
 
         assignment = new Assignment()
         {
-            FromId = fromEntityId,
-            ToId = toEntityId,
+            FromId = fromId,
+            ToId = toId,
             RoleId = role.Id,
             Audit_ValidFrom = audit?.ValidFrom ?? DateTimeOffset.UtcNow,
         };
@@ -401,7 +401,7 @@ public class AssignmentService(AppDbContext db) : IAssignmentService
         {
             // A concurrent request created the same assignment between the lookup and the insert; use that one.
             db.Entry(assignment).State = EntityState.Detached;
-            return await GetAssignment(fromEntityId, toEntityId, roleId, cancellationToken: cancellationToken)
+            return await GetAssignment(fromId, toId, roleId, cancellationToken: cancellationToken)
                 ?? throw new InvalidOperationException("Assignment conflict detected, but the existing assignment could not be found.", ex);
         }
 

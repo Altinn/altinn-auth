@@ -10,6 +10,12 @@ namespace Altinn.ResourceRegistry.Models;
 /// <summary>
 /// A <see cref="AccessListResourceConnectionDto"/> with version information.
 /// </summary>
+/// <param name="ResourceIdentifier">The resource identifier.</param>
+/// <param name="ActionFilters">The allowed actions.</param>
+/// <param name="CreatedAt">When the connection was created.</param>
+/// <param name="UpdatedAt">When the connection was last updated.</param>
+/// <param name="VersionModifiedAt">When the access list version was last modified.</param>
+/// <param name="VersionTag">The access list version.</param>
 public record AccessListResourceConnectionWithVersionDto(
     string ResourceIdentifier,
     IReadOnlyCollection<string>? ActionFilters,

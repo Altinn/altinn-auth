@@ -123,9 +123,9 @@ public partial class ConnectionService(
     }
 
     /// <inheritdoc/>
-    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<Result<AssignmentDto>> AddRightholder(Guid fromId, Guid toId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
         var problem = ValidateWriteOpInput(from, to, options);
         if (problem is { })
@@ -222,9 +222,9 @@ public partial class ConnectionService(
         return problem;
     }
 
-    public async Task<ValidationProblemInstance?> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnections = null, CancellationToken cancellationToken = default)
+    public async Task<ValidationProblemInstance?> RemoveAssignment(Guid fromId, Guid toId, bool cascade = false, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var (from, to) = await GetFromAndToEntities(fromId, toId, cancellationToken);
         var problem = ValidateWriteOpInput(from, to, options);
         if (problem is { })
@@ -1959,10 +1959,10 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections.AsNoTracking()
             .IncludeExtendedEntities()
             .Include(t => t.Role)
@@ -1981,10 +1981,10 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? roleId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections.AsNoTracking()
             .IncludeExtendedEntities()
             .Include(c => c.Role)
@@ -2003,10 +2003,10 @@ public partial class ConnectionService
         Guid partyId,
         Guid? fromId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections
             .AsNoTracking()
             .IncludeExtendedEntities()
@@ -2038,10 +2038,10 @@ public partial class ConnectionService
         Guid partyId,
         Guid? toId = null,
         Guid? packageId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections
             .AsNoTracking()
             .IncludeExtendedEntities()
@@ -2074,10 +2074,10 @@ public partial class ConnectionService
         Guid? fromId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections
             .AsNoTracking()
             .IncludeExtendedEntities()
@@ -2110,10 +2110,10 @@ public partial class ConnectionService
         Guid? toId = null,
         Guid? packageId = null,
         Guid? resourceId = null,
-        Action<ConnectionOptions>? configureConnections = null,
+        Action<ConnectionOptions>? configureConnection = null,
         CancellationToken cancellationToken = default)
     {
-        var options = new ConnectionOptions(configureConnections);
+        var options = new ConnectionOptions(configureConnection);
         var result = await dbContext.Connections
             .AsNoTracking()
             .IncludeExtendedEntities()
@@ -2391,9 +2391,9 @@ public partial class ConnectionService
             };
 
             bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
-            var resourcePolicy = isApp ?
-                await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
-                await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
+            var resourcePolicy = isApp
+                ? await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken)
+                : await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
 
             var policyRights = resourcePolicy.Rules.SelectMany(t => DelegationCheckHelper.CalculateRightKeys(t, resource.RefId));
 
@@ -2571,9 +2571,9 @@ public partial class ConnectionService
             };
 
             bool isApp = DelegationCheckHelper.IsAppResource(resource.RefId, out string? org, out string? app);
-            var resourcePolicy = isApp ?
-                await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken) :
-                await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
+            var resourcePolicy = isApp
+                ? await policyRetrievalPoint.GetPolicyAsync(org, app, cancellationToken)
+                : await policyRetrievalPoint.GetPolicyAsync(resource.RefId, cancellationToken);
 
             var policyRights = resourcePolicy.Rules.SelectMany(t => DelegationCheckHelper.CalculateRightKeys(t, resource.RefId));
 
@@ -2709,8 +2709,8 @@ public partial class ConnectionService
         {
             // Check if connection exists and return problem if connection is not a direct revocable
             var direction = partyId == fromId
-            ? ConnectionQueryDirection.ToOthers
-            : ConnectionQueryDirection.FromOthers;
+                ? ConnectionQueryDirection.ToOthers
+                : ConnectionQueryDirection.FromOthers;
 
             var filter = new ConnectionQueryFilter()
             {
@@ -2792,14 +2792,15 @@ public partial class ConnectionService
         return res.DistinctBy(t => t.DelegationId).Select(connection => new SystemUserClientConnectionDto()
         {
             Id = connection.DelegationId ?? throw new InvalidOperationException("A client connection must have a delegation ID."),
-            Delegation = connection.DelegationId.HasValue ? new SystemUserClientConnectionDto.ClientDelegation()
-            {
-                Id = connection.DelegationId.Value,
-                FromId = connection.FromId,
-                ToId = connection.ToId,
-                FacilitatorId = connection.ViaId ?? Guid.Empty
-            }
-            : null,
+            Delegation = connection.DelegationId.HasValue
+                ? new SystemUserClientConnectionDto.ClientDelegation()
+                {
+                    Id = connection.DelegationId.Value,
+                    FromId = connection.FromId,
+                    ToId = connection.ToId,
+                    FacilitatorId = connection.ViaId ?? Guid.Empty
+                }
+                : null,
             From = new SystemUserClientConnectionDto.Client()
             {
                 Id = connection.From.Id,
@@ -2827,26 +2828,28 @@ public partial class ConnectionService
                 RefId = connection.To.RefId,
                 ParentId = connection.To.ParentId.HasValue ? connection.To.ParentId.Value : null
             },
-            Facilitator = connection.ViaId.HasValue ? new SystemUserClientConnectionDto.ServiceProvider()
-            {
-                Id = connection.Via.Id,
-                TypeId = connection.Via.TypeId,
-                VariantId = connection.Via.VariantId,
-                Name = connection.Via.Name,
-                RefId = connection.Via.RefId,
-                ParentId = connection.Via.ParentId.HasValue ? connection.Via.ParentId.Value : null
-            }
-            : null,
-            FacilitatorRole = connection.ViaRoleId.HasValue ? new SystemUserClientConnectionDto.ServiceProviderRole()
-            {
-                Id = connection.ViaRole.Id,
-                Name = connection.ViaRole.Name,
-                Code = connection.ViaRole.Code,
-                Description = connection.ViaRole.Description,
-                IsKeyRole = connection.ViaRole.IsKeyRole,
-                Urn = connection.ViaRole.Urn
-            }
-            : null
+            Facilitator = connection.ViaId.HasValue
+                ? new SystemUserClientConnectionDto.ServiceProvider()
+                {
+                    Id = connection.Via.Id,
+                    TypeId = connection.Via.TypeId,
+                    VariantId = connection.Via.VariantId,
+                    Name = connection.Via.Name,
+                    RefId = connection.Via.RefId,
+                    ParentId = connection.Via.ParentId.HasValue ? connection.Via.ParentId.Value : null
+                }
+                : null,
+            FacilitatorRole = connection.ViaRoleId.HasValue
+                ? new SystemUserClientConnectionDto.ServiceProviderRole()
+                {
+                    Id = connection.ViaRole.Id,
+                    Name = connection.ViaRole.Name,
+                    Code = connection.ViaRole.Code,
+                    Description = connection.ViaRole.Description,
+                    IsKeyRole = connection.ViaRole.IsKeyRole,
+                    Urn = connection.ViaRole.Urn
+                }
+                : null
         });
     }
     #endregion

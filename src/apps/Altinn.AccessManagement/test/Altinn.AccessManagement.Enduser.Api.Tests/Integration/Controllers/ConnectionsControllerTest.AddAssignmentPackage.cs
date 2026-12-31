@@ -17,11 +17,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the AddAssignmentPackage
 /// (POST /connections/accesspackages) endpoint which adds a package to an existing rightholder connection.
 /// Uses the default seed where Kaos→Josephine has a Rightholder assignment.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

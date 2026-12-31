@@ -20,12 +20,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the RemoveResource (DELETE resources) endpoint
 /// which removes all resource rights delegations for a given resource from one party to another. The tests cover
 /// successful removal by Malin (MD of Dumbo Adventures) and Thea (MD of Mille Hundefrisør), scope enforcement,
 /// and error scenarios.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

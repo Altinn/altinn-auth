@@ -12,9 +12,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partialt class for various connections controller tests. This part focuses on testing the GetResources endpoint, which retrieves resources associated with a connection between two parties. The tests cover different actor perspectives (Dumbo vs Mille), delegation directions (from-others vs to-others), and scope-based authorization scenarios to ensure that the endpoint behaves correctly under various conditions.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

@@ -55,7 +55,7 @@ public class TranslateDistinctInPlaceTest
         public ValueTask<IEnumerable<T>> TranslateCollectionAsync<T>(IEnumerable<T> sources, string languageCode, bool allowPartial = true)
             => ValueTask.FromResult(sources);
 
-        public Task UpsertTranslationAsync(TranslationEntry e, Guid c, Guid s, CancellationToken ct = default) => Task.CompletedTask;
+        public Task UpsertTranslationAsync(TranslationEntry translationEntry, Guid changedBy, Guid changedBySystem, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     private static ResourceDto Compact(Guid id, string refId) => new() { Id = id, RefId = refId, Name = refId };

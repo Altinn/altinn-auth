@@ -15,13 +15,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the RemovePackages
 /// (DELETE /connections/accesspackages) endpoint which removes a package from a rightholder connection.
 /// Tests add a package first, verify it exists, remove it, then verify it's gone.
 /// Uses Kaos→Josephine (default seed Rightholder) with Jinx as the delegator
 /// and Josephine as the from-others receiver.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>

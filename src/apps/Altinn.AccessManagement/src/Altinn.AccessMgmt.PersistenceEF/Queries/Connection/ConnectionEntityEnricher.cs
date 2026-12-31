@@ -61,25 +61,26 @@ internal class ConnectionEntityEnricher(AppDbContext db)
                 TypeId = e.TypeId,
                 VariantId = e.VariantId,
                 EmailIdentifier = e.EmailIdentifier,
-                Parent = e.Parent != null ? new Entity()
-                {
-                    Id = e.Parent.Id,
-                    Name = e.Parent.Name,
-                    OrganizationIdentifier = e.Parent.OrganizationIdentifier,
-                    ParentId = e.Parent.ParentId,
-                    PersonIdentifier = e.Parent.PersonIdentifier,
-                    DateOfBirth = e.Parent.DateOfBirth,
-                    DateOfDeath = e.Parent.DateOfDeath,
-                    PartyId = e.Parent.PartyId,
-                    IsDeleted = e.Parent.IsDeleted,
-                    DeletedAt = e.Parent.DeletedAt,
-                    UserId = e.Parent.UserId,
-                    Username = e.Parent.Username,
-                    TypeId = e.Parent.TypeId,
-                    VariantId = e.Parent.VariantId,
-                    EmailIdentifier = e.Parent.EmailIdentifier
-                }
-                : null
+                Parent = e.Parent != null
+                    ? new Entity()
+                    {
+                        Id = e.Parent.Id,
+                        Name = e.Parent.Name,
+                        OrganizationIdentifier = e.Parent.OrganizationIdentifier,
+                        ParentId = e.Parent.ParentId,
+                        PersonIdentifier = e.Parent.PersonIdentifier,
+                        DateOfBirth = e.Parent.DateOfBirth,
+                        DateOfDeath = e.Parent.DateOfDeath,
+                        PartyId = e.Parent.PartyId,
+                        IsDeleted = e.Parent.IsDeleted,
+                        DeletedAt = e.Parent.DeletedAt,
+                        UserId = e.Parent.UserId,
+                        Username = e.Parent.Username,
+                        TypeId = e.Parent.TypeId,
+                        VariantId = e.Parent.VariantId,
+                        EmailIdentifier = e.Parent.EmailIdentifier
+                    }
+                    : null
             })
             .Distinct()
             .AsNoTracking()

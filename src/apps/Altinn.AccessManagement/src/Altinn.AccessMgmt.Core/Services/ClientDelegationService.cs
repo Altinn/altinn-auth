@@ -1226,9 +1226,9 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
 
     /// <inheritdoc/>
     public async Task<Result<List<DelegationDto>>> DelegateAccessPackageToAgent(
-        Guid partyId,
-        Guid fromId,
-        Guid toId,
+        Guid partyUuid,
+        Guid fromUuid,
+        Guid toUuid,
         DelegationBatchInputDto payload,
         ClientDelegationParameterNames parameterNames,
         CancellationToken cancellationToken = default)
@@ -1238,7 +1238,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         try
         {
             return await db.RetryOnConcurrentWriteConflict(
-                () => DelegateAccessPackageToAgentAttempt(partyId, fromId, toId, payload, parameterNames, cancellationToken),
+                () => DelegateAccessPackageToAgentAttempt(partyUuid, fromUuid, toUuid, payload, parameterNames, cancellationToken),
                 MaxSaveAttempts);
         }
         catch (Exception ex) when (ex.IsConcurrentWriteConflict())
@@ -1552,9 +1552,9 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
 
     /// <inheritdoc/>
     public async Task<Result<List<ContractsV2.ResourceDelegationDto>>> DelegateResourceToAgent(
-        Guid partyId,
-        Guid fromId,
-        Guid toId,
+        Guid partyUuid,
+        Guid fromUuid,
+        Guid toUuid,
         ContractsV2.ResourceDelegationBatchInputDto payload,
         CancellationToken cancellationToken = default)
     {
@@ -1563,7 +1563,7 @@ public class ClientDelegationService(AppDbContext db, IOptions<CoreAppsettings> 
         try
         {
             return await db.RetryOnConcurrentWriteConflict(
-                () => DelegateResourceToAgentAttempt(partyId, fromId, toId, payload, cancellationToken),
+                () => DelegateResourceToAgentAttempt(partyUuid, fromUuid, toUuid, payload, cancellationToken),
                 MaxSaveAttempts);
         }
         catch (Exception ex) when (ex.IsConcurrentWriteConflict())

@@ -88,10 +88,11 @@ public class DelegationCheckHelperTest
 
         if (subject.HasValue)
         {
-            anyOfs.Add(new XacmlAnyOf([new XacmlAllOf([MakeXacmlMatch(
+            var match = MakeXacmlMatch(
                 XacmlConstants.MatchAttributeCategory.Subject,
                 subject.Value.attrId,
-                subject.Value.value)])]));
+                subject.Value.value);
+            anyOfs.Add(new XacmlAnyOf([new XacmlAllOf([match])]));
         }
 
         if (resources != null)
@@ -103,10 +104,11 @@ public class DelegationCheckHelperTest
 
         if (action.HasValue)
         {
-            anyOfs.Add(new XacmlAnyOf([new XacmlAllOf([MakeXacmlMatch(
+            var match = MakeXacmlMatch(
                 XacmlConstants.MatchAttributeCategory.Action,
                 action.Value.attrId,
-                action.Value.value)])]));
+                action.Value.value);
+            anyOfs.Add(new XacmlAnyOf([new XacmlAllOf([match])]));
         }
 
         return new XacmlRule("rule-1", XacmlEffectType.Permit)

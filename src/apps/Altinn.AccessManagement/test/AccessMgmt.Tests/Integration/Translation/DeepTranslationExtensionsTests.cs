@@ -488,7 +488,7 @@ public class DeepTranslationExtensionsTests : IClassFixture<EfDatabaseFixture>
     #region Base Language (Norwegian Bokmål) Tests
 
     [Fact]
-    public async Task TranslateDeepAsync_PackageDto_WithNorwegianBokmål_ReturnsOriginal()
+    public async Task TranslateDeepAsync_PackageDto_WithNorwegianBokmal_ReturnsOriginal()
     {
         // Arrange
         var translationService = CreateTranslationService();

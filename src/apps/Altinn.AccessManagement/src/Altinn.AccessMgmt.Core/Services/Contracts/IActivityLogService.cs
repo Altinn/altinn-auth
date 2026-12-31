@@ -105,13 +105,3 @@ public interface IActivityLogService
     /// <param name="cancellationToken">Cancellation token.</param>
     Task<ActivityLogFilterValuePage> GetMaskinportenSchemaActivityLogFilterValues(Guid party, ActivityLogDirection? direction, ActivityLogFilterField field, ActivityLogQueryFilter filter, string term, ActivityLogFilterValueOrder orderBy, int pageSize, int pageNumber, string? languageCode = null, CancellationToken cancellationToken = default);
 }
-
-/// <summary>
-/// One page of activity log entries.
-/// </summary>
-public sealed record ActivityLogPage(IReadOnlyList<ActivityLogDto> Items, bool HasMore);
-
-/// <summary>
-/// One page of filter values.
-/// </summary>
-public sealed record ActivityLogFilterValuePage(IReadOnlyList<ActivityLogFilterValueDto> Items, bool HasMore);

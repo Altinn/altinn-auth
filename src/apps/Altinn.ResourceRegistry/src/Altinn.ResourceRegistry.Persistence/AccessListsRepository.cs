@@ -84,13 +84,13 @@ internal partial class AccessListsRepository
 
     /// <inheritdoc/>
     public Task<AccessListData<IReadOnlyList<AccessListResourceConnection>>?> GetAccessListResourceConnections(
-        string registryOwner,
+        string resourceOwner,
         string identifier,
         string? continueFrom,
         int count,
         bool includeActions,
         CancellationToken cancellationToken = default)
-        => InTransaction(repo => repo.GetAccessListResourceConnections(new(registryOwner, identifier), continueFrom, count, includeActions, cancellationToken), cancellationToken);
+        => InTransaction(repo => repo.GetAccessListResourceConnections(new(resourceOwner, identifier), continueFrom, count, includeActions, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
     public Task<AccessListData<IReadOnlyList<AccessListMembership>>?> GetAccessListMemberships(
@@ -102,12 +102,12 @@ internal partial class AccessListsRepository
 
     /// <inheritdoc/>
     public Task<AccessListData<IReadOnlyList<AccessListMembership>>?> GetAccessListMemberships(
-        string registryOwner,
+        string resourceOwner,
         string identifier,
         Guid? continueFrom,
         int count,
         CancellationToken cancellationToken = default)
-        => InTransaction(repo => repo.GetAccessListMemberships(new(registryOwner, identifier), continueFrom, count, cancellationToken), cancellationToken);
+        => InTransaction(repo => repo.GetAccessListMemberships(new(resourceOwner, identifier), continueFrom, count, cancellationToken), cancellationToken);
 
     /// <inheritdoc/>
     public async Task<IAccessListAggregate> CreateAccessList(string resourceOwner, string identifier, string name, string description, CancellationToken cancellationToken = default)
@@ -145,8 +145,8 @@ internal partial class AccessListsRepository
         => await Load(new AccessListIdentifier(id), cancellationToken);
 
     /// <inheritdoc/>
-    public async Task<IAccessListAggregate?> LoadAccessList(string registryOwner, string identifier, CancellationToken cancellationToken = default)
-        => await Load(new AccessListIdentifier(registryOwner, identifier), cancellationToken);
+    public async Task<IAccessListAggregate?> LoadAccessList(string resourceOwner, string identifier, CancellationToken cancellationToken = default)
+        => await Load(new AccessListIdentifier(resourceOwner, identifier), cancellationToken);
 
     /// <inheritdoc/>
     Task<AccessListAggregate?> IAggregateRepository<AccessListAggregate, AccessListEvent>.Load(Guid id, CancellationToken cancellationToken)

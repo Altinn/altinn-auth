@@ -26,7 +26,11 @@ public class BaseRoleMap : BaseAudit
     /// </summary>
     public Guid Id
     {
-        get => _id;
+        get
+        {
+            return _id;
+        }
+
         set
         {
             if (!value.IsVersion7Uuid())

@@ -2,9 +2,9 @@
 
 namespace Altinn.Authorization.Integration.Platform.ResourceRegistry;
 
-/// <summary>
+/// <content>
 /// Client for interacting with endpoint that provides the feed of changed resources.
-/// </summary>
+/// </content>
 public partial class AltinnResourceRegistryClient
 {
     /// <inheritdoc/>

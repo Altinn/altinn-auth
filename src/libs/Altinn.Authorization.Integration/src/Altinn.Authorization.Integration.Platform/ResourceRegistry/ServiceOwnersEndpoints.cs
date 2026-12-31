@@ -4,10 +4,10 @@ using System.Text.Json.Serialization;
 
 namespace Altinn.Authorization.Integration.Platform.ResourceRegistry;
 
-/// <summary>
+/// <content>
 /// Client for interacting with the Altinn Resource Register API.
 /// Provides methods to service owners.
-/// </summary>
+/// </content>
 public partial class AltinnResourceRegistryClient
 {
     /// <inheritdoc/>

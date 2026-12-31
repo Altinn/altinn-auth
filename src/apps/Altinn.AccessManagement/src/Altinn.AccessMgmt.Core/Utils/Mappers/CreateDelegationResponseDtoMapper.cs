@@ -3,9 +3,9 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessMgmt.Core.Utils;
 
-/// <summary>
+/// <content>
 /// Utility for mapping of entity models to DTOs, related to creating a new client delegation from internal systemuser API.
-/// </summary>
+/// </content>
 public partial class DtoMapper
 {
     public static CreateDelegationResponseDto Convert(Delegation delegation)

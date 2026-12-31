@@ -13,8 +13,8 @@ namespace Altinn.Authorization.Host.Lease.StorageAccount;
 /// Represents a lease management implementation for a storage account.
 /// Provides functionality for acquiring, releasing, and refreshing leases on blobs in a storage account.
 /// </summary>
-/// <param name="Factory">The factory used to create <see cref="BlobServiceClient"/> instances.</param>
 /// <param name="Logger">The logger used to log events related to lease operations.</param>
+/// <param name="Factory">The factory used to create <see cref="BlobServiceClient"/> instances.</param>
 /// <remarks>
 /// https://learn.microsoft.com/en-us/rest/api/storageservices/blob-service-error-codes
 /// </remarks>

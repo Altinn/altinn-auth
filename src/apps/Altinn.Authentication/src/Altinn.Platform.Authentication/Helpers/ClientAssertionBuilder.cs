@@ -143,6 +143,9 @@ namespace Altinn.Platform.Authentication.Helpers
         /// The imported key, together with the <c>kid</c> and <c>alg</c> the key material itself
         /// declared. A JWK carries both; a PEM carries neither.
         /// </summary>
+        /// <param name="Rsa">The imported RSA key.</param>
+        /// <param name="KeyId">The <c>kid</c> the key material declared, if any.</param>
+        /// <param name="Algorithm">The <c>alg</c> the key material declared, if any.</param>
         internal sealed record ImportedKey(RSA Rsa, string? KeyId, string? Algorithm);
 
         /// <summary>
@@ -342,9 +345,11 @@ namespace Altinn.Platform.Authentication.Helpers
         }
 
         private static string? FirstNonEmpty(string? configured, string? fromKey)
-            => !string.IsNullOrWhiteSpace(configured) ? configured
-                : !string.IsNullOrWhiteSpace(fromKey) ? fromKey
-                : null;
+            => !string.IsNullOrWhiteSpace(configured)
+                ? configured
+                : !string.IsNullOrWhiteSpace(fromKey)
+                    ? fromKey
+                    : null;
 
         private static SigningCredentials CreateSigningCredentials(OidcProvider provider, ImportedKey imported)
         {

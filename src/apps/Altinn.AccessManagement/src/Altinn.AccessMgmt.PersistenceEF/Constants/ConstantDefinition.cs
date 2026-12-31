@@ -38,7 +38,11 @@ public sealed class ConstantDefinition<T>(Guid id)
     /// </summary>
     public required T Entity
     {
-        get => _entity;
+        get
+        {
+            return _entity;
+        }
+
         init
         {
             _entity = value;
@@ -53,7 +57,11 @@ public sealed class ConstantDefinition<T>(Guid id)
     /// </summary>
     public TranslationEntryList? EN
     {
-        get => _en;
+        get
+        {
+            return _en;
+        }
+
         init
         {
             _en = value;
@@ -73,7 +81,11 @@ public sealed class ConstantDefinition<T>(Guid id)
     /// </summary>
     public TranslationEntryList? NN
     {
-        get => _nn;
+        get
+        {
+            return _nn;
+        }
+
         init
         {
             _nn = value;

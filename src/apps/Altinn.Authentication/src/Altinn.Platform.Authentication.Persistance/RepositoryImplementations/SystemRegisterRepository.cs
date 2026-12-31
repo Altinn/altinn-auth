@@ -282,7 +282,7 @@ internal class SystemRegisterRepository : ISystemRegisterRepository
     }
 
     /// <inheritdoc/> 
-    public async Task<int> RenameRegisteredSystemIdByGuid(Guid id, string systemId)
+    public async Task<int> RenameRegisteredSystemIdByGuid(Guid id, string newSystemId)
     {
         const string UPDATEQUERY = /*strpsql*/@"
             UPDATE business_application.system_register
@@ -296,7 +296,7 @@ internal class SystemRegisterRepository : ISystemRegisterRepository
             await using NpgsqlCommand command = _datasource.CreateCommand(UPDATEQUERY);
 
             command.Parameters.AddWithValue("guid", id);
-            command.Parameters.AddWithValue("systemId", systemId);
+            command.Parameters.AddWithValue("systemId", newSystemId);
 
             return await command.ExecuteNonQueryAsync();
         }

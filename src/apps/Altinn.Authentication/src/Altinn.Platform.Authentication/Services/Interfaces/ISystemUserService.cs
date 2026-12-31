@@ -48,11 +48,11 @@ public interface ISystemUserService
     /// But the calling client may send a guid for the request of creating a new system user
     /// to ensure that there is no mismatch if the same partyId creates several new SystemUsers at the same time
     /// </summary>
-    /// <param name="party">The partyId for the reportee</param>
+    /// <param name="partyId">The partyId for the reportee</param>
     /// <param name="request">The DTO describing the Product the Caller wants to create.</param>
     /// <param name="userId">The userid for the loged in Reporter User.</param>
     /// <returns></returns> 
-    Task<Result<SystemUserInternalDTO>> CreateSystemUser(string party, SystemUserRequestDto request, int userId);
+    Task<Result<SystemUserInternalDTO>> CreateSystemUser(string partyId, SystemUserRequestDto request, int userId);
 
     /// <summary>
     /// Replaces the values for the existing system user with those from the update 
@@ -89,12 +89,12 @@ public interface ISystemUserService
     /// Called from the Authn.UI BFF to create a new SystemUser and delegate it to the given Reportee Party,
     /// returns either the new SystemUser or the ProblemInstance from the Result
     /// </summary>
-    /// <param name="party">the Reportee partyId</param>
+    /// <param name="partyId">the Reportee partyId</param>
     /// <param name="request">the requested SystemUser to be created</param>
     /// <param name="userId">the logged in user</param>
     /// <param name="cancellationToken">the cancellation token</param>
     /// <returns>The CreateSystemUserResponse response model, with either a new SystemUser model inside, or a list of errors.</returns>
-    Task<Result<SystemUserInternalDTO>> CreateAndDelegateSystemUser(string party, SystemUserRequestDto request, int userId, CancellationToken cancellationToken);
+    Task<Result<SystemUserInternalDTO>> CreateAndDelegateSystemUser(string partyId, SystemUserRequestDto request, int userId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Fetches a SystemUser by the ExternalRequestId    /// 
@@ -118,9 +118,9 @@ public interface ISystemUserService
     /// <summary>
     /// Returns the list of Agent SystemUsers this PartyID has registered
     /// </summary>
-    /// <param name="party">The User id for the Facilitator for the Agent SystemUser currently logged in at the FrontEnd.</param> 
+    /// <param name="partyId">The User id for the Facilitator for the Agent SystemUser currently logged in at the FrontEnd.</param> 
     /// <returns>List of Agent SystemUsers</returns>
-    Task<List<SystemUserInternalDTO>?> GetListOfAgentSystemUsersForParty(int party);
+    Task<List<SystemUserInternalDTO>?> GetListOfAgentSystemUsersForParty(int partyId);
 
     /// <summary>
     /// Creates a new delegation of a customer to an Agent SystemUser.

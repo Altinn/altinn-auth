@@ -8,7 +8,7 @@ namespace Altinn.AccessManagement.Tests.Mocks
 {
     public class ConsentRepositoryMock : IConsentRepository
     {
-        public Task AcceptConsentRequest(Guid id, Guid performedByParty, ConsentContext context, CancellationToken cancellationToken = default)
+        public Task AcceptConsentRequest(Guid consentRequestId, Guid performedByParty, ConsentContext context, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
@@ -18,7 +18,7 @@ namespace Altinn.AccessManagement.Tests.Mocks
             throw new NotImplementedException();
         }
 
-        public Task DeleteRequest(Guid id, Guid performedByParty, CancellationToken cancellationToken = default)
+        public Task DeleteRequest(Guid consentRequestId, Guid performedByParty, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
@@ -38,9 +38,9 @@ namespace Altinn.AccessManagement.Tests.Mocks
             throw new NotImplementedException();
         }
 
-        public Task<ConsentRequestDetails> GetRequest(Guid id, CancellationToken cancellationToken = default)
+        public Task<ConsentRequestDetails> GetRequest(Guid consentRequestId, CancellationToken cancellationToken = default)
         {
-            Stream dataStream = File.OpenRead($"Data/Consent/consent_request_{id.ToString()}.json");
+            Stream dataStream = File.OpenRead($"Data/Consent/consent_request_{consentRequestId.ToString()}.json");
             JsonSerializerOptions options = new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
@@ -50,17 +50,17 @@ namespace Altinn.AccessManagement.Tests.Mocks
             return Task.FromResult(result);
         }
 
-        public Task<Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid offeredByParty, CancellationToken cancellationToken)
+        public Task<Result<List<ConsentRequestDetails>>> GetRequestsForParty(Guid consentParty, CancellationToken cancellationToken)
         {
             throw new NotImplementedException();
         }
 
-        public Task RejectConsentRequest(Guid id, Guid performedByParty, CancellationToken cancellationToken = default)
+        public Task RejectConsentRequest(Guid consentRequestId, Guid performedByParty, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }
 
-        public Task Revoke(Guid id, Guid performedByParty, CancellationToken cancellationToken = default)
+        public Task Revoke(Guid consentRequestId, Guid performedByParty, CancellationToken cancellationToken = default)
         {
             throw new NotImplementedException();
         }

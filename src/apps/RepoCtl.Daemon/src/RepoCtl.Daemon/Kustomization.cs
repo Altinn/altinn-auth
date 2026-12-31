@@ -41,8 +41,8 @@ internal sealed class KustomizationStatus
     [JsonIgnore]
     public string? LastAttemptedOriginRevision
         => string.IsNullOrEmpty(LastAttemptedRevision)
-        ? null
-        : History?.FirstOrDefault(entry => entry.Metadata?.Revision == LastAttemptedRevision)?.Metadata?.OriginRevision;
+            ? null
+            : History?.FirstOrDefault(entry => entry.Metadata?.Revision == LastAttemptedRevision)?.Metadata?.OriginRevision;
 
     [JsonPropertyName("history")]
     public List<KustomizationHistoryEntry>? History { get; set; }

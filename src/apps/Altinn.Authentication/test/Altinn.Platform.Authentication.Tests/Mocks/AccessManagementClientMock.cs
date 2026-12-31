@@ -64,9 +64,9 @@ public class AccessManagementClientMock : IAccessManagementClient
         _env = env;
     }
 
-    public async Task<Result<bool>> DelegateRightToSystemUser(Guid partyId, SystemUserInternalDTO systemUser, List<RightResponses> rights)
+    public async Task<Result<bool>> DelegateRightToSystemUser(Guid partyUuid, SystemUserInternalDTO systemUser, List<RightResponses> rights)
     {
-        if (partyId == Guid.Parse("c48fc8fc-3695-40d5-90d1-fd12cb51075b"))
+        if (partyUuid == Guid.Parse("c48fc8fc-3695-40d5-90d1-fd12cb51075b"))
         {
             return Problem.Rights_FailedToDelegate;
         }
@@ -114,23 +114,23 @@ public class AccessManagementClientMock : IAccessManagementClient
         return new AuthorizedPartyExternal();
     }
 
-    public async Task<Result<bool>> RevokeDelegatedRightToSystemUser(Guid partyId, SystemUserInternalDTO systemUser, List<Right> rights)
+    public async Task<Result<bool>> RevokeDelegatedRightToSystemUser(Guid partyUuid, SystemUserInternalDTO systemUser, List<Right> rights)
     {
         return await Task.FromResult(true);
     }
 
-    public async Task<Result<bool>> DeleteSystemUserAssignment(Guid partyUUId, Guid assignmentId, CancellationToken cancellationToken = default)
+    public async Task<Result<bool>> DeleteSystemUserAssignment(Guid facilitatorId, Guid assignmentId, CancellationToken cancellationToken = default)
     {
         {
-            if (partyUUId == new Guid("ca00ce4a-c30c-4cf7-9523-a65cd3a40232"))
+            if (facilitatorId == new Guid("ca00ce4a-c30c-4cf7-9523-a65cd3a40232"))
             {
                 return Problem.AgentSystemUser_FailedToDeleteAgent;
             }
-            else if (partyUUId == new Guid("32153b44-4da9-4793-8b8f-6aa4f7d17d17"))
+            else if (facilitatorId == new Guid("32153b44-4da9-4793-8b8f-6aa4f7d17d17"))
             {
                 return Problem.AgentSystemUser_AssignmentNotFound;
             }
-            else if (partyUUId == new Guid("23478729-1ffa-49c7-a3d0-6e0d08540e9a"))
+            else if (facilitatorId == new Guid("23478729-1ffa-49c7-a3d0-6e0d08540e9a"))
             {
                 return Problem.AgentSystemUser_TooManyAssignments;
             }
@@ -249,9 +249,9 @@ public class AccessManagementClientMock : IAccessManagementClient
         return new Result<List<RightDelegation>>(delegatedRights);
     }
 
-    public async Task<ResourceCheckDto?> CheckDelegationAccess(Guid partyId, string resource, CancellationToken cancellationToken = default)
+    public async Task<ResourceCheckDto?> CheckDelegationAccess(Guid partyUuid, string resource, CancellationToken cancellationToken = default)
     {
-        if (partyId == Guid.Parse("2c022f99-b975-48fb-8c74-9c1ef579b515"))
+        if (partyUuid == Guid.Parse("2c022f99-b975-48fb-8c74-9c1ef579b515"))
         {
             return null;
         }
@@ -299,19 +299,19 @@ public class AccessManagementClientMock : IAccessManagementClient
         return Task.FromResult<Result<List<DelegationDto>>>(delegations);
     }
 
-    public Task<Result<List<ClientDelegationDto>>> GetClientsForFacilitator(Guid facilitatorId, List<string> packages, bool matchAllPackages = true, CancellationToken cancellationToken = default)
+    public Task<Result<List<ClientDelegationDto>>> GetClientsForFacilitator(Guid provider, List<string> packages, bool matchAllPackages = true, CancellationToken cancellationToken = default)
     {
-        if (facilitatorId.ToString() == "6bb78d06-70b2-45f6-85bc-19ca7b4d34d8")
+        if (provider.ToString() == "6bb78d06-70b2-45f6-85bc-19ca7b4d34d8")
         {
             return Task.FromResult<Result<List<ClientDelegationDto>>>(new List<ClientDelegationDto>());
         }
 
-        if (facilitatorId.ToString() == "ca00ce4a-c30c-4cf7-9523-a65cd3a40232")
+        if (provider.ToString() == "ca00ce4a-c30c-4cf7-9523-a65cd3a40232")
         {
             return Task.FromResult<Result<List<ClientDelegationDto>>>(Problem.AgentSystemUser_FailedToGetClients_Forbidden);
         }
 
-        if (facilitatorId.ToString() == "7bb78d06-70b2-45f6-85bc-19ca7b4d34d8")
+        if (provider.ToString() == "7bb78d06-70b2-45f6-85bc-19ca7b4d34d8")
         {
             return Task.FromResult<Result<List<ClientDelegationDto>>>(Problem.AgentSystemUser_FailedToGetClients_Forbidden);
         }

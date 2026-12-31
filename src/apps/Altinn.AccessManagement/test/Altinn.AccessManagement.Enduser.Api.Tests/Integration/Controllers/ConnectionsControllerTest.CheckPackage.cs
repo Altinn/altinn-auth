@@ -12,12 +12,12 @@ using Altinn.Authorization.Api.Contracts.AccessManagement;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
 
-/// <summary>
+/// <content>
 /// Partial test class for ConnectionsController, focused on testing the CheckPackage
 /// (GET /connections/accesspackages/delegationcheck) endpoint which checks what packages
 /// the authenticated user can delegate on behalf of a party. Malin (MD of Dumbo) and Jinx (MD of Kaos)
 /// check which packages they can assign to rightholders.
-/// </summary>
+/// </content>
 public partial class ConnectionsControllerTest
 {
     /// <summary>
