@@ -12,6 +12,7 @@ namespace Altinn.ResourceRegistry.Tests;
 /// <summary>
 /// Verifies how unhandled exceptions are handled outside of development.
 /// </summary>
+[UnitTest]
 public class ExceptionHandlingTests(WebApplicationFixture webApplicationFixture)
     : IClassFixture<WebApplicationFixture>
 {
@@ -35,7 +36,7 @@ public class ExceptionHandlingTests(WebApplicationFixture webApplicationFixture)
             .WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
 
         using var client = app.CreateClient();
-        using var response = await client.GetAsync("resourceregistry/api/v1/resource/some_resource");
+        using var response = await client.GetAsync("resourceregistry/api/v1/resource/some_resource", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);

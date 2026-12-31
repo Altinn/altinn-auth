@@ -66,7 +66,7 @@ public class ScopePrefixWiringTests(DbFixture dbFixture, WebApplicationFixture w
     {
         var validator = Services.GetRequiredService<IScopePrefixValidator>();
 
-        var unowned = await validator.GetUnownedScopes("974761076", ["skd:scope", "altinn:scope"]);
+        var unowned = await validator.GetUnownedScopes("974761076", ["skd:scope", "altinn:scope"], TestContext.Current.CancellationToken);
 
         Assert.Equal(["altinn:scope"], unowned);
         Assert.Equal(Endpoint, Assert.Single(_handler.RequestUris));

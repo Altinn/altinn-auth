@@ -5,6 +5,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Altinn.ResourceRegistry.Persistence.Tests;
 
+[IntegrationTest]
 public abstract class DbTests
     : IAsyncLifetime
     , IClassFixture<DbFixture>
@@ -31,7 +32,7 @@ public abstract class DbTests
     {
     }
 
-    async Task IAsyncLifetime.DisposeAsync()
+    async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await DisposeAsync();
         if (_scope is { } scope) await scope.DisposeAsync();
@@ -43,7 +44,7 @@ public abstract class DbTests
         if (_db is { } db) await db.DisposeAsync();
     }
 
-    async Task IAsyncLifetime.InitializeAsync()
+    async ValueTask IAsyncLifetime.InitializeAsync()
     {
         var configuration = new ConfigurationManager();
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings

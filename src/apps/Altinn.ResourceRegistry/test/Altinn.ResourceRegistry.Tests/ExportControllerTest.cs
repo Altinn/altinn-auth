@@ -17,9 +17,9 @@ namespace Altinn.ResourceRegistry.Tests
             {
             };
 
-            HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
+            HttpResponseMessage response = await client.SendAsync(httpRequestMessage, TestContext.Current.CancellationToken);
 
-            string responseContent = await response.Content.ReadAsStringAsync();
+            string responseContent = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             // System.IO.File.WriteAllText("rdf.ttl", responseContent);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 

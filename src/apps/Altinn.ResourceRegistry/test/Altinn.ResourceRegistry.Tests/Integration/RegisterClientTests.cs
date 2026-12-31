@@ -10,8 +10,11 @@ using System.Web;
 
 namespace Altinn.ResourceRegistry.Tests.Integration;
 
+[UnitTest]
 public class RegisterClientTests
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private readonly MockRegisterPartyLookupHandler _handler;
     private readonly RegisterClient _client;
 
@@ -33,7 +36,7 @@ public class RegisterClientTests
     [Fact]
     public async Task RequestingNoParties_DoesNotSendRequest()
     {
-        var result = await _client.GetPartyIdentifiers(Array.Empty<PartyUrn>()).ToListAsync();
+        var result = await _client.GetPartyIdentifiers(Array.Empty<PartyUrn>(), CancellationToken).ToListAsync(cancellationToken: CancellationToken);
 
         Assert.NotNull(result);
         result.Should().BeEmpty();
@@ -47,7 +50,7 @@ public class RegisterClientTests
             .Select(i => PartyUrn.PartyId.Create(GetNextPartyId()))
             .ToArray();
 
-        var result = await _client.GetPartyIdentifiers(parties).ToListAsync();
+        var result = await _client.GetPartyIdentifiers(parties, CancellationToken).ToListAsync(cancellationToken: CancellationToken);
 
         Assert.NotNull(result);
         result.Should().HaveCount(parties.Length);
@@ -61,7 +64,7 @@ public class RegisterClientTests
             .Select(i => PartyUrn.PartyId.Create(GetNextPartyId()))
             .ToArray();
 
-        var result = await _client.GetPartyIdentifiers(parties).ToListAsync();
+        var result = await _client.GetPartyIdentifiers(parties, CancellationToken).ToListAsync(cancellationToken: CancellationToken);
 
         Assert.NotNull(result);
         result.Should().HaveCount(parties.Length);
@@ -88,7 +91,7 @@ public class RegisterClientTests
             parties.Add(PartyUrn.OrganizationIdentifier.Create(GetNextOrganizationNumber()));
         }
 
-        var result = await _client.GetPartyIdentifiers(parties).ToListAsync();
+        var result = await _client.GetPartyIdentifiers(parties, CancellationToken).ToListAsync(cancellationToken: CancellationToken);
 
         Assert.NotNull(result);
         result.Should().HaveCount(parties.Count);

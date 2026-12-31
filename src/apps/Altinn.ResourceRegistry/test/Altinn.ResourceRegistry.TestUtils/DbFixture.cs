@@ -14,7 +14,7 @@ public class DbFixture
 
     Singleton.Ref<Inner>? _inner;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         _inner = await Singleton.Get<Inner>();
     }
@@ -25,7 +25,7 @@ public class DbFixture
     private Task DropDbAsync(OwnedDb ownedDb)
         => _inner!.Value.DropDatabaseAsync(ownedDb);
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_inner is { } inner)
         {
@@ -46,7 +46,7 @@ public class DbFixture
         string? _connectionString;
         NpgsqlDataSource? _db;
 
-        public async Task InitializeAsync()
+        public async ValueTask InitializeAsync()
         {
             await _dbContainer.StartAsync();
             _connectionString = _dbContainer.GetConnectionString() + "; Include Error Detail=true; Pooling=false;";
@@ -87,7 +87,7 @@ public class DbFixture
             await cmd.ExecuteNonQueryAsync();
         }
 
-        public async Task DisposeAsync()
+        public async ValueTask DisposeAsync()
         {
             if (_db is { })
             {

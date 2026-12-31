@@ -15,6 +15,8 @@ namespace Altinn.ResourceRegistry.Tests;
 public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private const string ORG_NR = "974761076";
 
     protected IResourceRegistryRepository Repository => Services.GetRequiredService<IResourceRegistryRepository>();
@@ -48,10 +50,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
 
         foreach (RightDto right in policyRights)
@@ -77,10 +79,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         httpRequestMessage.Headers.AcceptLanguage.Add(new StringWithQualityHeaderValue("en"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
 
         foreach (RightDto right in policyRights)
@@ -108,10 +110,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
 
         foreach (RightDto right in policyRights)
@@ -139,10 +141,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
 
         foreach (RightDto right in policyRights)
@@ -170,10 +172,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
         Assert.Equal(20, policyRights.Count); // Should only contain end-user rights
         foreach (RightDto right in policyRights)
@@ -201,10 +203,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
         Assert.Equal(23, policyRights.Count); // Should only contain end-user rights
         foreach (RightDto right in policyRights)
@@ -229,10 +231,10 @@ public class ResourceV2ControllerWithDbTests(DbFixture dbFixture, WebApplication
 
         httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
-        HttpResponseMessage response = await client.SendAsync(httpRequestMessage);
-        string content = await response.Content.ReadAsStringAsync();
+        HttpResponseMessage response = await client.SendAsync(httpRequestMessage, CancellationToken);
+        string content = await response.Content.ReadAsStringAsync(CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>();
+        List<RightDto>? policyRights = await response.Content.ReadFromJsonAsync<List<RightDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(policyRights);
         Assert.Equal(23, policyRights.Count); // Should only contain end-user rights
         foreach (RightDto right in policyRights)

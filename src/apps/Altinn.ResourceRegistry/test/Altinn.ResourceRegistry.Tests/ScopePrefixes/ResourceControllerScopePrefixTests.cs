@@ -156,7 +156,7 @@ public class ResourceControllerScopePrefixTests(DbFixture dbFixture, WebApplicat
         var response = await Send(method, Token("skd", Skatteetaten, WriteScope), Skatteetaten, "skd:scope");
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Contains(Problems.ScopePrefixList_Unavailable.ErrorCode.ToString()!, await response.Content.ReadAsStringAsync());
+        Assert.Contains(Problems.ScopePrefixList_Unavailable.ErrorCode.ToString()!, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Theory]

@@ -19,6 +19,8 @@ namespace Altinn.ResourceRegistry.Tests;
 public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
         : WebApplicationTests(dbFixture, webApplicationFixture)
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     protected IAccessListsRepository Repository => Services.GetRequiredService<IAccessListsRepository>();
     protected AdvanceableTimeProvider TimeProvider => Services.GetRequiredService<AdvanceableTimeProvider>();
 
@@ -42,10 +44,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().BeEmpty();
@@ -55,15 +57,15 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         [Fact]
         public async Task Returns_ItemsInDatabase_OrderedByIdentifier()
         {
-            var def1 = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
-            var def2 = await Repository.CreateAccessList(ORG_CODE, "test2", "Test 2", "test 2 description");
+            var def1 = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
+            var def2 = await Repository.CreateAccessList(ORG_CODE, "test2", "Test 2", "test 2 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(2);
@@ -89,9 +91,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             await using var resourcemainCmd = DataSource.CreateCommand(/*strpsql*/"INSERT INTO resourceregistry.resource_identifier (identifier, created) VALUES (@name, NOW());");
             var namemainParam = resourcemainCmd.Parameters.Add("name", NpgsqlTypes.NpgsqlDbType.Text);
             namemainParam.Value = RESOURCE1_NAME;
-            await resourcemainCmd.ExecuteNonQueryAsync();
+            await resourcemainCmd.ExecuteNonQueryAsync(CancellationToken);
             namemainParam.Value = RESOURCE2_NAME;
-            await resourcemainCmd.ExecuteNonQueryAsync();
+            await resourcemainCmd.ExecuteNonQueryAsync(CancellationToken);
 
             await using var resourceCmd = DataSource.CreateCommand(/*strpsql*/"INSERT INTO resourceregistry.resources (identifier, created, serviceresourcejson) VALUES (@name, NOW(), @json);");
             var nameParam = resourceCmd.Parameters.Add("name", NpgsqlTypes.NpgsqlDbType.Text);
@@ -99,21 +101,21 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             jsonParam.Value = "{}";
 
             nameParam.Value = RESOURCE1_NAME;
-            await resourceCmd.ExecuteNonQueryAsync();
+            await resourceCmd.ExecuteNonQueryAsync(CancellationToken);
             nameParam.Value = RESOURCE2_NAME;
-            await resourceCmd.ExecuteNonQueryAsync();
+            await resourceCmd.ExecuteNonQueryAsync(CancellationToken);
 
-            var def1 = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def1 = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def1.AddResourceConnection(RESOURCE1_NAME, []);
             def1.AddResourceConnection(RESOURCE2_NAME, [ACTION_READ]);
-            await def1.SaveChanges();
+            await def1.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
 
-                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
                 Assert.NotNull(content);
 
                 content.Items.Should().HaveCount(1);
@@ -122,15 +124,15 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=members");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=members", CancellationToken);
 
                 response.StatusCode.Should().Be(HttpStatusCode.NotImplemented);
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources&resource=test1");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources&resource=test1", CancellationToken);
 
-                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
                 Assert.NotNull(content);
 
                 content.Items.Should().HaveCount(1);
@@ -141,9 +143,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources&resource=test2");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources&resource=test2", CancellationToken);
 
-                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
                 Assert.NotNull(content);
 
                 content.Items.Should().HaveCount(1);
@@ -154,9 +156,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions&resource=test1");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions&resource=test1", CancellationToken);
 
-                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
                 Assert.NotNull(content);
 
                 content.Items.Should().HaveCount(1);
@@ -167,9 +169,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions&resource=test2");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions&resource=test2", CancellationToken);
 
-                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+                var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
                 Assert.NotNull(content);
 
                 content.Items.Should().HaveCount(1);
@@ -180,12 +182,12 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resources", CancellationToken);
                 response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             }
 
             {
-                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions");
+                using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}?include=resource-actions", CancellationToken);
                 response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
             }
         }
@@ -196,16 +198,16 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             // create enough access lists to fill two pages and then some
             for (var i = 41; i > 0; i--)
             {
-                await Repository.CreateAccessList(ORG_CODE, $"test{i:00}", $"Test {i:00}", $"test {i:00} description");
+                await Repository.CreateAccessList(ORG_CODE, $"test{i:00}", $"Test {i:00}", $"test {i:00} description", CancellationToken);
             }
 
             using var client = CreateAuthenticatedClient();
 
             // page 1
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(20);
@@ -216,11 +218,11 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 .And.StartWith("test01")
                 .And.EndWith("test20");
 
-            response = await client.GetAsync(content.Links.Next);
+            response = await client.GetAsync(content.Links.Next, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // page 2
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(20);
@@ -232,10 +234,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 .And.EndWith("test40");
 
             // page 3
-            response = await client.GetAsync(content.Links.Next);
+            response = await client.GetAsync(content.Links.Next, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListInfoDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(1);
@@ -257,21 +259,21 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         [Fact]
         public async Task Returns_Existing_List()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var content = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Identifier.Should().Be(def.Identifier);
@@ -319,21 +321,21 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test");
+            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
         [Fact]
         public async Task Deletes_Existing_List()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{def.ResourceOwner}/{def.Identifier}");
+            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{def.ResourceOwner}/{def.Identifier}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier, cancellationToken: CancellationToken);
             Assert.Null(info);
         }
 
@@ -378,10 +380,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             var identifier = "test1";
             var dto = new CreateAccessListModel(Name: "Test 1", Description: "Test 1 description");
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.Identifier.Should().Be(identifier);
@@ -391,7 +393,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LookupInfo(ORG_CODE, identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, identifier, cancellationToken: CancellationToken);
             Assert.NotNull(info);
             info!.Identifier.Should().Be(identifier);
             info.Name.Should().Be(dto.Name);
@@ -405,10 +407,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             var identifier = "test1";
             var dto = new CreateAccessListModel(Name: "Test 1", Description: null);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.Identifier.Should().Be(identifier);
@@ -418,7 +420,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LookupInfo(ORG_CODE, identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, identifier, cancellationToken: CancellationToken);
             Assert.NotNull(info);
             info!.Identifier.Should().Be(identifier);
             info.Name.Should().Be(dto.Name);
@@ -432,22 +434,22 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             var identifier = "test1";
             var dto = new CreateAccessListModel(Name: null!, Description: "Test 1 description");
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         [Fact]
         public async Task Can_Update_List()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new CreateAccessListModel(Name: "Test 1 updated", Description: "Test 1 description updated");
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.Identifier.Should().Be(def.Identifier);
@@ -457,7 +459,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier, cancellationToken: CancellationToken);
             Assert.NotNull(info);
             info!.Identifier.Should().Be(def.Identifier);
             info.Name.Should().Be(dto.Name);
@@ -467,15 +469,15 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         [Fact]
         public async Task Can_Unset_Description()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new CreateAccessListModel(Name: "Test 1 updated", Description: null);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.Identifier.Should().Be(def.Identifier);
@@ -485,7 +487,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier, cancellationToken: CancellationToken);
             Assert.NotNull(info);
             info!.Identifier.Should().Be(def.Identifier);
             info.Name.Should().Be(dto.Name);
@@ -495,27 +497,27 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         [Fact]
         public async Task Cannot_Unset_Name()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new CreateAccessListModel(Name: null!, Description: "Test 1 description updated");
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         }
 
         [Fact]
         public async Task Handles_Update_To_Same()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new CreateAccessListModel(Name: def.Name, Description: def.Description);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListInfoDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.Identifier.Should().Be(def.Identifier);
@@ -525,7 +527,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier);
+            var info = await Repository.LookupInfo(ORG_CODE, def.Identifier, cancellationToken: CancellationToken);
             Assert.NotNull(info);
             info!.Identifier.Should().Be(def.Identifier);
             info.Name.Should().Be(def.Name);
@@ -536,7 +538,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         [Fact]
         public async Task Can_Require_Existing_List()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -547,14 +549,14 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             };
             request.Headers.IfMatch.ParseAdd("*");
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
         [Fact]
         public async Task Can_Require_New_List()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -565,7 +567,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             };
             request.Headers.IfNoneMatch.ParseAdd("*");
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         }
 
@@ -629,19 +631,19 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 await AddResource(resource.Identifier);
             }
 
-            var aggregate = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var aggregate = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             foreach (var resource in resources.Values)
             {
                 aggregate.AddResourceConnection(resource.Identifier, resource.Actions);
             }
-            await aggregate.SaveChanges();
+            await aggregate.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
-            using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections");
+            using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections", CancellationToken);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(100);
@@ -660,10 +662,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 }
             }
 
-            using var nextPageResponse = await client.GetAsync(content.Links.Next);
+            using var nextPageResponse = await client.GetAsync(content.Links.Next, CancellationToken);
             nextPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var nextPageContent = await nextPageResponse.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>();
+            var nextPageContent = await nextPageResponse.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(nextPageContent);
 
             nextPageContent.Items.Should().HaveCount(100);
@@ -682,10 +684,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 }
             }
 
-            using var lastPageResponse = await client.GetAsync(nextPageContent.Links.Next);
+            using var lastPageResponse = await client.GetAsync(nextPageContent.Links.Next, CancellationToken);
             lastPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var lastPageContent = await lastPageResponse.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>();
+            var lastPageContent = await lastPageResponse.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(lastPageContent);
 
             lastPageContent.Items.Should().HaveCount(22);
@@ -727,19 +729,19 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 await AddResource(resource.Identifier);
             }
 
-            var aggregate = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var aggregate = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             foreach (var resource in resources.Values)
             {
                 aggregate.AddResourceConnection(resource.Identifier, resource.Actions);
             }
-            await aggregate.SaveChanges();
+            await aggregate.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
-            using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections");
+            using var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections", CancellationToken);
 
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListResourceConnectionDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(100);
@@ -747,9 +749,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             // Update access list
             aggregate.Update(name: "Test 1 updated");
-            await aggregate.SaveChanges();
+            await aggregate.SaveChanges(CancellationToken);
 
-            using var nextPageResponse = await client.GetAsync(content.Links.Next);
+            using var nextPageResponse = await client.GetAsync(content.Links.Next, CancellationToken);
             nextPageResponse.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
         }
 
@@ -813,15 +815,15 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             await AddResource("test1");
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new UpsertAccessListResourceConnectionDto(ActionFilters: ["read", "write"]);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.ResourceIdentifier.Should().Be("test1");
@@ -830,7 +832,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var info = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(info);
             info.TryGetResourceConnections("test1", out var conn).Should().BeTrue();
             conn!.Actions.Should().BeEquivalentTo(["read", "write"]);
@@ -841,17 +843,17 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             await AddResource("test1");
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddResourceConnection("test1", ["read"]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new UpsertAccessListResourceConnectionDto(ActionFilters: ["write"]);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.ResourceIdentifier.Should().Be("test1");
@@ -860,7 +862,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var info = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var info = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(info);
             info.TryGetResourceConnections("test1", out var conn).Should().BeTrue();
             conn!.Actions.Should().BeEquivalentTo(["write"]);
@@ -871,18 +873,18 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             await AddResource("test1");
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddResourceConnection("test1", ["read", "write"]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
             var version = def.CommittedVersion;
 
             using var client = CreateAuthenticatedClient();
 
             var dto = new UpsertAccessListResourceConnectionDto(ActionFilters: ["read", "write"]);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>();
+            var body = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>(cancellationToken: CancellationToken);
             Assert.NotNull(body);
 
             body.ResourceIdentifier.Should().Be("test1");
@@ -891,7 +893,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response.Headers.ETag.Should().NotBeNull();
             response.Content.Headers.LastModified.Should().NotBeNull();
 
-            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(updated);
             updated.TryGetResourceConnections("test1", out var conn).Should().BeTrue();
             conn!.Actions.Should().BeEquivalentTo(["read", "write"]);
@@ -909,8 +911,8 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             await AddResource("test1", owner: resourceOwner);
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
-            await def.SaveChanges();
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
+            await def.SaveChanges(CancellationToken);
             var version = def.CommittedVersion;
 
             using var client = CreateClient();
@@ -919,10 +921,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var dto = new UpsertAccessListResourceConnectionDto(ActionFilters: ["write"]);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(updated);
             updated.TryGetResourceConnections("test1", out var conn).Should().BeFalse();
             updated.CommittedVersion.Should().Be(version);
@@ -939,8 +941,8 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
 
             await AddResource("test1", owner: resourceOwner);
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
-            await def.SaveChanges();
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
+            await def.SaveChanges(CancellationToken);
             var version = def.CommittedVersion;
 
             using var client = CreateClient();
@@ -949,10 +951,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             var dto = new UpsertAccessListResourceConnectionDto(ActionFilters: ["write"]);
-            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto);
+            var response = await client.PutAsJsonAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", dto, cancellationToken: CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var updated = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(updated);
             updated.TryGetResourceConnections("test1", out var conn).Should().BeTrue();
             updated.CommittedVersion.Should().NotBe(version);
@@ -1004,18 +1006,18 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections/test1");
+            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/resource-connections/test1", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
         [Fact]
         public async Task Returns_NoContent_ForMissingConnection()
         {
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1");
+            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         }
 
@@ -1024,21 +1026,21 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             await AddResource("test1");
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddResourceConnection("test1", ["read", "write"]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1");
+            var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/{def.Identifier}/resource-connections/test1", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var data = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>();
+            var data = await response.Content.ReadFromJsonAsync<AccessListResourceConnectionDto>(cancellationToken: CancellationToken);
             Assert.NotNull(data);
             data.ResourceIdentifier.Should().Be("test1");
             data.ActionFilters.Should().BeEquivalentTo(["read", "write"]);
 
-            var aggregate = await Repository.LoadAccessList(ORG_CODE, def.Identifier);
+            var aggregate = await Repository.LoadAccessList(ORG_CODE, def.Identifier, CancellationToken);
             Assert.NotNull(aggregate);
             aggregate.TryGetResourceConnections("test1", out _).Should().BeFalse();
         }
@@ -1086,7 +1088,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
@@ -1096,16 +1098,16 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user1 = GenerateUserId();
             var user2 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(2);
@@ -1126,36 +1128,36 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 users.Add(user);
             }
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers(users);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(100);
             content.Links.Next.Should().NotBeNull();
             received.AddRange(content.Items.Select(m => m.Id.Value));
 
-            response = await client.GetAsync(content.Links.Next);
+            response = await client.GetAsync(content.Links.Next, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(100);
             content.Links.Next.Should().NotBeNull();
             received.AddRange(content.Items.Select(m => m.Id.Value));
 
-            response = await client.GetAsync(content.Links.Next);
+            response = await client.GetAsync(content.Links.Next, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(50);
@@ -1223,7 +1225,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(GenerateUserId()),
                 PartyUrn.PartyUuid.Create(GenerateUserId()),
             ]));
-            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
@@ -1235,9 +1237,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1245,10 +1247,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(user3),
                 PartyUrn.PartyUuid.Create(user4),
             ]));
-            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(2);
@@ -1266,9 +1268,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1276,10 +1278,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(user3),
                 PartyUrn.PartyUuid.Create(user4),
             ]));
-            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             var etag = response.Headers.ETag;
             Assert.NotNull(content);
             Assert.NotNull(etag);
@@ -1290,10 +1292,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             content.Items.Should().Contain(m => m.Id.Value == user3);
             content.Items.Should().Contain(m => m.Id.Value == user4);
 
-            response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             response.Headers.ETag.Should().Be(etag, ETagComparer.Instance);
@@ -1315,17 +1317,17 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 users.Add(GenerateUserId());
             }
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             using var body = JsonContent.Create(new UpsertAccessListPartyMembersListDto(
                 users.Select(PartyUrn.PartyUuid.Create).ToList()));
 
-            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PutAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken: CancellationToken);
             Assert.NotNull(error);
 
             error.Extensions.Should().ContainKey("code")
@@ -1413,7 +1415,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(GenerateUserId()),
                 PartyUrn.PartyUuid.Create(GenerateUserId()),
             ]));
-            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         }
 
@@ -1425,9 +1427,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1435,10 +1437,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(user3),
                 PartyUrn.PartyUuid.Create(user4),
             ]));
-            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(4);
@@ -1458,9 +1460,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1468,10 +1470,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 PartyUrn.PartyUuid.Create(user3),
                 PartyUrn.PartyUuid.Create(user4),
             ]));
-            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             var etag = response.Headers.ETag;
             Assert.NotNull(content);
             Assert.NotNull(etag);
@@ -1484,10 +1486,10 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             content.Items.Should().Contain(m => m.Id.Value == user3);
             content.Items.Should().Contain(m => m.Id.Value == user4);
 
-            response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             response.Headers.ETag.Should().Be(etag, ETagComparer.Instance);
@@ -1511,17 +1513,17 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 users.Add(GenerateUserId());
             }
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
             using var body = JsonContent.Create(new UpsertAccessListPartyMembersListDto(
                 users.Select(PartyUrn.PartyUuid.Create).ToList()));
 
-            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
+            var response = await client.PostAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken: CancellationToken);
             Assert.NotNull(error);
 
             error.Extensions.Should().ContainKey("code")
@@ -1623,9 +1625,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2, user3, user4]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1636,7 +1638,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             content.Items.Should().HaveCount(2);
@@ -1654,9 +1656,9 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var user3 = GenerateUserId();
             var user4 = GenerateUserId();
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
             def.AddMembers([user1, user2, user3, user4]);
-            await def.SaveChanges();
+            await def.SaveChanges(CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1667,7 +1669,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            var content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             var etag = response.Headers.ETag;
             Assert.NotNull(content);
             Assert.NotNull(etag);
@@ -1681,7 +1683,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>();
+            content = await response.Content.ReadFromJsonAsync<Paginated<AccessListMembershipDto>>(cancellationToken: CancellationToken);
             Assert.NotNull(content);
 
             response.Headers.ETag.Should().Be(etag, ETagComparer.Instance);
@@ -1703,7 +1705,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 users.Add(GenerateUserId());
             }
 
-            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description");
+            var def = await Repository.CreateAccessList(ORG_CODE, "test1", "Test 1", "test 1 description", CancellationToken);
 
             using var client = CreateAuthenticatedClient();
 
@@ -1713,7 +1715,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var response = await client.DeleteAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}/test1/members", body);
             response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            var error = await response.Content.ReadFromJsonAsync<ProblemDetails>(cancellationToken: CancellationToken);
             Assert.NotNull(error);
 
             error.Extensions.Should().ContainKey("code")
@@ -1797,7 +1799,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
         {
             using var client = CreateClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
@@ -1809,7 +1811,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var token = PrincipalUtil.GetOrgToken("skd", ORG_NO, "some.scope");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
@@ -1821,7 +1823,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var token = PrincipalUtil.GetOrgToken("skd", ORG_NO, AuthzConstants.SCOPE_ACCESS_LIST_READ);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/1234");
+            var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/1234", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
@@ -1833,7 +1835,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var token = PrincipalUtil.GetOrgToken("skd", ORG_NO, AuthzConstants.SCOPE_ACCESS_LIST_READ);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
@@ -1845,7 +1847,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var token = PrincipalUtil.GetOrgToken(null, ORG_NO, AuthzConstants.SCOPE_ACCESS_LIST_READ);
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/{ORG_CODE}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
 
@@ -1857,7 +1859,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var token = PrincipalUtil.GetOrgToken("skd", ORG_NO, $"{AuthzConstants.SCOPE_RESOURCE_ADMIN}");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/ttd");
+            var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/ttd", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
     }
@@ -1910,7 +1912,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             using var client = CreateAuthenticatedClient();
             var request = CreateRequest(info);
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             if (ReturnsCacheHeaders)
             {
                 response.Headers.ETag.Should().NotBeNull();
@@ -1931,7 +1933,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var request = CreateRequest(info);
             request.Headers.IfMatch.Add(etag);
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             if (ReturnsCacheHeaders)
             {
                 response.Headers.ETag.Should().NotBeNull();
@@ -1952,7 +1954,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var request = CreateRequest(info);
             request.Headers.IfUnmodifiedSince = lastModified;
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             if (ReturnsCacheHeaders)
             {
                 response.Headers.ETag.Should().NotBeNull();
@@ -1974,7 +1976,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             request.Headers.IfMatch.Add(etag);
             request.Headers.IfUnmodifiedSince = lastModified;
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             if (ReturnsCacheHeaders)
             {
                 response.Headers.ETag.Should().NotBeNull();
@@ -1996,7 +1998,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             request.Headers.IfNoneMatch.Add(etag);
             var isReadRequest = request.Method == HttpMethod.Get || request.Method == HttpMethod.Head;
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
 
             if (isReadRequest)
             {
@@ -2007,7 +2009,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
 
                 // update should not have gone through
-                var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier);
+                var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier, cancellationToken: CancellationToken);
                 Assert.NotNull(latest);
                 latest.Version.Should().Be(info.Version);
             }
@@ -2025,7 +2027,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             request.Headers.IfModifiedSince = lastModified;
             var isReadRequest = request.Method == HttpMethod.Get || request.Method == HttpMethod.Head;
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
 
             if (isReadRequest)
             {
@@ -2036,7 +2038,7 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
                 response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
 
                 // update should not have gone through
-                var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier);
+                var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier, cancellationToken: CancellationToken);
                 Assert.NotNull(latest);
                 latest.Version.Should().Be(info.Version);
             }
@@ -2056,11 +2058,11 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var request = CreateRequest(info);
             request.Headers.IfMatch.Add(etag);
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
 
             // update should not have gone through
-            var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier);
+            var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier, cancellationToken: CancellationToken);
             Assert.NotNull(latest);
             latest.Version.Should().Be(info.Version);
         }
@@ -2079,11 +2081,11 @@ public class AccessListControllerTests(DbFixture dbFixture, WebApplicationFixtur
             var request = CreateRequest(info);
             request.Headers.IfUnmodifiedSince = lastModified;
 
-            var response = await client.SendAsync(request);
+            var response = await client.SendAsync(request, CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed);
 
             // update should not have gone through
-            var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier);
+            var latest = await Repository.LookupInfo(info.ResourceOwner, info.Identifier, cancellationToken: CancellationToken);
             Assert.NotNull(latest);
             latest.Version.Should().Be(info.Version);
         }

@@ -2,6 +2,7 @@
 
 namespace Altinn.ResourceRegistry.Tests.Models;
 
+[UnitTest]
 public class HttpDateTimeHeaderValueTests
 {
     public static TheoryData<DateTimeOffset, DateTimeOffset> Cases =>

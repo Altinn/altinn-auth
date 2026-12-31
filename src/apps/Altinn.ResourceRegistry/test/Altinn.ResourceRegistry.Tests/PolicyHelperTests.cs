@@ -8,6 +8,7 @@ using System.Xml;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[UnitTest]
 public class PolicyHelperTests
 {
     [Fact]

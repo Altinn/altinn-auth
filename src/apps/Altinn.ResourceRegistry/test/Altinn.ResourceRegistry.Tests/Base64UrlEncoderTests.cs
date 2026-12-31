@@ -5,6 +5,7 @@ using System.Buffers;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[UnitTest]
 public class Base64UrlEncoderTests
 {
     public static TheoryData<string> EncodedData => new()

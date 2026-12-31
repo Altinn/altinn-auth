@@ -5,6 +5,7 @@ using System.Text.Json;
 
 namespace Altinn.ResourceRegistry.Tests;
 
+[UnitTest]
 public class JsonExtensionsTests
 {
     [Theory]

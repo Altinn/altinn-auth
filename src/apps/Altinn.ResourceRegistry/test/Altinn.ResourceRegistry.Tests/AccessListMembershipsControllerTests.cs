@@ -17,6 +17,8 @@ namespace Altinn.ResourceRegistry.Tests;
 public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplicationFixture webApplicationFixture)
     : WebApplicationTests(dbFixture, webApplicationFixture)
 {
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
     private new const string ORG_CODE = "ttd";
 
     protected IAccessListsRepository Repository => Services.GetRequiredService<IAccessListsRepository>();
@@ -38,10 +40,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
     {
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships?party=invalid");
+        var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships?party=invalid", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(new AltinnValidationProblemDetails().ErrorCode);
@@ -60,10 +62,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource=invalid");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource=invalid", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(new AltinnValidationProblemDetails().ErrorCode);
@@ -78,10 +80,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
     {
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships");
+        var response = await client.GetAsync("/resourceregistry/api/v1/access-lists/memberships", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(new AltinnValidationProblemDetails().ErrorCode);
@@ -98,10 +100,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user2 = PartyUrn.PartyUuid.Create(GenerateUserId());
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1},{user2}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1},{user2}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(new AltinnValidationProblemDetails().ErrorCode);
@@ -119,10 +121,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var resource2 = ResourceUrn.ResourceId.Create(ResourceIdentifier.CreateUnchecked("resource2"));
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1},{resource2}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1},{resource2}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(new AltinnValidationProblemDetails().ErrorCode);
@@ -139,10 +141,10 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={nonExistingUser}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={nonExistingUser}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>();
+        var problemDetails = await response.Content.ReadFromJsonAsync<AltinnValidationProblemDetails>(cancellationToken: CancellationToken);
         Assert.NotNull(problemDetails);
 
         problemDetails.ErrorCode.Should().Be(Problems.PartyReference_NotFound.ErrorCode);
@@ -159,32 +161,24 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         var user2 = PartyUrn.PartyUuid.Create(GenerateUserId());
 
-        var list1 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list1",
-            name: "Access List 1",
-            description: "description1");
+        var list1 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list1", name: "Access List 1", description: "description1", cancellationToken: CancellationToken);
 
         list1.AddResourceConnection(RESOURCE1, []);
         list1.AddMembers([user1.Value, user2.Value]);
-        await list1.SaveChanges();
+        await list1.SaveChanges(CancellationToken);
 
-        var list2 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list2",
-            name: "Access List 2",
-            description: "description2");
+        var list2 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list2", name: "Access List 2", description: "description2", cancellationToken: CancellationToken);
 
         list2.AddResourceConnection(RESOURCE1, [ACTION_READ]);
         list2.AddMembers([user1.Value]);
-        await list2.SaveChanges();
+        await list2.SaveChanges(CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipWithActionFilterDto>>();
+        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipWithActionFilterDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(memberships);
 
         memberships.Items.Should().HaveCount(2);
@@ -212,23 +206,19 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         var user2 = PartyUrn.PartyUuid.Create(GenerateUserId());
 
-        var list1 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list1",
-            name: "Access List 1",
-            description: "description1");
+        var list1 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list1", name: "Access List 1", description: "description1", cancellationToken: CancellationToken);
 
         list1.AddResourceConnection(RESOURCE1, []);
         list1.AddResourceConnection(RESOURCE2, []);
         list1.AddMembers([user1.Value, user2.Value]);
-        await list1.SaveChanges();
+        await list1.SaveChanges(CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>();
+        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(memberships);
 
         memberships.Items.Should().HaveCount(2);
@@ -250,23 +240,19 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         var user2 = PartyUrn.PartyUuid.Create(GenerateUserId());
 
-        var list1 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list1",
-            name: "Access List 1",
-            description: "description1");
+        var list1 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list1", name: "Access List 1", description: "description1", cancellationToken: CancellationToken);
 
         list1.AddResourceConnection(RESOURCE1, []);
         list1.AddResourceConnection(RESOURCE2, []);
         list1.AddMembers([user1.Value, user2.Value]);
-        await list1.SaveChanges();
+        await list1.SaveChanges(CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party={user1}&resource={resource1}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>();
+        var memberships = await response.Content.ReadFromJsonAsync<ListObject<AccessListResourceMembershipDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(memberships);
 
         memberships.Items.Should().HaveCount(1);
@@ -287,23 +273,19 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var user1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         var user2 = PartyUrn.PartyUuid.Create(GenerateUserId());
 
-        var list1 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list1",
-            name: "Access List 1",
-            description: "description1");
+        var list1 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list1", name: "Access List 1", description: "description1", cancellationToken: CancellationToken);
 
         list1.AddResourceConnection(RESOURCE1, []);
         list1.AddResourceConnection(RESOURCE2, []);
         list1.AddMembers([user1.Value, user2.Value]);
-        await list1.SaveChanges();
+        await list1.SaveChanges(CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={user1}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={user1}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>();
+        IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(memberships);
         Assert.Single(memberships);
         AccessListInfoDto? list1Resp = memberships.FirstOrDefault(r => r.Identifier.Equals("access-list1"));
@@ -327,34 +309,26 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         var party1 = PartyUrn.PartyUuid.Create(GenerateUserId());
         var party2 = PartyUrn.PartyUuid.Create(GenerateUserId());
 
-        var list1 = await Repository.CreateAccessList(
-            resourceOwner: ORG_CODE,
-            identifier: "access-list1",
-            name: "Access List 1",
-            description: "description1");
+        var list1 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list1", name: "Access List 1", description: "description1", cancellationToken: CancellationToken);
 
         list1.AddResourceConnection(RESOURCE1, []);
         list1.AddResourceConnection(RESOURCE2, []);
         list1.AddMembers([party1.Value, party2.Value]);
-        await list1.SaveChanges();
+        await list1.SaveChanges(CancellationToken);
 
-        var list2 = await Repository.CreateAccessList(
-           resourceOwner: ORG_CODE,
-           identifier: "access-list2",
-           name: "Access List 2",
-           description: "description2");
+        var list2 = await Repository.CreateAccessList(resourceOwner: ORG_CODE, identifier: "access-list2", name: "Access List 2", description: "description2", cancellationToken: CancellationToken);
 
         list2.AddResourceConnection(RESOURCE1, []);
         list2.AddResourceConnection(RESOURCE2, []);
         list2.AddMembers([party1.Value, party2.Value]);
-        await list2.SaveChanges();
+        await list2.SaveChanges(CancellationToken);
 
         using var client = CreateAuthenticatedClient();
 
-        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={party1}");
+        var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/get-by-member?party={party1}", CancellationToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>();
+        IReadOnlyList<AccessListInfoDto>? memberships = await response.Content.ReadFromJsonAsync<IReadOnlyList<AccessListInfoDto>>(cancellationToken: CancellationToken);
         Assert.NotNull(memberships);
         Assert.Equal(2, memberships.Count);
         AccessListInfoDto? list1Resp = memberships.FirstOrDefault(r => r.Identifier.Equals("access-list1"));
@@ -378,7 +352,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
         {
             using var client = CreateClient();
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
@@ -390,7 +364,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
             var token = PrincipalUtil.GetOrgToken("skd", "974761076", "some.scope");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
 
@@ -402,7 +376,7 @@ public class AccessListMembershipsControllerTests(DbFixture dbFixture, WebApplic
             var token = PrincipalUtil.GetOrgToken("skd", "974761076", $"altinn:resourceregistry/resource.admin");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}");
+            var response = await client.GetAsync($"/resourceregistry/api/v1/access-lists/memberships?party=urn:altinn:party:uuid:{GenerateUserId()}", CancellationToken);
             response.StatusCode.Should().Be(HttpStatusCode.OK);
         }
     }
