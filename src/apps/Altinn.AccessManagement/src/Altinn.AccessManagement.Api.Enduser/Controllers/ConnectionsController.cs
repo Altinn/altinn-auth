@@ -642,7 +642,7 @@ public class ConnectionsController(
     }
 
     /// <summary>
-    /// Update resource to an existing rightholder connection
+    /// Replace the rights delegated on a resource to an existing rightholder connection. An empty list of right keys removes the resource from the connection.
     /// </summary>
     [HttpPut("resources/rights")]
     [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_CONNECTIONS_WRITE_TOOTHERS)]

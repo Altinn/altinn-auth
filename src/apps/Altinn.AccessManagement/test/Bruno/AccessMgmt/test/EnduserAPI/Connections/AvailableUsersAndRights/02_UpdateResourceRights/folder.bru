@@ -16,6 +16,8 @@ docs {
     Then the receiver holds only read
     And a right key the delegator cannot delegate is rejected
     And an unknown resource is rejected
+    When the delegator replaces the rights with an empty list
+    Then the receiver holds no direct rights
     When the delegator removes the resource delegation
     And the delegator removes the connection to the receiver
 }

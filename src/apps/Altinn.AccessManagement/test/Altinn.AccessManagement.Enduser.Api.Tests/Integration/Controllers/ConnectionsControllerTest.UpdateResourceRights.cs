@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Text;
 using System.Text.Json;
 using System.Xml;
 using Altinn.AccessManagement.Api.Enduser.Controllers;
@@ -11,6 +12,7 @@ using Altinn.AccessManagement.TestUtils;
 using Altinn.AccessManagement.TestUtils.Data;
 using Altinn.AccessManagement.TestUtils.Fixtures;
 using Altinn.AccessManagement.TestUtils.Mocks;
+using Altinn.AccessMgmt.Core.Notifications;
 using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Models;
 using Altinn.Authorization.ABAC.Constants;
@@ -18,6 +20,7 @@ using Altinn.Authorization.ABAC.Utils;
 using Altinn.Authorization.ABAC.Xacml;
 using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.Xacml.Constants;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Altinn.AccessManagement.Enduser.Api.Tests.Integration.Controllers;
@@ -214,29 +217,117 @@ public partial class ConnectionsControllerTest
         }
 
         /// <summary>
-        /// Malin (MD of Dumbo Adventures) updates resource rights with an empty rights list, effectively removing all delegations.
-        /// Expects 200 OK.
+        /// Malin (MD of Dumbo Adventures) replaces the resource rights with an empty list, which removes the resource delegation.
+        /// Expects 200 OK, also when repeated, that Mille Hundefrisør is left without direct rights, and that the connection itself remains.
         /// </summary>
         [Fact]
-        public async Task UpdateResourceRights_WithEmptyRightKeys_Returns200Ok()
+        public async Task UpdateResourceRights_WithEmptyRightKeys_Returns200AndRemovesResourceDelegation()
         {
             List<string> rightKeys = await GetDelegatableRightKeys("app_mat_mattilsynet-baker-konditorvare");
             Assert.NotEmpty(rightKeys);
 
-            // First add initial delegation
+            await AddInitialResourceRights("app_mat_mattilsynet-baker-konditorvare", [rightKeys.First()]);
+            await AssertBakeryDelegationExists(expected: true);
+
+            HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+            string url = $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&to={TestData.MilleHundefrisor.Id}&resource=app_mat_mattilsynet-baker-konditorvare";
+            var updateBody = new RightKeyListDto { DirectRightKeys = [] };
+
+            HttpResponseMessage response = await client.PutAsJsonAsync(url, updateBody, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            await AssertBakeryDelegationExists(expected: false);
+            await Fixture.QueryDb(async db =>
+            {
+                string refId = $"{AccessRemovedNotification.Handler}_{TestData.DumboAdventures.Id}_{TestData.MilleHundefrisor.Id}";
+                Assert.True(await db.OutboxMessages.AnyAsync(m => m.RefId == refId, TestContext.Current.CancellationToken));
+
+                Assert.True(await db.Assignments.AnyAsync(
+                    a => a.FromId == TestData.DumboAdventures.Id && a.ToId == TestData.MilleHundefrisor.Id && a.RoleId == RoleConstants.Rightholder.Id,
+                    TestContext.Current.CancellationToken));
+            });
+
+            HttpClient readClient = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_READ);
+            HttpResponseMessage rightsResponse = await readClient.GetAsync(
+                $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&from={TestData.DumboAdventures.Id}&to={TestData.MilleHundefrisor.Id}&resource=app_mat_mattilsynet-baker-konditorvare",
+                TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, rightsResponse.StatusCode);
+
+            using JsonDocument rights = JsonDocument.Parse(await rightsResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0, rights.RootElement.GetProperty("directRights").GetArrayLength());
+
+            HttpResponseMessage repeatedResponse = await client.PutAsJsonAsync(url, updateBody, TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, repeatedResponse.StatusCode);
+        }
+
+        /// <summary>
+        /// Malin (MD of Dumbo Adventures) updates resource rights with the list of right keys left out or null.
+        /// Expects 400 BadRequest with the missing right key error, and that the delegated rights are left as they were.
+        /// </summary>
+        [Theory]
+        [InlineData("{}")]
+        [InlineData("""{ "directRightKeys": null }""")]
+        public async Task UpdateResourceRights_WithMissingRightKeys_Returns400MissingRightKeyAndKeepsRights(string body)
+        {
+            List<string> rightKeys = await GetDelegatableRightKeys("app_mat_mattilsynet-baker-konditorvare");
+            Assert.NotEmpty(rightKeys);
+
             await AddInitialResourceRights("app_mat_mattilsynet-baker-konditorvare", [rightKeys.First()]);
 
-            // Update with empty list (remove all rights)
-            var updateBody = new RightKeyListDto { DirectRightKeys = [] };
             HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+            using var content = new StringContent(body, Encoding.UTF8, "application/json");
 
-            HttpResponseMessage response = await client.PutAsJsonAsync(
+            HttpResponseMessage response = await client.PutAsync(
                 $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&to={TestData.MilleHundefrisor.Id}&resource=app_mat_mattilsynet-baker-konditorvare",
-                updateBody,
+                content,
                 TestContext.Current.CancellationToken);
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+            using JsonDocument problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("AM-00033", problem.RootElement.GetProperty("code").GetString());
+
+            await AssertBakeryDelegationExists(expected: true);
         }
+
+        /// <summary>
+        /// Malin (MD of Dumbo Adventures) sends an empty list of right keys for a receiver that does not exist.
+        /// Expects 400 BadRequest with the same validation error as DELETE resources gives.
+        /// </summary>
+        [Fact]
+        public async Task UpdateResourceRights_WithEmptyRightKeysToUnknownParty_Returns400LikeRemoveResource()
+        {
+            Guid unknownParty = Guid.Parse("0196b120-0000-7000-8000-0000000000ff");
+            HttpClient client = CreateClient(TestData.MalinEmilie.Id, AuthzConstants.SCOPE_ENDUSER_CONNECTIONS_TOOTHERS_WRITE);
+
+            HttpResponseMessage updateResponse = await client.PutAsJsonAsync(
+                $"{Route}/resources/rights?party={TestData.DumboAdventures.Id}&to={unknownParty}&resource=app_mat_mattilsynet-baker-konditorvare",
+                new RightKeyListDto { DirectRightKeys = [] },
+                TestContext.Current.CancellationToken);
+            HttpResponseMessage removeResponse = await client.DeleteAsync(
+                $"{Route}/resources?party={TestData.DumboAdventures.Id}&from={TestData.DumboAdventures.Id}&to={unknownParty}&resource=app_mat_mattilsynet-baker-konditorvare",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.BadRequest, updateResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, removeResponse.StatusCode);
+
+            using JsonDocument updateProblem = JsonDocument.Parse(await updateResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            using JsonDocument removeProblem = JsonDocument.Parse(await removeResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(
+                removeProblem.RootElement.GetProperty("validationErrors").GetRawText(),
+                updateProblem.RootElement.GetProperty("validationErrors").GetRawText());
+        }
+
+        private Task AssertBakeryDelegationExists(bool expected) => Fixture.QueryDb(async db =>
+        {
+            bool exists = await db.AssignmentResources.AnyAsync(
+                r => r.Assignment.FromId == TestData.DumboAdventures.Id
+                    && r.Assignment.ToId == TestData.MilleHundefrisor.Id
+                    && r.Resource.RefId == "app_mat_mattilsynet-baker-konditorvare",
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(expected, exists);
+        });
 
         /// <summary>
         /// Malin (MD of Dumbo Adventures) tries to update resource rights for a resource that does not exist in the database.

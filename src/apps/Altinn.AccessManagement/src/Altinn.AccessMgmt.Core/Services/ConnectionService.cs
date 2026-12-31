@@ -457,6 +457,11 @@ public partial class ConnectionService(
 
     public async Task<Result<bool>> UpdateResource(Entity from, Entity to, Resource resourceObj, IEnumerable<string> rightKeys, Entity by, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default)
     {
+        if (rightKeys is null)
+        {
+            return Problems.MissingRightKey;
+        }
+
         var canDelegate = await ResourceDelegationCheck(by.Id, from.Id, resourceObj.RefId, configureConnection, cancellationToken: cancellationToken);
         if (canDelegate.IsProblem)
         {
@@ -464,6 +469,13 @@ public partial class ConnectionService(
         }
 
         var keys = rightKeys.ToList();
+        if (keys.Count == 0)
+        {
+            var problem = ValidateWriteOpInput(from, to, new ConnectionOptions(configureConnection))
+                ?? await RemoveResource(from.Id, to.Id, resourceObj.Id, configureConnection, cancellationToken);
+            return problem is { } ? problem : true;
+        }
+
         foreach (var ruleKey in keys)
         {
             if (!canDelegate.Value.Rights.Any(a => a.Right.Key == ruleKey && a.Result))
