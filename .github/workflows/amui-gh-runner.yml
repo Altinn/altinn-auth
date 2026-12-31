@@ -3,8 +3,8 @@ name: "AMUI: Build GitHub runner image"
 # Builds the image of altinn-auth's self-hosted runners, which run "AMUI: Playwright":
 # altinn-platform's runner image with the Playwright browsers installed (Dockerfile.runner).
 # The runners use the latest tag, set in altinn-platform's
-# infrastructure/gh-runners/altinn-auth.tf. The weekly build keeps the browsers in step with
-# the Playwright version in frontend/playwright. Moved from altinn-access-management-frontend
+# infrastructure/gh-runners/altinn-auth.tf. The build on a yarn.lock change keeps the browsers
+# in step with the Playwright version in the lock. Moved from altinn-access-management-frontend
 # (gh-runner.yml), which pushed ghcr.io/altinn/altinn-access-management-frontend/gh-runner.
 on:
   workflow_dispatch:
@@ -14,6 +14,7 @@ on:
     branches: [main]
     paths:
       - src/apps/Altinn.AMUI/frontend/Dockerfile.runner
+      - src/apps/Altinn.AMUI/frontend/yarn.lock
       - .github/workflows/amui-gh-runner.yml
 
 permissions:
