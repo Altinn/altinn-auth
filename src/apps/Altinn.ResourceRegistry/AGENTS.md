@@ -1,6 +1,6 @@
 # AGENTS.md — Altinn.ResourceRegistry
 
-The registry of resources and access lists that authorization decisions are made against: service owners register a resource, attach a policy, and maintain the access lists that go with it. Imported into this repository with its full history on 25 September 2026 ([#4196](https://github.com/Altinn/altinn-auth/pull/4196)) and deliberately kept as a build island. Repo-wide rules are in the root [AGENTS.md](../../../AGENTS.md).
+The registry of resources and access lists that authorization decisions are made against: service owners register a resource, attach a policy, and maintain the access lists that go with it. Imported into this repository with its full history on 25 September 2026 ([#4196](https://github.com/Altinn/altinn-auth/pull/4196)) and now using the shared build configuration. Repo-wide rules are in the root [AGENTS.md](../../../AGENTS.md).
 
 **Read the landmines before running anything here.** This vertical differs from the rest of the repository in ways that will mislead you otherwise.
 
@@ -28,12 +28,11 @@ Decisions for this vertical are in [`docs/adr/`](docs/adr/README.md). Read [ADR-
 
 ## Landmines
 
-- **This is an intentional build island.** It carries its own `.editorconfig`, `Directory.Build.props`, `Directory.Build.targets`, `Directory.Packages.props` and `stylecop.json`, rather than inheriting the repository's. That islanding is what made it possible to import the repository with its history intact. Do not merge these into the shared build files without a deliberate decision.
-- **It is on xUnit v2 while the rest of the repository is on v3** (`xunit` 2.9.3, run through `xunit.runner.visualstudio` and VSTest rather than the Microsoft Testing Platform). Three consequences follow, and all three have already caused confusion:
-  - Its tests carry no `[UnitTest]` or `[IntegrationTest]` marker, because this island does not import `src/Directory.Build.targets`, which is where the markers are linked in. Setting `XUnitVersion` to `v3` here does nothing; xUnit 2 comes from this folder's own `Directory.Build.targets`.
-  - `TestCategoryGuard` is not compiled here, so nothing fails when a test has no category.
-  - **The repository-wide unit lane does not exclude these tests.** `dotnet test -- --filter-trait "Category=Unit"` run from the root also runs this vertical's integration tests. That was verified: a PostgreSQL test here runs and passes under that filter.
+- **Build settings and test dependencies are inherited** from `src/Directory.Build.props`, `src/Directory.Build.targets` and `src/Directory.Packages.props`. Vertical-specific package versions stay in the local `Directory.Packages.props`. Core and the host retain nullable checking disabled; the other projects inherit it enabled. The imported EditorConfig and Debug-only source analyzer baseline remain local.
+- **Tests still use xUnit v2.** The vertical explicitly selects `XUnitVersion=v2`. Tests have no category markers or category guard yet, so run this vertical through its own solution; a repository-wide unit filter also runs these integration tests.
 - **Its integration tests start a real database rather than skipping.** `DbFixture` builds and starts a PostgreSQL container through Testcontainers, with no skip path when no runtime is available, so without one these tests fail when the container does not start.
+
+- **xUnit package versions are shared** from `src/Directory.Packages.props`.
 
 ## Test gotchas
 
@@ -41,4 +40,4 @@ Run this vertical through its own solution. A repository-wide `dotnet test` with
 
 ## Known tech debt
 
-Whether to bring this vertical onto xUnit v3 and the shared category markers, and when to dissolve the build island now that the import is done, are both open. Until they are decided, everything above stays true.
+The remaining test migration is xUnit v3 with the shared category markers.
