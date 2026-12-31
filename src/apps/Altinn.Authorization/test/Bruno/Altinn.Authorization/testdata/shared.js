@@ -2,7 +2,8 @@ module.exports =
 {
     "auth_scopes": {
         "authorize": "altinn:authorization/authorize",
-        "authorizeAdmin": "altinn:authorization/authorize.admin"
+        "authorizeAdmin": "altinn:authorization/authorize.admin",
+        "portalEnduser": "altinn:portal/enduser"
     },
     "auth_apps": {
         "studio": "studio.designer"

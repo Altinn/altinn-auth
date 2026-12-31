@@ -3,17 +3,24 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Altinn.Authorization.Tests.Fixtures;
 using Altinn.Authorization.Tests.Util;
+using Altinn.Platform.Authorization.Services.Interface;
 using Altinn.Platform.Register.Models;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace Altinn.Authorization.Tests.Integration
 {
     [IntegrationTest]
     public class PartiesControllerTest : IClassFixture<AuthorizationApiFixture>
     {
+        private readonly AuthorizationApiFixture _fixture;
         private readonly HttpClient _client;
 
         public PartiesControllerTest(AuthorizationApiFixture fixture)
         {
+            _fixture = fixture;
             _client = fixture.BuildClient();
         }
 
@@ -164,6 +171,58 @@ namespace Altinn.Authorization.Tests.Integration
 
             // Assert
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: Get the party list when Access Management answers 403, as it does for a token without the end user scope.
+        /// Expected: Should return 403 Forbidden, not 500.
+        /// </summary>
+        [Fact]
+        public async Task GetPartyList_AccessManagementForbids_Returns403()
+        {
+            // Arrange
+            Mock<IAccessManagementWrapper> accessManagement = new();
+            accessManagement
+                .Setup(a => a.GetAuthorizedParties(It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new HttpRequestException("forbidden", null, HttpStatusCode.Forbidden));
+            HttpClient client = BuildClientWith(accessManagement.Object);
+
+            // Act
+            HttpResponseMessage response = await client.GetAsync("authorization/api/v1/parties?userid=20000490", TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Test case: Validate a party when Access Management answers 403, as it does for a token without the end user scope.
+        /// Expected: Should return 403 Forbidden, not 500.
+        /// </summary>
+        [Fact]
+        public async Task ValidateParty_AccessManagementForbids_Returns403()
+        {
+            // Arrange
+            Mock<IAccessManagementWrapper> accessManagement = new();
+            accessManagement
+                .Setup(a => a.GetAuthorizedParty(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new HttpRequestException("forbidden", null, HttpStatusCode.Forbidden));
+            HttpClient client = BuildClientWith(accessManagement.Object);
+
+            // Act
+            HttpResponseMessage response = await client.GetAsync("authorization/api/v1/parties/50002598/validate?userid=20000490", TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        private HttpClient BuildClientWith(IAccessManagementWrapper accessManagement)
+        {
+            HttpClient client = _fixture.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services => services.AddSingleton(accessManagement)))
+                .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", PrincipalUtil.GetToken(20000490, 4));
+            return client;
         }
     }
 }

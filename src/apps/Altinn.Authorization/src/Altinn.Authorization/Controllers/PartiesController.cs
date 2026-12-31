@@ -1,4 +1,5 @@
-﻿using Altinn.Platform.Authenticaiton.Extensions;
+﻿using System.Net;
+using Altinn.Platform.Authenticaiton.Extensions;
 using Altinn.Platform.Authorization.Models.AccessManagement;
 using Altinn.Platform.Authorization.Services.Interface;
 using Altinn.Platform.Register.Models;
@@ -44,7 +45,15 @@ namespace Altinn.Platform.Authorization.Controllers
                 return Forbid();
             }
 
-            List<Party> partyList = await GetAuthorizedParties(cancellationToken);
+            List<Party> partyList;
+            try
+            {
+                partyList = await GetAuthorizedParties(cancellationToken);
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return Forbid();
+            }
 
             if (partyList == null || partyList.Count == 0)
             {
@@ -75,7 +84,14 @@ namespace Altinn.Platform.Authorization.Controllers
                 return Forbid();
             }
 
-            return Ok(await ValidateSelectedAuthorizedParty(partyId, cancellationToken));
+            try
+            {
+                return Ok(await ValidateSelectedAuthorizedParty(partyId, cancellationToken));
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Forbidden)
+            {
+                return Forbid();
+            }
         }
 
         private async Task<List<Party>> GetAuthorizedParties(CancellationToken cancellationToken)
