@@ -49,9 +49,13 @@ export function signJWT(
   privateKey: JsonWebKey,
   algorithm: jwt.Algorithm = 'RS256',
 ): string {
+  // Some tools write an empty `oth` list in ordinary RSA keys. RFC 7518 says to leave it out,
+  // and newer Node versions (24.22 in the 24 line, 26.9 in the 26 line) reject the key.
+  const { oth, ...keyWithoutOth } = privateKey;
+
   // Convert JWK to KeyObject for signing
   const keyObject: KeyObject = createPrivateKey({
-    key: privateKey as unknown as CryptoJsonWebKey,
+    key: (oth?.length ? privateKey : keyWithoutOth) as unknown as CryptoJsonWebKey,
     format: 'jwk',
   });
 
