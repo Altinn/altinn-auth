@@ -11,12 +11,6 @@ namespace Altinn.AccessMgmt.Core.Services.Contracts;
 public interface IDelegationService
 {
     /// <summary>
-    /// Gets a delegation by id
-    /// </summary>
-    /// <returns></returns>
-    Task<Delegation?> GetDelegation(Guid id, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Gets delegations
     /// </summary>
     /// <returns></returns>
@@ -39,13 +33,6 @@ public interface IDelegationService
     Task<bool> AddPackageToDelegation(Guid userId, Guid delegationId, Guid packageId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Create a delegation and required assignments for system agent flow.
-    /// Returns a validation problem when the request names an unknown client or package, an agent that is not an agent system user,
-    /// or a role or package the client has not given the facilitator.
-    /// </summary>
-    Task<Result<List<CreateDelegationResponseDto>>> CreateClientDelegation(CreateSystemDelegationRequestDto request, Guid facilitatorPartyId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Create a delegation and required assignments for imported clint roles from A2
     /// </summary>
     /// <returns></returns>
@@ -56,9 +43,4 @@ public interface IDelegationService
     /// </summary>
     /// <returns></returns>
     Task<int> RevokeImportedClientDelegation(ImportClientDelegationRequestDto request, AuditValues audit, bool onlyRemoveA2 = true, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Deletes a delegation of the given id if found.
-    /// </summary>
-    Task<ProblemInstance?> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken = default);
 }

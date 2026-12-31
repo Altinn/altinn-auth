@@ -59,8 +59,10 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         return await db.Delegations.AsNoTracking().SingleAsync(t => t.Id == delegation.Id, cancellationToken);
     }
 
-    /// <inheritdoc/>
-    public async Task<Delegation?> GetDelegation(Guid id, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Gets a delegation by id.
+    /// </summary>
+    private async Task<Delegation?> GetDelegation(Guid id, CancellationToken cancellationToken = default)
     {
         return await db.Delegations.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
     }
@@ -103,136 +105,6 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
         var result = await db.SaveChangesAsync(cancellationToken);
 
         return result > 0;
-    }
-
-    /// <inheritdoc/>
-    public async Task<Result<List<CreateDelegationResponseDto>>> CreateClientDelegation(CreateSystemDelegationRequestDto request, Guid facilitatorPartyId, CancellationToken cancellationToken)
-    {
-        // Find Facilitator
-        var facilitator = await entityService.GetEntity(facilitatorPartyId, cancellationToken) ?? throw new KeyNotFoundException($"Party not found '{facilitatorPartyId}' for facilitator");
-
-        // Validate the whole request before writing anything, so an invalid request leaves no agent, assignment or delegation behind.
-        // The errors carry ids and codes only, not party names.
-        ValidationProblemBuilder errors = default;
-
-        var client = await entityService.GetEntity(request.ClientId, cancellationToken);
-        if (client is null)
-        {
-            errors.Add(ValidationErrors.EntityNotExists, "/clientId", [new($"{request.ClientId}", "entity do not exist.")]);
-        }
-
-        var existingAgent = await entityService.GetEntity(request.AgentId, cancellationToken);
-        if (existingAgent is not null && (existingAgent.TypeId != EntityTypeConstants.SystemUser.Id || existingAgent.VariantId != EntityVariantConstants.AgentSystem.Id))
-        {
-            errors.Add(ValidationErrors.DisallowedEntityType, "/agentId", [new($"{request.AgentId}", "entity is not an agent system user.")]);
-        }
-
-        // Only Altinn 3 roles can be assigned to the agent here; GetOrCreateAssignment throws for any other role
-        // unless the assignment already exists.
-        var agentRole = await db.Roles.AsNoTracking().FirstOrDefaultAsync(t => t.Code == request.AgentRole, cancellationToken);
-        if (agentRole is null)
-        {
-            errors.Add(ValidationErrors.RoleNotExists, "/agentRole", [new($"{request.AgentRole}", "role does not exist.")]);
-        }
-        else if (agentRole.ProviderId != ProviderConstants.Altinn3.Id
-            && (existingAgent is null || await assignmentService.GetAssignment(facilitator.Id, existingAgent.Id, agentRole.Id, cancellationToken) is null))
-        {
-            errors.Add(ValidationErrors.InvalidRole, "/agentRole", [new($"{request.AgentRole}", "role cannot be assigned to the agent.")]);
-        }
-
-        // The contracts project has no nullable annotations, so explicit nulls pass model binding and are checked here.
-        // RolePackages defaults to [], but an explicit null overrides the default.
-        var rolePackages = request.RolePackages ?? [];
-        if (rolePackages.Count == 0)
-        {
-            errors.Add(ValidationErrors.Required, "/rolePackages");
-        }
-
-        var clientAssignments = new Dictionary<string, (RoleDto? Role, Assignment? Assignment, IEnumerable<AssignmentOrRolePackageAccess> Packages)>();
-        var packagesToDelegate = new List<(Assignment ClientAssignment, PackageDto Package, AssignmentOrRolePackageAccess ClientPackage)>();
-        for (var i = 0; i < rolePackages.Count; i++)
-        {
-            var rolePackage = rolePackages[i];
-            if (rolePackage is null)
-            {
-                errors.Add(ValidationErrors.Required, $"/rolePackages[{i}]");
-                continue;
-            }
-
-            PackageDto? package = null;
-            if (string.IsNullOrEmpty(rolePackage.PackageUrn))
-            {
-                errors.Add(ValidationErrors.Required, $"/rolePackages[{i}]/packageUrn");
-            }
-            else
-            {
-                package = await packageService.GetPackageByUrnValue(rolePackage.PackageUrn, cancellationToken);
-                if (package is null)
-                {
-                    errors.Add(ValidationErrors.InvalidPackage, $"/rolePackages[{i}]/packageUrn", [new($"{rolePackage.PackageUrn}", "Package does not exist.")]);
-                }
-            }
-
-            if (string.IsNullOrEmpty(rolePackage.RoleIdentifier))
-            {
-                errors.Add(ValidationErrors.Required, $"/rolePackages[{i}]/roleIdentifier");
-                continue;
-            }
-
-            if (client is null)
-            {
-                continue;
-            }
-
-            if (!clientAssignments.TryGetValue(rolePackage.RoleIdentifier, out var clientAssignment))
-            {
-                var clientRole = (await roleService.GetByCode(rolePackage.RoleIdentifier, cancellationToken)).FirstOrDefault();
-                var assignment = clientRole is null ? null : await assignmentService.GetAssignment(client.Id, facilitator.Id, clientRole.Id, cancellationToken);
-                var packages = assignment is null ? [] : await assignmentService.GetPackagesForAssignment(assignment.Id, cancellationToken);
-                clientAssignment = (clientRole, assignment, packages);
-                clientAssignments.Add(rolePackage.RoleIdentifier, clientAssignment);
-            }
-
-            if (clientAssignment.Role is null)
-            {
-                errors.Add(ValidationErrors.RoleNotExists, $"/rolePackages[{i}]/roleIdentifier", [new($"{rolePackage.RoleIdentifier}", "role does not exist.")]);
-                continue;
-            }
-
-            if (clientAssignment.Assignment is null)
-            {
-                errors.Add(ValidationErrors.MissingAssignment, $"/rolePackages[{i}]/roleIdentifier", [new($"{rolePackage.RoleIdentifier}", $"Role is not assigned to '{facilitator.Id}' from '{client.Id}'.")]);
-                continue;
-            }
-
-            if (package is null)
-            {
-                continue;
-            }
-
-            // TODO: Add "&& t.CanAssign" when data is ready
-            var clientPackage = clientAssignment.Packages.FirstOrDefault(t => t.PackageId == package.Id);
-            if (clientPackage is null)
-            {
-                errors.Add(ValidationErrors.InvalidPackage, $"/rolePackages[{i}]/packageUrn", [new($"{package.Urn}", $"Package is not available through the role assignment to '{facilitator.Id}' from '{client.Id}'.")]);
-                continue;
-            }
-
-            packagesToDelegate.Add((clientAssignment.Assignment, package, clientPackage));
-        }
-
-        if (errors.TryBuild(out var problem))
-        {
-            return problem;
-        }
-
-        Debug.Assert(agentRole is not null);
-
-        // Create Delegation and DelegationPackage(s)
-        var delegations = await CreateClientDelegations(request, facilitator, agentRole, packagesToDelegate, cancellationToken);
-
-        // Map to DTO and return
-        return DtoMapper.Convert(delegations).ToList();
     }
 
     /// <inheritdoc />
@@ -440,75 +312,6 @@ public class DelegationService(AppDbContext db, IAssignmentService assignmentSer
 
             Debug.Assert(delegation is not null);
             result.Add(delegation);
-        }
-
-        return result;
-    }
-
-    /// <inheritdoc/>
-    public async Task<ProblemInstance?> DeleteDelegation(Guid delegationId, CancellationToken cancellationToken)
-    {
-        ValidationProblemBuilder errors = default;
-
-        var existingDelegation = await GetDelegation(delegationId, cancellationToken: cancellationToken);
-        if (existingDelegation == null)
-        {
-            return null;
-        }
-
-        db.Delegations.Remove(existingDelegation);
-        var result = await db.SaveChangesAsync(cancellationToken);
-
-        if (result == 0)
-        {
-            errors.Add(ValidationErrors.UnableToCompleteOperation, "$QUERY/delegationId");
-        }
-
-        return null;
-    }
-
-    private async Task<IEnumerable<Delegation>> CreateClientDelegations(CreateSystemDelegationRequestDto request, Entity facilitator, Role agentRole, List<(Assignment ClientAssignment, PackageDto Package, AssignmentOrRolePackageAccess ClientPackage)> packagesToDelegate, CancellationToken cancellationToken = default)
-    {
-        var result = new List<Delegation>();
-        if (packagesToDelegate.Count == 0)
-        {
-            return result;
-        }
-
-        // The helpers below save one row at a time; one transaction keeps a failure part-way from leaving an agent,
-        // an agent assignment or half a delegation behind.
-        var currentTransaction = db.Database.CurrentTransaction is not null;
-        await using var transaction = currentTransaction ? null : await db.Database.BeginTransactionAsync(cancellationToken);
-
-        // Find or Create Agent Entity
-        var agent = await entityService.GetOrCreateEntity(request.AgentId, request.AgentName, request.AgentId.ToString(), EntityTypeConstants.SystemUser.Entity.Name, EntityVariantConstants.AgentSystem.Entity.Name, cancellationToken) ?? throw new InvalidOperationException($"Could not find or create party '{request.AgentId}' for agent");
-
-        // Find or Create Agent Assignment
-        var agentAssignment = await GetOrCreateAssignment(facilitator, agent, agentRole, cancellationToken: cancellationToken) ?? throw new InvalidOperationException($"Could not find or create assignment '{facilitator.Name}' - {agentRole.Code} - {agent.Name}");
-
-        foreach (var packages in packagesToDelegate.GroupBy(t => t.ClientAssignment.Id))
-        {
-            // Find or Create Delegation
-            var clientAssignment = packages.First().ClientAssignment;
-            var delegation = await GetOrCreateDelegation(clientAssignment, agentAssignment, facilitator, cancellationToken: cancellationToken) ?? throw new InvalidOperationException($"Could not find or create delegation '{clientAssignment.Id}' - {facilitator.Name} - {agentAssignment.Id}");
-
-            foreach (var (_, package, clientPackage) in packages)
-            {
-                // Find or Create DelegationPackage
-                var delegationPackage = await GetOrCreateDelegationPackage(delegation.Id, package.Id, clientPackage.AssignmentPackageId, clientPackage.RolePackageId, cancellationToken: cancellationToken);
-                if (delegationPackage == null)
-                {
-                    throw new InvalidOperationException("Unable to add package to delegation");
-                }
-            }
-
-            Debug.Assert(delegation is not null);
-            result.Add(delegation);
-        }
-
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
         }
 
         return result;

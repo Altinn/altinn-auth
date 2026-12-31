@@ -13,7 +13,6 @@ import {
     requestSystemUserUrl, 
     approveSystemUserUrl, 
     postDelegationUrl, 
-    postAmDelegationUrl,
     stages_duration,
     stages_target,
     breakpoint,
@@ -21,7 +20,7 @@ import {
     environment
 } from './common/config.js';
 import { getCreateSystemBody, getCreateSystemUserBody } from './testdata/postData.js';
-import { getDelegationBody, getAmDelegationBody } from './testdata/postData.js';
+import { getDelegationBody } from './testdata/postData.js';
 
 const traceCalls = (__ENV.traceCalls ?? 'false') === 'true';
 
@@ -153,19 +152,6 @@ export function delegateSystemUser(customer, organization, systemUserId) {
         id = r.json().map((x) => x.delegationId);
     });
     return id;
-}
-
-export function delegateAmSystemUser(customer, organization, systemUserId, resources) {
-    const params = getParams(postDelegationLabel);
-    params.headers.Authorization = "Bearer " + getAmToken(organization);
-    const url = new URL(postAmDelegationUrl);
-    url.searchParams.append('party', organization.orgUuid);
-    const body = getAmDelegationBody(customer.partyUuid, systemUserId, resources, organization.orgType);
-    describe('Delegate system user', () => {
-        let r = http.post(url.toString(), JSON.stringify(body), params);
-        expect(r.status, "response status").to.equal(200);
-        expect(r, 'response').to.have.validJsonBody();
-    });
 }
 
 export function getSystemOwnerTokenAndClientId(systemOwner, iteration) {

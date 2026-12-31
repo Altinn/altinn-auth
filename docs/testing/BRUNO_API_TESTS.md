@@ -35,8 +35,7 @@ anywhere and rely on data already in the environment.
   `YT01`, `DEV`, `PROD`); selects `baseUrl`, `tokenEnv`, and other per-env variables.
 - `test/`: the requests Azure DevOps runs, grouped by API area: `EnduserAPI`,
   `InternalAPI`, `ServiceOwnerAPI`, `AuthorizedParties`, `Consent`, `DelegationRequest`,
-  `SystemUserClientDelegation`, `Maskinporten`, `KlientDelegation`,
-  `Virksomhetsdelegering`, ….
+  `Maskinporten`, `KlientDelegation`, `Virksomhetsdelegering`, ….
 - `shared/`: requests that no pipeline runs: exploratory requests, and `Prep_*` folders
   that someone runs by hand to create seed data in an environment (`Enduser`, `Lookup`,
   `PolicyInformationPoint`, …). `old_SBL_Bridge_tests/` is legacy; ignore it.

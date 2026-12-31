@@ -10,8 +10,6 @@ const testBaseUrl = "https://platform.at22.altinn.cloud/authentication/";
 const yt01BaseUrl = "https://platform.yt01.altinn.cloud/authentication/";
 const testRegisterBaseUrl = "https://platform.at22.altinn.cloud/register/";
 const yt01RegisterBaseUrl = "https://platform.yt01.altinn.cloud/register/";
-const testAmBaseUrl = "https://platform.at22.altinn.cloud/accessmanagement/";
-const yt01AmBaseUrl = "https://platform.yt01.altinn.cloud/accessmanagement/";
 
 const systemRegister = "api/v1/systemregister/vendor";
 const systemUserRequest = "api/v1/systemuser/request/vendor";
@@ -21,7 +19,6 @@ const systemUsersUrl = "api/v1/systemuser/vendor/bysystem/"
 const systemUserByExternalIdUrl = "api/v1/systemuser/byExternalId"
 const customerList = "api/v1/internal/parties/"
 const delegationUrl = "api/v1/systemuser/agent/"
-const amDelegationUrl = "api/v1/internal/systemuserclientdelegation"
 
 export const urls = {
     v1: {
@@ -58,10 +55,6 @@ export const urls = {
         delegationUrl: {
             at22: testBaseUrl + delegationUrl,
             yt01: yt01BaseUrl + delegationUrl
-        },
-        amDelegationUrl: {
-            at22: testAmBaseUrl + amDelegationUrl,
-            yt01: yt01AmBaseUrl + amDelegationUrl
         }
     }
 };
@@ -84,5 +77,4 @@ export const getSystemUsersUrl = urls[api_version]["systemUsersUrl"][environment
 export const getSystemUserByExternalIdUrl = urls[api_version]["systemUserByExternalIdUrl"][environment];
 export const getCustomerListUrl = urls[api_version]["getCustomerList"][environment];
 export const postDelegationUrl = urls[api_version]["delegationUrl"][environment];
-export const postAmDelegationUrl = urls[api_version]["amDelegationUrl"][environment];
 export const tokenGeneratorEnv = environment == "yt01" ? "yt01" : "tt02"; // yt01 is the only environment that has a separate token generator environment

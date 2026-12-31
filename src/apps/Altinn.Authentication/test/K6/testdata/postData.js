@@ -91,22 +91,3 @@ export function getDelegationBody(customerPartyId, facilitatorId) {
     };
     return body;
 }
-
-export function getAmDelegationBody(clientId, agentId, resources, orgtype) {
-    const body = {
-      "clientId": clientId,
-      "agentId": agentId,
-      "agentName": "Performance test",
-      "agentRole": "agent",
-      "rolePackages": []
-    };
-
-    for (var resource of resources) {
-        body.rolePackages.push({
-            "roleIdentifier": orgtype,
-            "packageUrn": resource
-        });
-    } 
-
-    return body;
-}

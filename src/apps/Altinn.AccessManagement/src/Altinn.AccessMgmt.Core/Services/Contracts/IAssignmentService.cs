@@ -1,7 +1,6 @@
 ﻿using Altinn.AccessMgmt.Core.Models;
 using Altinn.AccessMgmt.PersistenceEF.Extensions;
 using Altinn.AccessMgmt.PersistenceEF.Models;
-using Altinn.Authorization.Api.Contracts.AccessManagement;
 using Altinn.Authorization.ProblemDetails;
 
 namespace Altinn.AccessMgmt.Core.Services.Contracts;
@@ -11,12 +10,6 @@ namespace Altinn.AccessMgmt.Core.Services.Contracts;
 /// </summary>
 public interface IAssignmentService
 {
-    /// <summary>
-    /// Deletes an assignment of the given role if found between the parties.
-    /// </summary>
-    /// <returns>A problem if deletion fails validation; otherwise null, including when no assignment exists.</returns>
-    Task<ProblemInstance?> DeleteAssignment(Guid fromId, Guid toId, string roleCode, bool cascade = false, CancellationToken cancellationToken = default);
-
     /// <summary>
     /// NB: It is the callers responsibility to ensure that the assignment is allowed to be deleted.
     /// Deletes an assignment by the assignment id.
@@ -44,12 +37,6 @@ public interface IAssignmentService
     /// Fetches assignments.
     /// </summary>
     Task<List<Assignment>> GetFacilitatorAssignments(Guid fromId, string roleCode, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Fetches Client assignments.
-    /// </summary>
-    /// <returns></returns>
-    Task<IEnumerable<SystemuserClientDto>> GetClients(Guid toId, string[] roles, string[] packages, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Fetches all assignment packages or role packages for a given assignments.
