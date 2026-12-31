@@ -63,10 +63,6 @@ variable "db_postgres_version" {
   default = "16"
 }
 
-variable "sbl_endpoint" {
-  type = string
-}
-
 variable "use_pgbouncer" {
   type    = bool
   default = false
@@ -90,20 +86,9 @@ variable "features" {
   type = object({
     maskinporten = optional(bool, false),
 
-    party = optional(object({
-      create_party_id = optional(bool, false)
-    }), {})
-
-    a2_party_import = optional(object({
-      parties  = optional(bool, false),
-      user_ids = optional(bool, false),
-      profiles = optional(bool, false),
-    }), {})
-
     party_import = optional(object({
       system_users = optional(bool, false),
       npr = optional(object({
-        # note: this also gates whether the "CreatePartyId" feature flag is applied, since NPR import requires the ability to create parties.
         enable = optional(bool, false),
 
         # legacy - remove after A2 is fully decommissioned
@@ -113,7 +98,7 @@ variable "features" {
         # gates the other two
         enable = optional(bool, false)
 
-        # whether to listen to SIRE events (requires "CreatePartyId" to be enabled as well)
+        # whether to listen to SIRE events
         listen = optional(bool, false)
 
         # whether to enrich SIRE organizations with data from SIRE during party import
@@ -140,12 +125,6 @@ variable "config" {
       client_id = string
       scope     = string
     }))
-
-    api_source = optional(object({
-      default = optional(string, "a2")
-
-      endpoints = optional(map(string), {})
-    }), {})
 
     ccr = optional(object({
       clients = optional(map(object({   # map key is username

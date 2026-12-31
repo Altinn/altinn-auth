@@ -13,7 +13,6 @@ platform_workflow_principal_ids = [
 ]
 db_max_pool_size         = 100
 db_compute_sku           = "D2"
-sbl_endpoint             = "https://ai-tt02-vip-sblbridge.ai.basefarm.net/sblbridge/"
 enable_high_availability = true
 key_vault_rbac = [{
   id       = "3863fbc0-a24b-42bf-af3d-f45111814457" # Altinn Product Authorization: Admins Prod
@@ -52,10 +51,6 @@ config = {
   maskinporten = {
     client_id = "6b3069e2-bc65-42ce-9aab-413e405dd5fe"
     scope     = "folkeregister:deling/offentligmedhjemmel skatteetaten:skatteetatenregistrertselskap"
-  }
-
-  api_source = {
-    default = "db"
   }
 
   ccr = {
