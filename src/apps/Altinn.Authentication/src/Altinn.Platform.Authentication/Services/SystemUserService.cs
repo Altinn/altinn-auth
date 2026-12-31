@@ -968,67 +968,35 @@ namespace Altinn.Platform.Authentication.Services
 
         private async Task<Result<List<RoleAccessPackagesPrimitive>>> ValidateClientForAgentSystemUser(List<AccessPackage> packages, Guid provider, Guid client, CancellationToken cancellationToken)
         {
-            List<RoleAccessPackagesPrimitive> clientAccessPrimitive = [];
-            bool[] outerValidationSet = new bool[packages.Count];
             List<string> packageUrns = [.. packages.Select(p => p.Urn!)];
 
-            // Match ANY of the requested packages so a client that holds some of them is returned and the
-            // per-package check below reports AgentSystemUser_ClientMissingAccessPackages, as before the
-            // v2 migration. With match=all Access Management filters that client out, and the caller would
-            // get the less precise AgentSystemUser_ClientNotFound.
-            Result<List<ClientDelegationDto>> clients = await _accessManagementClient.GetClientsForFacilitator(provider, packageUrns, matchAllPackages: false, cancellationToken: cancellationToken);
-            if (clients.IsProblem)
+            // Lookup matches ANY package, so a partial match gives ClientMissingAccessPackages, not ClientNotFound.
+            Result<List<ClientDelegationDto>> lookup = await _accessManagementClient.LookupClientForFacilitator(provider, client, packageUrns, cancellationToken);
+            if (lookup.IsProblem)
             {
-                return clients.Problem;
+                return lookup.Problem;
             }
 
-            int clientCount = 0;
-            foreach (var agentClient in clients.Value)
-            {
-                if (agentClient.Client.Id == client)
-                {
-                    clientCount++;
-                    foreach (var access in agentClient.Access)
-                    {
-                        List<string> clientAccessPackages = [];
-                        foreach (var package in access.Packages)
-                        {
-                            if (package.Urn is not null && packageUrns.Contains(package.Urn))
-                            {
-                                clientAccessPackages.Add(package.Urn);
-                                outerValidationSet[packages.FindIndex(p => p.Urn == package.Urn)] = true;
-                            }
-                        }
-
-                        if (clientAccessPackages.Count > 0)
-                        {
-                            var roleAccess = new RoleAccessPackagesPrimitive()
-                            {
-                                Role = access.Role.Urn ?? string.Empty,
-                                Packages = clientAccessPackages
-                            };
-                            clientAccessPrimitive.Add(roleAccess);
-                        }
-                    }
-
-                    if (outerValidationSet.All(v => v))
-                    {
-                        break;
-                    }
-                }
-            }
-
-            if (clientCount == 0)
+            ClientDelegationDto? match = lookup.Value.FirstOrDefault(c => c.Client.Id == client);
+            if (match is null)
             {
                 return Problem.AgentSystemUser_ClientNotFound;
             }
 
-            if (!outerValidationSet.All(v => v))
+            List<RoleAccessPackagesPrimitive> roleAccess = [.. match.Access
+                .Select(a => new RoleAccessPackagesPrimitive
+                {
+                    Role = a.Role.Urn ?? string.Empty,
+                    Packages = [.. a.Packages.Select(p => p.Urn).OfType<string>().Where(packageUrns.Contains)],
+                })
+                .Where(r => r.Packages.Count > 0)];
+
+            if (!packageUrns.All(urn => roleAccess.Any(r => r.Packages.Contains(urn))))
             {
                 return Problem.AgentSystemUser_ClientMissingAccessPackages;
             }
 
-            return clientAccessPrimitive;
+            return roleAccess;
         }
 
         /// <inheritdoc/>

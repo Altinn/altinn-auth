@@ -730,42 +730,68 @@ public class AccessManagementClient : IAccessManagementClient
         try
         {
             HttpResponseMessage response = await _client.GetAsync(token, endpointUrl, null, cancellationToken);
-
-            if (response.IsSuccessStatusCode)
-            {
-                var res = await response.Content.ReadFromJsonAsync<PaginatedResult<List<ClientDelegationDto>>>(_serializerOptions, cancellationToken);
-                var all = res?.Data ?? [];
-                return all;
-            }
-            else
-            {
-                if (response.StatusCode == HttpStatusCode.Unauthorized)
-                {
-                    return Problem.AgentSystemUser_FailedToGetClients_Unauthorized;
-                }
-                else if (response.StatusCode == HttpStatusCode.Forbidden)
-                {
-                    return Problem.AgentSystemUser_FailedToGetClients_Forbidden;
-                }
-                else
-                {
-                    var problemDetails = response.Content.ReadFromJsonAsync<ProblemDetails>(_serializerOptions, cancellationToken).Result;
-
-                    _logger.LogError($"Authentication // AccessManagementClient // GetClientsForFacilitator // Title: {problemDetails?.Title ?? ""}, Problem: {problemDetails?.Detail ?? "na"}");
-                    var problemExtensionData = ProblemExtensionData.Create(
-                    [
-                        new KeyValuePair<string, string>("Problem Detail : ", problemDetails?.Detail ?? "")
-                    ]);
-                    return ProblemInstance.Create(Problem.AgentSystemUser_FailedToGetClients, problemExtensionData);
-                }
-            }
+            return await ReadClientsResponse(response, nameof(GetClientsForFacilitator), cancellationToken);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Authentication // AccessManagementClient // GetClientsForFacilitator // Exception");
             throw;
-
         }
+    }
+
+    public async Task<Result<List<ClientDelegationDto>>> LookupClientForFacilitator(Guid facilitatorId, Guid clientId, List<string> packages, CancellationToken cancellationToken = default)
+    {
+        string token = JwtTokenUtil.GetTokenFromContext(_httpContextAccessor.HttpContext!, _platformSettings.JwtCookieName!)!;
+        if (facilitatorId == Guid.Empty)
+        {
+            return Problem.Reportee_Orgno_NotFound;
+        }
+
+        string endpointUrl = $"{_clientDelegationsBaseUrl}/clients/lookup?party={facilitatorId}";
+        ClientLookupInputDto body = new()
+        {
+            Clients = [$"urn:altinn:party:uuid:{clientId}"],
+            Packages = packages is { Count: > 0 } ? packages : null,
+        };
+
+        try
+        {
+            HttpResponseMessage response = await _client.PostAsync(token, endpointUrl, JsonContent.Create(body), cancellationToken: cancellationToken);
+            return await ReadClientsResponse(response, nameof(LookupClientForFacilitator), cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Authentication // AccessManagementClient // LookupClientForFacilitator // Exception");
+            throw;
+        }
+    }
+
+    private async Task<Result<List<ClientDelegationDto>>> ReadClientsResponse(HttpResponseMessage response, string operation, CancellationToken cancellationToken)
+    {
+        if (response.IsSuccessStatusCode)
+        {
+            var res = await response.Content.ReadFromJsonAsync<PaginatedResult<List<ClientDelegationDto>>>(_serializerOptions, cancellationToken);
+            return res?.Data ?? [];
+        }
+
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            return Problem.AgentSystemUser_FailedToGetClients_Unauthorized;
+        }
+
+        if (response.StatusCode == HttpStatusCode.Forbidden)
+        {
+            return Problem.AgentSystemUser_FailedToGetClients_Forbidden;
+        }
+
+        var problemDetails = await response.Content.ReadFromJsonAsync<ProblemDetails>(_serializerOptions, cancellationToken);
+
+        _logger.LogError("Authentication // AccessManagementClient // {Operation} // Title: {Title}, Problem: {Detail}", operation, problemDetails?.Title ?? string.Empty, problemDetails?.Detail ?? "na");
+        var problemExtensionData = ProblemExtensionData.Create(
+        [
+            new KeyValuePair<string, string>("Problem Detail : ", problemDetails?.Detail ?? "")
+        ]);
+        return ProblemInstance.Create(Problem.AgentSystemUser_FailedToGetClients, problemExtensionData);
     }
 
     /// <inheritdoc />

@@ -362,6 +362,89 @@ namespace Altinn.Platform.Authentication.Tests.Clients
             Assert.Equal("urn:altinn:accesspackage:skattnaering", Assert.Single(access.Packages).Urn);
         }
 
+        [Fact]
+        public async Task LookupClientForFacilitator_UsesV2LookupRouteWithClientInBodyAndNoMatch()
+        {
+            HttpRequestMessage? captured = null;
+            string? body = null;
+            var client = CreateClient(CreateHttpClient(HttpStatusCode.OK, "{\"data\":[]}", capture: r =>
+            {
+                captured = r;
+                body = r.Content!.ReadAsStringAsync().Result;
+            }));
+            Guid facilitator = Guid.NewGuid();
+            Guid clientId = Guid.NewGuid();
+
+            await client.LookupClientForFacilitator(facilitator, clientId, ["urn:altinn:accesspackage:skattnaering"], CancellationToken.None);
+
+            Assert.Equal(HttpMethod.Post, captured!.Method);
+            Assert.EndsWith($"/accessmanagement/api/v2/enduser/clientdelegations/clients/lookup?party={facilitator}", captured.RequestUri!.ToString());
+            Assert.Contains($"\"urn:altinn:party:uuid:{clientId}\"", body);
+            Assert.Contains("\"urn:altinn:accesspackage:skattnaering\"", body);
+
+            // No match parameter: Access Management's default (any) keeps a client that lacks some of the
+            // packages, so the service reports ClientMissingAccessPackages rather than ClientNotFound.
+            Assert.DoesNotContain("match", body);
+        }
+
+        [Fact]
+        public async Task LookupClientForFacilitator_ParsesV2ClientResponse()
+        {
+            // Shape of Access Management's PaginatedResult<ContractsV2.ClientDto>, including fields we don't model.
+            Guid clientId = Guid.NewGuid();
+            Guid packageId = Guid.NewGuid();
+            string responseBody = $$"""
+            {
+              "links": { "next": null },
+              "data": [
+                {
+                  "client": { "id": "{{clientId}}", "name": "Acme AS", "type": "Organisasjon", "variant": "AS", "parent": null, "children": [] },
+                  "access": [
+                    {
+                      "role": { "id": "{{Guid.NewGuid()}}", "code": "regnskapsforer", "urn": "urn:altinn:external-role:ccr:regnskapsforer", "children": null },
+                      "packages": [ { "id": "{{packageId}}", "urn": "urn:altinn:accesspackage:skattnaering", "areaId": "{{Guid.NewGuid()}}" } ],
+                      "resources": [ { "urn": "urn:altinn:resource:some-resource" } ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+            var client = CreateClient(CreateHttpClient(HttpStatusCode.OK, responseBody));
+
+            var result = await client.LookupClientForFacilitator(Guid.NewGuid(), clientId, ["urn:altinn:accesspackage:skattnaering"], CancellationToken.None);
+
+            Assert.False(result.IsProblem);
+            var single = Assert.Single(result.Value);
+            Assert.Equal(clientId, single.Client.Id);
+            Assert.Equal("Acme AS", single.Client.Name);
+            var access = Assert.Single(single.Access);
+            Assert.Equal("urn:altinn:external-role:ccr:regnskapsforer", access.Role.Urn);
+            var package = Assert.Single(access.Packages);
+            Assert.Equal(packageId, package.Id);
+            Assert.Equal("urn:altinn:accesspackage:skattnaering", package.Urn);
+        }
+
+        [Theory]
+        [InlineData(HttpStatusCode.BadRequest)]
+        [InlineData(HttpStatusCode.Unauthorized)]
+        [InlineData(HttpStatusCode.Forbidden)]
+        public async Task LookupClientForFacilitator_ErrorResponse_ReturnsClientProblem(HttpStatusCode statusCode)
+        {
+            var client = CreateClient(CreateHttpClient(statusCode, "{\"title\":\"error\"}"));
+            ProblemDescriptor expected = statusCode switch
+            {
+                HttpStatusCode.Unauthorized => Problem.AgentSystemUser_FailedToGetClients_Unauthorized,
+                HttpStatusCode.Forbidden => Problem.AgentSystemUser_FailedToGetClients_Forbidden,
+                _ => Problem.AgentSystemUser_FailedToGetClients,
+            };
+
+            var result = await client.LookupClientForFacilitator(Guid.NewGuid(), Guid.NewGuid(), [], CancellationToken.None);
+
+            Assert.True(result.IsProblem);
+            Assert.Equal(expected.ErrorCode, result.Problem!.ErrorCode);
+        }
+
         private static HttpClient CreateHttpClient(HttpStatusCode statusCode, string responseBody, string mediaType = "application/json", Action<HttpRequestMessage>? capture = null)
         {
             Mock<HttpMessageHandler> handlerMock = new();

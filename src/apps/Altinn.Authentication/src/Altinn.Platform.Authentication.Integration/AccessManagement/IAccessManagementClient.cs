@@ -84,6 +84,16 @@ public interface IAccessManagementClient
     Task<Result<List<ClientDelegationDto>>> GetClientsForFacilitator(Guid provider, List<string> packages, bool matchAllPackages = true, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Looks up a single client of the facilitator.
+    /// </summary>
+    /// <param name="provider">The partyUuid of the VIA organisation</param>
+    /// <param name="client">The partyUuid of the client</param>
+    /// <param name="packages">Access package URNs, matched with ANY</param>
+    /// <param name="cancellationToken">The cancellation token</param>
+    /// <returns>The client, or an empty list if not found</returns>
+    Task<Result<List<ClientDelegationDto>>> LookupClientForFacilitator(Guid provider, Guid client, List<string> packages, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets all packages that are delegated to the agent system user, via the provider from the client 
     /// </summary>
     /// <param name="systemUserId">partyUuid TO</param>
