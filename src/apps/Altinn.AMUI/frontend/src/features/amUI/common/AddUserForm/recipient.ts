@@ -1,9 +1,16 @@
 import type { ReactNode } from 'react';
 
-import type { PartyEntity } from '@/dataObjects/dtos/Party';
+import { PartyType, type PartyEntity } from '@/dataObjects/dtos/Party';
 import type { AddRightHolderArgs } from '@/rtk/features/connectionApi';
 
-export type RecipientKind = 'person' | 'org';
+/*** The party types a user can be added as. Self-identified users cannot be added */
+export type RecipientKind = PartyType.Person | PartyType.Organization | PartyType.SystemUser;
+
+/**
+ * What a system user tab adds the system user as. Both standard and agent system users are listed,
+ * except those that already are one.
+ */
+export type SystemUserAddAs = 'rightHolder' | 'agent';
 
 /**
  * A recipient the dialog can add, and what its submit button says while that tab is active.
@@ -13,37 +20,69 @@ export type RecipientKind = 'person' | 'org';
  */
 export type RecipientOption =
   | {
-      type: 'person';
+      type: PartyType.Person;
       /*** Already translated */
       submitLabel: string;
     }
   | {
-      type: 'org';
+      type: PartyType.Organization;
       /*** Already translated */
       submitLabel: string;
       /*** The organisation that may not be added to itself */
       ownOrgNumber?: string;
       /*** Shown in place of any error when the org number typed is the one above */
       ownOrgWarning?: ReactNode;
+    }
+  | {
+      type: PartyType.SystemUser;
+      /*** Already translated */
+      submitLabel: string;
+      addAs: SystemUserAddAs;
     };
 
-export type OrgRecipientOption = Extract<RecipientOption, { type: 'org' }>;
+export type OrgRecipientOption = Extract<RecipientOption, { type: PartyType.Organization }>;
+export type SystemUserRecipientOption = Extract<RecipientOption, { type: PartyType.SystemUser }>;
 
 /*** Someone who can be given access, once the form holds enough to identify them */
 export type Recipient =
-  | { kind: 'person'; personIdentifier: string; lastName: string }
-  | { kind: 'org'; organization: PartyEntity };
+  | { kind: PartyType.Person; personIdentifier: string; lastName: string }
+  | { kind: PartyType.Organization; organization: PartyEntity }
+  | { kind: PartyType.SystemUser; systemUser: SystemUserRecipient };
+
+/*** A system user picked on the system user tab. Its id is also its party uuid */
+export interface SystemUserRecipient {
+  id: string;
+  name: string;
+}
+
+/*** The recipient's name as the form knows it: for a person, the last name that was typed */
+export const recipientName = (recipient: Recipient): string => {
+  switch (recipient.kind) {
+    case PartyType.Person:
+      return recipient.lastName;
+    case PartyType.Organization:
+      return recipient.organization.name;
+    case PartyType.SystemUser:
+      return recipient.systemUser.name;
+  }
+};
 
 /**
  * connectionApi's addRightHolder takes either a person to look up or the uuid of a party that
- * already exists, which is exactly the split between the two recipient kinds.
+ * already exists: an organisation, or a system user, whose id is its party uuid.
  */
-export const toAddRightHolderArgs = (recipient: Recipient): AddRightHolderArgs =>
-  recipient.kind === 'person'
-    ? {
+export const toAddRightHolderArgs = (recipient: Recipient): AddRightHolderArgs => {
+  switch (recipient.kind) {
+    case PartyType.Person:
+      return {
         personInput: {
           personIdentifier: recipient.personIdentifier,
           lastName: recipient.lastName,
         },
-      }
-    : { partyUuidToBeAdded: recipient.organization.id };
+      };
+    case PartyType.Organization:
+      return { partyUuidToBeAdded: recipient.organization.id };
+    case PartyType.SystemUser:
+      return { partyUuidToBeAdded: recipient.systemUser.id };
+  }
+};

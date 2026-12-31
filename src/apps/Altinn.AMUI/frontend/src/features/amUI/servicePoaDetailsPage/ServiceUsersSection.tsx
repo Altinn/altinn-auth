@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DsAlert, DsParagraph, useSnackbar } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
-import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError, type ActionError } from '@/resources/hooks/useActionError';
 import { formatEntityDisplayName, isRightsLocked } from '@/resources/utils/reporteeUtils';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
@@ -154,7 +153,7 @@ export const ServiceUsersSection = ({ resource, isLoading }: ServiceUsersSection
       t('service_poa_details_page.delegation_success', {
         name: formatEntityDisplayName({
           name: user.name,
-          type: user.type === 'org' ? PartyType.Organization : PartyType.Person,
+          type: user.type,
         }),
         service: resource?.title,
       }),

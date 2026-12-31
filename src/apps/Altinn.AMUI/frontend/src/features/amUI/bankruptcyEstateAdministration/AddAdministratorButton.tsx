@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import { getActionError, type ActionError } from '@/resources/hooks/useActionError';
 import { useAddAdministratorMutation } from '@/rtk/features/bankruptcyEstateApi';
 
@@ -16,7 +17,7 @@ export const AddAdministratorButton = () => {
   const [addAdministrator, { isLoading: isSubmitting }] = useAddAdministratorMutation();
 
   const handleAddAdministrator = async (recipient: Recipient, close: () => void) => {
-    if (recipient.kind !== 'person') {
+    if (recipient.kind !== PartyType.Person) {
       return;
     }
     setError(null);
@@ -43,7 +44,7 @@ export const AddAdministratorButton = () => {
           heading={t('bankruptcy_estate_administration_page.add_administrator_heading')}
           headingId={headingId}
           description={t('bankruptcy_estate_administration_page.add_administrator_description')}
-          recipientKinds={[{ type: 'person', submitLabel: t('common.give_poa') }]}
+          recipientKinds={[{ type: PartyType.Person, submitLabel: t('common.give_poa') }]}
           isSubmitting={isSubmitting}
           onSubmit={(recipient) => void handleAddAdministrator(recipient, close)}
         >

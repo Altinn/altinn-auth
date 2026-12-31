@@ -2,17 +2,27 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { DsButton, DsHeading, DsParagraph } from '@altinn/altinn-components';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
+
 import { AmTabs } from '../AmTabs/AmTabs';
 import { OrgLookupFields } from '../RecipientFields/OrgLookupFields';
 import { PersonFields } from '../RecipientFields/PersonFields';
+import { SystemUserFields } from '../RecipientFields/SystemUserFields';
 
-import type { OrgRecipientOption, Recipient, RecipientKind, RecipientOption } from './recipient';
+import type {
+  OrgRecipientOption,
+  Recipient,
+  RecipientKind,
+  RecipientOption,
+  SystemUserRecipientOption,
+} from './recipient';
 import { useRecipientForm } from './useRecipientForm';
 import classes from './AddUserForm.module.css';
 
 const TAB_LABEL: Record<RecipientKind, string> = {
-  person: 'new_user_modal.person',
-  org: 'new_user_modal.organization',
+  [PartyType.Person]: 'new_user_modal.person',
+  [PartyType.Organization]: 'new_user_modal.organization',
+  [PartyType.SystemUser]: 'new_user_modal.system_user',
 };
 
 export interface AddUserFormProps {
@@ -64,12 +74,16 @@ export const AddUserForm = ({
 }: AddUserFormProps) => {
   const { t } = useTranslation();
   const orgOption = recipientKinds.find(
-    (option): option is OrgRecipientOption => option.type === 'org',
+    (option): option is OrgRecipientOption => option.type === PartyType.Organization,
   );
-  const { recipient, person, setPerson, orgLookup, kind, setKind } = useRecipientForm({
-    initialKind: recipientKinds[0].type,
-    ownOrgNumber: orgOption?.ownOrgNumber,
-  });
+  const systemUserOption = recipientKinds.find(
+    (option): option is SystemUserRecipientOption => option.type === PartyType.SystemUser,
+  );
+  const { recipient, person, setPerson, orgLookup, systemUser, setSystemUser, kind, setKind } =
+    useRecipientForm({
+      initialKind: recipientKinds[0].type,
+      ownOrgNumber: orgOption?.ownOrgNumber,
+    });
 
   const activeOption = recipientKinds.find((option) => option.type === kind) ?? recipientKinds[0];
 
@@ -83,18 +97,27 @@ export const AddUserForm = ({
 
   const fieldsFor = (kind: RecipientKind) => (
     <div className={classes.fields}>
-      {kind === 'person' ? (
+      {kind === PartyType.Person && (
         <PersonFields
           value={person}
           onChange={setPerson}
           onSubmit={submit}
           disabled={isSubmitting}
         />
-      ) : (
+      )}
+      {kind === PartyType.Organization && (
         <OrgLookupFields
           lookup={orgLookup}
           warning={orgLookup.isOwnOrg && orgOption?.ownOrgWarning}
           onSubmit={submit}
+          disabled={isSubmitting}
+        />
+      )}
+      {kind === PartyType.SystemUser && systemUserOption && (
+        <SystemUserFields
+          addAs={systemUserOption.addAs}
+          value={systemUser}
+          onChange={setSystemUser}
           disabled={isSubmitting}
         />
       )}

@@ -24,7 +24,7 @@ export const AddSupplierButton = ({ party, onComplete }: AddSupplierButtonProps)
   const [addSupplier, { isLoading: isSubmitting }] = useAddMaskinportenSupplierMutation();
 
   const handleAddSupplier = async (recipient: Recipient, close: () => void) => {
-    if (recipient.kind !== 'org') {
+    if (recipient.kind !== PartyType.Organization) {
       return;
     }
     setSubmitError(null);
@@ -34,7 +34,7 @@ export const AddSupplierButton = ({ party, onComplete }: AddSupplierButtonProps)
         supplier: recipient.organization.organizationIdentifier,
       }).unwrap();
     } catch (error: unknown) {
-      setSubmitError({ error: getActionError(error), recipientKind: 'org' });
+      setSubmitError({ error: getActionError(error), recipientKind: PartyType.Organization });
       return;
     }
     close();
@@ -59,7 +59,7 @@ export const AddSupplierButton = ({ party, onComplete }: AddSupplierButtonProps)
           headingId={headingId}
           recipientKinds={[
             {
-              type: 'org',
+              type: PartyType.Organization,
               submitLabel: t('new_user_modal.add_org_button'),
               ownOrgNumber: actingParty?.organizationIdentifier ?? undefined,
               ownOrgWarning: (

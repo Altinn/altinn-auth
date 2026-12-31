@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { DsParagraph, formatDisplayName } from '@altinn/altinn-components';
 import { useTranslation } from 'react-i18next';
 
+import { PartyType } from '@/dataObjects/dtos/Party';
 import { type ActionError } from '@/resources/hooks/useActionError';
 import { type AccessPackage } from '@/rtk/features/accessPackageApi';
 import { useGetRightHoldersQuery } from '@/rtk/features/connectionApi';
@@ -91,7 +92,7 @@ export const UsersTab = ({ accessPackage, isLoading, isFetching }: UsersTabProps
       t('access_packages.package_delegation_success', {
         name: formatDisplayName({
           fullName: user.name,
-          type: user.type === 'person' ? 'person' : 'company',
+          type: user.type === PartyType.Person ? 'person' : 'company',
         }),
         accessPackage: accessPackage?.name,
       }),
