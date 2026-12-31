@@ -2,11 +2,13 @@
 using System.Security.Claims;
 using Altinn.AccessManagement.Api.Enterprise.Extensions;
 using Altinn.AccessManagement.Api.Enterprise.Utils;
+using Altinn.AccessManagement.Core.Clients.Interfaces;
 using Altinn.AccessManagement.Core.Configuration;
 using Altinn.AccessManagement.Core.Constants;
 using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Models;
 using Altinn.AccessManagement.Core.Models.Consent;
+using Altinn.AccessManagement.Core.Models.ResourceRegistry;
 using Altinn.AccessManagement.Core.Services.Interfaces;
 using Altinn.Authorization.ABAC.Xacml.JsonProfile;
 using Altinn.Authorization.Api.Contracts.Consent;
@@ -25,11 +27,12 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
     /// </summary>
     [Route("accessmanagement/api/v1/enterprise")]
     [ApiController]
-    public class ConsentController(IConsent consentService, IPDP Pdp, IOptionsMonitor<ConsentSettings> consentSettings) : ControllerBase
+    public class ConsentController(IConsent consentService, IPDP Pdp, IOptionsMonitor<ConsentSettings> consentSettings, IResourceRegistryClient resourceRegistryClient) : ControllerBase
     {
         private readonly IConsent _consentService = consentService;
         private readonly IPDP _pdp = Pdp;
         private readonly IOptionsMonitor<ConsentSettings> _consentSettings = consentSettings;
+        private readonly IResourceRegistryClient _resourceRegistryClient = resourceRegistryClient;
 
         private const string CreateRouteName = "enterprisecreateconsentrequest";
         private const string GetRouteName = "enterprisegetconsentrequest";
@@ -64,12 +67,13 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
                 consentRequestInternal.HandledBy = supplierUrn;
             }
 
+            bool hasOrgScope = OrgUtil.HasScope(User, AuthzConstants.SCOPE_CONSENTREQUEST_ORG);
+
             if (consentRequestInternal.To != consentPartyUrn)
             {
-                // This scenario is only allowed for orgs creating consents for their own resources. 
-                // Used in EBEVIS where Digdir request consent 
-                string? scopes = OrgUtil.GetMaskinportenScopes(User);
-                if (string.IsNullOrEmpty(scopes) || !scopes.Contains(AuthzConstants.SCOPE_CONSENTREQUEST_ORG))
+                // Only orgs with altinn:consentrequests.org may request consent on behalf of another party.
+                // Used in EBEVIS where Digdir request consent
+                if (!hasOrgScope)
                 {
                     return Forbid();
                 }
@@ -84,6 +88,14 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
                 {
                     return Forbid();
                 }
+            }
+
+            // altinn:consentrequests.org is only for the enterprise's own resources, whoever the recipient is.
+            // Ownership is checked against the consumer, never the supplier. It runs after the PDP check, which
+            // already refuses a resource that does not exist; the Resource Registry client throws on its 404.
+            if (hasOrgScope && !await OwnsAllResources(consentRequestInternal, consentPartyUrn, cancellationToken))
+            {
+                return Forbid();
             }
 
             Result<ConsentRequestDetailsWrapper> consentRequestStatus = await _consentService.CreateRequest(consentRequestInternal, consentPartyUrn, cancellationToken);
@@ -278,6 +290,29 @@ namespace Altinn.AccessManagement.Api.Enterprise.Controllers
 
             // Return paginated result
             return Ok(PaginatedResult.Create(dtos, nextLink));
+        }
+
+        /// <summary>
+        /// Tells whether the consumer owns every resource in the consent request. A right without exactly
+        /// one resource is skipped here, since the service rejects it with InvalidConsentResource.
+        /// </summary>
+        private async Task<bool> OwnsAllResources(ConsentRequest consentRequest, Core.Models.Consent.ConsentPartyUrn consumer, CancellationToken cancellationToken)
+        {
+            foreach (ConsentRight right in consentRequest.ConsentRights ?? [])
+            {
+                if (right.Resource is not { Count: 1 })
+                {
+                    continue;
+                }
+
+                ServiceResource? resource = await _resourceRegistryClient.GetResource(right.Resource[0].Value, cancellationToken);
+                if (!OrgUtil.IsResourceOwner(consumer, resource))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private async Task<bool> AuthorizeCreateConsentRequest(string consentResource, ClaimsPrincipal claimsPrincipal)

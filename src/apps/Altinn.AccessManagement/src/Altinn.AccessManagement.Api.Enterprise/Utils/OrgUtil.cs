@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using System.Text.Json;
 using Altinn.AccessManagement.Core.Models.Consent;
+using Altinn.AccessManagement.Core.Models.ResourceRegistry;
 using Altinn.Authorization.Api.Contracts.Register;
 
 namespace Altinn.AccessManagement.Api.Enterprise.Utils
@@ -17,6 +18,38 @@ namespace Altinn.AccessManagement.Api.Enterprise.Utils
         {
             string? scopes = claimsPrincipal.FindFirstValue("scope");
             return scopes;
+        }
+
+        /// <summary>
+        /// Tells whether the scope claim holds the given scope. Scopes are separated by spaces and
+        /// matched exactly, so a scope that only starts with the given one does not count.
+        /// </summary>
+        public static bool HasScope(ClaimsPrincipal claimsPrincipal, string scope)
+        {
+            string? scopes = GetMaskinportenScopes(claimsPrincipal);
+            if (string.IsNullOrWhiteSpace(scopes))
+            {
+                return false;
+            }
+
+            return scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(scope, StringComparer.Ordinal);
+        }
+
+        /// <summary>
+        /// Tells whether the organization is the owner (competent authority) of the resource.
+        /// A resource without a registered owner is owned by no one.
+        /// </summary>
+        public static bool IsResourceOwner(ConsentPartyUrn party, ServiceResource? resource)
+        {
+            string? owner = resource?.HasCompetentAuthority?.Organization;
+            if (string.IsNullOrWhiteSpace(owner))
+            {
+                return false;
+            }
+
+            return party.IsOrganizationId(out OrganizationNumber? organizationNumber)
+                && organizationNumber is not null
+                && organizationNumber.Equals(owner);
         }
 
         /// <summary>
