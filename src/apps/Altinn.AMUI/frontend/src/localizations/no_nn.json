@@ -124,8 +124,14 @@
     "too_many_subunits_warning": "Denne verksemda har for mange undereiningar til å inkludere dei i nedlastinga. Dette er noko vi jobbar med å løyse, men for no må du laste ned kvar undereining for seg dersom du ønskjer denne informasjonen."
   },
   "alert_top_banner": {
-    "heading": "I dag testar vi deaktivering av Altinn-rollene",
-    "content": "Det kan føre til at du manglar tilgang til meldingar, skjema eller tenester. Viss du manglar tilgang, må du be om nye fullmakter. <a>Les korleis du ber om fullmakt til tilgangspakkar eller enkelttenester</a>"
+    "person": {
+      "heading": "Saknar du noko i innboksen?",
+      "content": "Dersom du brukar Altinn på vegner av nokre andre, må du sjekke om du fortsatt har fullmakt. <a>Les meir om kva du må gjere</a>"
+    },
+    "organization": {
+      "heading": "No er Altinn-rollene fasa ut",
+      "content": "Dei gamle Altinn-rollene gir ikkje lenger tilgang til meldingar, skjema eller tenester. Du må erstatte roller du tidlegare har fått eller gitt med nye fullmakter. <a>Les om fullmakt til tilgangspakkar eller enkelttenester</a>"
+    }
   },
   "info_banner": {
     "info": "Altinn-rollene blir fasa ut no.",
