@@ -1,1 +1,1 @@
-export { AlertTopBanner } from './AlertTopBanner';
+export { AlertTopBanner, isAlertTopBannerActive } from './AlertTopBanner';

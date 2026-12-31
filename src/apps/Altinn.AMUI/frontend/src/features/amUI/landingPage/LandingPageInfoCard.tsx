@@ -33,6 +33,11 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
     setIsPhaseOutDialogClosed(true);
   };
 
+  // The card and the dialog announce that the roles will be removed, so they go when the roles are.
+  if (window.featureFlags?.showRolesRemovedAlert) {
+    return null;
+  }
+
   return (
     <>
       <div
@@ -73,12 +78,7 @@ export const LandingPageInfoCard = ({ isLoading, isOrganization }: LandingPageIn
         )}
       </div>
       <DsDialog
-        open={
-          !isLoading &&
-          isOrganization &&
-          !isPhaseOutDialogClosed &&
-          !window.featureFlags?.showRolesRemovedAlert
-        }
+        open={!isLoading && isOrganization && !isPhaseOutDialogClosed}
         closeButton={false}
         closedby='none'
         onClose={closePhaseOutDialog}

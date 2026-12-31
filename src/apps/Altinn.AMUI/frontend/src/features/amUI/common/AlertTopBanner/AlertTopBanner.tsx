@@ -17,6 +17,10 @@ export const ALERT_END = new Date('2027-01-20T00:00:00+01:00');
 export const isWithinAlertPeriod = (now: Date = new Date()): boolean =>
   now >= ALERT_START && now < ALERT_END;
 
+/** Whether the alert is showing: the feature flag is on and the alert period has not passed. */
+export const isAlertTopBannerActive = (): boolean =>
+  window.featureFlags?.showAlertTopBanner === true && isWithinAlertPeriod();
+
 type AlertAudience = 'person' | 'organization';
 
 const INFO_URL = 'https://info.altinn.no';
@@ -44,7 +48,7 @@ const getHelpLink = (audience: AlertAudience, languageCode: LanguageCode): strin
 export const AlertTopBanner = () => {
   const { t } = useTranslation();
   const languageCode = useLanguageCode();
-  const isActive = window.featureFlags?.showAlertTopBanner === true && isWithinAlertPeriod();
+  const isActive = isAlertTopBannerActive();
   const { data: reportee } = useGetReporteeQuery(undefined, { skip: !isActive });
 
   // Wait for the reportee, so the message for the wrong audience never flashes by.
