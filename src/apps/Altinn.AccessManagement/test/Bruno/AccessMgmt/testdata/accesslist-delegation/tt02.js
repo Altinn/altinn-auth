@@ -1,7 +1,10 @@
 module.exports = 
 {
   "env": "tt02",
+  // Connected to the ttd access list authz-bruno with the action filter ["read"].
   "resource": "devtest_gar_bruno_accesslist_actionfilter",
+  // Connected to the same list without an action filter.
+  "resourceWithoutActionFilter": "devtest_gar_bruno_accesslist",
   "OrdentligUlasteligStruts": {
     "orgno": "313776735",
     "name": "ORDENTLIG ULASTELIG STRUTS LTD",

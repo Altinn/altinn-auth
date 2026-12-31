@@ -1,0 +1,19 @@
+meta {
+  name: 01_ActionFilter
+  seq: 1
+}
+
+docs {
+  Scenario: An access list action filter limits which rights a member can delegate
+
+    When the daglig leder of a member checks the resource with the read filter
+    Then read can be delegated and write is refused by the access list
+    When the daglig leder of an organization that is not on the list checks the same resource
+    Then both read and write are refused by the access list
+    When the daglig leder of the member checks the resource without a filter
+    Then both read and write can be delegated
+
+  Regression test for #5084: with an action filter, every right was refused, read included.
+  Fixed by #5113. The last step shows the membership works on its own, so a failure in the
+  first step points at the filter.
+}
