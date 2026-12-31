@@ -237,4 +237,8 @@ public static class Problems
     /// <summary>Gets a <see cref="ProblemDescriptor"/>.</summary>
     public static ProblemDescriptor FromPartyNotOnAccessList { get; }
     = _factory.Create(55, HttpStatusCode.BadRequest, "The resource has AccessListMode enabled, and the party has not been added to any access list tied to the resource. Add the party to a relevant access list before delegating.");
+
+    /// <summary>Gets a <see cref="ProblemDescriptor"/>.</summary>
+    public static ProblemDescriptor IdPortenAuthorizationNotFound { get; }
+    = _factory.Create(56, HttpStatusCode.NotFound, "The IdPorten authorization was not found");
 }
