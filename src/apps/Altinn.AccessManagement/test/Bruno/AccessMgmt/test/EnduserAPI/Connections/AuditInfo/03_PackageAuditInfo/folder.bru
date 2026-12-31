@@ -1,0 +1,23 @@
+meta {
+  name: 03_PackageAuditInfo
+  seq: 3
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: A package given directly carries who gave it and when, also where it is inherited
+
+    Given the giving organisation has no connection to the receiving organisation
+    And the giver's daily manager makes the receiving organisation a rightholder
+    When the giver's daily manager gives a package
+    Then the giver sees auditInfo naming the daily manager, from just now
+    And the receiving organisation sees the same auditInfo
+    And the receiving organisation's daily manager sees the same auditInfo through the key role
+    And packages held through a role have no auditInfo
+    And the package and the connection are cleaned up
+
+  Organisations come from testdata/systemuser-clientdelegation/<env>.js.
+}

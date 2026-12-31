@@ -1,0 +1,38 @@
+meta {
+  name: 02_AND_ReceiverIsMadeRightholder
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections?party={{party}}&from={{party}}&to={{to}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+}
+
+docs {
+  AND the main unit's daily manager makes the receiver a rightholder.
+}
+
+script:pre-request {
+  const { loginAs, orgs } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const o = orgs();
+
+  bru.setVar("party", o.mainUnit.partyUuid);
+  bru.setVar("to", o.giver.partyUuid);
+  bru.setVar("package", o.package);
+
+  await loginAs(o.mainUnit.dagligleder);
+}
+
+tests {
+  test("AND adding the receiver as rightholder returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

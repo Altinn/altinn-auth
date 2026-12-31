@@ -1,0 +1,19 @@
+meta {
+  name: 04_MainUnitAuditInfo
+  seq: 4
+}
+
+auth {
+  mode: inherit
+}
+
+docs {
+  Scenario: A package given by a main unit carries the same auditInfo from its subunit
+
+    Given the main unit has no rightholder connection to the receiver
+    And the main unit's daily manager makes the receiver a rightholder
+    When the main unit's daily manager gives a package
+    Then the main unit sees auditInfo naming its daily manager, from just now
+    And the receiver holds the package from the subunit through the main unit, with the same auditInfo
+    And the package and the connection are cleaned up
+}

@@ -1,0 +1,66 @@
+meta {
+  name: 05_THEN_DelegatorSeesWhoGaveTheResource
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources?party={{party}}&from={{party}}&to={{to}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{party}}
+  to: {{to}}
+}
+
+docs {
+  THEN the delegator's list of resources given to the receiver carries auditInfo:
+  the delegator gave it, just now.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.resource.refId);
+
+  await loginAs(p.delegator);
+}
+
+script:post-response {
+  const p = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js").people();
+  const entry = (res.getBody() || []).find(r => r.resource?.refId === p.resource.refId);
+  const auditInfo = entry?.permissions?.[0]?.auditInfo;
+  if (auditInfo) {
+    bru.setVar("ai_resourceAuditInfo", JSON.stringify(auditInfo));
+  }
+}
+
+tests {
+  const { people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const { expectAuditInfo } = require("./utils/auditInfoHelper.js");
+  const p = people();
+
+  test("the resource list returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("THEN auditInfo names the delegator and is from just now", function() {
+    const entry = (res.getBody() || []).find(r => r.resource.refId === p.resource.refId);
+    expect(entry, "expected the resource in the list").to.not.be.undefined;
+    const perm = entry.permissions[0];
+    expectAuditInfo(perm, { performerId: p.delegator.partyUuid, performerName: p.delegator.lastname, maxAgeMinutes: 15 });
+  });
+
+  test("THEN the resource has exactly one permission", function() {
+    const entry = (res.getBody() || []).find(r => r.resource.refId === p.resource.refId);
+    expect(entry, "expected the resource in the list").to.not.be.undefined;
+    const perm = entry.permissions[0];
+    expect(entry.permissions).to.have.lengthOf(1);
+  });
+}

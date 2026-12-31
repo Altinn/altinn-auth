@@ -1,0 +1,46 @@
+meta {
+  name: 04_WHEN_DelegatorGivesTheFirstRight
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/instances/rights?party={{party}}&to={{to}}&resource={{resource}}&instance={{instance}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  to: {{to}}
+  resource: {{resource}}
+  instance: {{instance}}
+}
+
+body:json {
+  {
+    "directRightKeys": {{ai_firstInstanceKey}}
+  }
+}
+
+docs {
+  WHEN the delegator gives the first delegable right on the instance to the receiver.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.app.appId);
+  bru.setVar("instance", p.app.instanceUrn);
+
+  await loginAs(p.delegator);
+}
+
+tests {
+  test("WHEN giving the instance returns 201", function() {
+    expect(res.status).to.equal(201);
+  });
+}

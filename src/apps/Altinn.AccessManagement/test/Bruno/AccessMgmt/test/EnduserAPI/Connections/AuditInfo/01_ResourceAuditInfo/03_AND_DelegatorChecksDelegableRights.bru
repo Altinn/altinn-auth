@@ -1,0 +1,53 @@
+meta {
+  name: 03_AND_DelegatorChecksDelegableRights
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/delegationcheck?party={{party}}&resource={{resource}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  resource: {{resource}}
+}
+
+docs {
+  AND the delegator checks which rights on the resource can be delegated, and keeps the
+  keys for read and write.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.delegator.partyUuid);
+  bru.setVar("to", p.receiver.partyUuid);
+  bru.setVar("resource", p.resource.refId);
+
+  await loginAs(p.delegator);
+}
+
+script:post-response {
+  const rights = res.getBody()?.rights || [];
+  const key = action => rights.find(r => r.right.action.value === action)?.right.key;
+  if (key("read")) { bru.setVar("ai_readKey", key("read")); }
+  if (key("write")) { bru.setVar("ai_writeKey", key("write")); }
+}
+
+tests {
+  test("AND the delegation check returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the delegator can delegate read and write", function() {
+    for (const action of ["read", "write"]) {
+      const right = res.getBody().rights.find(r => r.right.action.value === action);
+      expect(right, `expected a ${action} right`).to.not.be.undefined;
+      expect(right.result).to.equal(true);
+    }
+  });
+}

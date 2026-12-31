@@ -1,0 +1,53 @@
+meta {
+  name: 06_AND_ReceiverSeesTheSameAuditInfo
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/accessmanagement/api/v1/enduser/connections/resources/instances?party={{party}}&from={{from}}&to={{party}}&resource={{resource}}&instance={{instance}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  party: {{party}}
+  from: {{from}}
+  to: {{party}}
+  resource: {{resource}}
+  instance: {{instance}}
+}
+
+docs {
+  AND the receiver's list of instances received from the delegator carries the same
+  auditInfo.
+}
+
+script:pre-request {
+  const { loginAs, people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const p = people();
+
+  bru.setVar("party", p.receiver.partyUuid);
+  bru.setVar("from", p.delegator.partyUuid);
+  bru.setVar("resource", p.app.appId);
+  bru.setVar("instance", p.app.instanceUrn);
+
+  await loginAs(p.receiver);
+}
+
+tests {
+  const { people } = require("./test/EnduserAPI/Connections/AuditInfo/helpers.js");
+  const { expectAuditInfo, savedAuditInfo } = require("./utils/auditInfoHelper.js");
+  const p = people();
+
+  test("AND the receiver's instance list returns 200", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("AND the receiver sees the same auditInfo as the delegator", function() {
+    const entry = (res.getBody().data || []).find(i => i.instance?.refId === p.app.instanceUrn);
+    expect(entry, "expected the instance in the list").to.not.be.undefined;
+    const perm = entry.permissions[0];
+    expect(perm.auditInfo).to.deep.equal(savedAuditInfo("ai_instanceAuditInfo"));
+  });
+}
