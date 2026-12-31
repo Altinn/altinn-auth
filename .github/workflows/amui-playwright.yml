@@ -81,6 +81,7 @@ jobs:
         env:
           ENVIRONMENT: ${{ inputs.environment }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           case "$ENVIRONMENT" in
             at22 | at23 | tt02) ;;
@@ -92,7 +93,7 @@ jobs:
           test_env="${ENVIRONMENT^^}"
           {
             echo "TEST_ENV=$test_env"
-            echo "REPORT_URL=https://playwrightreporting.z1.web.core.windows.net/$RUN_ID-$test_env/$test_env/"
+            echo "REPORT_URL=https://playwrightreporting.z1.web.core.windows.net/$RUN_ID-$RUN_ATTEMPT-$test_env/$test_env/"
           } >> "$GITHUB_ENV"
 
       # The runner image has Node and the browsers. yarn 4 comes from yarnPath in .yarnrc.yml.
@@ -137,8 +138,9 @@ jobs:
         if: always() && steps.test.outcome != 'skipped'
         env:
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
-          report_id="$RUN_ID-$TEST_ENV"
+          report_id="$RUN_ID-$RUN_ATTEMPT-$TEST_ENV"
           az storage blob upload-batch \
             --account-name playwrightreporting \
             --destination "\$web" \
