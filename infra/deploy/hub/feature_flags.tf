@@ -46,6 +46,7 @@ locals {
     "AccessMgmt.Controller.Connection.RevokeRole"                            = { description = "Enables to revoke Altinn 2 role assignments in enduser and serviceowner APIs." },
     "AccessMgmt.Controller.RequestAssignment.Package"                        = { description = "Enables request assignment package endpoints in enduser and serviceowner APIs." },
     "AccessMgmt.Controller.RequestAssignment.SystemUserRequests"             = { description = "Enables system users (from-party) to send access requests to organizations. Trial feature; endpoint access is granted by the altinn:accessmanagement/systemuser:requests.write Maskinporten scope." },
+    "AccessMgmt.Controller.RequestAssignment.OrganizationWithoutConnection"  = { description = "Lets an organization send an access request to another organization in the enduser API without an existing connection between them. Requests to or from a person still require one." },
     "AccessMgmt.Controller.ServiceOwner.ResourceDelegation"                  = { description = "Enables the resource delegation endpoints in the serviceowner connections API." },
     "AccessManagement.Enduser.MaskinportenAdminApi"                          = { description = "Enables the Maskinporten admin API endpoints (consumers and suppliers) in the enduser API." },
     "AccessManagement.AuthorizedParties.IncludeAltinn2"                      = { description = "Specifies if AuthorizedParty should still perform SBL Bridge lookup of AuthorizedParties from Altinn 2." },

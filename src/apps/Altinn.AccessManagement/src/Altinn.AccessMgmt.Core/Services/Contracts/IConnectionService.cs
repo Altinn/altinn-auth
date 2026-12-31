@@ -134,6 +134,21 @@ public interface IConnectionService
     Task<Result<AssignmentPackageDto>> AddPackage(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes the checks <see cref="AddPackage(Guid, Guid, Guid, Action{ConnectionOptions}?, CancellationToken)"/> makes
+    /// before it writes, apart from the connection between the parties, without writing anything: the parties are
+    /// valid, the authenticated user may assign the package on behalf of <paramref name="fromId"/>, and the package
+    /// can be assigned from and to their entity types. Lets a caller that must create the connection first, such as
+    /// the approval of a request, find out that the package cannot be given before it creates anything.
+    /// </summary>
+    /// <param name="fromId">ID of the entity from which the assignment originates.</param>
+    /// <param name="toId">ID of the entity to which the assignment is made.</param>
+    /// <param name="packageId">Unique identifier of the package to assign.</param>
+    /// <param name="configureConnection">ConnectionOptions</param>
+    /// <param name="cancellationToken">Token to monitor for cancellation requests.</param>
+    /// <returns>The problem <see cref="AddPackage(Guid, Guid, Guid, Action{ConnectionOptions}?, CancellationToken)"/> would return, or null when the package can be assigned.</returns>
+    Task<ProblemInstance?> ValidatePackageAssignment(Guid fromId, Guid toId, Guid packageId, Action<ConnectionOptions>? configureConnection = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Adds a package to an assignment (by package name or code) based on the role between two entities.
     /// </summary>
     /// <param name="fromId">ID of the entity from which the assignment originates.</param>

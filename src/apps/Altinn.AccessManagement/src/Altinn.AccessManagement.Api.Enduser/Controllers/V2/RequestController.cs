@@ -2,6 +2,7 @@
 using System.Net.Mime;
 using Altinn.AccessManagement.Api.Enduser.Controllers.Base;
 using Altinn.AccessManagement.Core.Constants;
+using Altinn.AccessManagement.Core.Errors;
 using Altinn.AccessManagement.Core.Helpers;
 using Altinn.AccessMgmt.Core;
 using Altinn.AccessMgmt.Core.Audit;
@@ -13,6 +14,7 @@ using Altinn.AccessMgmt.PersistenceEF.Constants;
 using Altinn.AccessMgmt.PersistenceEF.Queries.Connection;
 using Altinn.AccessMgmt.PersistenceEF.Utils;
 using Altinn.Authorization.Api.Contracts.AccessManagement.Request;
+using Altinn.Authorization.Api.Contracts.Register;
 using Altinn.Authorization.ProblemDetails;
 using Altinn.Common.PEP.Interfaces;
 using Asp.Versioning;
@@ -41,7 +43,8 @@ public class RequestController(
     ConnectionQuery connectionQuery,
     IResourceService resourceService,
     IEntityService entityService,
-    IPDP pdp
+    IPDP pdp,
+    IFeatureManager featureManager
     ) : RequestControllerBase<RequestDtoV2, RequestStatusV2>(
     requestService,
     assignmentService,
@@ -94,8 +97,46 @@ public class RequestController(
     }
 
     /// <summary>
+    /// Create request for an access package on behalf of a party.
+    /// Give the recipient either as <c>to</c> (party UUID) or as <c>toOrg</c> (organization number), not both.
+    /// <c>toOrg</c> is accepted only when requests without a connection are enabled; otherwise <c>to</c> is required.
+    /// The recipient must already have a connection to the party, or the response is 400.
+    /// Between two organizations no connection is needed when requests without a connection are enabled.
+    /// </summary>
+    [HttpPost("package")]
+    [FeatureGate(AccessMgmtFeatureFlags.EnableRequestAssignmentPackage)]
+    [AuditJWTClaimToDb(Claim = AltinnCoreClaimTypes.PartyUuid, System = AuditDefaults.EnduserApi)]
+    [Authorize(Policy = AuthzConstants.POLICY_ENDUSER_REQUESTS_SENT_WRITE)]
+    [Authorize(Policy = AuthzConstants.POLICY_ACCESS_MANAGEMENT_ENDUSER_WRITE)]
+    [ProducesResponseType<RequestDtoV2>(StatusCodes.Status200OK, MediaTypeNames.Application.Json)]
+    [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.Json)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<RequestDtoV2>> CreatePackageRequest(
+        [FromQuery][Required] Guid party,
+        [FromQuery] Guid? to,
+        [FromQuery] string? toOrg,
+        [FromQuery][Required] string package,
+        CancellationToken ct = default
+        )
+    {
+        var (recipient, recipientProblem) = await ResolveRecipient(to, toOrg, ct);
+        if (recipientProblem is { })
+        {
+            return recipientProblem.ToActionResult();
+        }
+
+        var requireConnection = await RequiresConnection(party, recipient.Id, ct);
+        return await CreatePackageRequestCore(party, recipient, package, requireConnection, ct);
+    }
+
+    /// <summary>
     /// Create request for a resource on behalf of a party, optionally naming the rights being requested.
     /// Each right key must exist in the policy of the resource and be delegable.
+    /// Give the recipient either as <c>to</c> (party UUID) or as <c>toOrg</c> (organization number), not both.
+    /// <c>toOrg</c> is accepted only when requests without a connection are enabled; otherwise <c>to</c> is required.
+    /// The recipient must already have a connection to the party, or the response is 400.
+    /// Between two organizations no connection is needed when requests without a connection are enabled.
     /// Sending the same request again returns the pending request. If a pending request for the resource asks for
     /// other rights, the response is 409, and that request must be withdrawn before a new one is sent.
     /// </summary>
@@ -111,14 +152,22 @@ public class RequestController(
     [ProducesResponseType<AltinnProblemDetails>(StatusCodes.Status409Conflict, MediaTypeNames.Application.Json)]
     public async Task<IActionResult> CreateResourceRequest(
         [FromQuery][Required] Guid party,
-        [FromQuery][Required] Guid to,
+        [FromQuery] Guid? to,
+        [FromQuery] string? toOrg,
         [FromQuery][Required] string resource,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RequestedRightKeysDto? input,
         CancellationToken ct = default
         )
     {
+        var (recipient, recipientProblem) = await ResolveRecipient(to, toOrg, ct);
+        if (recipientProblem is { })
+        {
+            return recipientProblem.ToActionResult();
+        }
+
         var authUserUuid = AuthenticationHelper.GetAuthenticatedPartyUuid(HttpContext);
-        var (resourceObj, problem) = await ValidateResourceRequest(party, to, resource, ct);
+        var requireConnection = await RequiresConnection(party, recipient.Id, ct);
+        var (resourceObj, problem) = await ValidateResourceRequest(party, recipient, resource, requireConnection, ct);
         if (problem is { })
         {
             return problem.ToActionResult();
@@ -131,7 +180,7 @@ public class RequestController(
         }
 
         var result = await RequestService.CreateResourceRequest(
-            toId: to,
+            toId: recipient.Id,
             fromId: party,
             byId: authUserUuid,
             roleId: RoleConstants.Rightholder.Id,
@@ -185,4 +234,72 @@ public class RequestController(
 
         return Ok(ConvertRequest(result.Value));
     }
+
+    /// <summary>
+    /// Finds the recipient of a new request, given either as <paramref name="to"/> (the party UUID) or as
+    /// <paramref name="toOrg"/> (an organization number). Exactly one of them must be given, and an
+    /// organization number must be valid and belong to a known organization. <paramref name="toOrg"/> is part of
+    /// the feature <see cref="AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection"/>, so while that
+    /// flag is off it is rejected and <paramref name="to"/> is required.
+    /// </summary>
+    /// <returns>
+    /// The recipient when valid, with the parameter it was given in so later errors point at that parameter,
+    /// otherwise the problem to return.
+    /// </returns>
+    private async Task<(RequestRecipient To, ValidationProblemInstance Problem)> ResolveRecipient(Guid? to, string? toOrg, CancellationToken ct)
+    {
+        ValidationProblemBuilder errorBuilder = default;
+
+        if (!await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection, ct))
+        {
+            if (!string.IsNullOrEmpty(toOrg))
+            {
+                errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/toOrg", [new("toOrg", "'toOrg' is not supported. Give the recipient as 'to'.")]);
+            }
+            else if (to is { } uuid)
+            {
+                return (RequestRecipient.FromTo(uuid), null);
+            }
+            else
+            {
+                errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/to", [new("to", "'to' is required.")]);
+            }
+        }
+        else if (to.HasValue == !string.IsNullOrEmpty(toOrg))
+        {
+            errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/to", [new("to", "Give either 'to' or 'toOrg', not both.")]);
+        }
+        else if (to is { } toUuid)
+        {
+            return (RequestRecipient.FromTo(toUuid), null);
+        }
+        else if (!OrganizationNumber.TryParse(toOrg, null, out _))
+        {
+            errorBuilder.Add(ValidationErrors.InvalidQueryParameter, "/toOrg", [new("toOrg", $"'{toOrg}' is not a valid organization number.")]);
+        }
+        else if (await EntityService.GetByOrgNo(toOrg, ct) is { } organization)
+        {
+            return (new RequestRecipient(organization.Id, "toOrg", toOrg), null);
+        }
+        else
+        {
+            errorBuilder.Add(ValidationErrors.EntityNotExists, "/toOrg", [new("toOrg", $"No organization with organization number '{toOrg}'.")]);
+        }
+
+        errorBuilder.TryBuild(out var problem);
+        return (default, problem);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="to"/> must already have a connection to <paramref name="party"/>. It must,
+    /// unless <see cref="AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection"/> is on and both
+    /// are organizations. Who may act for the party is checked by the authorization policies.
+    /// </summary>
+    private async Task<bool> RequiresConnection(Guid party, Guid to, CancellationToken ct)
+        => !(await featureManager.IsEnabledAsync(AccessMgmtFeatureFlags.EnableOrganizationRequestWithoutConnection, ct)
+            && await IsOrganization(party, ct)
+            && await IsOrganization(to, ct));
+
+    private async Task<bool> IsOrganization(Guid id, CancellationToken ct)
+        => await EntityService.GetEntity(id, ct) is { } entity && entity.TypeId == EntityTypeConstants.Organization.Id;
 }
